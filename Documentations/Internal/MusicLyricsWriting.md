@@ -25,6 +25,9 @@ LyricsX 会把屏幕上的歌词写进「音乐」里这首歌的歌词字段。
 简繁转换的设置也生效。普通 LRC 的偏移移进每行时间，不写 `[offset:]`，因为很多播放器不认这个标签；移动后会有两个
 不同的时间都落到 0 秒、或行里的字自带绝对时间的，才保留标签（`Lyrics.withOffsetInLineTimes`）。
 
+菜单「导出 .lrc 到歌曲旁」（`LyricsFileExporter`）写的就是这份普通 LRC，两边故意共用
+`MusicLyricsWriter.formattedMusicLyricsContent`：改这里的格式，导出的 `.lrc` 也会跟着变。
+
 ## 否掉歌词时只撤回 LyricsX 写的那份
 
 开着「自动写入」时，「错误的歌词」和「禁用整张专辑的歌词」会顺带清空「音乐」里这首歌的歌词。这是上游为它的
