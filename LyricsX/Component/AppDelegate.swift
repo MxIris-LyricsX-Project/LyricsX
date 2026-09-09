@@ -36,6 +36,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
     @IBOutlet var statusBarMenu: NSMenu!
 
     private var localLyricsMenuController: LocalLyricsMenuController?
+    private let lyricsExportController = LyricsExportController()
 
     /// The status menu items that switch the menu bar lyrics and the desktop
     /// lyrics on and off. Their items do not retain them.
@@ -441,6 +442,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         switch menuItem.action {
         case #selector(writeToiTunes(_:))?:
             return selectedPlayer.name == .appleMusic && lyricsPlayback.currentLyrics != nil
+        case #selector(writeToLRC(_:))?, #selector(writeToLRCX(_:))?:
+            return lyricsExportController.canExport
         case #selector(searchLyrics(_:))?:
             return selectedPlayer.currentTrack != nil
         case #selector(nextLyricsCandidate(_:))?:
@@ -551,6 +554,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             return
         }
         lyricsPlayback.writeLyricsToMusic(for: track, automatically: false)
+    }
+
+    @IBAction func writeToLRC(_ sender: Any?) {
+        lyricsExportController.export(as: .lrc)
+    }
+
+    @IBAction func writeToLRCX(_ sender: Any?) {
+        lyricsExportController.export(as: .lrcx)
     }
 
     @IBAction func searchLyrics(_ sender: Any?) {

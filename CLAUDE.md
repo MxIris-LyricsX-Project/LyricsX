@@ -493,8 +493,10 @@ cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsSe
 app target — `LyricsProviderCoordinator`, `LyricsLineSynchronizer`,
 `LyricsSearchCoordinator`, `LyricsTranslationCoordinator`,
 `LyricsLibraryRepository`, `MusicLyricsWriter`, `TrackLyricsOffsetCoordinator`,
-`UserDefaultsMigrator`, `Lyrics.filtrate()` and `Lyrics.persist()` — without
-launching the app (<1s). The offset suites save and reload real files in a
+`LyricsFileExporter` (the text of an exported `.lrc` and `.lrcx`, and that a
+file is replaced only when the user agreed to it), `UserDefaultsMigrator`,
+`Lyrics.filtrate()` and `Lyrics.persist()` — without launching the app (<1s).
+The offset suites save and reload real files in a
 temporary folder and stand a fake song in for Music; what they cannot cover, a
 real song in Music, is the manual list in
 `Documentations/Internal/MusicLyricsWriting.md`:

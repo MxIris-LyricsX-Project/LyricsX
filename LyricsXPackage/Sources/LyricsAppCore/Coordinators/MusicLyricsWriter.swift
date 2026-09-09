@@ -166,6 +166,14 @@ public final class MusicLyricsWriter {
     /// The scripting object that came with `track` names whatever Music plays
     /// now, so it is resolved to the song itself, which has to be `track`.
     public static func lyricsFieldInMusic(of track: MusicTrack) -> LyricsField? {
+        resolvedMusicTrack(track).map(lyricsField(of:))
+    }
+
+    /// `track` with its scripting object resolved to the song itself, so what
+    /// is read from it stays `track`'s after Music moves on; `nil` when the
+    /// song is not `track` (Music moved on before the lookup) or cannot be
+    /// looked up. Blocks on Music; call it on `scriptingQueue`.
+    static func resolvedMusicTrack(_ track: MusicTrack) -> MusicTrack? {
         guard let resolvedTrack = track.originalSBTrack?.get() as? SBObject,
               resolvedTrack.responds(to: Selector(("persistentID"))),
               resolvedTrack.value(forKey: "persistentID") as? String == track.id else {
@@ -173,7 +181,22 @@ public final class MusicLyricsWriter {
         }
         var pinnedTrack = track
         pinnedTrack.originalTrack = resolvedTrack
-        return lyricsField(of: pinnedTrack)
+        return pinnedTrack
+    }
+
+    /// The file `track` plays from. A player that names the file with the
+    /// track gives it as it came; in Music the song is resolved first
+    /// (`resolvedMusicTrack`), since the scripting object would give the file
+    /// of whatever plays by the time it answers. `nil` for a URL that is no
+    /// file: Vox's is passed on unchecked. Call it on `scriptingQueue`.
+    func localFileURL(of track: MusicTrack) -> URL? {
+        if let fileURL = track.fileURL {
+            return fileURL.isFileURL ? fileURL : nil
+        }
+        guard player().name == .appleMusic else {
+            return nil
+        }
+        return Self.resolvedMusicTrack(track)?.localFileURL
     }
 
     private static func lyricsField(of track: MusicTrack) -> LyricsField {

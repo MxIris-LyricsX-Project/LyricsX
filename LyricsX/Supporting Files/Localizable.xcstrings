@@ -171,6 +171,23 @@
         }
       }
     },
+    "A file with this name is already beside the track. Writing the lyrics replaces it." : {
+      "comment" : "Beside-track lyrics export confirmation: an existing file is replaced",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌曲旁已有同名文件，写入歌词会替换它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌曲旁已有同名檔案，寫入歌詞會取代它。"
+          }
+        }
+      }
+    },
     "A language tag such as zh-Hans or ja. Blank shows the translation that covers the most lines." : {
       "comment" : "Tooltip of the display language field on the Translation settings page.",
       "localizations" : {
@@ -10149,6 +10166,40 @@
         }
       }
     },
+    "Replace" : {
+      "comment" : "Beside-track lyrics export confirmation button",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "替换"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取代"
+          }
+        }
+      }
+    },
+    "Replace “%@”?" : {
+      "comment" : "Beside-track lyrics export confirmation title. %@ is the file name.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要替换“%@”吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要取代「%@」嗎？"
+          }
+        }
+      }
+    },
     "Requires macOS 15 or later" : {
       "comment" : "Tooltip on the Apple Music-style lyrics window toggle when the OS is too old.",
       "extractionState" : "manual",
@@ -13675,6 +13726,23 @@
         }
       }
     },
+    "The lyrics can’t be exported" : {
+      "comment" : "Beside-track lyrics export failure title",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法导出歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法匯出歌詞"
+          }
+        }
+      }
+    },
     "The model name this endpoint expects, for example gpt-4o-mini." : {
       "comment" : "Help text under the AI translation model setting.",
       "localizations" : {
@@ -13688,6 +13756,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "該端點要求的模型名稱，例如 gpt-4o-mini。"
+          }
+        }
+      }
+    },
+    "The playing track has no file on this Mac." : {
+      "comment" : "Beside-track lyrics export failure: no file for the playing track",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在播放的歌曲在这台 Mac 上没有文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在播放的歌曲在這台 Mac 上沒有檔案。"
           }
         }
       }
