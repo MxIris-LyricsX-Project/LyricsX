@@ -123,6 +123,8 @@ extension UserDefaults.DefaultsKeys {
     /// `PlaybackRouteLyricsOffsets.storedData`: the offsets set per player and
     /// output device, added on top of the global offset.
     static let playbackRouteLyricsOffsets = Key<Data?>("PlaybackRouteLyricsOffsets")
+    /// `TrackLyricsOffsets.storedData`: offsets keyed by track and matched to the source lyrics.
+    static let trackLyricsOffsets = Key<Data?>("TrackLyricsOffsets")
 
     // Running state: what the app remembers about itself between launches,
     // not a choice made in the settings.
