@@ -139,7 +139,7 @@ struct ClassicGeneralSettingsPane: View {
                     .classicGridRowHeight(Self.shortRowHeight, yPlacement: .top)
                     GridRow {
                         emptyLabel
-                        Toggle("Allow writing changes back to lyrics beside the track", isOn: $general.writeBackToLyricsBesideTrack)
+                        Toggle("Allow writing changes back to the lyrics source in use", isOn: $general.writeBackToLyricsBesideTrack)
                             .disabled(playerAdjustments.disablesLyricsBesideTrack || !general.loadLyricsBesideTrack)
                     }
                     .classicGridRowHeight(Self.shortRowHeight, yPlacement: .top)

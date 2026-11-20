@@ -568,19 +568,19 @@
         }
       }
     },
-    "Allow writing changes back to lyrics beside the track" : {
-      "comment" : "General settings page: switch that lets edits be saved into the lyrics file beside the track.",
+    "Allow writing changes back to the lyrics source in use" : {
+      "comment" : "General settings page: switch that lets edits be saved back into the lyrics source in use: the file beside the track, or the lyrics embedded in Music.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "允许将修改写回音轨同目录歌词文件"
+            "value" : "允许将修改写回正在使用的歌词源"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "允許將修改寫回音軌同目錄歌詞檔案"
+            "value" : "允許將修改寫回正在用的歌詞源"
           }
         }
       }

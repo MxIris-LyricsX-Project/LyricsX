@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import Regex
 import OpenCC
+import ScriptingBridge
 import MusicPlayer
 import LyricsFoundation
 import LyricsSettings
@@ -140,13 +141,16 @@ final class AppController: NSObject {
         let lyrics: Lyrics
         var source: TrackLyricsOffsets.Source
 
-        init(lyrics: Lyrics) {
+        init(lyrics: Lyrics, isEmbedded: Bool = false) {
             self.lyrics = lyrics
-            source = TrackLyricsOffsets.Source(lyrics: lyrics, fileURL: lyrics.metadata.localURL)
+            source = TrackLyricsOffsets.Source(lyrics: lyrics, fileURL: lyrics.metadata.localURL, isEmbedded: isEmbedded)
         }
 
         var writesBackInPlace: Bool {
-            source.fileURL.map { defaults.lyricsPersistRewritesFileInPlace($0) } ?? false
+            if source.isEmbedded {
+                return AppController.canWriteBackEmbeddedLyrics
+            }
+            return source.fileURL.map { defaults.lyricsPersistRewritesFileInPlace($0) } ?? false
         }
     }
 
@@ -156,6 +160,27 @@ final class AppController: NSObject {
         weak var lyrics: Lyrics?
         let trackID: String
         let loaded: LoadedLocalLyrics
+        /// The track, pinned, for writing the offset back into Music once it
+        /// has moved on to the next one. Only embedded lyrics have one.
+        var musicTrack: MusicTrack?
+    }
+
+    /// Whether adjustments to lyrics embedded in Music go back into Music.
+    /// The write puts the text `musicLyricsContent` makes into the track, so it
+    /// needs timed lines (plain LRC), and a streamed Apple Music track, which
+    /// has no file, keeps nothing written to it.
+    private static var canWriteBackEmbeddedLyrics: Bool {
+        embeddedWriteBackIsEnabled && selectedPlayer.currentTrack?.localFileURL != nil
+    }
+
+    /// The part of `canWriteBackEmbeddedLyrics` that does not depend on the
+    /// playing track, which has already changed when the write goes out.
+    private static var embeddedWriteBackIsEnabled: Bool {
+        @Dependency(\.settingsSnapshot) var settingsSnapshot
+        let settings = settingsSnapshot.current
+        return settings.general.writeBackToLyricsBesideTrack
+            && settings.lab.writeiTunesConvertToPlainLRC
+            && selectedPlayer.name == .appleMusic
     }
 
     private var localLyricsOffsetSource: LocalLyricsOffsetSource?
@@ -543,6 +568,19 @@ final class AppController: NSObject {
     /// the last write is only touched here.
     private let musicScriptingQueue = DispatchQueue(label: "LyricsX.MusicScripting", qos: .userInitiated)
 
+    /// `track` with a reference that keeps pointing at it. Music's
+    /// `currentTrack` is a lazy reference, which means whatever is current when
+    /// the call finally goes out, so resolve it now, before the work moves to
+    /// `musicScriptingQueue`. For a write that goes out after Music has moved
+    /// on, which `musicIsPlaying` would refuse.
+    private func pinnedToCurrentTrack(_ track: MusicTrack) -> MusicTrack {
+        var pinned = track
+        if let resolved = track.originalSBTrack?.get() as? SBObject {
+            pinned.originalTrack = resolved
+        }
+        return pinned
+    }
+
     /// Whether Music plays `track` right now. The scripting object behind a
     /// track reads and writes whatever Music plays *now*, not the track it
     /// came with, and the player's cached current track can still say
@@ -702,6 +740,7 @@ final class AppController: NSObject {
             if let lyrics = currentLyrics, lyrics.metadata.needsPersist {
                 lyrics.persist()
             }
+            writeEmbeddedOffsetBackToMusic()
             localLyricsOffsetSource = nil
         }
         currentLyrics = nil
@@ -1795,7 +1834,7 @@ final class AppController: NSObject {
         lyrics.filtrate()
         lyrics.recognizeLanguage()
         lyrics.cacheQualityBeforeDisplay()
-        return LoadedLocalLyrics(lyrics: lyrics)
+        return LoadedLocalLyrics(lyrics: lyrics, isEmbedded: true)
     }
 
     private func makeLyricsSearchRequest(for track: MusicTrack) -> LyricsSearchRequest {
@@ -1888,10 +1927,71 @@ final class AppController: NSObject {
         loaded.lyrics.offset = writeBack.source.offset
     }
 
+    /// Puts an adjusted offset into the lyrics Music holds for the track that is
+    /// ending, and takes its pending override back once Music shows what was
+    /// written. Runs on the display queue when the track changes; the write
+    /// itself goes through `musicScriptingQueue`.
+    private func writeEmbeddedOffsetBackToMusic() {
+        guard let source = localLyricsOffsetSource,
+              let lyrics = source.lyrics,
+              let musicTrack = source.musicTrack,
+              source.loaded.source.isEmbedded,
+              Self.embeddedWriteBackIsEnabled,
+              lyrics.offset != source.loaded.source.offset else {
+            return
+        }
+        let content = musicLyricsContent(for: lyrics)
+        let trackID = source.trackID
+        let loaded = source.loaded
+        let offset = lyrics.offset
+        musicScriptingQueue.async { [self] in
+            musicTrack.setLyrics(content)
+            // Scripting Bridge reports no error, so read the lyrics back: only
+            // a write Music shows keeps the override from being needed.
+            guard let storedLyrics = musicTrack.lyrics,
+                  Self.comparableLines(of: storedLyrics) == Self.comparableLines(of: content) else {
+                return
+            }
+            lastLyricsWrittenToMusic = (trackID, content)
+            defaults[.lyricsWrittenToMusic] = MusicLyricsWriteRecord.recording(
+                content,
+                forTrackId: trackID,
+                in: defaults[.lyricsWrittenToMusic],
+                at: Date()
+            )
+            DispatchQueue.lyricsDisplay.async {
+                var offsets = TrackLyricsOffsets(storedData: defaults[.trackLyricsOffsets])
+                guard let writeBack = offsets.recordEmbeddedWriteBack(
+                    for: trackID,
+                    source: loaded.source,
+                    offset: offset
+                ) else { return }
+                if writeBack.removedOverride {
+                    defaults[.trackLyricsOffsets] = offsets.storedData
+                }
+                loaded.source = writeBack.source
+                loaded.lyrics.offset = writeBack.source.offset
+            }
+        }
+    }
+
+    private static func comparableLines(of text: String) -> [String] {
+        text.components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
     private func displayLocalLyrics(_ loaded: LoadedLocalLyrics, forTrackID trackID: String) {
         performOnLyricsDisplayQueue {
             let lyrics = loaded.lyrics
-            localLyricsOffsetSource = LocalLyricsOffsetSource(lyrics: lyrics, trackID: trackID, loaded: loaded)
+            var musicTrack: MusicTrack?
+            if loaded.source.isEmbedded, loaded.writesBackInPlace,
+               let track = selectedPlayer.currentTrack, track.id == trackID {
+                musicTrack = pinnedToCurrentTrack(track)
+            }
+            localLyricsOffsetSource = LocalLyricsOffsetSource(
+                lyrics: lyrics, trackID: trackID, loaded: loaded, musicTrack: musicTrack
+            )
             let offsets = TrackLyricsOffsets(storedData: defaults[.trackLyricsOffsets])
             if let restoration = offsets.restoration(for: trackID, source: loaded.source, writesBackInPlace: loaded.writesBackInPlace) {
                 if restoration.needsPersist {

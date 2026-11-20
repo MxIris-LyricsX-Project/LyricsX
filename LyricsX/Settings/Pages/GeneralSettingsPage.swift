@@ -63,7 +63,7 @@ struct GeneralSettingsPage: View {
                 }
                 Toggle("Load lyrics from music file (order: embedded > beside)", isOn: $general.loadLyricsBesideTrack)
                     .disabled(playerAdjustments.disablesLyricsBesideTrack)
-                Toggle("Allow writing changes back to lyrics beside the track", isOn: $general.writeBackToLyricsBesideTrack)
+                Toggle("Allow writing changes back to the lyrics source in use", isOn: $general.writeBackToLyricsBesideTrack)
                     .disabled(playerAdjustments.disablesLyricsBesideTrack || !general.loadLyricsBesideTrack)
             }
 
