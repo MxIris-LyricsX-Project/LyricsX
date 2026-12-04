@@ -301,7 +301,13 @@ extension NSPredicate {
 }
 
 extension Lyrics {
+    /// Hides the lines that match the Filter pane's keywords, unless its
+    /// "Enable lyrics filter" switch is off. The check went missing in 2017
+    /// (`f4bad0b5`), which left the switch doing nothing.
     func filtrate() {
+        guard defaults[.lyricsFilterEnabled] else {
+            return
+        }
         filtrate(isIncluded: NSPredicate.lyricsPredicate)
     }
 }

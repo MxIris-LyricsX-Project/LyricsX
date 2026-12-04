@@ -214,7 +214,6 @@ extension UserDefaults.DefaultsKeys {
 
     // Filter
     static let lyricsFilterEnabled = Key<Bool>("LyricsFilterEnabled")
-    static let lyricsSmartFilterEnabled = Key<Bool>("LyricsSmartFilterEnabled")
     static let lyricsFilterKeys = Key<[String]>("LyricsFilterKeys")
 
     // Lab
