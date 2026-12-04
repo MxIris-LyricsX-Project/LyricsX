@@ -197,6 +197,13 @@ class KaraokeLyricsWindowController: NSWindowController {
             clearDisplayedLyricsIfNeeded()
             return
         }
+        // The lyrics and the line index are read one after the other, and a
+        // search result can replace the lyrics on the main thread in between,
+        // leaving an index into the previous lyrics. The pair that matches
+        // follows at once, so what is on screen stays until then.
+        guard lyrics.lines.indices.contains(index) else {
+            return
+        }
 
         let trackDuration = selectedPlayer.currentTrack?.duration
         hasDisplayedLyrics = true

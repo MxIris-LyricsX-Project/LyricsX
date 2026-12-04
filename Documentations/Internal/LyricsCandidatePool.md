@@ -217,6 +217,12 @@
 真正的防线不是隔离而是**身份校验**：`candidatePoolTrackId` 保证跨曲目的结果不会串池，
 `searchRequest.id` 保证跨搜索的结果不会串。改并发模型是另一件事，不要顺手在这里做半套。
 
+同样因为没有约定，显示层读到的 `currentLyrics` 和 `currentLineIndex` 可能不是一对：桌面歌词先后读这两个属性，
+Touch Bar 把两个发布者 `combineLatest` 起来，中间主线程就可能把歌词换掉，留下一个指向上一份歌词的行号。所以凡是拿
+行号去取行的地方，先查 `lines.indices.contains(index)`，对不上就保留屏幕上现有的内容，等紧随其后的那一对
+（2026-12-04 代码库体检第 10 条，TSan 实测没有复现出来，按防御性修复处理）。菜单栏由 `MenuBarLyricsLinePolicy`
+按同一份歌词的行数把关，本来就不会越界。
+
 ### 排序会写歌词：先算分再上屏
 
 LyricsKit 的 `Lyrics.quality` 第一次被读时，把算出的分数写进 `metadata` 缓存起来（2019 年 `942af63` 加的缓存）。

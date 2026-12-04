@@ -30,7 +30,7 @@ extension MusicPlayers {
                 if state != .stopped {
                     self?.scheduleManualUpdate()
                 } else {
-                    self?.scheduleCanceller?.cancel()
+                    self?.cancelManualUpdate()
                 }
             }
         }
@@ -49,14 +49,38 @@ extension MusicPlayers {
             }
         }
 
+        /// Only touched on `manualUpdateSchedulingQueue`.
         private var scheduleCanceller: Cancellable?
+
+        /// Playback state changes arrive on the player update queue from
+        /// scriptable players and on the main thread from the others and
+        /// from switching players, and each of them replaces the poll. One
+        /// serial queue keeps two of them from cancelling and replacing the
+        /// same canceller at once, which could release it twice or leave two
+        /// polls running.
+        private let manualUpdateSchedulingQueue = DispatchQueue(label: "LyricsX.PlayerPollScheduling")
+
         func scheduleManualUpdate() {
-            scheduleCanceller?.cancel()
-            guard manualUpdateInterval > 0 else { return }
-            let q = DispatchQueue.global()
-            let i: DispatchQueue.SchedulerTimeType.Stride = .seconds(manualUpdateInterval)
-            scheduleCanceller = q.schedule(after: q.now.advanced(by: i), interval: i, tolerance: i * 0.1, options: nil) { [unowned self] in
-                self.designatedPlayer?.updatePlayerState()
+            manualUpdateSchedulingQueue.async { [self] in
+                scheduleCanceller?.cancel()
+                guard manualUpdateInterval > 0 else { return }
+                let pollQueue = DispatchQueue.global()
+                let interval: DispatchQueue.SchedulerTimeType.Stride = .seconds(manualUpdateInterval)
+                scheduleCanceller = pollQueue.schedule(
+                    after: pollQueue.now.advanced(by: interval),
+                    interval: interval,
+                    tolerance: interval * 0.1,
+                    options: nil
+                ) { [unowned self] in
+                    designatedPlayer?.updatePlayerState()
+                }
+            }
+        }
+
+        private func cancelManualUpdate() {
+            manualUpdateSchedulingQueue.async { [self] in
+                scheduleCanceller?.cancel()
+                scheduleCanceller = nil
             }
         }
     }
