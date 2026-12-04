@@ -30,11 +30,10 @@ final class AppController: NSObject {
 
     @Published var currentLyrics: Lyrics? {
         willSet {
-            willChangeValue(forKey: "lyricsOffset")
             currentLineIndex = nil
         }
         didSet {
-            didChangeValue(forKey: "lyricsOffset")
+            announceLyricsOffsetChange()
             scheduleCurrentLineCheck()
             performOnLyricsDisplayQueue {
                 startLyricsTranslation(for: currentLyrics)
@@ -129,6 +128,25 @@ final class AppController: NSObject {
             currentLyrics?.offset = newValue
             currentLyrics?.metadata.needsPersist = true
             scheduleCurrentLineCheck()
+        }
+    }
+
+    /// `lyricsOffset` reads the offset of `currentLyrics`, so replacing the
+    /// lyrics changes it. Among its observers are Cocoa bindings — the status
+    /// menu's offset field — which update their control on whatever thread
+    /// the change is announced on, and `currentLyrics` is replaced on the
+    /// lyrics display queue at every track change. So the change is announced
+    /// on the main thread, once the new lyrics are in place; a binding reads
+    /// the new value then.
+    private func announceLyricsOffsetChange() {
+        let announce = { [self] in
+            willChangeValue(forKey: "lyricsOffset")
+            didChangeValue(forKey: "lyricsOffset")
+        }
+        if Thread.isMainThread {
+            announce()
+        } else {
+            DispatchQueue.main.async(execute: announce)
         }
     }
 

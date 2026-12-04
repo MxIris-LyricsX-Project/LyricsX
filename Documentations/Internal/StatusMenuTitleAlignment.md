@@ -135,6 +135,20 @@ LyricsXPackage/Tests/
 零头偏移走到下一个整百、范围两端。换回旧的 ±100 算法时 14 处断言失败。输入框没有自动化测试：菜单里的键盘输入
 只能在真实菜单里试。
 
+## 偏移变化在主线程上通知（2026-12-04 修正）
+
+输入框用 Cocoa binding 绑着 `AppController.lyricsOffset`，而这个值读的是 `currentLyrics` 的偏移，所以换歌词就是
+偏移变了。原先 `currentLyrics` 的 willSet / didSet 当场发 `lyricsOffset` 的 KVO 通知；换曲时 `currentLyrics` 在
+歌词队列上被清空、换成本地歌词，译文落地时也在后台被替换，binding 就在后台线程给 `NSTextField` 设值，和主线程的
+绘制抢（2026-12-04 代码库体检第 6 条，上游 2017 年起就这样发通知）。Cocoa binding 不会自己切回主线程。
+
+现在 didSet 里调 `announceLyricsOffsetChange()`：在主线程上就当场发，不在就 `DispatchQueue.main.async` 一对
+willChange / didChange，binding 到时读新值。KVO 的另两个订阅方（桌面歌词、菜单栏歌词的 `publisher(for: \.lyricsOffset)`）
+本来就 `.receive(on: DispatchQueue.lyricsDisplay)`，不受影响。
+
+**验证。** 没有自动化测试。用 Xcode 打开 Main Thread Checker 跑 Debug 版，播几首歌、来回切歌：控制台不该再出现
+`NSTextField` 或 `NSControl` 在后台线程被调用的报告；状态菜单里的偏移照常跟着歌词变。
+
 ## 延伸阅读
 
 - `apple-os27-regressions` skill 里对应的一行。
