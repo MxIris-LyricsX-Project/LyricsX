@@ -78,6 +78,11 @@
 
 **若理由失效**：1.9.0 正式版发布之后，这条就该修了，不能再以「发版前」为由跳过。
 
+**2026-12-04 已修复**：1.9.0 发布后理由失效，代码库体检（报告第 1 条）重新报告后修掉。自动写入只写空字段、或覆盖写入记录
+（`MusicLyricsWriteRecord`）里 LyricsX 自己写过且没人改过的那份，判断由 `MusicLyricsWriteRecordTests` 覆盖（照旧行为
+「一律放行」时修复前失败）；写入前还核对「音乐」此刻播放的仍是歌词所属的那首。说明与手工复查步骤见
+[把歌词写进「音乐」](Internal/MusicLyricsWriting.md)。
+
 ---
 
 ## 2026-10-28 · 发 RC2 前的取舍
@@ -104,6 +109,13 @@
 
 **裁决：暂缓。** 搬进钥匙串还要迁移已有用户的值，发版前不动。AI 翻译的 API key 已经存在钥匙串里（`AITranslationService`），
 照它的做法改。
+
+**2026-12-04 已修复**：1.9.0 发布后理由失效，代码库体检（报告第 8 条）重新报告后修掉，连同同样明文存放的 Musixmatch token。
+两个 token 改由 `LyricsSourceTokenStore` 存在钥匙串里；偏好里还有旧值的，第一次读取时搬进钥匙串，搬成功才从偏好删掉，
+钥匙串写不进时 token 暂留在偏好里照常可用。降级到这之前的版本会读不到 token，要重新填。代码在 app target 里，没有
+自动化测试；手工复查：在旧版填好两个 token → 换新版启动、打开实验室页，两个输入框仍显示 token，
+`defaults read com.JH.LyricsX AppleMusicMediaUserToken` 报不存在，Apple Music 歌词照常搜得到；清空输入框后钥匙串访问
+里对应的条目消失。
 
 ### Intel 双显卡的 Mac 会切到独立显卡 —— 疑似，暂缓
 
@@ -477,3 +489,54 @@ actor 的方案，还在等回复。这次只堵已确认会崩的「读分数�
 已给这两次访问排了先后）。没有证据就不改。
 
 **若理由失效**：TSan 或崩溃报告指到 `lyricsOffset` 的 setter，就把它的写入放进 `performOnLyricsDisplayQueue`。
+
+## 2026-12-04 · 首次代码库体检
+
+体检报告是 [CodebaseAudit20261204](Reviews/CodebaseAudits/CodebaseAudit20261204.md)，其中确认和待确认的严重 bug 都定为要修。
+另外两条结构类发现用户同意不修，记在下面。
+
+### 项目级构建配置里写着 `DEVELOPMENT_TEAM` —— 违反「设置不写回 pbxproj」，不修
+
+**发现内容**：`project.pbxproj` 里项目级 Debug 和 Release 两个配置的 `buildSettings` 都写着 `DEVELOPMENT_TEAM = D5Q73692VW`，
+违反 `CLAUDE.md`「Build System」里设置只放 `Config/*.xcconfig` 的规定。它们是 `bc47dc95`（2026-06-28，给小组件开 iCloud）
+时由 Xcode 的签名界面写进去的。
+
+**裁决：不修。** 值与 `Config/Shared.xcconfig` 里的相同，现在没有效果上的差别。删掉之后，下次在 Xcode 里改签名或
+capability，它又会写回来。
+
+**若理由失效**：要换开发团队，或者两处的值不再一致时，删掉 pbxproj 里的这两行，只改 xcconfig。
+
+### 「哪些设置变了要重建歌词源组」分在 `AppController` 和视图控制器两处 —— 不修
+
+**发现内容**：`AppController` 自己订阅了一部分会影响歌词源组的偏好键。另一部分（`disabledLyricsSources`、Musixmatch 与
+Apple Music 的 token、店面、语言）靠歌词源页和实验室页写完设置后手动调 `updateLyricsManager()`。从别的路径写这些
+设置时，歌词源组不会重建。
+
+**裁决：不修。** 这些键目前都只有设置页这一个写入方，没有实际漏掉的路径。
+
+**若理由失效**：出现第二个写这些设置的入口时（导入导出设置、偏好迁移），改由 `AppController` 统一订阅全部相关键，
+视图控制器只写设置。
+
+### 主线程同步等歌词队列，而队列上换曲时的本地查找可能正在等「音乐」—— 这批不修
+
+**发现内容**：体检第 3 条（手选入口在主线程等 Apple Event）的同类。`currentTrackChanged` 跑在 `DispatchQueue.lyricsDisplay`
+上，开着「读取音轨旁边的歌词」时，它的本地查找会经 Apple Event 读这首歌的内嵌歌词；主线程又在许多地方经
+`performOnLyricsDisplayQueue` 同步等这个队列（「本地歌词」子菜单 `LocalLyricsMenuController.swift:79`、主线程给
+`currentLyrics` 赋值时的 didSet、搜索面板「使用」等）。「音乐」无响应时，换曲撞上这些操作，主线程会等到 Apple Event 返回。
+
+**裁决：这批不修。** 只在「音乐」无响应、又开着「读取音轨旁边的歌词」（默认关）时出现，复核也只判为疑似。要修得把换曲流程里的
+查找挪出歌词队列，再核对换曲各步的先后，属于线程模型的改动，和「`currentLyrics` 与候选池在两个线程上都被改」是同一件事，
+留给统一线程模型的方案（PR #183）。
+
+**若理由失效**：有人报告换歌时 LyricsX 的菜单或面板卡住，或统一线程模型开工时，一并处理。
+
+### 自定义目录下的歌词库可能读不到（体检第 13 条）—— 误报
+
+**发现内容**：`AppController` 读歌词库时（`:1198`、`:1524`、`:1720` 附近）把「书签目录 + 文件名」拼出的子文件 URL 当作
+security-scoped URL 传给 `loadLyrics`，而它在 `startAccessingSecurityScopedResource()` 失败时直接返回 `nil`。若子 URL
+开始不了访问，选了自定义目录的用户就永远读不到库里的歌词。
+
+**裁决：误报。** LyricsX 没开沙盒。`SecurityScopedBookmarkProbes` 在同样不开沙盒的测试进程里实测（macOS 27.2），对书签
+目录下拼出的子文件 URL 调这个方法返回 `true`，文件照常读得到。
+
+**若理由失效**：这个探针失败（某个 macOS 改了行为），或 LyricsX 开了沙盒，就改成从目录 URL 开始访问，三处一起改。

@@ -24,8 +24,6 @@ public enum LyricsSelectionOverrideTable {
     /// rather than once per switch.
     public static let trimmedEntryCount = 200
 
-    private static let fieldSeparator: Character = "\t"
-
     /// Stands in for a path when the pick is the lyrics embedded in the track.
     /// Every recorded path is absolute, so it can never be mistaken for one.
     private static let embeddedLyricsEntry = "<embedded>"
@@ -104,27 +102,14 @@ public enum LyricsSelectionOverrideTable {
         in table: [String: String],
         at date: Date
     ) -> [String: String] {
-        var updatedTable = table
-        updatedTable[trackId] = "\(date.timeIntervalSince1970)\(fieldSeparator)\(entryValue)"
-        guard updatedTable.count > entryLimit else {
-            return updatedTable
-        }
-        // Sort by recency, breaking ties on the track id so trimming is
-        // deterministic rather than dependent on dictionary ordering.
-        let survivingTrackIds = Set(
-            updatedTable
-                .sorted { leftEntry, rightEntry in
-                    let leftTimestamp = decodeTimestamp(from: leftEntry.value)
-                    let rightTimestamp = decodeTimestamp(from: rightEntry.value)
-                    if leftTimestamp == rightTimestamp {
-                        return leftEntry.key < rightEntry.key
-                    }
-                    return leftTimestamp > rightTimestamp
-                }
-                .prefix(trimmedEntryCount)
-                .map(\.key)
+        TimestampedEntryTable.recording(
+            entryValue,
+            forTrackId: trackId,
+            in: table,
+            at: date,
+            entryLimit: entryLimit,
+            trimmedEntryCount: trimmedEntryCount
         )
-        return updatedTable.filter { survivingTrackIds.contains($0.key) }
     }
 
     public static func removing(trackId: String, from table: [String: String]) -> [String: String] {
@@ -133,20 +118,9 @@ public enum LyricsSelectionOverrideTable {
         return updatedTable
     }
 
-    private static func decodeTimestamp(from entry: String) -> TimeInterval {
-        guard let separatorIndex = entry.firstIndex(of: fieldSeparator) else {
-            return 0
-        }
-        return TimeInterval(entry[entry.startIndex ..< separatorIndex]) ?? 0
-    }
-
     private static func decodeFilePath(from entry: String) -> String {
-        guard let separatorIndex = entry.firstIndex(of: fieldSeparator) else {
-            // An entry written before the timestamp existed, or a hand-edited
-            // preference: treat the whole value as the path rather than
-            // dropping a selection the user made.
-            return entry
-        }
-        return String(entry[entry.index(after: separatorIndex)...])
+        // An entry written before the timestamp existed, or a hand-edited
+        // preference, is all path: a selection the user made is not dropped.
+        TimestampedEntryTable.value(of: entry)
     }
 }

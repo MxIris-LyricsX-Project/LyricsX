@@ -39,6 +39,12 @@ class TouchBarLyricsItem: NSCustomTouchBarItem {
             }
             return
         }
+        // The two publishers fire from different threads, so a pair can
+        // match new lyrics with the previous lyrics' line index for a moment.
+        // The pair that matches follows at once.
+        guard lyrics.lines.indices.contains(index) else {
+            return
+        }
         let line = lyrics.lines[index]
         var lyricsContent = line.content
         if let converter = ChineseConverter.shared,

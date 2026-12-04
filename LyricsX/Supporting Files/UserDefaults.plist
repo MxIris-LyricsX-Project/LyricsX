@@ -34,8 +34,6 @@
 	<string>13</string>
 	<key>LyricsFilterEnabled</key>
 	<true/>
-	<key>LyricsSmartFilterEnabled</key>
-	<true/>
 	<key>LyricsFilterKeys</key>
 	<array>
 		<string>/(by|title|song|album|artist|singer|lyrics)\s*[:：∶]</string>

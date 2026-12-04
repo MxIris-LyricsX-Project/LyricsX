@@ -45,7 +45,9 @@ hand.
 `LyricsXPackage` has three suites. `LyricsXFoundationTests` covers the pure
 policies — lyrics storage destinations and what rejecting lyrics may take
 with it (LyricsX's library file, and Music's lyrics only while they are
-still the text LyricsX wrote there), editing eligibility, HUD window configuration and its font fallback,
+still the text LyricsX wrote there), what automatic writing may replace in
+Music (`MusicLyricsWriteRecord`: an empty field, or the text LyricsX wrote
+there itself, remembered across launches), editing eligibility, HUD window configuration and its font fallback,
 playback-position preservation, candidate-pool ordering, the manual-selection
 override table, which track picked results belong to, the search panel's
 selection, when it searches again for a newly playing track and when its
@@ -565,7 +567,7 @@ Setting evaluation order (high overrides low): target xcconfig → project xccon
 
 The app uses a **Combine-driven reactive architecture** with shared singletons:
 
-- **`Component/`** — Core singletons: `AppController` (central lyrics search/management hub), `AppDelegate`, `SelectedPlayer` (player adapter). `AppController` listens for track changes via Combine publishers, runs async lyrics searches (`AsyncSequence`), and distributes results to display layers. `AITranslationService` is the Labs AI translation client: the Keychain credential store and the OpenAI-compatible request loop; its pure policies are `AILyricsTranslationPolicy` in `LyricsXFoundation`. The other engine, System Translation (macOS 26+), is `SystemLyricsTranslator` in `LyricsXFoundation`; `AppController` runs whichever `LyricsTranslationEngine` the Lab pane picked, and the pane's language download prompt comes from `SystemTranslationLanguageDownloader`, an invisible SwiftUI `translationTask` — the only public way to ask for a download.
+- **`Component/`** — Core singletons: `AppController` (central lyrics search/management hub), `AppDelegate`, `SelectedPlayer` (player adapter). `AppController` listens for track changes via Combine publishers, runs async lyrics searches (`AsyncSequence`), and distributes results to display layers. `AITranslationService` is the Labs AI translation client: the Keychain credential store and the OpenAI-compatible request loop; its pure policies are `AILyricsTranslationPolicy` in `LyricsXFoundation`. The Apple Music and Musixmatch tokens live in the Keychain too, through `LyricsSourceTokenStore`, which moves a token still in the old plain-text preference on its first read. The other engine, System Translation (macOS 26+), is `SystemLyricsTranslator` in `LyricsXFoundation`; `AppController` runs whichever `LyricsTranslationEngine` the Lab pane picked, and the pane's language download prompt comes from `SystemTranslationLanguageDownloader`, an invisible SwiftUI `translationTask` — the only public way to ask for a download.
 - **`AppleMusicLyrics/`** — App-side glue for the `AppleMusicLyricsPanel` package target: just `AppleMusicLyricsWindowController`, which owns the panel window (frame autosave, pin button, HUD lifecycle), installs `AppleMusicLyrics.HostEnvironment`, and injects `AppController`'s lyrics publishers into the panel. The engine itself lives in `LyricsXPackage/Sources/AppleMusicLyricsPanel/`.
 - **`Controller/`** — Display controllers: `KaraokeLyricsController` (desktop karaoke overlay), `MenuBarLyricsController` (menu bar text: `MenuBarMarqueeLabel` on macOS 26+, MarqueeLabel before), `TouchBarLyricsController`
 - **`LyricsHUD/`** — Floating lyrics panel (`LyricsHUDViewController`)

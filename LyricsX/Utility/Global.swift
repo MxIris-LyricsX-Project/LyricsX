@@ -151,6 +151,11 @@ extension UserDefaults.DefaultsKeys {
     /// `LyricsSelectionOverrideTable`. Consulted before every automatic lookup
     /// so a manual pick is not undone by an embedded or beside-track file.
     static let lyricsSelectionOverrides = Key<[String: String]>("LyricsSelectionOverrides")
+    /// Track id -> a fingerprint of the lyrics LyricsX last wrote into Music
+    /// for that track, encoded by `MusicLyricsWriteRecord`. Automatic writing
+    /// only replaces what this says LyricsX wrote, so the user's own lyrics in
+    /// Music are left alone.
+    static let lyricsWrittenToMusic = Key<[String: String]>("LyricsWrittenToMusic")
 
     static let selectedLanguage = Key<String?>("SelectedLanguage")
 
@@ -209,7 +214,6 @@ extension UserDefaults.DefaultsKeys {
 
     // Filter
     static let lyricsFilterEnabled = Key<Bool>("LyricsFilterEnabled")
-    static let lyricsSmartFilterEnabled = Key<Bool>("LyricsSmartFilterEnabled")
     static let lyricsFilterKeys = Key<[String]>("LyricsFilterKeys")
 
     // Lab
@@ -239,6 +243,8 @@ extension UserDefaults.DefaultsKeys {
     /// output device, added on top of the global offset.
     static let playbackRouteLyricsOffsets = Key<Data?>("PlaybackRouteLyricsOffsets")
 
+    /// Where the Musixmatch token sat in plain text before it moved to the
+    /// Keychain. Only `LyricsSourceTokenStore` reads it, to move a token still here.
     static let musixmatchToken = Key<String?>("MusixmatchToken")
 
     //
@@ -295,6 +301,8 @@ extension UserDefaults.DefaultsKeys {
     // user consent, which Route A's endpoint does not honor).
     //
     // When empty, the Apple Music provider is not registered.
+    /// Where the Apple Music token sat in plain text before it moved to the
+    /// Keychain. Only `LyricsSourceTokenStore` reads it, to move a token still here.
     static let appleMusicMediaUserToken = Key<String?>("AppleMusicMediaUserToken")
 
     // Storefront override (2-letter country code, e.g. "cn", "us", "jp").

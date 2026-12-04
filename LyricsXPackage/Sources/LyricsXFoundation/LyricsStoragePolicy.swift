@@ -107,7 +107,7 @@ public enum LyricsStoragePolicy {
         return contentsLyricsXWrote.contains { comparableLines(of: $0) == linesInMusic }
     }
 
-    private static func comparableLines(of text: String) -> [String] {
+    static func comparableLines(of text: String) -> [String] {
         text.components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
@@ -208,7 +208,40 @@ public enum LyricsStoragePolicy {
               let artist = sanitizedPathComponent(artist) else {
             return nil
         }
-        return "\(title) - \(artist)"
+        return fittingFileNameLimit("\(title) - \(artist)")
+    }
+
+    /// The longest base name that still leaves room for the extension.
+    /// APFS, HFS+ and the SMB and exFAT volumes a custom library can sit on
+    /// all cap a file name at 255 UTF-16 units, APFS counting the decomposed
+    /// form, so a longer name fails to write with ENAMETOOLONG.
+    static let maximumLibraryFileBaseNameLength = 255 - (lyricsFileExtension.utf16.count + 1)
+
+    /// `name` when it fits; otherwise as much of it as fits followed by a
+    /// fingerprint of the whole name, so that two long titles differing only
+    /// near their end still get a file each, and the same title gets the
+    /// same name on every play.
+    private static func fittingFileNameLimit(_ name: String) -> String {
+        guard fileNameLength(of: name) > maximumLibraryFileBaseNameLength else {
+            return name
+        }
+        let fingerprintSuffix = " " + StableFingerprint.hexadecimal(of: name)
+        let lengthAvailableForName = maximumLibraryFileBaseNameLength - fileNameLength(of: fingerprintSuffix)
+        var shortenedName = ""
+        var shortenedNameLength = 0
+        for character in name {
+            let characterLength = fileNameLength(of: String(character))
+            guard shortenedNameLength + characterLength <= lengthAvailableForName else {
+                break
+            }
+            shortenedName.append(character)
+            shortenedNameLength += characterLength
+        }
+        return shortenedName.trimmingCharacters(in: .whitespaces) + fingerprintSuffix
+    }
+
+    private static func fileNameLength(of name: String) -> Int {
+        name.decomposedStringWithCanonicalMapping.utf16.count
     }
 
     public static func libraryFileBaseNameCandidates(title: String?, artist: String?) -> [String] {
