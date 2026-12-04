@@ -463,6 +463,11 @@ class SearchLyricsViewController: NSViewController, NSTableViewDelegate, NSTable
         // search for another song gives one source's results the same bonus,
         // which reorders that song's copies but lifts no song above another.
         lyrics.markPlayerLyricsSource(playerBundleIdentifier: selectedPlayer.currentPlayerBundleIdentifier)
+        // "Use" hands the whole list to the candidate pool, and the
+        // next-candidate shortcut may put a result on screen that no
+        // comparison and no Score cell has scored yet: scoring it there would
+        // write its metadata while the lyrics display queue reads it.
+        lyrics.cacheQualityBeforeDisplay()
         panelResults.insert(lyrics, outranks: { lyricsHasHigherPriority($0, over: $1) })
         scheduleArtworkScoring(for: lyrics)
         reloadResultsKeepingSelection()
