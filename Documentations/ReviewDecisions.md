@@ -517,3 +517,14 @@ Apple Music 的 token、店面、语言）靠歌词源页和实验室页写完�
 留给统一线程模型的方案（PR #183）。
 
 **若理由失效**：有人报告换歌时 LyricsX 的菜单或面板卡住，或统一线程模型开工时，一并处理。
+
+### 自定义目录下的歌词库可能读不到（体检第 13 条）—— 误报
+
+**发现内容**：`AppController` 读歌词库时（`:1198`、`:1524`、`:1720` 附近）把「书签目录 + 文件名」拼出的子文件 URL 当作
+security-scoped URL 传给 `loadLyrics`，而它在 `startAccessingSecurityScopedResource()` 失败时直接返回 `nil`。若子 URL
+开始不了访问，选了自定义目录的用户就永远读不到库里的歌词。
+
+**裁决：误报。** LyricsX 没开沙盒。`SecurityScopedBookmarkProbes` 在同样不开沙盒的测试进程里实测（macOS 27.2），对书签
+目录下拼出的子文件 URL 调这个方法返回 `true`，文件照常读得到。
+
+**若理由失效**：这个探针失败（某个 macOS 改了行为），或 LyricsX 开了沙盒，就改成从目录 URL 开始访问，三处一起改。

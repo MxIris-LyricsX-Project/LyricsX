@@ -156,8 +156,12 @@ extension UserDefaults {
                     options: [.withSecurityScope],
                     bookmarkDataIsStale: &bookmarkDataIsStale
                 )
-                guard bookmarkDataIsStale == false else {
-                    return nil
+                // A bookmark goes stale when the directory is moved or
+                // renamed, and still resolves to where it went. Dropping it
+                // sent the library back to ~/Music/LyricsX without a word, so
+                // the lyrics already saved were never read again.
+                if bookmarkDataIsStale {
+                    renewLyricsCustomSavingPathBookmark(for: url)
                 }
                 return url
             } catch {
@@ -168,6 +172,22 @@ extension UserDefaults {
         set {
             self[.lyricsCustomSavingPathBookmark] = try? newValue?.bookmarkData(options: [.withSecurityScope])
         }
+    }
+
+    /// Replaces a stale bookmark with one for where the directory is now.
+    /// When that fails the stale one stays: it still resolves, whereas
+    /// writing `nil` would forget the directory.
+    private func renewLyricsCustomSavingPathBookmark(for directoryURL: URL) {
+        let didStartAccess = directoryURL.startAccessingSecurityScopedResource()
+        defer {
+            if didStartAccess {
+                directoryURL.stopAccessingSecurityScopedResource()
+            }
+        }
+        guard let renewedBookmark = try? directoryURL.bookmarkData(options: [.withSecurityScope]) else {
+            return
+        }
+        self[.lyricsCustomSavingPathBookmark] = renewedBookmark
     }
 }
 
