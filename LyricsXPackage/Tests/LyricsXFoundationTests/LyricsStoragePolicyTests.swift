@@ -281,3 +281,59 @@ func lyricsXsWriteStillCountsWhenMusicStoresItsLineBreaksDifferently(lyricsInMus
 
     #expect(clears)
 }
+
+// MARK: - Long titles
+
+/// APFS caps a file name at 255 UTF-16 units, and "title - artist" can pass
+/// that: a movement list or a long cast of performers in the title. The
+/// library name has to fit, or `persist()` fails with ENAMETOOLONG on every
+/// play and the lyrics — hand picks included — are never kept.
+private let longTitle = String(repeating: "交响曲第九号", count: 50)
+private let longArtist = "柏林爱乐乐团"
+
+@Test
+func lyricsForATrackWithAVeryLongTitleCanBeWrittenToTheLibrary() throws {
+    let directoryURL = FileManager.default.temporaryDirectory
+        .appendingPathComponent("LyricsStoragePolicyTests-\(UUID().uuidString)", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: directoryURL) }
+
+    let destination = try #require(LyricsStoragePolicy.destination(
+        locationRawValue: 0,
+        title: longTitle,
+        artist: longArtist,
+        defaultDirectoryURL: directoryURL,
+        customDirectoryURL: nil
+    ))
+    let fileURL = try LyricsStoragePolicy.prepareEmptyFile(at: destination, initialContents: "[00:01.00]Line\n")
+
+    #expect(try String(contentsOf: fileURL, encoding: .utf8) == "[00:01.00]Line\n")
+}
+
+/// Shortening a name must not make two tracks share one file: a long title
+/// that differs only near its end still gets a library file of its own.
+@Test
+func longTitlesThatOnlyDifferAtTheEndKeepTheirOwnLibraryFiles() throws {
+    let firstName = try #require(LyricsStoragePolicy.libraryFileBaseName(title: longTitle + "（上）", artist: longArtist))
+    let secondName = try #require(LyricsStoragePolicy.libraryFileBaseName(title: longTitle + "（下）", artist: longArtist))
+
+    #expect(firstName != secondName)
+}
+
+/// The name is looked up again on the next play, so shortening it has to give
+/// the same answer every time.
+@Test
+func aShortenedLibraryNameIsTheSameEveryTime() {
+    #expect(
+        LyricsStoragePolicy.libraryFileBaseName(title: longTitle, artist: longArtist)
+            == LyricsStoragePolicy.libraryFileBaseName(title: longTitle, artist: longArtist)
+    )
+}
+
+/// The lookup reads the name it writes: the shortened name is among the
+/// candidates, first.
+@Test
+func theLookupLooksForTheShortenedName() throws {
+    let writtenName = try #require(LyricsStoragePolicy.libraryFileBaseName(title: longTitle, artist: longArtist))
+
+    #expect(LyricsStoragePolicy.libraryFileBaseNameCandidates(title: longTitle, artist: longArtist).first == writtenName)
+}
