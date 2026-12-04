@@ -8,16 +8,16 @@
 
 | 模块 | 路径 | 源码行数 | 最近深审 | 深审时的提交 | 未结的严重问题 |
 |------|------|---------|---------|-------------|---------------|
-| LyricsX · Component | `LyricsX/Component/` | 5,022 | 2026-12-04 | `f5b606eb` | 7（3 待确认） |
-| LyricsX · Controller | `LyricsX/Controller/` | 1,110 | 2026-12-04 | `f5b606eb` | 1（待确认） |
+| LyricsX · Component | `LyricsX/Component/` | 5,022 | 2026-12-04 | `f5b606eb` | 0 |
+| LyricsX · Controller | `LyricsX/Controller/` | 1,110 | 2026-12-04 | `f5b606eb` | 0 |
 | LyricsX · Preferences | `LyricsX/Preferences/` | 2,925 | 2026-12-04 | `f5b606eb` | — |
-| LyricsX · Search | `LyricsX/Search/` | 696 | 2026-12-04 | `f5b606eb` | 1（待确认） |
-| LyricsX · Utility | `LyricsX/Utility/` | 2,078 | 2026-12-04 | `f5b606eb` | 3 |
+| LyricsX · Search | `LyricsX/Search/` | 696 | 2026-12-04 | `f5b606eb` | 0 |
+| LyricsX · Utility | `LyricsX/Utility/` | 2,078 | 2026-12-04 | `f5b606eb` | 0 |
 | LyricsX · View | `LyricsX/View/` | 1,714 | 2026-12-04 | `f5b606eb` | — |
 | LyricsX · 其余 | `LyricsX/AppleMusicLyrics/`、`Intents/`、`LyricsHUD/`、`TouchBar/` | 718 | 2026-12-04 | `f5b606eb` | — |
 | LyricsXHelper | `LyricsXHelper/` | 113 | 2026-12-04 | `f5b606eb` | — |
 | LyricsXWidget | `LyricsXWidget/` | 922 | 2026-12-04 | `f5b606eb` | — |
-| LyricsXFoundation | `LyricsXPackage/Sources/LyricsXFoundation/` | 4,945 | 2026-12-04 | `f5b606eb` | 1 |
+| LyricsXFoundation | `LyricsXPackage/Sources/LyricsXFoundation/` | 4,945 | 2026-12-04 | `f5b606eb` | 0 |
 | LyricsXWidgetShared | `LyricsXPackage/Sources/LyricsXWidgetShared/` | 689 | 2026-12-04 | `f5b606eb` | — |
 | AppleMusicLyricsPanel | `LyricsXPackage/Sources/AppleMusicLyricsPanel/` | 12,105 | 从未（2026-12-04 只审了改动集里的 10 个文件） | — | — |
 | 发版工具 | `Release.zsh`、`Scripts/`、`.github/workflows/` | 709 | 从未（2026-12-04 只审了改动集） | — | — |
@@ -26,7 +26,8 @@
 | LyricsXWidgetSharedTests | `LyricsXPackage/Tests/LyricsXWidgetSharedTests/` | 845 | 从未 | — | — |
 | 菜单栏探针 | `LyricsXPackage/Tests/MenuBarLyricsTests/`、`StatusItemProbeHost/`、`StatusItemProbeSupport/` | 2,210 | 从未 | — | — |
 
-「未结的严重问题」里，Controller 那一条（越界）的 Touch Bar 部分在「LyricsX · 其余」。
+2026-12-04 那一轮的 13 条严重问题当天都已修复（第 10、11 条为防御性修复）或判为误报，见那份报告的「修复状态」；
+深审时的提交仍记体检时的 `f5b606eb`，下一轮的改动集从它算起。
 
 **不审**：`swift-syntax/`（预编译 swift-syntax 的聚合 shim）、`docs/`（网站图片与旧设计文档）、`build/` 与 `Product/`（未跟踪的构建产物）、`Documentations/`、`ReleaseNotes/`（只做规则计数）、资源文件（`*.storyboard`、`*.xib`、`*.xcstrings`、`*.xcassets`，只在排除死代码的动态引用时搜）、`LyricsX.xcodeproj/`（只做规则计数）。
 

@@ -13,6 +13,27 @@
 
 结构上，`AppController` 约 2,000 行、承担七八种职责，是本轮几乎所有严重 bug 的所在地。`CXExtensions` 等处约 1,000 行死代码可以直接删。
 
+## 修复状态
+
+体检当天，用户决定 13 条都处理。修复在分支 `fix/codebase-audit-findings` 上逐条提交，能放进包测试的都先写了失败的测试；
+改动只在 app target 里的，按项目先例写了 Debug 断言或手工复查步骤。
+
+| 编号 | 结果 | 提交 | 验证 |
+|------|------|------|------|
+| 1 | 已修：自动写入只写空字段，或覆盖 LyricsX 自己写过、没人改过的文本（`MusicLyricsWriteRecord`，跨启动保留） | `8c5f3f87` | `MusicLyricsWriteRecordTests`，照旧行为「一律放行」时修复前失败；手工步骤见[把歌词写进「音乐」](../../Internal/MusicLyricsWriting.md)「怎么复查」 |
+| 2 | 已修：只在曲目查找前后都还在播放时才采信查找结果 | `3137843e` | 手工步骤见[歌词候选池](../../Internal/LyricsCandidatePool.md)「已知空白」 |
+| 3 | 已修：查找、写入「音乐」、撤回歌词都挪到串行的后台队列 | `3137843e` | `MusicTrack` 的三个现场读写在 Debug 版里一上主线程就 trap；手工步骤同上。同类「主线程同步等歌词队列」登记为这批不修 |
+| 4 | 已修：超长文件名截短并加指纹 | `7ef48e34` | `lyricsForATrackWithAVeryLongTitleCanBeWrittenToTheLibrary`，修复前报 POSIX 63。**更正**：门槛是 255 个 UTF-16 单元，不是 255 字节，134 个字符、386 字节的名字照常能写 |
+| 5 | 已修：书签过期时照常用解析出的地址并重建书签 | `d3aa0a06` | `SecurityScopedBookmarkProbes` 确认改名后书签跟过去且报过期；手工步骤见[歌词库的存放](../../Internal/LyricsLibraryStorage.md) |
+| 6 | 已修：偏移变化改在主线程上通知 | `ad230d52` | 用 Main Thread Checker 手工复查，见 `StatusMenuTitleAlignment.md` |
+| 7 | 已修：恢复「Enable lyrics filter」的判断，删掉没人读的 `LyricsSmartFilterEnabled` | `5690b18e` | 手工：Filter 页关掉开关后，含过滤关键字的行照常显示 |
+| 8 | 已修：两个 token 改存钥匙串，偏好里的旧值第一次读取时迁移 | `9c0e8c4f` | 手工步骤记在已裁决清单对应条目下 |
+| 9 | 已修：写入前核对「音乐」此刻播放的 persistent ID | `8c5f3f87` | 手工，同第 1 条 |
+| 10 | 防御性修复：取行前检查下标 | `e6da3ae3` | TSan 实测没有结论（报告没写出来），按用户决定直接加防护 |
+| 11 | 防御性修复：轮询定时器的替换统一到一个串行队列 | `e6da3ae3` | 同上 |
+| 12 | 已修：搜索面板收到结果时先算分 | `876dc6ff` | 要点搜索面板才能复现，没有实测，按 `CLAUDE.md` 的规则补上 |
+| 13 | 误报 | `d3aa0a06` | `SecurityScopedBookmarkProbes` 实测：非沙盒进程里子文件 URL 能开始访问。已记进已裁决清单 |
+
 ## 严重 bug
 
 ### 1. 开着「自动写入」时，「音乐」里原有的歌词被覆盖
@@ -48,11 +69,11 @@
 - **以前修过吗**: 没有。
 - **同类实例**: `LyricsX/Controller/LocalLyricsMenuController.swift:79` 和 `currentLyrics` 的 didSet（`AppController.swift:38`）在主线程经 `performOnLyricsDisplayQueue` 同步等歌词队列，而队列上的 `currentTrackChanged` 可能正在发同一个 Apple Event（复核判为 PLAUSIBLE，根因相同，修法不同：别让主线程 `sync` 进一个会阻塞的队列）。
 
-### 4. 歌词库的文件名不限长度，长歌名的歌词存不进去
+### 4. 歌词库的文件名不限长度，超长歌名的歌词存不进去
 
 - **位置**: `LyricsXPackage/Sources/LyricsXFoundation/LyricsStoragePolicy.swift:211`、`:284-286`
 - **判定**: CONFIRMED
-- **失败场景**: 「歌名 - 歌手.lrcx」超过 255 字节（中日文约 85 个字，古典曲目、带 feat. 的长标题常见）时，`persist()` 写文件得到 ENAMETOOLONG，被 catch 后返回 false。这首歌每次播放都重新搜索，用户手选的歌词重启后也找不回来。
+- **失败场景**: 「歌名 - 歌手.lrcx」超过 255 个 UTF-16 单元（修复时实测更正：原先写的「255 字节、约 85 个中日文字」不对）时，`persist()` 写文件得到 ENAMETOOLONG，被 catch 后返回 false。这首歌每次播放都重新搜索，用户手选的歌词重启后也找不回来。
 - **能复现吗**: 能，确定性路径，只需要一个足够长的歌名。
 - **新的还是旧的**: 现在的写法来自 `301eff52`（2026-07-22，「share LRCX destination and atomic writes」），master 上有。拼文件名的方式沿用自更早的代码。
 - **值不值得修**: 建议修，改动小：按 UTF-8 字节截断，并在截断后加一段短哈希，避免重名。
@@ -142,7 +163,7 @@
 ### 13. 自定义保存目录下，歌词库文件可能一直读不到
 
 - **位置**: `LyricsX/Component/AppController.swift:1198`、`:1524`、`:1720`（把拼接出的子文件 URL 当作 security-scoped URL 传入）；`:1573`（`loadLyrics` 在 `startAccessingSecurityScopedResource()` 失败时返回 nil）
-- **判定**: PLAUSIBLE（补漏发现，主线程复核，**没有独立复核**）
+- **判定**: PLAUSIBLE（补漏发现，主线程复核，**没有独立复核**）。修复时用探针实测，判为**误报**，见上文「修复状态」
 - **失败场景**: 写入与读手选文件用的是书签解析出的目录 URL，这三处读歌词库用的却是子文件 URL。子 URL 不带 security scope 时，`startAccessingSecurityScopedResource()` 返回 false，`loadLyrics` 随即返回 nil。结果是：选了自定义目录的用户，自动查找、搜不到时的兜底和「本地歌词」菜单都读不到库里的文件，每次播放都重新搜索；新结果写盘时会覆盖同名的手选歌词文件。
 - **缺的证据**: 在自定义目录下播一首已经存过歌词的歌，看它是否重新搜索。app 没开沙盒，非沙盒进程里这个调用对子 URL 返回什么要实测。
 - **新旧 / 来历**: `63a585bd`（2026-08-11，绕过歌词库缓存的开关）引入，`2ff05a0f`（11-18，#217）照抄到菜单；master 上有。
