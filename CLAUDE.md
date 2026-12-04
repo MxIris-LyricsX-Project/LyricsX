@@ -45,7 +45,9 @@ hand.
 `LyricsXPackage` has three suites. `LyricsXFoundationTests` covers the pure
 policies — lyrics storage destinations and what rejecting lyrics may take
 with it (LyricsX's library file, and Music's lyrics only while they are
-still the text LyricsX wrote there), editing eligibility, HUD window configuration and its font fallback,
+still the text LyricsX wrote there), what automatic writing may replace in
+Music (`MusicLyricsWriteRecord`: an empty field, or the text LyricsX wrote
+there itself, remembered across launches), editing eligibility, HUD window configuration and its font fallback,
 playback-position preservation, candidate-pool ordering, the manual-selection
 override table, which track picked results belong to, the search panel's
 selection, when it searches again for a newly playing track and when its

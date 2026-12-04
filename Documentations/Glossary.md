@@ -45,6 +45,13 @@
 都经 `AppController.rememberLyricsSelection` 更新它，细节见
 [歌词候选池](Internal/LyricsCandidatePool.md)。
 
+## 写入记录（music lyrics write record）
+
+LyricsX 按曲目记下的、它写进「音乐」歌词字段的内容指纹（`MusicLyricsWriteRecord`，存在偏好
+`LyricsWrittenToMusic`），跨启动保留。自动写入靠它分辨字段里是自己写的还是用户的：只写空字段或覆盖
+记录里那份；否掉歌词时也靠它认出以前启动写进去的那份。不要和覆盖表混淆 —— 覆盖表记的是用户手选了
+哪份本地歌词，写入记录记的是 LyricsX 往「音乐」里写了什么。详见[把歌词写进「音乐」](Internal/MusicLyricsWriting.md)。
+
 ## Route B / name recovery
 
 Apple Music 曲目本地化名恢复：先拿到曲目的原文（母语）名，再用它重新搜索。

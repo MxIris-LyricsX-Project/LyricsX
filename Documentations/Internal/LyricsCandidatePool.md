@@ -150,7 +150,7 @@
 
 ## 六、被取消的搜索不跑收尾
 
-搜索循环之后的步骤 —— 本地歌词库兜底、`writeToiTunes(overwrite: true)`、补充搜索的
+搜索循环之后的步骤 —— 本地歌词库兜底、写入「音乐」（`writeLyricsToMusic`）、补充搜索的
 「没有找到其他歌词」提示 —— 只对跑完的搜索有意义。可是消费方的任务被取消时，
 `AsyncThrowingStream` 是**正常结束**而不是抛 `CancellationError`，所以原来那些
 `catch is CancellationError` 从来没生效过：切歌或按「歌词错误」之后，收尾照样执行，

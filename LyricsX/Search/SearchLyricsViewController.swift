@@ -224,7 +224,7 @@ class SearchLyricsViewController: NSViewController, NSTableViewDelegate, NSTable
         AppController.shared.adoptLyricsCandidates(searchResult, selecting: lrc, for: track)
         rememberSelection(of: lrc, for: track, ifPersisted: didPersist)
         if defaults[.writeToiTunesAutomatically] {
-            AppController.shared.writeToiTunes(overwrite: true)
+            AppController.shared.writeLyricsToMusic(for: track, automatically: true)
         }
     }
 

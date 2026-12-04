@@ -107,7 +107,7 @@ public enum LyricsStoragePolicy {
         return contentsLyricsXWrote.contains { comparableLines(of: $0) == linesInMusic }
     }
 
-    private static func comparableLines(of text: String) -> [String] {
+    static func comparableLines(of text: String) -> [String] {
         text.components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
@@ -225,7 +225,7 @@ public enum LyricsStoragePolicy {
         guard fileNameLength(of: name) > maximumLibraryFileBaseNameLength else {
             return name
         }
-        let fingerprintSuffix = " " + stableFingerprint(of: name)
+        let fingerprintSuffix = " " + StableFingerprint.hexadecimal(of: name)
         let lengthAvailableForName = maximumLibraryFileBaseNameLength - fileNameLength(of: fingerprintSuffix)
         var shortenedName = ""
         var shortenedNameLength = 0
@@ -242,18 +242,6 @@ public enum LyricsStoragePolicy {
 
     private static func fileNameLength(of name: String) -> Int {
         name.decomposedStringWithCanonicalMapping.utf16.count
-    }
-
-    /// 64-bit FNV-1a over the UTF-8 bytes, as hexadecimal. `hashValue` will
-    /// not do: it is seeded differently in every process.
-    private static func stableFingerprint(of name: String) -> String {
-        var hash: UInt64 = 0xCBF2_9CE4_8422_2325
-        for byte in name.utf8 {
-            hash ^= UInt64(byte)
-            hash = hash &* 0x0000_0100_0000_01B3
-        }
-        let hexadecimal = String(hash, radix: 16)
-        return String(repeating: "0", count: 16 - hexadecimal.count) + hexadecimal
     }
 
     public static func libraryFileBaseNameCandidates(title: String?, artist: String?) -> [String] {

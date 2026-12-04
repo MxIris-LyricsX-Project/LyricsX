@@ -345,7 +345,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
     }
 
     @IBAction func writeToiTunes(_ sender: Any?) {
-        AppController.shared.writeToiTunes(overwrite: true)
+        guard let track = selectedPlayer.currentTrack else {
+            return
+        }
+        AppController.shared.writeLyricsToMusic(for: track, automatically: false)
     }
 
     @IBAction func searchLyrics(_ sender: Any?) {

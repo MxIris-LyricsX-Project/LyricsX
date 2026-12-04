@@ -47,7 +47,7 @@ final class AppController: NSObject {
     var searchRequest: LyricsSearchRequest?
     var searchTask: Task<Void, Never>?
 
-    /// What `writeToiTunes` last put into Music, and into which track.
+    /// What `writeLyricsToMusic` last put into Music, and into which track.
     /// Rejected lyrics come back out of Music only while it still holds
     /// LyricsX's own text, and by then the lyrics on screen may write something
     /// else — a translation arrived, the offset moved — so the comparison takes
@@ -431,17 +431,48 @@ final class AppController: NSObject {
         return min(1, wrapCheckTime - playbackTime)
     }
 
-    func writeToiTunes(overwrite: Bool) {
+    /// Writes the lyrics on screen into Music's lyrics field for `track`.
+    ///
+    /// Automatic writing — after a search, a hand pick, or a result applied
+    /// from the search panel — only fills an empty field or replaces text
+    /// LyricsX wrote there itself and nobody edited since
+    /// (`MusicLyricsWriteRecord`). The status menu's item replaces whatever
+    /// is there, because the user asked for exactly that.
+    ///
+    /// `track` is the track the lyrics belong to, and nothing is written
+    /// unless Music still plays it. The scripting object reads and writes
+    /// whatever Music plays *now*, so a search that ended as the track
+    /// changed would otherwise put one track's lyrics into the next one's.
+    func writeLyricsToMusic(for track: MusicTrack, automatically: Bool) {
         guard selectedPlayer.name == .appleMusic,
               let currentLyrics = currentLyrics,
-              let track = selectedPlayer.currentTrack,
-              let scriptingBridgeTrack = track.originalTrack,
-              overwrite || (scriptingBridgeTrack.value(forKey: "lyrics") as! String?)?.isEmpty != false else {
+              let playingTrack = selectedPlayer.currentTrack,
+              playingTrack.id == track.id,
+              let scriptingBridgeTrack = playingTrack.originalTrack,
+              // Asked of Music itself: the player's cached track can still
+              // be `track` for a moment after Music has moved on.
+              scriptingBridgeTrack.value(forKey: "persistentID") as? String == track.id else {
             return
+        }
+        if automatically {
+            let lyricsInMusic = scriptingBridgeTrack.value(forKey: "lyrics") as? String
+            guard MusicLyricsWriteRecord.allowsAutomaticWrite(
+                over: lyricsInMusic,
+                forTrackId: track.id,
+                in: defaults[.lyricsWrittenToMusic]
+            ) else {
+                return
+            }
         }
         let content = musicLyricsContent(for: currentLyrics)
         scriptingBridgeTrack.setValue(content, forKey: "lyrics")
         lastLyricsWrittenToMusic = (track.id, content)
+        defaults[.lyricsWrittenToMusic] = MusicLyricsWriteRecord.recording(
+            content,
+            forTrackId: track.id,
+            in: defaults[.lyricsWrittenToMusic],
+            at: Date()
+        )
     }
 
     /// Takes rejected lyrics back out of Music, where automatic writing may
@@ -456,13 +487,19 @@ final class AppController: NSObject {
         if let lastLyricsWrittenToMusic, lastLyricsWrittenToMusic.trackIdentifier == track.id {
             contentsLyricsXWrote.append(lastLyricsWrittenToMusic.content)
         }
-        // A write from an earlier launch left no record, but wrote what the
-        // rejected lyrics still write.
+        // A write the record no longer holds — trimmed, or from a release
+        // before the record existed — still wrote what the rejected lyrics
+        // write now, unless the preferences changed since.
         if let currentLyrics {
             contentsLyricsXWrote.append(musicLyricsContent(for: currentLyrics))
         }
-        guard LyricsStoragePolicy.clearsLyricsInMusicWhenRejected(
-            lyricsInMusic: track.lyrics,
+        let lyricsInMusic = track.lyrics
+        guard MusicLyricsWriteRecord.lyricsXWrote(
+            lyricsInMusic,
+            forTrackId: track.id,
+            in: defaults[.lyricsWrittenToMusic]
+        ) || LyricsStoragePolicy.clearsLyricsInMusicWhenRejected(
+            lyricsInMusic: lyricsInMusic,
             contentsLyricsXWrote: contentsLyricsXWrote
         ) else {
             return
@@ -481,7 +518,7 @@ final class AppController: NSObject {
         candidateReplenishTask?.cancel()
     }
 
-    /// The text `writeToiTunes` puts into Music for `lyrics` under the current
+    /// The text `writeLyricsToMusic` puts into Music for `lyrics` under the current
     /// preferences.
     private func musicLyricsContent(for lyrics: Lyrics) -> String {
         let content: String
@@ -629,7 +666,7 @@ final class AppController: NSObject {
                 loadLibraryLyricsIfSearchFoundNothing(for: track, title: title, artist: artist)
 
                 if defaults[.writeToiTunesAutomatically] {
-                    writeToiTunes(overwrite: true)
+                    writeLyricsToMusic(for: track, automatically: true)
                 }
             } catch {
                 #log(.error, "Failed to fetch lyrics: \(error.localizedDescription, privacy: .public)")
@@ -1442,7 +1479,7 @@ final class AppController: NSObject {
             rememberLyricsSelection(.file(persistedURL), for: track)
         }
         if defaults[.writeToiTunesAutomatically] {
-            writeToiTunes(overwrite: true)
+            writeLyricsToMusic(for: track, automatically: true)
         }
     }
 

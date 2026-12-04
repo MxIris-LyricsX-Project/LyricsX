@@ -151,6 +151,11 @@ extension UserDefaults.DefaultsKeys {
     /// `LyricsSelectionOverrideTable`. Consulted before every automatic lookup
     /// so a manual pick is not undone by an embedded or beside-track file.
     static let lyricsSelectionOverrides = Key<[String: String]>("LyricsSelectionOverrides")
+    /// Track id -> a fingerprint of the lyrics LyricsX last wrote into Music
+    /// for that track, encoded by `MusicLyricsWriteRecord`. Automatic writing
+    /// only replaces what this says LyricsX wrote, so the user's own lyrics in
+    /// Music are left alone.
+    static let lyricsWrittenToMusic = Key<[String: String]>("LyricsWrittenToMusic")
 
     static let selectedLanguage = Key<String?>("SelectedLanguage")
 
