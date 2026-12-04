@@ -78,6 +78,11 @@
 
 **若理由失效**：1.9.0 正式版发布之后，这条就该修了，不能再以「发版前」为由跳过。
 
+**2026-12-04 已修复**：1.9.0 发布后理由失效，代码库体检（报告第 1 条）重新报告后修掉。自动写入只写空字段、或覆盖写入记录
+（`MusicLyricsWriteRecord`）里 LyricsX 自己写过且没人改过的那份，判断由 `MusicLyricsWriteRecordTests` 覆盖（照旧行为
+「一律放行」时修复前失败）；写入前还核对「音乐」此刻播放的仍是歌词所属的那首。说明与手工复查步骤见
+[把歌词写进「音乐」](Internal/MusicLyricsWriting.md)。
+
 ---
 
 ## 2026-10-28 · 发 RC2 前的取舍
@@ -104,6 +109,13 @@
 
 **裁决：暂缓。** 搬进钥匙串还要迁移已有用户的值，发版前不动。AI 翻译的 API key 已经存在钥匙串里（`AITranslationService`），
 照它的做法改。
+
+**2026-12-04 已修复**：1.9.0 发布后理由失效，代码库体检（报告第 8 条）重新报告后修掉，连同同样明文存放的 Musixmatch token。
+两个 token 改由 `LyricsSourceTokenStore` 存在钥匙串里；偏好里还有旧值的，第一次读取时搬进钥匙串，搬成功才从偏好删掉，
+钥匙串写不进时 token 暂留在偏好里照常可用。降级到这之前的版本会读不到 token，要重新填。代码在 app target 里，没有
+自动化测试；手工复查：在旧版填好两个 token → 换新版启动、打开实验室页，两个输入框仍显示 token，
+`defaults read com.JH.LyricsX AppleMusicMediaUserToken` 报不存在，Apple Music 歌词照常搜得到；清空输入框后钥匙串访问
+里对应的条目消失。
 
 ### Intel 双显卡的 Mac 会切到独立显卡 —— 疑似，暂缓
 

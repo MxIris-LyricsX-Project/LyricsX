@@ -121,13 +121,8 @@ class PreferenceLabViewController: PreferenceViewController {
             )
         }
 
-        if let token = defaults[.musixmatchToken] {
-            musixmatchTokenField.stringValue = token
-        } else {
-            musixmatchTokenField.stringValue = ""
-        }
-
-        appleMusicMediaUserTokenField.stringValue = defaults[.appleMusicMediaUserToken] ?? ""
+        musixmatchTokenField.stringValue = LyricsSourceTokenStore.token(.musixmatch) ?? ""
+        appleMusicMediaUserTokenField.stringValue = LyricsSourceTokenStore.token(.appleMusicMediaUser) ?? ""
         appleMusicStorefrontField.stringValue = defaults[.appleMusicStorefront] ?? ""
         appleMusicLanguageField.stringValue = defaults[.appleMusicLanguage] ?? ""
         preferredLyricsTranslationLanguageField.stringValue = defaults[.preferredLyricsTranslationLanguage] ?? ""
@@ -159,7 +154,7 @@ class PreferenceLabViewController: PreferenceViewController {
         updateMaximumPaneHeight()
         // A token can expire while the app runs; what the row says should be
         // what Apple Music says now, not what it said at launch.
-        if let token = defaults[.appleMusicMediaUserToken], !token.isEmpty {
+        if LyricsSourceTokenStore.token(.appleMusicMediaUser) != nil {
             checkAppleMusicTokenAgain()
         }
     }
@@ -727,12 +722,7 @@ class PreferenceLabViewController: PreferenceViewController {
     }
 
     @IBAction func musixmatchTokenChanged(_ sender: NSTextField) {
-        let value = sender.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        if value.isEmpty {
-            defaults.remove(.musixmatchToken)
-        } else {
-            defaults[.musixmatchToken] = value
-        }
+        LyricsSourceTokenStore.store(sender.stringValue, for: .musixmatch)
 
         // Update lyrics manager when token changes
         Task { @MainActor in await AppController.shared.updateLyricsManager() }
@@ -744,12 +734,7 @@ class PreferenceLabViewController: PreferenceViewController {
     /// `music.apple.com` cookies). The provider rebuild picks up the new
     /// value and constructs a fresh `AppleMusicSession` against it.
     @IBAction func appleMusicMediaUserTokenChanged(_ sender: NSTextField) {
-        let value = sender.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        if value.isEmpty {
-            defaults.remove(.appleMusicMediaUserToken)
-        } else {
-            defaults[.appleMusicMediaUserToken] = value
-        }
+        LyricsSourceTokenStore.store(sender.stringValue, for: .appleMusicMediaUser)
         Task { @MainActor in await AppController.shared.updateLyricsManager() }
     }
 

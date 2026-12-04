@@ -298,7 +298,7 @@ final class AppController: NSObject {
         // so no search — automatic, the search panel's or the next-candidate
         // refill — sends it a request.
         let sourceSwitches = LyricsSourceSwitches(disabledSourceIdentifiers: defaults[.disabledLyricsSources])
-        let musixmatchToken = defaults[.musixmatchToken].flatMap { $0.isEmpty ? nil : $0 }
+        let musixmatchToken = LyricsSourceTokenStore.token(.musixmatch)
         var tokenFreeProviders: [LyricsProvider] = [
             LyricsProviders.Service.netease,
             LyricsProviders.Service.qq,
@@ -328,8 +328,7 @@ final class AppController: NSObject {
         // without that, every fetch would fail and pollute the result
         // stream. The verdict is published for the Lab pane.
         guard #available(macOS 12.0, *),
-              let token = defaults[.appleMusicMediaUserToken],
-              !token.isEmpty
+              let token = LyricsSourceTokenStore.token(.appleMusicMediaUser)
         else {
             appleMusicTokenCheck = .noToken
             return

@@ -243,6 +243,8 @@ extension UserDefaults.DefaultsKeys {
     /// output device, added on top of the global offset.
     static let playbackRouteLyricsOffsets = Key<Data?>("PlaybackRouteLyricsOffsets")
 
+    /// Where the Musixmatch token sat in plain text before it moved to the
+    /// Keychain. Only `LyricsSourceTokenStore` reads it, to move a token still here.
     static let musixmatchToken = Key<String?>("MusixmatchToken")
 
     //
@@ -299,6 +301,8 @@ extension UserDefaults.DefaultsKeys {
     // user consent, which Route A's endpoint does not honor).
     //
     // When empty, the Apple Music provider is not registered.
+    /// Where the Apple Music token sat in plain text before it moved to the
+    /// Keychain. Only `LyricsSourceTokenStore` reads it, to move a token still here.
     static let appleMusicMediaUserToken = Key<String?>("AppleMusicMediaUserToken")
 
     // Storefront override (2-letter country code, e.g. "cn", "us", "jp").
