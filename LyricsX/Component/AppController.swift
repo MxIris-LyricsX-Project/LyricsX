@@ -431,6 +431,33 @@ final class AppController: NSObject {
         return min(1, wrapCheckTime - playbackTime)
     }
 
+    /// Where LyricsX talks to Music for the lyrics it reads and writes there:
+    /// the lookup behind `rememberLyricsSelection`, which reads the track's
+    /// embedded lyrics, writing lyrics into Music and taking rejected ones
+    /// back out. An Apple Event blocks until Music answers, which takes a
+    /// while when Music is busy — syncing its library, showing a dialog — so
+    /// none of this runs on the main thread. Serial, so that picks made in a
+    /// row reach the table of hand picks in order, and so that the record of
+    /// the last write is only touched here.
+    private let musicScriptingQueue = DispatchQueue(label: "LyricsX.MusicScripting", qos: .userInitiated)
+
+    /// Whether Music plays `track` right now. The scripting object behind a
+    /// track reads and writes whatever Music plays *now*, not the track it
+    /// came with, and the player's cached current track can still say
+    /// `track` for a moment after Music moved on, so Music itself is asked
+    /// for the persistent ID too. Other players have no such live object.
+    private func musicIsPlaying(_ track: MusicTrack) -> Bool {
+        guard let playingTrack = selectedPlayer.currentTrack, playingTrack.id == track.id else {
+            return false
+        }
+        guard selectedPlayer.name == .appleMusic,
+              let scriptingBridgeTrack = playingTrack.originalTrack,
+              scriptingBridgeTrack.responds(to: Selector(("persistentID"))) else {
+            return true
+        }
+        return scriptingBridgeTrack.value(forKey: "persistentID") as? String == track.id
+    }
+
     /// Writes the lyrics on screen into Music's lyrics field for `track`.
     ///
     /// Automatic writing — after a search, a hand pick, or a result applied
@@ -440,39 +467,38 @@ final class AppController: NSObject {
     /// is there, because the user asked for exactly that.
     ///
     /// `track` is the track the lyrics belong to, and nothing is written
-    /// unless Music still plays it. The scripting object reads and writes
-    /// whatever Music plays *now*, so a search that ended as the track
-    /// changed would otherwise put one track's lyrics into the next one's.
+    /// unless Music still plays it when the write happens, on
+    /// `musicScriptingQueue`: otherwise a search that ended as the track
+    /// changed would put one track's lyrics into the next one's.
     func writeLyricsToMusic(for track: MusicTrack, automatically: Bool) {
-        guard selectedPlayer.name == .appleMusic,
-              let currentLyrics = currentLyrics,
-              let playingTrack = selectedPlayer.currentTrack,
-              playingTrack.id == track.id,
-              let scriptingBridgeTrack = playingTrack.originalTrack,
-              // Asked of Music itself: the player's cached track can still
-              // be `track` for a moment after Music has moved on.
-              scriptingBridgeTrack.value(forKey: "persistentID") as? String == track.id else {
+        guard selectedPlayer.name == .appleMusic, let currentLyrics else {
             return
         }
-        if automatically {
-            let lyricsInMusic = scriptingBridgeTrack.value(forKey: "lyrics") as? String
-            guard MusicLyricsWriteRecord.allowsAutomaticWrite(
-                over: lyricsInMusic,
-                forTrackId: track.id,
-                in: defaults[.lyricsWrittenToMusic]
-            ) else {
+        // Read here, where the lyrics on screen are read, not on the queue.
+        let content = musicLyricsContent(for: currentLyrics)
+        musicScriptingQueue.async { [self] in
+            guard musicIsPlaying(track), let scriptingBridgeTrack = selectedPlayer.currentTrack?.originalTrack else {
                 return
             }
+            if automatically {
+                let lyricsInMusic = scriptingBridgeTrack.value(forKey: "lyrics") as? String
+                guard MusicLyricsWriteRecord.allowsAutomaticWrite(
+                    over: lyricsInMusic,
+                    forTrackId: track.id,
+                    in: defaults[.lyricsWrittenToMusic]
+                ) else {
+                    return
+                }
+            }
+            scriptingBridgeTrack.setValue(content, forKey: "lyrics")
+            lastLyricsWrittenToMusic = (track.id, content)
+            defaults[.lyricsWrittenToMusic] = MusicLyricsWriteRecord.recording(
+                content,
+                forTrackId: track.id,
+                in: defaults[.lyricsWrittenToMusic],
+                at: Date()
+            )
         }
-        let content = musicLyricsContent(for: currentLyrics)
-        scriptingBridgeTrack.setValue(content, forKey: "lyrics")
-        lastLyricsWrittenToMusic = (track.id, content)
-        defaults[.lyricsWrittenToMusic] = MusicLyricsWriteRecord.recording(
-            content,
-            forTrackId: track.id,
-            in: defaults[.lyricsWrittenToMusic],
-            at: Date()
-        )
     }
 
     /// Takes rejected lyrics back out of Music, where automatic writing may
@@ -483,28 +509,35 @@ final class AppController: NSObject {
         guard selectedPlayer.name == .appleMusic else {
             return
         }
-        var contentsLyricsXWrote: [String] = []
-        if let lastLyricsWrittenToMusic, lastLyricsWrittenToMusic.trackIdentifier == track.id {
-            contentsLyricsXWrote.append(lastLyricsWrittenToMusic.content)
-        }
         // A write the record no longer holds — trimmed, or from a release
         // before the record existed — still wrote what the rejected lyrics
-        // write now, unless the preferences changed since.
-        if let currentLyrics {
-            contentsLyricsXWrote.append(musicLyricsContent(for: currentLyrics))
+        // write now, unless the preferences changed since. Taken here,
+        // before they leave the screen.
+        let rejectedLyricsContent = currentLyrics.map { musicLyricsContent(for: $0) }
+        musicScriptingQueue.async { [self] in
+            guard musicIsPlaying(track) else {
+                return
+            }
+            var contentsLyricsXWrote: [String] = []
+            if let lastLyricsWrittenToMusic, lastLyricsWrittenToMusic.trackIdentifier == track.id {
+                contentsLyricsXWrote.append(lastLyricsWrittenToMusic.content)
+            }
+            if let rejectedLyricsContent {
+                contentsLyricsXWrote.append(rejectedLyricsContent)
+            }
+            let lyricsInMusic = track.lyrics
+            guard MusicLyricsWriteRecord.lyricsXWrote(
+                lyricsInMusic,
+                forTrackId: track.id,
+                in: defaults[.lyricsWrittenToMusic]
+            ) || LyricsStoragePolicy.clearsLyricsInMusicWhenRejected(
+                lyricsInMusic: lyricsInMusic,
+                contentsLyricsXWrote: contentsLyricsXWrote
+            ) else {
+                return
+            }
+            track.setLyrics("")
         }
-        let lyricsInMusic = track.lyrics
-        guard MusicLyricsWriteRecord.lyricsXWrote(
-            lyricsInMusic,
-            forTrackId: track.id,
-            in: defaults[.lyricsWrittenToMusic]
-        ) || LyricsStoragePolicy.clearsLyricsInMusicWhenRejected(
-            lyricsInMusic: lyricsInMusic,
-            contentsLyricsXWrote: contentsLyricsXWrote
-        ) else {
-            return
-        }
-        track.setLyrics("")
     }
 
     /// Stops both searches that may still be running for the current track,
@@ -1592,17 +1625,32 @@ final class AppController: NSObject {
     /// outranks the whole lookup and would bring that pick back on the next
     /// play.
     ///
-    /// Reads what the lookup reads: the track's embedded lyrics, over Apple
-    /// Events, and the lyrics files.
+    /// Returns at once: the lookup reads the track's embedded lyrics over
+    /// Apple Events, so the table is updated on `musicScriptingQueue`.
     func rememberLyricsSelection(_ pick: LocalLyricsSource, for track: MusicTrack) {
-        let lookupResult = automaticLocalLookup(for: track, title: track.title ?? "", artist: track.artist ?? "")
-        defaults[.lyricsSelectionOverrides] = LyricsSelectionOverrideTable.remembering(
-            pick,
-            forTrackId: track.id,
-            automaticLookupResult: lookupResult.flatMap { $0.endsLookup ? $0.source : nil },
-            in: defaults[.lyricsSelectionOverrides],
-            at: Date()
-        )
+        musicScriptingQueue.async { [self] in
+            // The lookup reads the embedded lyrics and the file beside the
+            // track from whatever Music plays now, not from `track`. For a
+            // track that is not playing — the search panel saves picks for one
+            // that has stopped — it would read another track's and could drop
+            // this one's entry, so it only counts while `track` plays from
+            // before the lookup to after it. An entry the lookup did not need
+            // costs nothing.
+            var automaticLookupResult: LocalLyricsSource?
+            if musicIsPlaying(track),
+               let lookupResult = automaticLocalLookup(for: track, title: track.title ?? "", artist: track.artist ?? ""),
+               lookupResult.endsLookup,
+               musicIsPlaying(track) {
+                automaticLookupResult = lookupResult.source
+            }
+            defaults[.lyricsSelectionOverrides] = LyricsSelectionOverrideTable.remembering(
+                pick,
+                forTrackId: track.id,
+                automaticLookupResult: automaticLookupResult,
+                in: defaults[.lyricsSelectionOverrides],
+                at: Date()
+            )
+        }
     }
 
     private func loadLyrics(at fileURL: URL, securityScopedURL: URL?, title: String, artist: String) -> Lyrics? {

@@ -26,8 +26,16 @@ extension MusicPlayerName {
     }
 }
 
+/// Each of these asks the player over Apple Events and blocks until it
+/// answers, which takes a while when Music is busy — syncing its library,
+/// showing a dialog. From the main thread that was a beach ball, so Debug
+/// builds trap on the first call from there; run them on
+/// `AppController`'s Music scripting queue or the lyrics display queue.
 extension MusicTrack {
     var lyrics: String? {
+        #if DEBUG
+        dispatchPrecondition(condition: .notOnQueue(.main))
+        #endif
         guard let originalTrack = originalTrack,
               originalTrack.responds(to: Selector(("lyrics"))) else {
             return nil
@@ -36,6 +44,9 @@ extension MusicTrack {
     }
 
     func setLyrics(_ lyrics: String) {
+        #if DEBUG
+        dispatchPrecondition(condition: .notOnQueue(.main))
+        #endif
         guard let originalTrack = originalTrack,
               originalTrack.responds(to: Selector(("setLyrics:"))) else {
             return
@@ -47,6 +58,9 @@ extension MusicTrack {
         if let url = fileURL {
             return url
         }
+        #if DEBUG
+        dispatchPrecondition(condition: .notOnQueue(.main))
+        #endif
         guard let originalTrack = originalTrack,
               originalTrack.responds(to: Selector(("location"))) else {
             return nil
