@@ -477,3 +477,30 @@ actor 的方案，还在等回复。这次只堵已确认会崩的「读分数�
 已给这两次访问排了先后）。没有证据就不改。
 
 **若理由失效**：TSan 或崩溃报告指到 `lyricsOffset` 的 setter，就把它的写入放进 `performOnLyricsDisplayQueue`。
+
+## 2026-12-04 · 首次代码库体检
+
+体检报告是 [CodebaseAudit20261204](Reviews/CodebaseAudits/CodebaseAudit20261204.md)，其中确认和待确认的严重 bug 都定为要修。
+另外两条结构类发现用户同意不修，记在下面。
+
+### 项目级构建配置里写着 `DEVELOPMENT_TEAM` —— 违反「设置不写回 pbxproj」，不修
+
+**发现内容**：`project.pbxproj` 里项目级 Debug 和 Release 两个配置的 `buildSettings` 都写着 `DEVELOPMENT_TEAM = D5Q73692VW`，
+违反 `CLAUDE.md`「Build System」里设置只放 `Config/*.xcconfig` 的规定。它们是 `bc47dc95`（2026-06-28，给小组件开 iCloud）
+时由 Xcode 的签名界面写进去的。
+
+**裁决：不修。** 值与 `Config/Shared.xcconfig` 里的相同，现在没有效果上的差别。删掉之后，下次在 Xcode 里改签名或
+capability，它又会写回来。
+
+**若理由失效**：要换开发团队，或者两处的值不再一致时，删掉 pbxproj 里的这两行，只改 xcconfig。
+
+### 「哪些设置变了要重建歌词源组」分在 `AppController` 和视图控制器两处 —— 不修
+
+**发现内容**：`AppController` 自己订阅了一部分会影响歌词源组的偏好键。另一部分（`disabledLyricsSources`、Musixmatch 与
+Apple Music 的 token、店面、语言）靠歌词源页和实验室页写完设置后手动调 `updateLyricsManager()`。从别的路径写这些
+设置时，歌词源组不会重建。
+
+**裁决：不修。** 这些键目前都只有设置页这一个写入方，没有实际漏掉的路径。
+
+**若理由失效**：出现第二个写这些设置的入口时（导入导出设置、偏好迁移），改由 `AppController` 统一订阅全部相关键，
+视图控制器只写设置。

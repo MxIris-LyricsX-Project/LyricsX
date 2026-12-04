@@ -165,6 +165,8 @@
 
 - [已裁决的 code review 发现](ReviewDecisions.md) —— 判定为误报、不值得修或暂缓修的发现及其理由。
   **每次 code review 先对照这份清单**，已裁决的不再重复走四问。
+- [代码库体检账本](Reviews/CodebaseAudits/README.md) —— 定期全仓体检的模块轮转表、规则违规计数的趋势和每轮报告的索引；
+  下一轮体检从这里接着审。
 
 ## 发布与版本
 
