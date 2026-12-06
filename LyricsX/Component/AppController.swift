@@ -63,6 +63,8 @@ final class AppController: NSObject {
     /// would otherwise drop its results into the next track's pool.
     private var candidatePoolTrackId: String?
 
+    private var automaticSearchTrackID: String?
+
     /// Set once the user picks a candidate by hand. While pinned, arriving
     /// results still enter the pool but never replace `currentLyrics` —
     /// otherwise a late high-priority result would yank the screen straight
@@ -353,6 +355,22 @@ final class AppController: NSObject {
                 providers: tokenFreeProviders + [LyricsProviders.Service.appleMusic.create(options)],
                 plugins: plugins
             )
+            retryAutomaticSearchIfNeeded()
+        }
+    }
+
+    private func retryAutomaticSearchIfNeeded() {
+        guard let trackID = selectedPlayer.currentTrack?.id else { return }
+        DispatchQueue.lyricsDisplay.async { [weak self] in
+            guard let self,
+                  self.automaticSearchTrackID == trackID,
+                  selectedPlayer.currentTrack?.id == trackID,
+                  self.currentLyrics == nil,
+                  !self.candidateSelectionIsPinned
+            else {
+                return
+            }
+            self.currentTrackChanged()
         }
     }
 
@@ -620,6 +638,7 @@ final class AppController: NSObject {
         currentLyrics = nil
         currentLineIndex = nil
         searchTask?.cancel()
+        automaticSearchTrackID = nil
         resetLyricsCandidatePool()
         guard let track = selectedPlayer.currentTrack else {
             Task { await ArtworkSimilarityScorer.shared.updateNowPlaying(image: nil, trackId: nil) }
@@ -668,6 +687,7 @@ final class AppController: NSObject {
         startLyricsTranslation(for: currentLyrics)
 
         searchRequest = request
+        automaticSearchTrackID = track.id
         searchTask = Task { @MainActor in
             do {
                 // Accept the first arrived lyrics immediately,
