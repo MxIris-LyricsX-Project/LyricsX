@@ -21,7 +21,12 @@ enum ArtworkComparisonOutcome {
 actor ArtworkSimilarityScorer {
     static let shared = ArtworkSimilarityScorer()
 
-    private var currentFingerprint: ArtworkFingerprint?
+    /// The playing track's cover fingerprint, worked out in the background
+    /// (`ArtworkFingerprint.computed(from:)`). Kept as the task rather than
+    /// its value, so a comparison that arrives while it is still being worked
+    /// out — the first candidates of a new track — waits for the new track's
+    /// cover instead of finding none.
+    private var currentFingerprint: Task<ArtworkFingerprint?, Never>?
     private var currentTrackId: String?
 
     private let candidateDownloadLimit = 24
@@ -55,7 +60,7 @@ actor ArtworkSimilarityScorer {
         if trackId == currentTrackId {
             return
         }
-        currentFingerprint = image.flatMap { Self.fingerprint(image: $0) }
+        currentFingerprint = image.flatMap(Self.cgImage(of:)).map(Self.fingerprintTask(for:))
         currentTrackId = trackId
     }
 
@@ -64,9 +69,14 @@ actor ArtworkSimilarityScorer {
     /// first look at a track comes back empty while the raw AppleEvent bytes are
     /// there for the asking — see `MusicTrack.resolvedArtwork`. Without this the
     /// artwork-bearing players would fall through to the weaker metadata check.
-    func supplyNowPlayingIfMissing(image: NSImage, trackIdentifier: String) {
-        guard trackIdentifier == currentTrackId, currentFingerprint == nil else { return }
-        currentFingerprint = Self.fingerprint(image: image)
+    func supplyNowPlayingIfMissing(image: NSImage, trackIdentifier: String) async {
+        guard trackIdentifier == currentTrackId else { return }
+        if await currentFingerprint?.value != nil {
+            return
+        }
+        // The track may have changed while the reference was awaited.
+        guard trackIdentifier == currentTrackId, let cgImage = Self.cgImage(of: image) else { return }
+        currentFingerprint = Self.fingerprintTask(for: cgImage)
     }
 
     /// Whether an image the caller already holds shows the same cover as the
@@ -75,11 +85,13 @@ actor ArtworkSimilarityScorer {
     /// `noReference` is its own answer rather than a `false`: the caller has to
     /// tell "this is a different cover" (reject it) apart from "there is nothing
     /// to compare against" (fall back to comparing metadata).
-    func evaluate(image: NSImage) -> ArtworkComparisonOutcome {
-        guard let target = currentFingerprint else {
+    func evaluate(image: NSImage) async -> ArtworkComparisonOutcome {
+        // Read before the reference is awaited: the caller's image stays here.
+        let candidateImage = Self.cgImage(of: image)
+        guard let target = await currentFingerprint?.value else {
             return .noReference
         }
-        guard let candidate = Self.fingerprint(image: image) else {
+        guard let candidateImage, let candidate = await ArtworkFingerprint.computed(from: candidateImage) else {
             return .mismatch
         }
         return matches(candidate, against: target, describedAs: "in-memory")
@@ -90,7 +102,7 @@ actor ArtworkSimilarityScorer {
     // MARK: - Candidate-side scoring
 
     func matches(artworkURL: URL) async -> Bool {
-        guard let target = currentFingerprint else {
+        guard let target = await currentFingerprint?.value else {
             NSLog("[ArtworkMatch] skip url=%@ reason=no-now-playing-fingerprint", artworkURL.absoluteString)
             return false
         }
@@ -144,18 +156,25 @@ actor ArtworkSimilarityScorer {
     private static func downloadAndFingerprint(url: URL, session: URLSession) async -> ArtworkFingerprint? {
         do {
             let (data, _) = try await session.data(from: url)
-            guard let image = NSImage(data: data) else { return nil }
-            return fingerprint(image: image)
+            guard let image = NSImage(data: data), let cgImage = cgImage(of: image) else { return nil }
+            return await ArtworkFingerprint.computed(from: cgImage)
         } catch {
             return nil
         }
     }
 
-    private static func fingerprint(image: NSImage) -> ArtworkFingerprint? {
-        var imageRect = CGRect(x: 0, y: 0, width: image.size.width, height: image.size.height)
-        guard let cgImage = image.cgImage(forProposedRect: &imageRect, context: nil, hints: nil) else {
-            return nil
+    /// Fingerprints `image` in the background, below the caller's priority,
+    /// for the comparisons that wait on it.
+    private static func fingerprintTask(for image: CGImage) -> Task<ArtworkFingerprint?, Never> {
+        Task.detached(priority: .utility) {
+            await ArtworkFingerprint.computed(from: image)
         }
-        return ArtworkFingerprint(image: cgImage)
+    }
+
+    /// The image to fingerprint. Not decoded yet: the pixels are decoded when
+    /// the fingerprint draws them, at utility QoS.
+    private static func cgImage(of image: NSImage) -> CGImage? {
+        var imageRect = CGRect(x: 0, y: 0, width: image.size.width, height: image.size.height)
+        return image.cgImage(forProposedRect: &imageRect, context: nil, hints: nil)
     }
 }

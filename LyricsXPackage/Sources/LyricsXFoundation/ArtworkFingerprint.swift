@@ -57,6 +57,29 @@ public struct ArtworkFingerprint: Hashable, Sendable {
         )
     }
 
+    /// The fingerprint of `image`, worked out at utility QoS whatever the
+    /// caller's priority; `nil` when the image cannot be drawn into an sRGB
+    /// bitmap.
+    ///
+    /// Drawing a JPEG into the small bitmaps makes ImageIO decode it on the
+    /// hardware decoder, and the drawing thread waits on a thread of the
+    /// decoder's that runs below User-initiated. Covers are fingerprinted in
+    /// tasks a track change or the lyrics panel started, so the synchronous
+    /// initializer blocked a User-initiated thread on a lower one, a priority
+    /// inversion Thread Performance Checker reports. Fingerprinting a cover is
+    /// background work: here it runs at utility, where waiting on the decoder
+    /// is no inversion, and the caller suspends instead of blocking.
+    public static func computed(from image: CGImage) async -> ArtworkFingerprint? {
+        await withCheckedContinuation { continuation in
+            // Enforced, so the block keeps utility rather than taking the
+            // caller's higher QoS along.
+            let workItem = DispatchWorkItem(qos: .utility, flags: .enforceQoS) {
+                continuation.resume(returning: ArtworkFingerprint(image: image))
+            }
+            DispatchQueue.global(qos: .utility).async(execute: workItem)
+        }
+    }
+
     /// How this fingerprint compares with `reference` — the playing track's cover.
     public func compared(to reference: ArtworkFingerprint) -> ArtworkFingerprintComparison {
         ArtworkFingerprintComparison(

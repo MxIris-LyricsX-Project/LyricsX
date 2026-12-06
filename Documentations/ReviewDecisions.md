@@ -561,3 +561,23 @@ Apple Music 加入时只对它补搜一次，结果照优先级窗口进候选�
 
 **若理由失效**：有人报告「设了 token 却常常看不到 Apple Music 的歌词」，或者 `updateLyricsManager()` 因别的原因要重写时，
 按第二条路一并处理。
+
+## 2026-12-06 · 封面指纹的优先级反转
+
+Xcode 的 Thread Performance Checker 报 `ArtworkFingerprint` 在「用户发起」优先级的线程上画图时，等一个优先级更低的线程：
+把大 JPEG 画进指纹的小位图时，ImageIO 用硬件解码器，要等解码器自己的低优先级线程。已修：指纹改经
+`ArtworkFingerprint.computed(from:)` 在 utility 优先级上算，`ArtworkFingerprintPriorityInversionProbes` 守着（原因与做法见
+[实现说明](Internal/HighResolutionPanelArtwork.md)「指纹在 utility 优先级上算」）。横向排查找到下面这一处同类，暂缓。
+
+### 准备小组件封面也会等硬件解码器 —— 确认为真，暂缓
+
+**发现内容**：`AppController.writeWidgetSnapshot` 在 `DispatchQueue.lyricsDisplay` 上同步调 `WidgetCoverArtwork(artwork:)`，把播放器给
+的封面画进 400 像素的位图。这个队列没设 QoS，跟着提交方走，常是「用户发起」。用同一套检查器实测：别的 JPEG 封面在 utility
+优先级上解码、占着硬件解码器时，在「用户发起」优先级上准备小组件封面，两次分别报了 1 次和 3 次同类反转。
+
+**裁决：暂缓。** 小组件封面每首歌只准备一次，要碰上别的封面正在解码才会等得久到被报出来；播放器给的封面通常也比曲库的小。
+要修得把封面挪到后台、晚到时再写一次快照，这会多出一次小组件刷新，而 WidgetKit 每 5 秒只放行一次 App 发起的刷新
+（`WidgetReloadPolicy`），换歌时的刷新时机要重新核对。
+
+**若理由失效**：有人报告换歌时卡顿、或检查器在真实使用中报到 `WidgetCoverArtwork`，就把封面准备挪到 utility 优先级，并让
+`WidgetReloadCoordinator` 把晚到的封面并进换歌那一次刷新。

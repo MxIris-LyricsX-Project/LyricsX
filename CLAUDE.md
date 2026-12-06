@@ -92,7 +92,21 @@ and is fast and headless enough to run on every change. Its
 `AudioOutputDeviceProbes` read this Mac's real Core Audio devices and print
 them; run them while a HomePod is the output to see what Core Audio makes of
 AirPlay on a new macOS release (why, and how to tell whether the UIDs still
-change, is in `Documentations/Internal/PlaybackRouteLyricsOffset.md`).
+change, is in `Documentations/Internal/PlaybackRouteLyricsOffset.md`). Its
+`ArtworkFingerprintPriorityInversionProbes` fingerprint large JPEG covers from
+User-initiated tasks under Thread Performance Checker and fail on any priority
+inversion it reports: drawing a JPEG makes ImageIO wait on its hardware
+decoder's lower-QoS thread, so covers are fingerprinted at utility through
+`ArtworkFingerprint.computed(from:)`. They run only under `xcodebuild test`,
+which inserts the checker, and skip themselves elsewhere; run them on any change
+to how covers are fingerprinted:
+
+```bash
+cd LyricsXPackage && TEST_RUNNER_PERFC_LOG_REPORTS_TO_OSLOG=1 xcodebuild test \
+    -scheme LyricsXPackage-Package -destination platform=macOS \
+    -only-testing LyricsXFoundationTests/ArtworkFingerprintPriorityInversionProbes
+```
+
 `AppleMusicLyricsPanelTests` is a real probe suite that renders the Apple
 Music lyrics engine offscreen through `CARenderer` and asserts its animation
 geometry and karaoke colour (no clipping, bounded lift, sweep actually paints
