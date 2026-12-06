@@ -1,5 +1,5 @@
 {
-  "originHash" : "658b2de5b644c5f40d2801e1b6d3aaeaa0cf6a93ae3b3f3a6536ada3ab7bb828",
+  "originHash" : "f421cab29b68b25c0e28868392ed75723b5e2711c47f2a48147c8b604c3abb28",
   "pins" : [
     {
       "identity" : "associatedobject",
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/MxIris-LyricsX-Project/LyricsKit",
       "state" : {
-        "revision" : "a3b9b28a899f90eae6efa8cef4578f6e334d0401",
-        "version" : "1.13.0"
+        "revision" : "56c215f4927eeba250b8198f91a32628233aaa5b",
+        "version" : "1.13.1"
       }
     },
     {
