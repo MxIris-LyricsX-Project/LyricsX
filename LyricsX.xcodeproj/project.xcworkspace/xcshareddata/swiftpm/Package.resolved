@@ -1,5 +1,5 @@
 {
-  "originHash" : "f421cab29b68b25c0e28868392ed75723b5e2711c47f2a48147c8b604c3abb28",
+  "originHash" : "a955960210041530ffd5904870b52d98adf87639ab99432b8b7595050c090cd8",
   "pins" : [
     {
       "identity" : "associatedobject",
@@ -96,8 +96,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Lakr233/MSDisplayLink.git",
       "state" : {
-        "revision" : "1ba3e769b734e456317fa7e45321fa7f53eefb67",
-        "version" : "2.1.0"
+        "revision" : "ac406dbb7dd329e256a555f929cd9cb94d809c7b",
+        "version" : "2.2.1"
       }
     },
     {

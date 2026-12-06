@@ -109,7 +109,9 @@ let package = Package(
         ),
         .package(
             url: "https://github.com/Lakr233/MSDisplayLink",
-            from: "2.0.0"
+            // 2.2.1 has DisplayLinkFrameRateRange, which the search panel's
+            // preview asks its display link for.
+            from: "2.2.1"
         ),
     ],
     targets: [
