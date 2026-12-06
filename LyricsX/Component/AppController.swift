@@ -63,6 +63,12 @@ final class AppController: NSObject {
     /// would otherwise drop its results into the next track's pool.
     private var candidatePoolTrackId: String?
 
+    /// The track the automatic search last started for, cleared at every
+    /// track change and kept once the search ends. Only this track is
+    /// searched again by `retryAutomaticSearchIfNeeded()`, so a track whose
+    /// lookup never reached the search — a hand pick, lyrics that end the
+    /// lookup, a rejected track or album — is left alone. Confined to the
+    /// lyrics display queue, like the pool.
     private var automaticSearchTrackID: String?
 
     /// Set once the user picks a candidate by hand. While pinned, arriving
@@ -359,6 +365,13 @@ final class AppController: NSObject {
         }
     }
 
+    /// The Apple Music source has just joined. The automatic search for the
+    /// playing track may have started before it did — while the token check
+    /// was out, as for the first track after launch — so the track is
+    /// searched again, but only while that search has put nothing on screen
+    /// and the user has picked nothing by hand. Lyrics another source already
+    /// showed stay, and Apple Music's wait for the track's next search; why is
+    /// in `Documentations/ReviewDecisions.md`.
     private func retryAutomaticSearchIfNeeded() {
         guard let trackID = selectedPlayer.currentTrack?.id else { return }
         DispatchQueue.lyricsDisplay.async { [weak self] in
