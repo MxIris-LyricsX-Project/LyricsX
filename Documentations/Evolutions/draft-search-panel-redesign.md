@@ -66,8 +66,10 @@
 - **颜色偏好怎么存的**：七个颜色键都是 `Key<NSColor>(…, transformer: .keyedArchive)`（`LyricsX/Utility/Global.swift:129`、`:191-201`），
   GenericID 用非安全的 `NSKeyedArchiver.archivedData(withRootObject:)` 写、`unarchiveTopLevelObjectWithData` 读；偏好设置的颜色井与
   `bind(_:to:withDefaultName:)`（`Observation.swift:104`）都经 `NSKeyedUnarchiveFromData` 变换器读写同一份数据。
-  `NSSecureUnarchiveFromDataTransformer` 默认只放行 `NSArray`、`NSString` 等基础类型，不含 `NSColor`，所以要一个子类把
-  `NSColor` 加进 `allowedTopLevelClasses`，按名字注册后供绑定使用。
+  `NSSecureUnarchiveFromDataTransformer` 默认只放行 `NSArray`、`NSString` 等基础类型，不含 `NSColor`；而且遇到白名单以外的类时
+  它**抛 Objective-C 异常**（`Object of class NSColorSpaceColor is not among allowed top level class list`，测试进程以 signal 6 退出），
+  不是返回空值——偏好里一条坏数据就能让 app 崩溃。所以新的变换器直接继承 `ValueTransformer`，用会抛 Swift 错误的
+  `NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from:)` 解档，读不出颜色就是空值；按名字注册后供绑定使用。
 - **拖出导出**：`tableView(_:writeRowsWith:to:)` 声明 `.string` 和已弃用的 `.filePromise` 两种类型，
   `tableView(_:namesOfPromisedFilesDroppedAtDestination:forDraggedRowsWith:)` 写文件（`:567-590`）。替代做法是
   `tableView(_:pasteboardWriterForRow:)` 返回 `NSFilePromiseProvider`；它的子类可以在 `writableTypes(for:)` 里再加 `.string`，
@@ -119,7 +121,7 @@
    `titleVisibility = .hidden`，窗口标题仍是「搜索歌词」（窗口菜单和辅助功能用）。不再收起、展开。
 7. **拖出导出**：`LyricsFilePromiseProvider`（`NSFilePromiseProvider` 子类，自己当自己的 delegate）带文件名、LRC 文本和文件类型
    （app 传 `org.lyricsx.lrcx`），`tableView(_:pasteboardWriterForRow:)` 返回它；拖到 Finder 写出文件，拖到文本编辑器得到文本，与现在一样。
-8. **颜色偏好**：`SecureColorUnarchiveTransformer`（`NSSecureUnarchiveFromDataTransformer` 子类，只放行 `NSColor`）在启动时注册，
+8. **颜色偏好**：`SecureColorUnarchiveTransformer`（`ValueTransformer` 子类，用安全解档只读出 `NSColor`）在启动时注册，
    `Observation.swift` 与 `Preferences.storyboard` 的六个颜色井改用它的名字。读的还是同一份数据。
 
 **没有询问就采用的假设**（用户看效果时可以推翻）：
@@ -149,7 +151,7 @@
 | `LyricsXPackage/Sources/LyricsXFoundation/LyricsSearchPanelLayout.swift` · `LyricsSearchPanelLayout` | 新增 | 两种布局、键名、`resolve(from:)` | 隐藏开关 | 1 |
 | `LyricsXPackage/Sources/LyricsXFoundation/LyricsSearchResultPresentation.swift` · `LyricsSearchResultScoreText`、`LyricsSearchResultFeatures`、`LyricsProviders.ServiceID.init?(serviceName:)` | 新增 | 评分拆两段；从附件种类算标签；从显示名反查来源 | 两种布局共用、可测 | 1 |
 | `LyricsXPackage/Tests/LyricsXFoundationTests/LyricsSearchPanelLayoutTests.swift`、`LyricsSearchResultPresentationTests.swift` | 新增 | 步骤 1 的行为清单 | 钉住开关与显示规则 | 1 |
-| `LyricsXPackage/Sources/LyricsXFoundation/SecureColorUnarchiveTransformer.swift` · `SecureColorUnarchiveTransformer` | 新增 | 只放行 `NSColor` 的安全解档变换器、注册 | 替代弃用的 `NSKeyedUnarchiveFromData` | 2 |
+| `LyricsXPackage/Sources/LyricsXFoundation/SecureColorUnarchiveTransformer.swift` · `SecureColorUnarchiveTransformer` | 新增 | 只读出 `NSColor` 的安全解档变换器（读不出时是空值、不抛异常）、注册 | 替代弃用的 `NSKeyedUnarchiveFromData` | 2 |
 | `LyricsXPackage/Tests/LyricsXFoundationTests/SecureColorUnarchiveTransformerTests.swift` | 新增 | 旧数据能读、写回旧版本能读、非颜色读成空 | 偏好不能读坏 | 2 |
 | `LyricsX/Utility/Observation.swift` · `NSObject.bind(_:to:withDefaultName:options:)` | 修改 | 变换器名改为新的 | 消警告 | 2 |
 | `LyricsX/Supporting Files/Base.lproj/Preferences.storyboard` | 修改 | 六个颜色井的 `NSValueTransformerName` 改为新名字 | 消警告 | 2 |
@@ -216,7 +218,7 @@ LyricsXFoundation
 ├── + LyricsSearchResultFeatures                 + word timing, translation
 ├── + ServiceID(serviceName:)                     + source of a result, for its colour dot
 ├── + LyricsFilePromiseProvider                  + replaces .filePromise drag
-└── + SecureColorUnarchiveTransformer            + replaces NSKeyedUnarchiveFromData
+└── + SecureColorUnarchiveTransformer            + replaces NSKeyedUnarchiveFromData; nil, not an exception, on bad data
 ```
 
 打开面板时：
@@ -261,10 +263,11 @@ public struct LyricsSearchResultFeatures: OptionSet, Sendable {
     public init(attachmentTags: Set<LyricsLine.Attachments.Tag>)
 }
 
-public final class SecureColorUnarchiveTransformer: NSSecureUnarchiveFromDataTransformer {
+public final class SecureColorUnarchiveTransformer: ValueTransformer {
     public static let name: NSValueTransformerName   // "LyricsXSecureColorUnarchiveTransformer"
     public static func register()                     // idempotent
-    override public class var allowedTopLevelClasses: [AnyClass] { [NSColor.self] }
+    // transformedValue: try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from:) — nil, never an exception
+    // reverseTransformedValue: NSKeyedArchiver.archivedData(withRootObject:requiringSecureCoding: true)
 }
 
 public final class LyricsFilePromiseProvider: NSFilePromiseProvider, NSFilePromiseProviderDelegate {
@@ -337,7 +340,7 @@ extension LyricsProviders.ServiceID {
    - 行为：`没设开关时用双栏布局`；`开关写 stacked 时用精修布局`；`开关写了不认识的值时用双栏布局`；
      `评分显示两位小数的总分`；`加成为零时不显示加成`；`加成为正时显示带加号的两位小数`；`加成为负时显示带减号的两位小数`；
      `带行内时间标签的歌词标为逐字时间`；`带 Apple Music 音节时间的歌词标为逐字时间`；`带翻译（带不带语言码都算）的歌词标为含翻译`；`带逐字时间又带翻译的歌词两个标签都有`；`没有附件的歌词不带标签`；
-     `每个歌词源写进结果的名字都能反查到它`；`不认识的名字反查不到来源`；`键名就是 LyricsSearchPanelLayout`
+     `每个歌词源写进结果的名字都能反查到它`；`参数表列全了所有歌词源`；`不认识的名字反查不到来源`；`键名就是 LyricsSearchPanelLayout`
    - 验收：`swift test --filter "LyricsSearchPanelLayoutTests|LyricsSearchResultPresentationTests"`（workspace 的版本表，`LYRICSX_USE_LOCAL_DEPENDENCY=1`）
      → 先红（类型不存在编不过或断言失败），实现后退出码 0、15 个用例全过
    - 证据：先红——测试先于实现写好，`swift test --filter …` 退出码 1，`error: cannot find 'LyricsSearchPanelLayout' in scope`；
@@ -346,14 +349,21 @@ extension LyricsProviders.ServiceID {
      各歌词源自己写进结果的名字、补两个标签用例、CLAUDE.md 那句的语法），加成小于 0.005 显示 `+0.00` 一条不改（加成只来自两个
      固定常量）；第二轮两位审查者都判 clean，剩下的三条建议（来源反查的注释措辞、一个测试名、清单与测试一一对应）并入步骤 2
 
-2. **颜色偏好改用安全解档** —— 改动地图里标 2 的行
+2. **颜色偏好改用安全解档**（已完成；颜色井那条「要你看」留给用户）—— 改动地图里标 2 的行
    - 依赖：无
    - 行为：`旧版本非安全归档的 sRGB 颜色读出来不变`；`旧版本非安全归档的 Display P3 与带透明度的颜色读出来不变`；
-     `app 注册的默认颜色读出来不变`；`写回的数据用非安全解档也能读`；`存的不是颜色时读出空值`；`注册后能按名字取到变换器`
+     `app 注册的默认颜色读出来不变`；`写回的数据用非安全解档也能读`；`存的不是颜色时读出空值、不抛异常`；`注册后能按名字取到变换器`
    - 验收：`swift test --filter SecureColorUnarchiveTransformerTests` → 先红后绿；`swift-xcode-build build --warnings`（workspace）
      的输出里没有 `keyedUnarchiveFromDataTransformerName` 和 `NSKeyedUnarchiveFromData`；
      要你看：偏好设置「显示」页的颜色井显示原来的颜色，改一个颜色、关掉重开仍是新颜色，桌面歌词跟着变
-   - 证据：（实现时填）
+   - 证据：先红——先放一版直接继承 `NSSecureUnarchiveFromDataTransformer`、不放行 `NSColor` 的变换器，`swift test --filter
+     SecureColorUnarchiveTransformerTests` 退出码 1：`dataHoldingSomethingOtherThanAColourReadsAsNothing` 失败（读出了字符串），随后读颜色时
+     `NSInvalidArgumentException: Object of class NSColorSpaceColor is not among allowed top level class list`、测试进程以 signal 6 退出——
+     由此改成继承 `ValueTransformer`（见决策日志）。实现后三个套件 `Test run with 22 tests in 3 suites passed`，退出码 0。workspace 构建
+     `** BUILD SUCCEEDED **`、退出码 0，`--warnings` 里已没有 `keyedUnarchiveFromDataTransformerName` 与 `NSKeyedUnarchiveFromData`。
+     审查关一轮：两位审查者都判 clean，建议（补 CMYK 与显示器 profile 颜色、几种坏数据与写回往返的测试，收窄一处注释，
+     给「带变换器的键都是颜色」加 Debug 断言，同步提案里一处过时的签名注释）并入步骤 3。
+     要你看：偏好设置「显示」页的颜色井显示原来的颜色，改一个颜色、关掉重开仍是新颜色，桌面歌词跟着变
 
 3. **拖出导出改用 NSFilePromiseProvider** —— 改动地图里标 3 的行
    - 依赖：无
@@ -423,4 +433,6 @@ C2. **检查点：两种布局都能用** —— 依赖：步骤 5、6、C1
 | 2026-12-07 | 小实验 | 做了两个（嵌套分栏、回车默认按钮），结论见前期调研 |
 | 2026-12-07 | 审提案 | 新开的审查者审了一轮：🔴 1、🟡 10、🔵 4。改了：落地步骤改按改动地图的「步骤」一栏引用（原来的行号对不上）；写明搜索框仍用 binding、跟切歌的行为进清单；双栏不放搜索按钮；换布局在同一窗口、只在窗口不可见时换；「17 种语言」只指搬过来的文字，核对时去掉 `base`；加旧键去向对照表；步骤 4 的行为并入「要你看」并列出要照搬的属性；C2 补拖出与窗口位置的检查；来源反查做成纯函数并进步骤 1 的测试；`LyricsFilePromiseProvider` 的文件类型由调用方传入；更正四处过时行号；步骤 5 写明 `.split` 先摆成精修。没改：网页版按流程在交付时生成；`/tmp` 里的效果图与截图含用户的截图，不搬进仓库，结论已写进本提案 |
 | 2026-12-07 | 开始实现 | |
+| 2026-12-07 | 步骤 2 改继承 `ValueTransformer` | 写测试时发现 `NSSecureUnarchiveFromDataTransformer` 对白名单以外的类抛 Objective-C 异常而不是返回空值；原设计是它的子类，改成直接继承 `ValueTransformer`、用会抛 Swift 错误的安全解档，行为清单那条改成「读出空值、不抛异常」 |
+| 2026-12-07 | 步骤 1 的三条遗留建议并入步骤 2 | 第二轮审查判 clean 后剩下的建议（来源反查的注释、一个测试名、键名单独一个测试与清单一一对应）不为它单开第三轮，放进步骤 2 的改动里受审 |
 | 2026-12-07 | 步骤 1 行为清单加一条 | 写测试时发现 Apple Music 的逐音节时间存在 `synchronizedTextTiming` 附件里，不是 `.timetag`；两者都算「逐字时间」 |

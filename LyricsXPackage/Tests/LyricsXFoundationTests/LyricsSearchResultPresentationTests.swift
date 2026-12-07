@@ -88,7 +88,7 @@ struct LyricsSearchResultPresentationTests {
         #expect(listedSources == Set(LyricsProviders.ServiceID.allCases))
     }
 
-    @Test func anUnknownDisplayNameNamesNoSource() {
+    @Test func anUnknownServiceNameNamesNoSource() {
         #expect(LyricsProviders.ServiceID(serviceName: "Xiami") == nil)
         #expect(LyricsProviders.ServiceID(serviceName: "qq") == nil)
     }

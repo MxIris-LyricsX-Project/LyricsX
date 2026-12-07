@@ -1,5 +1,6 @@
 import AppKit
 import GenericID
+import LyricsXFoundation
 
 private class NotificationObservationToken {
     var center: NotificationCenter?
@@ -108,8 +109,10 @@ extension NSObject {
         options: [NSBindingOption: Any] = [:]
     ) {
         var options = options
+        // Every key with a transformer holds an archived NSColor.
         if defaultName.valueTransformer != nil {
-            options[.valueTransformerName] = NSValueTransformerName.keyedUnarchiveFromDataTransformerName
+            SecureColorUnarchiveTransformer.register()
+            options[.valueTransformerName] = SecureColorUnarchiveTransformer.name
         }
         bind(binding, to: observable, withKeyPath: defaultName.key, options: options)
     }

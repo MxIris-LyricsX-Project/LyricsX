@@ -57,7 +57,11 @@ stacked), how a result's score reads there with the boosts set apart and left
 out when they add nothing (`LyricsSearchResultScoreText`), which tags a result
 gets — inline time tags and Apple Music's syllable timing both count as word
 timing (`LyricsSearchResultFeatures`) — which source a result's service name
-names, for its colour dot (`ServiceID(serviceName:)`), which item the
+names, for its colour dot (`ServiceID(serviceName:)`), how the colour
+preferences' bindings read their archived colours (`SecureColorUnarchiveTransformer`:
+what earlier versions saved reads back unchanged, what it writes still reads
+there, and anything but a colour reads as none instead of raising, as
+`NSSecureUnarchiveFromDataTransformer` would), which item the
 status menu's Local Lyrics submenu checks — the
 track's embedded lyrics or a file, worked out from the lyrics on screen alone
 (`LocalLyricsSource`) — how a lyrics search ended, and the source-ordering modes (including

@@ -14,6 +14,10 @@ struct LyricsSearchPanelLayoutTests {
         body(userDefaults)
     }
 
+    @Test func theSwitchIsStoredUnderTheKeyItIsDocumentedWith() {
+        #expect(LyricsSearchPanelLayout.userDefaultsKey == "LyricsSearchPanelLayout")
+    }
+
     @Test func withoutTheSwitchThePanelUsesTheSplitLayout() throws {
         try withUserDefaults(storing: nil) { userDefaults in
             #expect(LyricsSearchPanelLayout.resolve(from: userDefaults) == .split)

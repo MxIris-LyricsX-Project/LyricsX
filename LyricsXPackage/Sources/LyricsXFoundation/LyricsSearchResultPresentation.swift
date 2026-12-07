@@ -54,8 +54,10 @@ public struct LyricsSearchResultFeatures: OptionSet, Sendable {
 }
 
 extension LyricsProviders.ServiceID {
-    /// The source a result's `metadata.service` names — which holds the
-    /// service's `displayName` — or nil for a name no service has.
+    /// The source a result's `metadata.service` names, or nil for a name no
+    /// service has. That field holds the name each provider writes for itself,
+    /// which is spelled out separately from `displayName` and matched against
+    /// it here; the tests keep the two in step.
     public init?(serviceName: String) {
         guard let serviceIdentifier = Self.allCases.first(where: { $0.displayName == serviceName }) else {
             return nil

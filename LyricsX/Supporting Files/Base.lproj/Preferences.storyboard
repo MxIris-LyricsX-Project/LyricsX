@@ -838,7 +838,7 @@
                                                             <connections>
                                                                 <binding destination="Nm6-oq-wpY" name="value" keyPath="values.DesktopLyricsBackgroundColor" id="jsB-V5-Kpy">
                                                                     <dictionary key="options">
-                                                                        <string key="NSValueTransformerName">NSKeyedUnarchiveFromData</string>
+                                                                        <string key="NSValueTransformerName">LyricsXSecureColorUnarchiveTransformer</string>
                                                                     </dictionary>
                                                                 </binding>
                                                             </connections>
@@ -849,7 +849,7 @@
                                                             <connections>
                                                                 <binding destination="Nm6-oq-wpY" name="value" keyPath="values.DesktopLyricsColor" id="4j3-XC-g9Q">
                                                                     <dictionary key="options">
-                                                                        <string key="NSValueTransformerName">NSKeyedUnarchiveFromData</string>
+                                                                        <string key="NSValueTransformerName">LyricsXSecureColorUnarchiveTransformer</string>
                                                                     </dictionary>
                                                                 </binding>
                                                             </connections>
@@ -860,7 +860,7 @@
                                                             <connections>
                                                                 <binding destination="Nm6-oq-wpY" name="value" keyPath="values.DesktopLyricsProgressColor" id="0l4-H1-ez5">
                                                                     <dictionary key="options">
-                                                                        <string key="NSValueTransformerName">NSKeyedUnarchiveFromData</string>
+                                                                        <string key="NSValueTransformerName">LyricsXSecureColorUnarchiveTransformer</string>
                                                                     </dictionary>
                                                                 </binding>
                                                             </connections>
@@ -871,7 +871,7 @@
                                                             <connections>
                                                                 <binding destination="Nm6-oq-wpY" name="value" keyPath="values.DesktopLyricsShadowColor" id="RMb-tR-oEG">
                                                                     <dictionary key="options">
-                                                                        <string key="NSValueTransformerName">NSKeyedUnarchiveFromData</string>
+                                                                        <string key="NSValueTransformerName">LyricsXSecureColorUnarchiveTransformer</string>
                                                                     </dictionary>
                                                                 </binding>
                                                             </connections>
@@ -1073,7 +1073,7 @@
                                                     <connections>
                                                         <binding destination="Nm6-oq-wpY" name="value" keyPath="values.LyricsWindowTextColor" id="k39-9D-0Sh">
                                                             <dictionary key="options">
-                                                                <string key="NSValueTransformerName">NSKeyedUnarchiveFromData</string>
+                                                                <string key="NSValueTransformerName">LyricsXSecureColorUnarchiveTransformer</string>
                                                             </dictionary>
                                                         </binding>
                                                     </connections>
@@ -1096,7 +1096,7 @@
                                                     <connections>
                                                         <binding destination="Nm6-oq-wpY" name="value" keyPath="values.LyricsWindowHighlightColor" id="QMd-GF-gyP">
                                                             <dictionary key="options">
-                                                                <string key="NSValueTransformerName">NSKeyedUnarchiveFromData</string>
+                                                                <string key="NSValueTransformerName">LyricsXSecureColorUnarchiveTransformer</string>
                                                             </dictionary>
                                                         </binding>
                                                     </connections>
