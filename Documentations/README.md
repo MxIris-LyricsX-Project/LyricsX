@@ -97,6 +97,9 @@
   - [Draft 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头](Evolutions/draft-split-lyricsx-foundation.md)
     —— 拆出 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`，总入口改名 `LyricsFoundation`、只做转发；
     面板改名 `LyricsAppleMusicUI`、只依赖策略层，`LyricsXWidgetShared` 改名 `LyricsWidgetShared`。
+  - [Draft 搜索歌词面板改版：双栏与精修两种布局，可切换比较](Evolutions/draft-search-panel-redesign.md)
+    —— 面板从 storyboard 搬到代码，做成双栏（系统侧栏放搜索框与结果，右侧详情加预览，默认）与精修（保持上下结构换外观）
+    两种布局，由隐藏开关 `LyricsSearchPanelLayout` 选择；顺带把拖出导出与颜色偏好绑定换掉弃用的 API。
 
 ## 使用说明
 

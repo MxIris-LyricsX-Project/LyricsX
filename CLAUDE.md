@@ -51,7 +51,13 @@ there itself, remembered across launches), editing eligibility, HUD window confi
 playback-position preservation, candidate-pool ordering, the manual-selection
 override table, which track picked results belong to, the search panel's
 selection, when it searches again for a newly playing track and when its
-preview marks the playing line (`LyricsSearchPanelResults`), which item the
+preview marks the playing line (`LyricsSearchPanelResults`), which of its two
+layouts the hidden `LyricsSearchPanelLayout` key picks (split unless it says
+stacked), how a result's score reads there with the boosts set apart and left
+out when they add nothing (`LyricsSearchResultScoreText`), which tags a result
+gets — inline time tags and Apple Music's syllable timing both count as word
+timing (`LyricsSearchResultFeatures`) — which source a result's service name
+names, for its colour dot (`ServiceID(serviceName:)`), which item the
 status menu's Local Lyrics submenu checks — the
 track's embedded lyrics or a file, worked out from the lyrics on screen alone
 (`LocalLyricsSource`) — how a lyrics search ended, and the source-ordering modes (including
