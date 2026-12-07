@@ -445,14 +445,16 @@ C1. **检查点：弃用警告清零**（已通过） —— 依赖：步骤 2�
      的空白、`rowSizeStyle`、拖分隔线后重新居中、工具栏 label、标签放不下整组隐去等），照改；第二轮两条必须修（标签栈的 clipping
      resistance 是默认 required、隐去不生效；实现说明把开关生效时机说成与歌词面板所有开关一致），照改；第三轮一条必须修
      （clipping resistance 750 仍高过拖窗口与拖分隔线，标签会撑开窗口——改成 249）与文档建议，照改，第三轮的修复没再复审，
-     留给整体自审
+     留给整体自审。整体自审第一轮又把「关着才换、最小化算开着」抽成 `LyricsSearchPanelOpening`：先用忽略最小化的写法跑
+     `swift test --filter LyricsSearchPanelOpeningTests`，退出码 1，`aPanelInTheDockCountsAsOpenAndKeepsItsLayout` 失败；恢复后退出码 0，
+     `Test run with 6 tests in 1 suite passed`
 
 C2. **检查点：两种布局都能用**（自动化部分已通过；界面要你看）—— 依赖：步骤 5、6、C1
-   - 验收：workspace 构建退出码 0；本提案新增的四个测试套件与 `LyricsSearchPanelResultsTests` 一起跑，退出码 0；
+   - 验收：workspace 构建退出码 0；本提案新增的五个测试套件与 `LyricsSearchPanelResultsTests` 一起跑，退出码 0；
      要你看：两种布局下各走一遍「搜索 → 选中 → 预览跟播放 → 双击一行预览跳转 → 应用」；各把一条结果拖到 Finder 与文本编辑；
      各把窗口挪个位置、改个大小，切到另一种布局再切回来，位置大小还在
-   - 证据：workspace 构建退出码 0；`swift test --filter "LyricsSearchPanelLayoutTests|LyricsSearchResultPresentationTests|SecureColorUnarchiveTransformerTests|LyricsFilePromiseProviderTests|LyricsSearchPanelResultsTests"`
-     退出码 0，`Test run with 40 tests in 4 suites passed`（`LyricsSearchPanelResultsTests.swift` 里是不带 suite 的测试，一并跑到）。
+   - 证据：workspace 构建退出码 0；`swift test --filter "LyricsSearchPanelLayoutTests|LyricsSearchPanelOpeningTests|LyricsSearchResultPresentationTests|SecureColorUnarchiveTransformerTests|LyricsFilePromiseProviderTests|LyricsSearchPanelResultsTests"`
+     退出码 0，`Test run with 46 tests in 5 suites passed`（`LyricsSearchPanelResultsTests.swift` 里是不带 suite 的测试，一并跑到）。
      界面那几条要你看：搜索面板要点菜单才打开，agent 不做交互操作，没有实机走查
 
 **收尾时的判断**：配套文档写实现说明（步骤 6，从代码看不出的取舍：为什么不收起、为什么不用默认按钮、侧栏外观随系统、
@@ -463,7 +465,7 @@ C2. **检查点：两种布局都能用**（自动化部分已通过；界面要
 - 构建里其余 12 条非弃用警告（LyricsKit `RegexPattern.swift` 五处多余的 `try`、UIFoundation 四处资源重复、TouchBarHelper 两处伞头文件、
   Main.storyboard 里没有入口的旧「Preferences」场景）。
 - 比较完两种布局后删掉落选的那个和开关。
-- 拆分提案（draft-split-lyricsx-foundation）按文件列出了各模块收哪些文件，本提案在 `LyricsXFoundation` 新增的六个文件没有登记进去；
+- 拆分提案（draft-split-lyricsx-foundation）按文件列出了各模块收哪些文件，本提案在 `LyricsXFoundation` 新增的五个文件没有登记进去；
   拆分动手时照本提案头部写的去向补上（那份提案在主检出里另有未提交的改动，本分支不去碰它）。
 - App 被隐藏时开着的面板会被当成关着（见实现说明），菜单栏 App 很少被隐藏，暂不另外判断。
 
@@ -482,3 +484,4 @@ C2. **检查点：两种布局都能用**（自动化部分已通过；界面要
 | 2026-12-07 | 步骤 2 改继承 `ValueTransformer` | 写测试时发现 `NSSecureUnarchiveFromDataTransformer` 对白名单以外的类抛 Objective-C 异常而不是返回空值；原设计是它的子类，改成直接继承 `ValueTransformer`、用会抛 Swift 错误的安全解档，行为清单那条改成「读出空值、不抛异常」 |
 | 2026-12-07 | 步骤 4 的文本栈 | 审查先指出手工搭的 TextKit 1 栈似乎无人持有，曾改用 `init(usingTextLayoutManager: false)`；下一轮审查查实两点：头文件写明 macOS 10.12 起文本视图强持有文本存储（原写法没有问题，那条是误报），而这个初始化方法 macOS 13 才有、在 macOS 12 上会崩。所以退回手工搭栈，裁决记进已裁决清单 |
 | 2026-12-07 | 步骤 5 的预览最小高度 | 步骤 4 的审查提醒：代码建的预览没有 storyboard 那样的最小高度约束，高度为 0 时渐隐遮罩要除以 0，居中用的上下内缩会变成负值。步骤 5 的两种布局都给预览加 ≥ 200 pt 的高度下限 |
+| 2026-12-08 | 整体自审第一轮 | 判断「打开面板时换不换布局、要不要把焦点放进歌名框」原来写在窗口控制器里、没有测试，抽成 `LyricsXFoundation` 的 `LyricsSearchPanelOpening`（照 `LyricsWindowPresentationDecision` 的先例）并补测试；App 被隐藏时开着的面板会被当成关着，判为不修（菜单栏 App 很少被隐藏，触发还要先改隐藏开关，代价是重搜一次），记进已裁决清单与实现说明；拆分提案的文件清单留作后续项 |
