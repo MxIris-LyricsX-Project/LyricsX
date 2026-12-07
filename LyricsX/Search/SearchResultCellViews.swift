@@ -136,7 +136,9 @@ final class SearchResultTextCellView: NSTableCellView {
     }
 }
 
-/// The Source column: the source's dot, then its name.
+/// The Source column: the source's dot, then its name. A source with no
+/// dot keeps the dot's room, so the names line up down the column — unlike
+/// the split layout's row, where the name follows the artist.
 final class SearchResultSourceCellView: NSTableCellView {
     private let dotView = SearchResultSourceDotView()
     private let sourceLabel = makeSearchResultLabel(font: .systemFont(ofSize: NSFont.smallSystemFontSize + 1))

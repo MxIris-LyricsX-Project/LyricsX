@@ -53,7 +53,9 @@ override table, which track picked results belong to, the search panel's
 selection, when it searches again for a newly playing track and when its
 preview marks the playing line (`LyricsSearchPanelResults`), which of its two
 layouts the hidden `LyricsSearchPanelLayout` key picks (split unless it says
-stacked), how a result's score reads there with the boosts set apart and left
+stacked) and when showing the panel takes it up — only while the panel is
+closed, a panel minimized in the Dock counting as open
+(`LyricsSearchPanelOpening`) — how a result's score reads there with the boosts set apart and left
 out when they add nothing (`LyricsSearchResultScoreText`), which tags a result
 gets — inline time tags and Apple Music's syllable timing both count as word
 timing (`LyricsSearchResultFeatures`) — which source a result's service name

@@ -600,3 +600,14 @@ macOS 13 才有（12.0.1、12.7 的系统缓存里没有这个选择子，13.0 �
 `NSTextView(frame:)` 从 macOS 13 起建的是 TextKit 2，也不能代替。所以代码保持手工搭 TextKit 1 栈。
 
 **若理由失效**：部署目标降到 10.12 以前，或者 Apple 改了文本视图的所有权约定（`stronglyReferencesTextStorage` 不再是 YES）。
+
+### App 被隐藏时，开着的搜索面板会被当成关着 —— 推测，不修
+
+**发现内容**：`LyricsSearchPanelOpening` 只看窗口是否可见、是否最小化。App 被 ⌘H 隐藏时窗口不可见，这时若改了
+`LyricsSearchPanelLayout` 开关再按搜索快捷键，开着的面板会换成新布局，当前结果丢失、按正在播放的歌重搜。
+
+**裁决：不修。** 没有实测「隐藏 App 后 `NSWindow.isVisible` 为 false」，按 AppKit 惯常行为推断为真。LyricsX 是菜单栏 App，
+很少被隐藏；触发还要先用 `defaults write` 改这个隐藏开关；代价只是重搜一次。实现说明已写明这一点。
+
+**若理由失效**：开关进了设置界面、改起来不再罕见，或者有人报告面板「自己换了样子」，就给 `LyricsSearchPanelOpening` 加一个
+「App 被隐藏」的输入，隐藏时按开着处理。

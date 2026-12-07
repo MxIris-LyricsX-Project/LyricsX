@@ -23,21 +23,21 @@ final class SearchLyricsWindowController: NSWindowController {
     }
 
     override func showWindow(_ sender: Any?) {
-        // A panel in the Dock is still open: it keeps its layout and results.
-        let wasVisible = window?.isVisible == true || window?.isMiniaturized == true
-        // Only while closed: a panel already open keeps its layout, and the
-        // switch takes effect the next time it opens.
-        if !wasVisible {
-            let layout = Self.selectedLayout()
-            if layout != viewController.layout {
-                install(SearchLyricsViewController(layout: layout))
-            }
+        // A closed panel takes up a changed layout and opens with the cursor
+        // in its title field; an open one — minimized in the Dock included —
+        // keeps its layout, its results and its focus.
+        let opening = LyricsSearchPanelOpening(
+            currentLayout: viewController.layout,
+            selectedLayout: Self.selectedLayout(),
+            isWindowVisible: window?.isVisible == true,
+            isWindowMiniaturized: window?.isMiniaturized == true
+        )
+        if let layout = opening.layoutToInstall {
+            install(SearchLyricsViewController(layout: layout))
         }
         super.showWindow(sender)
         viewController.reloadKeyword()
-        // Opening the panel puts the cursor in the title field, ready to
-        // type; one already open keeps its focus where the user left it.
-        if !wasVisible {
+        if opening.movesFocusToTitleField {
             window?.makeFirstResponder(viewController.controls.titleField)
         }
     }

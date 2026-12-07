@@ -21,6 +21,8 @@ defaults delete com.JH.LyricsX LyricsSearchPanelLayout          # 回到双栏
   名字。面板开着时改开关、再按快捷键，布局不变。歌词面板的背景变体（`AppleMusicLyricsBackdropVariant`）也是下次打开时生效；
   它的其余隐藏开关边播边读。这里不做运行中切换，因为那要在两棵视图树之间搬控件、保住选中与预览状态。
 - **换布局会丢掉当前结果**：新控制器从空白开始，按正在播放的歌重新搜索；旧控制器经 `tearDown()` 停掉搜索、解除搜索框的绑定。
+- **面板开着还是关着**由 `LyricsSearchPanelOpening`（纯函数，有测试）判断：窗口可见、或最小化在 Dock 里，都算开着。App 被隐藏
+  （⌘H）时窗口不可见，开着的面板会被当成关着；菜单栏 App 很少被隐藏，触发还要先改开关，代价只是重搜一次，所以不另外判断。
 - **两种布局各记各的窗口位置**（`SearchLyricsPanel.split` / `SearchLyricsPanel.stacked`），第一次打开时用默认尺寸居中。
   换布局时先把窗口的 autosave 名字清掉再改尺寸，否则改尺寸的那几步会存到旧布局的名字下。
 
@@ -55,7 +57,8 @@ defaults delete com.JH.LyricsX LyricsSearchPanelLayout          # 回到双栏
 
 ## 改面板之后怎么检查
 
-包测试够得着的只有纯逻辑：开关（`LyricsSearchPanelLayoutTests`）、评分与标签（`LyricsSearchResultPresentationTests`）、
+包测试够得着的只有纯逻辑：开关（`LyricsSearchPanelLayoutTests`）、打开面板时换不换布局与焦点（`LyricsSearchPanelOpeningTests`）、
+评分与标签（`LyricsSearchResultPresentationTests`）、
 拖出导出（`LyricsFilePromiseProviderTests`），以及面板的选中与何时重搜（`LyricsSearchPanelResultsTests.swift` 里的测试）。界面要打开面板看，两种布局各走一遍：
 
 1. 打开面板：光标在歌名框里；搜索框左侧是音符与人像图标；精修布局里歌名为空时搜索按钮不可点。
@@ -64,4 +67,4 @@ defaults delete com.JH.LyricsX LyricsSearchPanelLayout          # 回到双栏
    正在唱的行仍在中间；窗口窄时双栏的「逐字时间」「含翻译」标签整个隐去、不被切半。
 4. 双击一条结果或点「使用」应用歌词。
 5. 把一条结果拖到 Finder，得到「歌名 - 歌手.lrcx」；拖进文本编辑的纯文本与富文本文稿，都得到 LRC 文本；拖进浮动歌词窗口照旧导入。
-6. 挪动、缩放窗口，切到另一种布局再切回来，位置与大小还在；窄到工具栏项进溢出菜单时，菜单项有名字。
+6. 挪动、缩放窗口，切到另一种布局再切回来，位置与大小还在；窗口拉到最窄时，工具栏项都还在、结果表四列都看得到。
