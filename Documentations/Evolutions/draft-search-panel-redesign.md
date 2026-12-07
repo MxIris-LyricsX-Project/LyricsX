@@ -117,7 +117,7 @@
    `LyricsSearchResultFeatures`（纯函数）从 `attachmentTags` 算出；来源由 `LyricsProviders.ServiceID(serviceName:)`（纯函数）
    从 `metadata.service` 的显示名反查，色点按来源取色（QQ 音乐绿、酷狗蓝、网易云红、Musixmatch 橙、Apple Music 粉、LRCLIB 灰），
    反查不到的来源不画点。
-6. **窗口**：两种布局各用自己的 frame autosave 名字和默认尺寸（双栏 880×700，精修 720×780），各有最小尺寸；
+6. **窗口**：两种布局各用自己的 frame autosave 名字和默认尺寸（双栏 880×700，精修 720×760），各有最小尺寸；
    `titleVisibility = .hidden`，窗口标题仍是「搜索歌词」（窗口菜单和辅助功能用）。不再收起、展开。
 7. **拖出导出**：`LyricsFilePromiseProvider`（`NSFilePromiseProvider` 子类，自己当自己的 delegate）带文件名、LRC 文本和文件类型
    （app 传 `org.lyricsx.lrcx`），`tableView(_:pasteboardWriterForRow:)` 返回它；拖到 Finder 写出文件，拖到文本编辑器得到文本，与现在一样。
@@ -169,7 +169,12 @@
 | `LyricsX/Search/SearchLyricsWindowController.swift` · `SearchLyricsWindowController` | 修改 | 按开关建控制器与窗口外观，换布局时换控制器，各自的 autosave 名字与尺寸 | 切换比较 | 5、6 |
 | `LyricsX/Supporting Files/Base.lproj/Main.storyboard` · 场景 `hFt-BA-jFS` | 删除 | 整个搜索面板场景 | 改由代码搭建 | 5 |
 | `LyricsX/Supporting Files/mul.lproj/Main.xcstrings` | 修改 | 场景的八条文字标成 `stale` | 照 Xcode 的做法，不删 | 5 |
-| `LyricsX/Supporting Files/Localizable.xcstrings` | 修改 | 按下面的对照表复制五条旧翻译到新键；新增结果数（带复数）、拖出提示、两个标签、预览说明，只补简繁中文 | 文字从 storyboard 搬到代码 | 5、6 |
+| `LyricsX/Supporting Files/Localizable.xcstrings` | 修改 | 按下面的对照表复制五条旧翻译到新键；新增结果数（带复数）、拖出提示、两个标签、评分标签、预览说明，只补简繁中文 | 文字从 storyboard 搬到代码 | 5、6 |
+| `LyricsX/Utility/Global.swift` · `NSUserInterfaceItemIdentifier` | 修改 | 加双栏的列标识 | view-based 表格 | 6 |
+| `Documentations/Internal/SearchLyricsPanel.md` | 新增 | 两种布局、开关、为什么不收起、为什么不用默认按钮、侧栏外观因系统而异、怎么检查 | 实现说明 | 6 |
+| `LyricsX/CLAUDE.md` · Build Commands | 修改 | `LyricsXFoundationTests` 覆盖清单补上新类型 | 项目指令列着每个策略测试 | 1、2、3 |
+| `Documentations/README.md`、`Documentations/Evolutions/README.md` | 修改 | 登记本提案与实现说明 | 索引 | 1、6 |
+
 
 旧文字的去向（`Main.xcstrings` 的键 → `Localizable.xcstrings` 的键；复制时去掉 `base`）：
 
@@ -180,12 +185,8 @@
 | `jWT-S5-YXM.headerCell.title` | Title | 新键 `Title`（列头与歌名搜索框的占位文字） |
 | `HMU-fa-17B.headerCell.title` | Artist | 新键 `Artist`（列头与艺人搜索框的占位文字） |
 | `1xI-G4-Fsc.headerCell.title` | Source | 新键 `Source`（列头） |
-| `Qs1-Vk-9Pd.headerCell.title` | Score | 新键 `Score`（列头与双栏的评分标签） |
+| `Qs1-Vk-9Pd.headerCell.title` | Score | 新键 `Score`（列头）；双栏的评分标签另用新键 `Score %@`（「评分 1.24」，数字嵌在句中），只补简繁中文 |
 | `FMI-7E-tCo.title`、`l8J-1r-dIZ.title` | Title:、Artist: | 不复制：标签换成了占位文字 |
-| `LyricsX/Utility/Global.swift` · `NSUserInterfaceItemIdentifier` | 修改 | 加双栏的列标识 | view-based 表格 | 6 |
-| `Documentations/Internal/SearchLyricsPanel.md` | 新增 | 两种布局、开关、为什么不收起、为什么不用默认按钮、侧栏外观因系统而异、怎么检查 | 实现说明 | 6 |
-| `LyricsX/CLAUDE.md` · Build Commands | 修改 | `LyricsXFoundationTests` 覆盖清单补上新类型 | 项目指令列着每个策略测试 | 1、2、3 |
-| `Documentations/README.md`、`Documentations/Evolutions/README.md` | 修改 | 登记本提案与实现说明 | 索引 | 1、6 |
 
 ## 架构图
 
@@ -402,7 +403,7 @@ C1. **检查点：弃用警告清零**（已通过） —— 依赖：步骤 2�
      手工搭栈，并照建议一开始就打开 layer、显式设容器尺寸、`minSize` 归零、关掉自动内容内缩，日志里的错误描述标私有；第三轮
      两位都判 clean，剩下的文档措辞当即改了。所用 API 在 12.0.1、12.7、13.0 的系统缓存里都核对过
 
-5. **面板改用代码搭建：精修布局** —— 改动地图里标 5 的行（窗口控制器这一步固定用精修布局；`init(layout:)` 收到 `.split` 时也先摆成
+5. **面板改用代码搭建：精修布局**（已完成；界面各条「要你看」留给用户）—— 改动地图里标 5 的行（窗口控制器这一步固定用精修布局；`init(layout:)` 收到 `.split` 时也先摆成
    精修布局，步骤 6 再接上双栏，所以这一步能单独编过）
    - 依赖：步骤 1、3、4
    - 行为：`搜索框在工具栏里，带音符与人像图标和「歌曲」「艺人」占位文字`；`在搜索框里按回车开始搜索`；
@@ -412,8 +413,17 @@ C1. **检查点：弃用警告清零**（已通过） —— 依赖：步骤 2�
      `从 storyboard 搬过来的文字在 17 种语言里都还有翻译`
    - 验收：workspace 构建退出码 0、`--warnings` 不多出警告；`Main.storyboard` 里不再有 `hFt-BA-jFS`；脚本核对对照表里五个新键在
      `Localizable.xcstrings` 里的语言集合，等于 `Main.xcstrings` 原键去掉 `base` 后的集合，译文逐字相同；
-     要你看：`defaults write <bundle id> LyricsSearchPanelLayout stacked` 后打开面板，逐条看上面的行为
-   - 证据：（实现时填）
+     要你看：`defaults write <bundle id> LyricsSearchPanelLayout stacked` 后打开面板，逐条看上面的行为；另看打开面板时光标在歌名框里、
+     按 Tab 从歌名框跳到艺人框、搜索框获得与失去焦点之后左侧仍是音符与人像图标、点搜索框里的 × 清空歌名后工具栏的
+     搜索按钮变灰、窗口拉到最窄（600 点）时两个搜索框和搜索按钮都还在工具栏里、结果表四列都看得到、表格列拖窄后悬停截断的歌名显示全文
+   - 证据：workspace 构建 `** BUILD SUCCEEDED **`、退出码 0，`--warnings` 没有 LyricsX 的新警告；`Main.storyboard` 里已没有 `hFt-BA-jFS`；
+     脚本核对：对照表里五个新键在 `Localizable.xcstrings` 的语言集合等于 `Main.xcstrings` 原键去掉 `base`（各 17 种），译文逐字相同，
+     原有 125 条的内容与顺序都没变，`Main.xcstrings` 八条标 stale。审查关三轮：第一轮 12 条建议（尺寸、约束歧义、评分列压缩、
+     打开时焦点、悬停全文、选中详情刷新、对照表、句号、工具栏 label 等）照改；第二轮一条必须修（搜索框的理想宽度约束优先级 250
+     高过工具栏测量用的 200，最小最大宽度都被量成 260）与十余条建议，照改；第三轮两条必须修（最窄 600 点时四列最小宽度之和
+     放不下、评分列被切掉——改成各列一起收缩并调低最小宽度；加成固定位少算了文本框内边距——改按同字体标签的 intrinsic 宽度）
+     与若干建议（无歌时清空也先结束编辑、面板已开时不抢焦点、点选结果后把焦点交给表格以应对 macOS 27、Tab 顺序、选中行上的
+     来源色点加白圈、空标签行的宽度、恢复的窗口尺寸夹到最小值、提案里被插断的表格），都改了，第三轮的修复没再复审，留给整体自审
 
 6. **双栏布局与切换** —— 改动地图里标 6 的行
    - 依赖：步骤 5

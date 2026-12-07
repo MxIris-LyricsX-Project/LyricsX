@@ -6,7 +6,7 @@ import MusicPlayer
 import UIFoundation
 
 @Loggable(subsystem: "com.JH.LyricsX.SearchLyrics", category: "SearchLyricsViewController")
-class SearchLyricsViewController: NSViewController, NSTableViewDelegate, NSTableViewDataSource, NSTextFieldDelegate, ScrollLyricsViewDelegate, StoryboardViewController {
+final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, NSTableViewDataSource, NSSearchFieldDelegate, ScrollLyricsViewDelegate {
     var imageCache = NSCache<NSURL, NSImage>()
 
     @objc dynamic var searchArtist = ""
@@ -27,20 +27,20 @@ class SearchLyricsViewController: NSViewController, NSTableViewDelegate, NSTable
     var artworkScoringTasks: [Task<Void, Never>] = []
     var progressObservation: NSKeyValueObservation?
 
-    @IBOutlet var artworkView: NSImageView!
-    @IBOutlet var tableView: NSTableView!
-    @IBOutlet var searchButton: NSButton!
-    @IBOutlet var progressIndicator: NSProgressIndicator!
+    /// How the panel is arranged; fixed for the controller's lifetime; the
+    /// window controller swaps in a new controller for another layout.
+    let layout: LyricsSearchPanelLayout
+    /// One set of controls, whichever layout arranges them.
+    let controls = SearchLyricsPanelControls()
+
+    private var artworkView: SearchResultArtworkView { controls.artworkView }
+    private var tableView: NSTableView { controls.resultsTableView }
+    private var searchButton: NSButton { controls.searchButton }
+    private var progressIndicator: NSProgressIndicator { controls.progressIndicator }
     /// The selected result, laid out by its timing and following playback.
-    @IBOutlet var lyricsPreviewView: ScrollLyricsView!
+    private var lyricsPreviewView: ScrollLyricsView { controls.lyricsPreviewView }
+    private var previewPlaceholderLabel: NSTextField { controls.previewPlaceholderLabel }
 
-    @IBOutlet var hideLrcPreviewConstraint: NSLayoutConstraint?
-    @IBOutlet var normalConstraint: NSLayoutConstraint!
-
-    private let previewPlaceholderLabel = NSTextField(labelWithString: NSLocalizedString(
-        "Select a result to preview it with the song.",
-        comment: "Search Lyrics panel: shown where the selected result's lyrics play along, while no result is selected"
-    ))
     /// The result the preview shows. Selection changes that land on the same
     /// result — ranking moved it to another row — leave the preview alone.
     private var previewedLyrics: Lyrics?
@@ -58,12 +58,66 @@ class SearchLyricsViewController: NSViewController, NSTableViewDelegate, NSTable
     private var visibleWindowObservations: Set<AnyCancellable> = []
     private var previewScrollObservation: AnyCancellable?
 
-    override func viewDidLoad() {
-        super.viewDidLoad()
+    init(layout: LyricsSearchPanelLayout) {
+        self.layout = layout
+        super.init(nibName: nil, bundle: nil)
+    }
 
-        tableView.setDraggingSourceOperationMask(.copy, forLocal: false)
-        normalConstraint.isActive = false
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func loadView() {
+        view = NSView(frame: NSRect(origin: .zero, size: Self.defaultContentSize(for: layout)))
+        configureControls()
+        // The split layout arrives in the next step; until then both arrange
+        // the panel the stacked way.
+        SearchLyricsStackedLayout.install(controls, in: view)
         configurePreview()
+        updateResultsSummary()
+        updateSelectedResultDetails()
+    }
+
+    static func defaultContentSize(for layout: LyricsSearchPanelLayout) -> NSSize {
+        SearchLyricsStackedLayout.defaultContentSize
+    }
+
+    static func minimumContentSize(for layout: LyricsSearchPanelLayout) -> NSSize {
+        SearchLyricsStackedLayout.minimumContentSize
+    }
+
+    /// The toolbar the panel window shows for this controller's layout.
+    func makeToolbar() -> NSToolbar {
+        SearchLyricsStackedLayout.makeToolbar(for: controls)
+    }
+
+    private func configureControls() {
+        // The same bindings the storyboard made: what is typed reaches
+        // `searchTitle` and `searchArtist` as it is typed, and what the panel
+        // assigns to them — the playing track's names — shows in the fields.
+        controls.titleField.bind(.value, to: self, withKeyPath: #keyPath(searchTitle), options: [.continuouslyUpdatesValue: true])
+        controls.artistField.bind(.value, to: self, withKeyPath: #keyPath(searchArtist), options: [.continuouslyUpdatesValue: true])
+        controls.titleField.delegate = self
+        controls.artistField.delegate = self
+        searchButton.target = self
+        searchButton.action = #selector(searchAction(_:))
+        searchButton.isEnabled = !searchTitle.isEmpty
+        controls.applyButton.target = self
+        controls.applyButton.action = #selector(useLyricsAction(_:))
+
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.target = self
+        tableView.action = #selector(resultClicked(_:))
+        tableView.doubleAction = #selector(useLyricsAction(_:))
+        // Tab goes from the title field to the artist field to the results,
+        // although the fields may sit in the toolbar, outside the content.
+        controls.titleField.nextKeyView = controls.artistField
+        controls.artistField.nextKeyView = tableView
+        tableView.setDraggingSourceOperationMask(.copy, forLocal: false)
+
+        artworkView.image = #imageLiteral(resourceName: "missing_artwork")
     }
 
     override func viewWillAppear() {
@@ -82,13 +136,15 @@ class SearchLyricsViewController: NSViewController, NSTableViewDelegate, NSTable
 
     func reloadKeyword() {
         guard let track = selectedPlayer.currentTrack else {
+            // As below: a field still being edited would write its text back.
+            view.window?.endEditing(for: nil)
             searchTask?.cancel()
             searchedTrack = nil
             panelResults = LyricsSearchPanelResults(trackIdentifier: nil)
             searchArtist = ""
             searchTitle = ""
             artworkView.image = #imageLiteral(resourceName: "missing_artwork")
-            tableView.reloadData()
+            reloadResults()
             showSelectedResultInPreview()
             return
         }
@@ -104,6 +160,9 @@ class SearchLyricsViewController: NSViewController, NSTableViewDelegate, NSTable
         // still needs its own search: the results belong to the track they
         // were found for.
         if (searchArtist, searchTitle) != (artist, title) || panelResults.needsNewSearch(whilePlaying: track.id) {
+            // As when the playing track changes: a field still being edited
+            // would write what it holds back over the new names.
+            view.window?.endEditing(for: nil)
             (searchArtist, searchTitle) = (artist, title)
             search(for: track)
         }
@@ -128,7 +187,7 @@ class SearchLyricsViewController: NSViewController, NSTableViewDelegate, NSTable
         let req = LyricsSearchRequest(searchTerm: .info(title: searchTitle, artist: searchArtist), duration: duration, limit: 8)
         searchRequest = req
         progressIndicator.startAnimation(nil)
-        tableView.reloadData()
+        reloadResults()
         showSelectedResultInPreview()
         searchTask = Task { @MainActor in
             do {
@@ -309,17 +368,6 @@ class SearchLyricsViewController: NSViewController, NSTableViewDelegate, NSTable
             .sink { [weak self] _ in
                 self?.isPreviewTracking = false
             }
-
-        previewPlaceholderLabel.textColor = .tertiaryLabelColor
-        previewPlaceholderLabel.alignment = .center
-        previewPlaceholderLabel.lineBreakMode = .byWordWrapping
-        previewPlaceholderLabel.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(previewPlaceholderLabel)
-        NSLayoutConstraint.activate([
-            previewPlaceholderLabel.centerXAnchor.constraint(equalTo: lyricsPreviewView.centerXAnchor),
-            previewPlaceholderLabel.centerYAnchor.constraint(equalTo: lyricsPreviewView.centerYAnchor),
-            previewPlaceholderLabel.leadingAnchor.constraint(greaterThanOrEqualTo: lyricsPreviewView.leadingAnchor, constant: 20),
-        ])
     }
 
     /// Puts the selected result in the preview, if it is not there already.
@@ -476,9 +524,55 @@ class SearchLyricsViewController: NSViewController, NSTableViewDelegate, NSTable
     /// Reloads the table and puts the selection back on the selected result,
     /// which ranking may have moved to another row.
     private func reloadResultsKeepingSelection() {
-        tableView.reloadData()
+        reloadResults()
         if let selectedIndex = panelResults.selectedIndex, selectedIndex != tableView.selectedRow {
             tableView.selectRowIndexes(IndexSet(integer: selectedIndex), byExtendingSelection: false)
+        }
+        // A bonus that arrived moved the selected result's score.
+        updateSelectedResultDetails()
+    }
+
+    private func reloadResults() {
+        tableView.reloadData()
+        updateResultsSummary()
+        // A new search empties the list, and the selection with it.
+        updateSelectedResultDetails()
+    }
+
+    private func updateResultsSummary() {
+        controls.resultCountLabel.isHidden = searchResult.isEmpty
+        controls.resultCountLabel.stringValue = searchResult.isEmpty ? "" : String.localizedStringWithFormat(
+            NSLocalizedString("%lld results", comment: "Search Lyrics panel: how many results the search found"),
+            searchResult.count
+        )
+    }
+
+    /// The selected result's names and tags, beside its cover.
+    private func updateSelectedResultDetails() {
+        guard let lyrics = panelResults.selectedResult else {
+            controls.selectedTitleLabel.stringValue = ""
+            controls.selectedArtistLabel.stringValue = ""
+            controls.tagsView.setTags([])
+            return
+        }
+        let content = rowContent(for: lyrics)
+        controls.selectedTitleLabel.stringValue = content.title
+        controls.selectedArtistLabel.stringValue = content.artist
+        let featureTags = SearchResultTag.tags(for: LyricsSearchResultFeatures(attachmentTags: lyrics.metadata.attachmentTags))
+        switch layout {
+        case .split:
+            let sourceTag = SearchResultTag(title: content.source, dotColor: content.sourceColor)
+            let scoreTag = SearchResultTag(
+                title: String.localizedStringWithFormat(
+                    NSLocalizedString("Score %@", comment: "Search Lyrics panel: tag with the selected result's score; the argument is the score, such as 1.24"),
+                    content.score.score
+                ),
+                bonus: content.score.bonus
+            )
+            controls.tagsView.setTags([sourceTag, scoreTag] + featureTags)
+        case .stacked:
+            // The table shows the source and the score beside each row.
+            controls.tagsView.setTags(featureTags)
         }
     }
 
@@ -517,20 +611,28 @@ class SearchLyricsViewController: NSViewController, NSTableViewDelegate, NSTable
         return searchResult.count
     }
 
-    func tableView(_ tableView: NSTableView, objectValueFor tableColumn: NSTableColumn?, row: Int) -> Any? {
-        guard let ident = tableColumn?.identifier else {
+    func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
+        guard let identifier = tableColumn?.identifier else {
             return nil
         }
-
-        switch ident {
+        let content = rowContent(for: searchResult[row])
+        switch identifier {
         case .searchResultColumnTitle:
-            return searchResult[row].idTags[.title] ?? "[lacking]"
+            let cellView = tableView.box.makeView(ofClass: SearchResultTextCellView.self)
+            cellView.configure(text: content.title, role: .primary)
+            return cellView
         case .searchResultColumnArtist:
-            return searchResult[row].idTags[.artist] ?? "[lacking]"
+            let cellView = tableView.box.makeView(ofClass: SearchResultTextCellView.self)
+            cellView.configure(text: content.artist, role: .secondary)
+            return cellView
         case .searchResultColumnSource:
-            return searchResult[row].metadata.service ?? "[lacking]"
+            let cellView = tableView.box.makeView(ofClass: SearchResultSourceCellView.self)
+            cellView.configure(with: content)
+            return cellView
         case .searchResultColumnQuality:
-            return qualityDisplayText(for: searchResult[row])
+            let cellView = tableView.box.makeView(ofClass: SearchResultScoreCellView.self)
+            cellView.configure(with: content)
+            return cellView
         default:
             return nil
         }
@@ -539,27 +641,38 @@ class SearchLyricsViewController: NSViewController, NSTableViewDelegate, NSTable
     // The score the row was ranked by, plus — when a boost actually moved it —
     // the part of that score the boosts contributed: the artwork-similarity
     // one and the playing app's own source. Without the second half a boosted
-    // row just looks inexplicably good. One sum rather than one figure per
-    // boost: whether a row is the playing app's own source shows in its Source
-    // column.
-    private func qualityDisplayText(for lyrics: Lyrics) -> String {
-        let total = String(format: "%.2f", effectiveQuality(lyrics))
-        let bonus = effectiveArtworkBonus(lyrics) + effectivePlayerLyricsSourceBonus(lyrics)
-        guard bonus != 0 else {
-            return total
+    // row just looks inexplicably good.
+    private func rowContent(for lyrics: Lyrics) -> SearchResultRowContent {
+        let service = lyrics.metadata.service ?? "[lacking]"
+        return SearchResultRowContent(
+            title: lyrics.idTags[.title] ?? "[lacking]",
+            artist: lyrics.idTags[.artist] ?? "[lacking]",
+            source: service,
+            sourceColor: LyricsProviders.ServiceID(serviceName: service)?.searchResultDotColor,
+            score: LyricsSearchResultScoreText(
+                score: effectiveQuality(lyrics),
+                bonus: effectiveArtworkBonus(lyrics) + effectivePlayerLyricsSourceBonus(lyrics)
+            )
+        )
+    }
+
+    /// From macOS 27 a click selects a row without making the table the first
+    /// responder, so the selection stays grey and the arrow keys go to the
+    /// search field; a click on a result hands the focus to the table.
+    @objc private func resultClicked(_ sender: Any?) {
+        guard tableView.clickedRow >= 0, view.window?.firstResponder !== tableView else {
+            return
         }
-        return total + String(format: " (%+.2f)", bonus)
+        view.window?.makeFirstResponder(tableView)
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) {
         let index = tableView.selectedRow
         panelResults.select(at: index >= 0 ? index : nil)
         showSelectedResultInPreview()
+        updateSelectedResultDetails()
         guard index >= 0 else {
             return
-        }
-        if hideLrcPreviewConstraint?.isActive == true {
-            expandPreview()
         }
         updateImage()
     }
@@ -577,7 +690,7 @@ class SearchLyricsViewController: NSViewController, NSTableViewDelegate, NSTable
         )
     }
 
-    // MARK: - NSTextFieldDelegate
+    // MARK: - NSSearchFieldDelegate
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
         if commandSelector == #selector(NSResponder.insertNewline(_:)) {
@@ -585,29 +698,6 @@ class SearchLyricsViewController: NSViewController, NSTableViewDelegate, NSTable
             return true
         }
         return false
-    }
-
-    private func expandPreview() {
-        let expandingHeight = -view.subviews.reduce(0) { min($0, $1.frame.minY) }
-        let windowFrame = view.window!.frame.with {
-            $0.size.height += expandingHeight
-            $0.origin.y -= expandingHeight
-        }
-        NSAnimationContext.runAnimationGroup({ context in
-            context.duration = 0.33
-            context.allowsImplicitAnimation = true
-            context.timingFunction = .swiftOut
-            hideLrcPreviewConstraint?.animator().isActive = false
-            view.window?.setFrame(windowFrame, display: false, animate: true)
-            view.needsUpdateConstraints = true
-            view.needsLayout = true
-            view.layoutSubtreeIfNeeded()
-        }, completionHandler: {
-            self.normalConstraint.isActive = true
-            // The preview was laid out below the window until now; put the
-            // playing line in the middle of where it ended up.
-            self.refreshPreviewProgress(animated: false)
-        })
     }
 
     private func updateImage() {
