@@ -109,6 +109,7 @@ enum SearchLyricsStackedLayout {
     private static func configureResultsTable(_ tableView: NSTableView) {
         tableView.style = .inset
         tableView.usesAlternatingRowBackgroundColors = true
+        tableView.rowSizeStyle = .custom
         tableView.rowHeight = 24
         tableView.intercellSpacing = NSSize(width: 6, height: 2)
         // Every column gives way as the window narrows: at the narrowest

@@ -23,7 +23,16 @@ final class SearchLyricsWindowController: NSWindowController {
     }
 
     override func showWindow(_ sender: Any?) {
-        let wasVisible = window?.isVisible == true
+        // A panel in the Dock is still open: it keeps its layout and results.
+        let wasVisible = window?.isVisible == true || window?.isMiniaturized == true
+        // Only while closed: a panel already open keeps its layout, and the
+        // switch takes effect the next time it opens.
+        if !wasVisible {
+            let layout = Self.selectedLayout()
+            if layout != viewController.layout {
+                install(SearchLyricsViewController(layout: layout))
+            }
+        }
         super.showWindow(sender)
         viewController.reloadKeyword()
         // Opening the panel puts the cursor in the title field, ready to
@@ -33,10 +42,20 @@ final class SearchLyricsWindowController: NSWindowController {
         }
     }
 
-    /// The split layout and the switch between the two arrive in the next
-    /// step; until then the panel is always stacked.
     private static func selectedLayout() -> LyricsSearchPanelLayout {
-        .stacked
+        LyricsSearchPanelLayout.resolve(from: .standard)
+    }
+
+    /// Puts a controller for another layout in the same window. It starts
+    /// blank and searches for the playing track when the window shows.
+    private func install(_ newViewController: SearchLyricsViewController) {
+        // Off the old layout's name first: every frame change below would be
+        // saved under it, and that layout would come back in this one's frame.
+        window?.setFrameAutosaveName("")
+        viewController.tearDown()
+        viewController = newViewController
+        window?.contentViewController = newViewController
+        applyChrome()
     }
 
     /// The window's toolbar, style, sizes and remembered frame for the

@@ -71,25 +71,52 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
     override func loadView() {
         view = NSView(frame: NSRect(origin: .zero, size: Self.defaultContentSize(for: layout)))
         configureControls()
-        // The split layout arrives in the next step; until then both arrange
-        // the panel the stacked way.
-        SearchLyricsStackedLayout.install(controls, in: view)
+        switch layout {
+        case .split:
+            SearchLyricsSplitLayout.install(controls, in: self)
+        case .stacked:
+            SearchLyricsStackedLayout.install(controls, in: view)
+        }
         configurePreview()
         updateResultsSummary()
         updateSelectedResultDetails()
     }
 
     static func defaultContentSize(for layout: LyricsSearchPanelLayout) -> NSSize {
-        SearchLyricsStackedLayout.defaultContentSize
+        switch layout {
+        case .split: SearchLyricsSplitLayout.defaultContentSize
+        case .stacked: SearchLyricsStackedLayout.defaultContentSize
+        }
     }
 
     static func minimumContentSize(for layout: LyricsSearchPanelLayout) -> NSSize {
-        SearchLyricsStackedLayout.minimumContentSize
+        switch layout {
+        case .split: SearchLyricsSplitLayout.minimumContentSize
+        case .stacked: SearchLyricsStackedLayout.minimumContentSize
+        }
     }
 
     /// The toolbar the panel window shows for this controller's layout.
     func makeToolbar() -> NSToolbar {
-        SearchLyricsStackedLayout.makeToolbar(for: controls)
+        switch layout {
+        case .split: SearchLyricsSplitLayout.makeToolbar(for: controls)
+        case .stacked: SearchLyricsStackedLayout.makeToolbar(for: controls)
+        }
+    }
+
+    /// Before the window controller lets this controller go for one of
+    /// another layout: the search stops, and the fields stop observing it.
+    func tearDown() {
+        searchTask?.cancel()
+        artworkScoringTasks.forEach { $0.cancel() }
+        artworkScoringTasks.removeAll()
+        // What `viewDidDisappear` stops too, without counting on it having run.
+        visibleWindowObservations.removeAll()
+        previewLineCheck?.cancel()
+        previewLineCheck = nil
+        setPreviewDisplayLinkRunning(false)
+        controls.titleField.unbind(.value)
+        controls.artistField.unbind(.value)
     }
 
     private func configureControls() {
@@ -317,10 +344,12 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
                 self?.refreshPreviewProgress(animated: false)
             }
             .store(in: &visibleWindowObservations)
-        // A narrower window wraps lines anew, which moves the playing line;
+        // A narrower preview — the window resized, or the split layout's
+        // divider dragged — wraps lines anew, which moves the playing line;
         // a covered window stops the sung part, and an uncovered one starts
         // it again.
-        NotificationCenter.default.publisher(for: NSWindow.didResizeNotification, object: view.window)
+        lyricsPreviewView.postsFrameChangedNotifications = true
+        NotificationCenter.default.publisher(for: NSView.frameDidChangeNotification, object: lyricsPreviewView)
             .merge(with: NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification, object: view.window))
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
@@ -561,13 +590,14 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
         let featureTags = SearchResultTag.tags(for: LyricsSearchResultFeatures(attachmentTags: lyrics.metadata.attachmentTags))
         switch layout {
         case .split:
-            let sourceTag = SearchResultTag(title: content.source, dotColor: content.sourceColor)
+            let sourceTag = SearchResultTag(title: content.source, dotColor: content.sourceColor, isEssential: true)
             let scoreTag = SearchResultTag(
                 title: String.localizedStringWithFormat(
                     NSLocalizedString("Score %@", comment: "Search Lyrics panel: tag with the selected result's score; the argument is the score, such as 1.24"),
                     content.score.score
                 ),
-                bonus: content.score.bonus
+                bonus: content.score.bonus,
+                isEssential: true
             )
             controls.tagsView.setTags([sourceTag, scoreTag] + featureTags)
         case .stacked:
@@ -631,6 +661,10 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
             return cellView
         case .searchResultColumnQuality:
             let cellView = tableView.box.makeView(ofClass: SearchResultScoreCellView.self)
+            cellView.configure(with: content)
+            return cellView
+        case .searchResultColumnSummary:
+            let cellView = tableView.box.makeView(ofClass: SearchResultSummaryCellView.self)
             cellView.configure(with: content)
             return cellView
         default:

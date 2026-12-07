@@ -3,9 +3,9 @@ import Foundation
 /// How the Search Lyrics panel lays itself out.
 ///
 /// Selected through a hidden user-defaults key and read whenever the panel
-/// window is about to be shown while hidden, so `defaults write` takes effect
-/// the next time the panel opens — the same arrangement as the lyrics panel's
-/// variants, kept so the two layouts can be compared side by side.
+/// is about to be opened, so `defaults write` takes effect the next time it
+/// opens — as the lyrics panel's backdrop variant does — and the two layouts
+/// can be compared side by side.
 public enum LyricsSearchPanelLayout: String, CaseIterable, Sendable {
     /// The results in the window's sidebar under the two search fields, the
     /// selected result's cover, names and preview beside them, and Apply in

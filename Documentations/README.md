@@ -141,6 +141,9 @@
   `NSImage.size` 是点不是像素这个坑。
 - [歌词 HUD 窗口显示与关闭](Internal/LyricsHUDPresentation.md) —— 为什么菜单动作必须读取实际窗口可见性和
   应用前台状态，以及隐藏、后台和前台三种状态分别如何处理。
+- [搜索歌词面板](Internal/SearchLyricsPanel.md) —— 双栏与精修两种布局和隐藏开关 `LyricsSearchPanelLayout`（下次打开生效、
+  换布局时结果重搜、各记各的窗口位置），侧栏外观为什么交给系统、「使用」为什么不是回车默认按钮、面板为什么不再先收起、
+  预览为什么至少 200 点高、文本栈为什么手工搭，以及改面板之后两种布局各要实机看哪几处。
 - [菜单栏歌词的绘制](Internal/MenuBarLyricsRendering.md) —— 截图副本为什么让 `NSTextField` 间歇陷入每秒 300 次的
   重画循环、调它的属性为什么没用、为什么用 cell 画字并按外观缓存位图、滚动开销为什么由帧率和条目里的按钮决定，
   探针为什么必须打包成 App 并经 LaunchServices 启动，以及什么时候显示占位文字、行号暂时为空时为什么保持不变。

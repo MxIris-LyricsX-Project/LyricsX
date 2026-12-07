@@ -600,7 +600,8 @@ The app uses a **Combine-driven reactive architecture** with shared singletons:
 - **`Controller/`** — Display controllers: `KaraokeLyricsController` (desktop karaoke overlay), `MenuBarLyricsController` (menu bar text: `MenuBarMarqueeLabel` on macOS 26+, MarqueeLabel before), `TouchBarLyricsController`
 - **`LyricsHUD/`** — Floating lyrics panel (`LyricsHUDViewController`)
 - **`Preferences/`** — Preference pane ViewControllers (General, Display, Filter, Shortcut, Source, Lab)
-- **`View/`** — Custom views: `KaraokeLabel`, `KaraokeLyricsView`, `ScrollLyricsView`
+- **`Search/`** — The Search Lyrics panel, built in code: `SearchLyricsViewController` holds the logic and one set of controls, which `SearchLyricsSplitLayout` (the default: the system sidebar with the search fields and results) or `SearchLyricsStackedLayout` arranges, as the hidden `LyricsSearchPanelLayout` key picks the next time the panel opens. Why it is built this way, and what to check by hand after changing it, is in `Documentations/Internal/SearchLyricsPanel.md`
+- **`View/`** — Custom views: `KaraokeLabel`, `KaraokeLyricsView`, `ScrollLyricsView` (from a storyboard, or in code through `init(frame:)`)
 - **`Utility/`** — Global constants (`Global.swift`), extensions, Combine utilities (`CXExtensions/`)
 
 ### Data Flow

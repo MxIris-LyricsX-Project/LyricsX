@@ -224,3 +224,83 @@ final class SearchResultScoreCellView: NSTableCellView {
         bonusLabel.textColor = SearchResultTextRole.bonusColor(on: backgroundStyle)
     }
 }
+
+// MARK: - Split layout list
+
+/// The split layout's two-line row: the title and the score above, the
+/// artist, the source and the boosts' part of the score below.
+final class SearchResultSummaryCellView: NSTableCellView {
+    private let titleLabel = makeSearchResultLabel(font: .systemFont(ofSize: NSFont.systemFontSize, weight: .medium))
+    private let scoreLabel = makeSearchResultLabel(font: .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .regular))
+    private let artistLabel = makeSearchResultLabel(font: .systemFont(ofSize: NSFont.smallSystemFontSize + 0.5))
+    private let dotView = SearchResultSourceDotView()
+    private let sourceLabel = makeSearchResultLabel(font: .systemFont(ofSize: NSFont.smallSystemFontSize + 0.5))
+    private let bonusLabel = makeSearchResultLabel(font: .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold))
+    /// The source name after the dot, or straight after the artist when
+    /// there is no dot, without a gap where it would be. The dot itself
+    /// always sits after the artist, shown or not.
+    private lazy var sourceAfterDotConstraint = sourceLabel.leadingAnchor.constraint(equalTo: dotView.trailingAnchor, constant: 4)
+    private lazy var sourceAfterArtistConstraint = sourceLabel.leadingAnchor.constraint(equalTo: artistLabel.trailingAnchor, constant: 7)
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        [titleLabel, scoreLabel, artistLabel, dotView, sourceLabel, bonusLabel].forEach(addSubview)
+        scoreLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        bonusLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        sourceLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        NSLayoutConstraint.activate([
+            titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
+            titleLabel.topAnchor.constraint(equalTo: topAnchor, constant: 6),
+            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: scoreLabel.leadingAnchor, constant: -8),
+            scoreLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
+            scoreLabel.firstBaselineAnchor.constraint(equalTo: titleLabel.firstBaselineAnchor),
+
+            artistLabel.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
+            artistLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 2),
+            dotView.leadingAnchor.constraint(equalTo: artistLabel.trailingAnchor, constant: 7),
+            dotView.centerYAnchor.constraint(equalTo: artistLabel.centerYAnchor),
+            sourceLabel.firstBaselineAnchor.constraint(equalTo: artistLabel.firstBaselineAnchor),
+            sourceLabel.trailingAnchor.constraint(lessThanOrEqualTo: bonusLabel.leadingAnchor, constant: -8),
+            bonusLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
+            bonusLabel.firstBaselineAnchor.constraint(equalTo: artistLabel.firstBaselineAnchor),
+        ])
+        sourceAfterDotConstraint.isActive = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func configure(with content: SearchResultRowContent) {
+        titleLabel.stringValue = content.title
+        scoreLabel.stringValue = content.score.score
+        artistLabel.stringValue = content.artist
+        sourceLabel.stringValue = content.source
+        dotView.color = content.sourceColor
+        let hasDot = content.sourceColor != nil
+        dotView.isHidden = !hasDot
+        if hasDot {
+            sourceAfterArtistConstraint.isActive = false
+            sourceAfterDotConstraint.isActive = true
+        } else {
+            sourceAfterDotConstraint.isActive = false
+            sourceAfterArtistConstraint.isActive = true
+        }
+        bonusLabel.stringValue = content.score.bonus ?? ""
+        applyColors()
+    }
+
+    override var backgroundStyle: NSView.BackgroundStyle {
+        didSet { applyColors() }
+    }
+
+    private func applyColors() {
+        titleLabel.textColor = SearchResultTextRole.primary.color(on: backgroundStyle)
+        scoreLabel.textColor = SearchResultTextRole.secondary.color(on: backgroundStyle)
+        artistLabel.textColor = SearchResultTextRole.secondary.color(on: backgroundStyle)
+        sourceLabel.textColor = SearchResultTextRole.secondary.color(on: backgroundStyle)
+        bonusLabel.textColor = SearchResultTextRole.bonusColor(on: backgroundStyle)
+        dotView.isOnEmphasizedBackground = backgroundStyle == .emphasized
+    }
+}

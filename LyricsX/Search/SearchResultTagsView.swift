@@ -7,6 +7,9 @@ struct SearchResultTag: Equatable {
     var title: String
     var bonus: String?
     var dotColor: NSColor?
+    /// Kept when the row runs out of room; the others drop out instead of
+    /// being cut in half.
+    var isEssential = false
 }
 
 extension SearchResultTag {
@@ -37,6 +40,14 @@ final class SearchResultTagsView: NSView {
         super.init(frame: frameRect)
         tagsStackView.orientation = .horizontal
         tagsStackView.spacing = 6
+        // Low enough that a tag that does not fit is detached rather than
+        // holding the row open: below required, where visibility priorities
+        // do nothing; below dragging a window (510) or a split view divider
+        // (490), which it would otherwise stop; below a split view item's
+        // holding priority (250), which it would otherwise push aside.
+        // Above the empty-width pull below (50), or it would drop every tag
+        // it may.
+        tagsStackView.setClippingResistancePriority(.defaultLow - 1, for: .horizontal)
         tagsStackView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(tagsStackView)
         NSLayoutConstraint.activate([
@@ -59,7 +70,11 @@ final class SearchResultTagsView: NSView {
     }
 
     func setTags(_ tags: [SearchResultTag]) {
-        tagsStackView.setViews(tags.map(SearchResultTagView.init(tag:)), in: .leading)
+        let tagViews = tags.map(SearchResultTagView.init(tag:))
+        tagsStackView.setViews(tagViews, in: .leading)
+        for (tag, tagView) in zip(tags, tagViews) {
+            tagsStackView.setVisibilityPriority(tag.isEssential ? .mustHold : .detachOnlyIfNecessary, for: tagView)
+        }
     }
 }
 
