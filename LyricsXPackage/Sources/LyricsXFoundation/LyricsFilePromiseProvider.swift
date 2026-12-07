@@ -66,7 +66,10 @@ public final class LyricsFilePromiseProvider: NSFilePromiseProvider, NSFilePromi
             try contents.write(to: url, atomically: true, encoding: .utf8)
             completionHandler(nil)
         } catch {
-            #log(.error, "Could not write the dragged lyrics to \(url.path, privacy: .private): \(error.localizedDescription, privacy: .public)")
+            // The description names the file and its folder, so only the
+            // error's domain and code are public.
+            let bridgedError = error as NSError
+            #log(.error, "Could not write the dragged lyrics (\(bridgedError.domain, privacy: .public) \(bridgedError.code, privacy: .public)): \(bridgedError.localizedDescription, privacy: .private)")
             completionHandler(error)
         }
     }
