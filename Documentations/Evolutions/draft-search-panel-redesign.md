@@ -275,13 +275,16 @@ public final class LyricsFilePromiseProvider: NSFilePromiseProvider, NSFilePromi
     /// which its Info.plist exports; the package tests pass "public.utf8-plain-text".
     public init(fileName: String, contents: String, fileType: String)
     // super.init(), then fileType = …, delegate = self (the delegate is weak).
-    // NSFilePromiseProviderDelegate: fileNameForType → fileName; writePromiseTo → contents as UTF-8
-    // writableTypes(for:) adds .string; pasteboardPropertyList(forType: .string) → contents
+    // NSFilePromiseProviderDelegate: fileNameForType → fileName; writePromiseTo → contents as UTF-8,
+    // on an operation queue of its own, a failed write logged and handed back.
+    // writableTypes(for:) puts .string first, before the promise's types, as the old drag did;
+    // writingOptions(forType: .string) → [] (written at once); pasteboardPropertyList(forType: .string) → contents
 }
 
 extension LyricsProviders.ServiceID {
-    /// The source a result's `metadata.service` names — the service's
-    /// `displayName` — or nil for a name no service has.
+    /// The source a result's `metadata.service` names — the name each
+    /// provider writes for itself, matched against `displayName` — or nil for
+    /// a name no service has.
     public init?(serviceName: String)
 }
 ```
@@ -365,13 +368,21 @@ extension LyricsProviders.ServiceID {
      给「带变换器的键都是颜色」加 Debug 断言，同步提案里一处过时的签名注释）并入步骤 3。
      要你看：偏好设置「显示」页的颜色井显示原来的颜色，改一个颜色、关掉重开仍是新颜色，桌面歌词跟着变
 
-3. **拖出导出改用 NSFilePromiseProvider** —— 改动地图里标 3 的行
+3. **拖出导出改用 NSFilePromiseProvider**（已完成；「要你看」留给用户）—— 改动地图里标 3 的行
    - 依赖：无
-   - 行为：`拖出的文件名是这条结果的歌词文件名`；`拖到文件夹写出的文件内容是 LRC 文本`；`拖到文本编辑器得到 LRC 文本`；
-     `写文件失败时把错误交回`
+   - 行为：`拖出的文件用给它的名字`（是哪个名字——这条结果的歌词文件名——由 app 算，在包测试之外，归「要你看」）；
+     `剪贴板上先是文本、再是文件承诺`；`拖到文件夹写出的文件内容是 LRC 文本`；`拖到文本编辑器得到 LRC 文本`；
+     `写文件失败时把错误交回`（失败时还记一条日志，只经代码审查、不进测试）
    - 验收：`swift test --filter LyricsFilePromiseProviderTests` → 先红后绿；`build --warnings` 的输出里没有 `filePromise`；
-     要你看：把一条结果拖到 Finder 得到 `.lrcx` 文件、拖进文本编辑得到 LRC 文本
-   - 证据：（实现时填）
+     要你看：把一条结果拖到 Finder 得到以「歌名 - 歌手.lrcx」命名的文件；拖进文本编辑的纯文本与富文本两种文稿，都得到 LRC 文本；
+     拖进浮动歌词窗口照旧导入
+   - 证据：先红——实现先不带 `.string`，`droppingOnATextEditorGivesTheLRCText` 失败（`writableTypes … contains(.string)` 不成立），退出码 1；
+     审查后改成文本排在文件承诺之前，用旧顺序跑，新加的 `thePasteboardIsPromisedAFileAfterTheText` 失败（`writableTypes.first == .string`
+     不成立），恢复后四个套件 `Test run with 28 tests in 4 suites passed`，退出码 0。workspace 构建 `** BUILD SUCCEEDED **`，`--warnings`
+     里已没有 `filePromise`，也没有 LyricsX 自己的警告。审查关两轮：第一轮两位审查者合计九条建议（文件名测试是同义反复、没钉住文件承诺
+     类型、文本那条没走真实剪贴板、类型顺序与旧代码相反、写失败丢了日志、断言没查值是颜色、详细设计缺两项、漏了浮动歌词窗口的拖入、
+     证据未填），全部照改；第二轮两位都判 clean，剩下的建议里文档类（CLAUDE.md 措辞、清单注明日志不进测试）当即改了，
+     日志里错误描述会带出文件名、应标私有这一条并入步骤 4
 
 C1. **检查点：弃用警告清零** —— 依赖：步骤 2、3
    - 验收：workspace 的 `swift-xcode-build build --warnings` → 退出码 0；警告里不再有 LyricsX 代码或 storyboard 的弃用警告，

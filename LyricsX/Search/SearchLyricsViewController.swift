@@ -564,30 +564,17 @@ class SearchLyricsViewController: NSViewController, NSTableViewDelegate, NSTable
         updateImage()
     }
 
-    func tableView(_ tableView: NSTableView, writeRowsWith rowIndexes: IndexSet, to pboard: NSPasteboard) -> Bool {
-        let lrcContent = searchResult[rowIndexes.first!].description
-        pboard.declareTypes([.string, .filePromise], owner: self)
-        pboard.setString(lrcContent, forType: .string)
-        pboard.setPropertyList(["lrc"], forType: .filePromise)
-        return true
-    }
-
-    func tableView(_ tableView: NSTableView, namesOfPromisedFilesDroppedAtDestination dropDestination: URL, forDraggedRowsWith indexSet: IndexSet) -> [String] {
-        return indexSet.compactMap { index -> String? in
-            let fileName = searchResult[index].fileName ?? "Unknown"
-
-            let destURL = dropDestination.appendingPathComponent(fileName)
-            let lrcStr = searchResult[index].description
-
-            do {
-                try lrcStr.write(to: destURL, atomically: true, encoding: .utf8)
-            } catch {
-                log(error.localizedDescription)
-                return nil
-            }
-
-            return fileName
-        }
+    /// Dragging a result out: a lyrics file for Finder, the lyrics' text for a
+    /// text editor.
+    func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
+        let lyrics = searchResult[row]
+        return LyricsFilePromiseProvider(
+            fileName: lyrics.fileName ?? "Unknown",
+            contents: lyrics.description,
+            // Exported by the app's Info.plist; a promise of a type that does
+            // not conform to public.data raises.
+            fileType: "org.lyricsx.lrcx"
+        )
     }
 
     // MARK: - NSTextFieldDelegate

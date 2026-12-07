@@ -61,7 +61,11 @@ names, for its colour dot (`ServiceID(serviceName:)`), how the colour
 preferences' bindings read their archived colours (`SecureColorUnarchiveTransformer`:
 what earlier versions saved reads back unchanged, what it writes still reads
 there, and anything but a colour reads as none instead of raising, as
-`NSSecureUnarchiveFromDataTransformer` would), which item the
+`NSSecureUnarchiveFromDataTransformer` would), what a search result dragged
+out of the panel leaves (`LyricsFilePromiseProvider`: the text ahead of the
+file promise on the pasteboard, a file under the name it is given in a
+folder, the LRC text in a text editor, a failed write handed back), which
+item the
 status menu's Local Lyrics submenu checks — the
 track's embedded lyrics or a file, worked out from the lyrics on screen alone
 (`LocalLyricsSource`) — how a lyrics search ended, and the source-ordering modes (including

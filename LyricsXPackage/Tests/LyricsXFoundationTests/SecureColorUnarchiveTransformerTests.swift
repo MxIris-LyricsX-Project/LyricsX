@@ -29,13 +29,27 @@ struct SecureColorUnarchiveTransformerTests {
         #expect(readColour == colour)
     }
 
+    /// What the colour panel can hand a colour well besides sRGB: its other
+    /// colour spaces, its CMYK sliders, a display's profile picked from its
+    /// colour space menu, and the system's catalogue colours.
     static let coloursFromOtherColourSpaces: [NSColor] = [
         NSColor(displayP3Red: 0.9, green: 0.2, blue: 0.4, alpha: 1),
         NSColor(calibratedRed: 0.0581, green: 0.0555, blue: 1, alpha: 0.6),
         NSColor(genericGamma22White: 0.3, alpha: 0.5),
         NSColor(deviceRed: 0.2, green: 0.4, blue: 0.6, alpha: 1),
+        NSColor(deviceCyan: 0.1, magenta: 0.7, yellow: 0.2, black: 0.05, alpha: 1),
+        colourInADisplayProfile(),
         NSColor.controlAccentColor,
     ]
+
+    /// A colour in a colour space carrying its own ICC profile, as one
+    /// picked through a display's profile is.
+    private static func colourInADisplayProfile() -> NSColor {
+        let colourSpace = NSColorSpace(cgColorSpace: CGColorSpace(name: CGColorSpace.adobeRGB1998)!)!
+        let colourSpaceWithProfile = colourSpace.iccProfileData.flatMap(NSColorSpace.init(iccProfileData:)) ?? colourSpace
+        let components: [CGFloat] = [0.25, 0.5, 0.75, 1]
+        return NSColor(colorSpace: colourSpaceWithProfile, components: components, count: components.count)
+    }
 
     @Test(arguments: coloursFromOtherColourSpaces)
     func coloursFromOtherColourSpacesAndWithTransparencyReadBackUnchanged(colour: NSColor) throws {
@@ -62,18 +76,31 @@ struct SecureColorUnarchiveTransformerTests {
         #expect(readColour == colour)
     }
 
-    @Test func dataWrittenBackStillReadsWithoutSecureCoding() throws {
-        let colour = NSColor(displayP3Red: 0.3, green: 0.6, blue: 0.9, alpha: 0.8)
-
+    @Test(arguments: [NSColor(srgbRed: 0.3, green: 0.6, blue: 0.9, alpha: 0.8)] + coloursFromOtherColourSpaces)
+    func dataWrittenBackStillReadsWithoutSecureCoding(colour: NSColor) throws {
         let writtenData = try #require(SecureColorUnarchiveTransformer().reverseTransformedValue(colour) as? Data)
 
         #expect(try insecureUnarchive(writtenData) as? NSColor == colour)
+        #expect(SecureColorUnarchiveTransformer().transformedValue(writtenData) as? NSColor == colour)
     }
 
     @Test func dataHoldingSomethingOtherThanAColourReadsAsNothing() throws {
-        let readValue = SecureColorUnarchiveTransformer().transformedValue(try insecureArchive("Not a colour"))
+        let transformer = SecureColorUnarchiveTransformer()
 
-        #expect(readValue == nil)
+        // An archive of another class, which NSSecureUnarchiveFromDataTransformer
+        // would raise for.
+        #expect(transformer.transformedValue(try insecureArchive("Not a colour")) == nil)
+        // A value that is not data at all, as `defaults write -string` leaves.
+        #expect(transformer.transformedValue("Not a colour") == nil)
+        // Data that is no archive.
+        #expect(transformer.transformedValue(Data([0x00, 0x01, 0x02, 0xFF])) == nil)
+    }
+
+    @Test func nothingReadsAndWritesBackAsNothing() {
+        let transformer = SecureColorUnarchiveTransformer()
+
+        #expect(transformer.transformedValue(nil) == nil)
+        #expect(transformer.reverseTransformedValue(nil) == nil)
     }
 
     @Test func registeringMakesTheTransformerAvailableByName() {

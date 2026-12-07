@@ -9,9 +9,9 @@ import AppKit
 /// and one written back here still reads in an earlier version.
 ///
 /// Not an `NSSecureUnarchiveFromDataTransformer` subclass: that raises an
-/// Objective-C exception for an archive holding a class it does not allow,
-/// so one stray value under a colour key would take the app down. Here it
-/// reads as no colour.
+/// Objective-C exception for an archive holding a class it does not allow.
+/// Here such a value reads as no colour; what the bound property then does
+/// with nil is up to the property.
 ///
 /// Bindings find it by `name`, so `register()` has to run before the first
 /// binding that names it is made: at launch, and again (it only registers
