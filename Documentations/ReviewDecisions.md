@@ -169,6 +169,9 @@ macOS 26.7 上会翻。
 **若理由失效**：1.9.0 发布后，在 macOS 12–14 的虚拟机里用上面的 `defaults write` 打开窗口实测；没有问题就删掉这个
 版本判断，并在那一版的发布说明里写明支持范围。
 
+**2026-12-08 补记**：应用的最低系统提到了 macOS 14（提案《LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到
+macOS 14》），12、13 不再需要验证，待实测的只剩 macOS 14。
+
 ---
 
 ## 2026-11-08 · 行内扫光改按 Music 26.6 的逐音节推进（`feature/apple-music-syllable-sweep`）

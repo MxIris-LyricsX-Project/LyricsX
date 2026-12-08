@@ -635,7 +635,7 @@ Unicode 数字、常见 ID 标签名……），每条 0–30 个记号，种子
    - 行为：`anUnknownUserDefaultsValueFallsBackToTheDefault`
    - 行为：`aTestCanPinTheEngine`
    - 行为：步骤 1 的特征测试对两种引擎各跑一遍、都通过；原有 100 个测试照旧全部通过
-3. **LyricsX 最低系统提到 macOS 14** —— 改动地图第 14–20 行
+3. **LyricsX 最低系统提到 macOS 14**（已完成）—— 改动地图第 14–20 行
    - 行为：LyricsX 经 workspace（本地 LyricsKit）Debug 构建通过
    - 行为：`LyricsXPackage` 的 `LyricsXFoundationTests` 照旧通过
    - 行为：`python3 -m unittest discover -s Scripts/Tests` 照旧通过
@@ -666,3 +666,4 @@ Unicode 数字、常见 ID 标签名……），每条 0–30 个记号，种子
 | 2026-12-08 | 原实现保留三处 `try!` | 带 `options:` 的三个模式在原代码里走会抛错的 `String` 重载，`try!` 不可少；其余五处原来就走不抛错的 `StaticString` 重载、编译器报 `try!` 多余，去掉，选中的重载不变。模式与选项和原文件逐字相同 |
 | 2026-12-08 | 语料单独成文件 | `Support/LyricsTextCorpus.swift`，差分与引擎对照测试共用；本机歌词库默认抽样 200 个文件，照 LyricsX 歌词库探针的做法用环境变量放大或换目录，平时整套测试 4 秒内跑完 |
 | 2026-12-08 | 引擎对照测试跳过会崩溃的文档 | 含非 ASCII 数字时间标签的文档两种引擎都会崩溃（已知问题），对照时跳过；崩溃本身由特征测试的退出测试对两种引擎分别钉住 |
+| 2026-12-08 | 步骤 3 完成 | LyricsX 经 workspace（本地 LyricsKit）Debug 构建通过，11 条警告都是原有的（macOS 10.14 起废弃的 API、第三方包），没有因提高最低系统而新增的；`LyricsXFoundationTests` 292 个通过（1 个是原有的已知问题），`Scripts/Tests` 6 个通过 |
