@@ -1,6 +1,6 @@
 # Draft - LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14
 
-- **状态**: Accepted
+- **状态**: In Progress
 - **作者**: JH
 - **创建日期**: 2026-12-07
 - **最后更新**: 2026-12-08
@@ -595,24 +595,33 @@ Unicode 数字、常见 ID 标签名……），每条 0–30 个记号，种子
 
 ## 落地步骤
 
-1. **特征测试，在旧代码上跑通** —— 改动地图第 1 行
+1. **特征测试，在旧代码上跑通**（已完成）—— 改动地图第 1 行
    - 行为：`idTagsAreTrimmedAndEmptyValuesDropped`
-   - 行为：`aTimeTagThatLooksLikeAnIDTagIsNotAnIDTag`
+   - 行为：`aTimeTagIsNeverAnIDTag`
+   - 行为：`anIDTagValueRunsToTheLastBracketOfItsLine`
    - 行为：`aLineWithSeveralTimeTagsBecomesOneLinePerTag`
    - 行为：`linesAreSortedByPosition`
    - 行为：`signedAndFractionalTimeTagsResolveToSeconds`
+   - 行为：`aLineStartsOnlyAtTheBeginningOfALine`
    - 行为：`textInCornerBracketsBecomesTheTranslation`
+   - 行为：`theTranslationRunsToTheLastClosingBracket`
    - 行为：`anEmptyTranslationIsNotKept`
    - 行为：`aLineWhoseTimeTagsAreFollowedByABracketIsNotALyricsLine`
    - 行为：`anAttachmentLineAppliesToItsLastTimeTagOnly`
-   - 行为：`inlineTimeTagsThatDoNotFitTheLineAreDropped`
+   - 行为：`anAttachmentReachesOnlyALineAtExactlyItsPosition`
+   - 行为：`anAttachmentTagEndsAtTheFirstClosingBracket`
+   - 行为：`inlineTimeTagAttachmentsParseIntoTags`
+   - 行为：`furiganaAttachmentsParseIntoRanges`
    - 行为：`carriageReturnAndCRLFLineEndingsParseLikeLineFeeds`
+   - 行为：`otherLineSeparatorsStayInsideTheContent`
    - 行为：`aDocumentWithoutTimedLinesIsNil`
    - 行为：`lengthReadsMinutesAndSecondsOrSecondsAlone`
    - 行为：`lengthTreatsAnyCharacterAsTheFractionSeparator`
    - 行为：`inlineTimeTagReadsTagsAndDuration`
+   - 行为：`inlineTimeTagNeedsAtLeastOneTag`
    - 行为：`rangeAttributeReadsContentAndBounds`
-   - 行为：`fullWidthDigitTimeTagsStillCrash`（已知问题，退出测试）
+   - 行为：`rangeAttributeContentRunsToItsFirstComma`
+   - 行为：`fullWidthDigitTimeTagsStillCrash`（已知问题，退出测试；在旧代码上通过，确认了崩溃）
 2. **RegexBuilder 改写、保留原实现、差分与引擎对照测试** —— 改动地图第 2–12 行
    - 行为：`eachPatternMatchesItsPredecessorOnEdgeCases`
    - 行为：`eachPatternMatchesItsPredecessorOnFixtures`
@@ -650,3 +659,4 @@ Unicode 数字、常见 ID 标签名……），每条 0–30 个记号，种子
 | 2026-12-08 | 原实现的保留方式 | 默认走新正则（否则无从判断它有没有问题）；隐藏的 user defaults 键 `LyricsKitPatternEngine` = `legacy` 切回原实现，由 LyricsKit 自己读、第一次用到时读一次；两套只在找片段这一层分开；测试用 task-local 指定引擎。替代做法见「替代方案考量」 |
 | 2026-12-08 | 改动范围随之调整 | `LyricsCore` 这一版保留 `Regex` 依赖；原计划的一次性核对改成提交的引擎对照测试；增加实现说明 `LyricsTextPatterns.md` |
 | 2026-12-08 | 可选工序（开工时） | 在当前会话里实现，不交给 subagent；不带验收（沿用写提案时的选择） |
+| 2026-12-08 | 步骤 1 完成 | 26 个特征测试在旧代码上全部通过；逐字时间不合字数被丢弃一条已有 `SynchronizedTextTimingTests` 覆盖，特征测试改测 `tt`、`fu` 附件的解析 |
