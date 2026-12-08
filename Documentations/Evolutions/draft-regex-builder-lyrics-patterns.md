@@ -8,7 +8,7 @@
 - **关联提案**: 无
 - **实现分支 / PR**: `feature/regex-builder-lyrics-patterns`（LyricsKit、LyricsX），功能树
   `.worktrees/MxIris-LyricsX-Project-RegexBuilderLyricsPatterns`（父仓库）
-- **配套文档**: 待定 —— 落地时判断（计划写实现说明，见落地步骤 4）
+- **配套文档**: 实现说明 [读歌词文本的正则](../Internal/LyricsTextPatterns.md)
 - **网页版**: 同目录同名的 `.html`
 
 ## 摘要
@@ -639,7 +639,7 @@ Unicode 数字、常见 ID 标签名……），每条 0–30 个记号，种子
    - 行为：LyricsX 经 workspace（本地 LyricsKit）Debug 构建通过
    - 行为：`LyricsXPackage` 的 `LyricsXFoundationTests` 照旧通过
    - 行为：`python3 -m unittest discover -s Scripts/Tests` 照旧通过
-4. **实现说明与收尾** —— 改动地图第 21–22 行
+4. **实现说明与收尾**（实现说明已完成）—— 改动地图第 21–22 行
    - 行为：`Documentations/Internal/LyricsTextPatterns.md` 写明标量语义的理由、切回原实现的命令、下一版删什么、各层测试管什么
    - 收尾：判断术语；LyricsKit、LyricsX 推送集成分支后，父仓库更新两个指针
 
@@ -667,3 +667,5 @@ Unicode 数字、常见 ID 标签名……），每条 0–30 个记号，种子
 | 2026-12-08 | 语料单独成文件 | `Support/LyricsTextCorpus.swift`，差分与引擎对照测试共用；本机歌词库默认抽样 200 个文件，照 LyricsX 歌词库探针的做法用环境变量放大或换目录，平时整套测试 4 秒内跑完 |
 | 2026-12-08 | 引擎对照测试跳过会崩溃的文档 | 含非 ASCII 数字时间标签的文档两种引擎都会崩溃（已知问题），对照时跳过；崩溃本身由特征测试的退出测试对两种引擎分别钉住 |
 | 2026-12-08 | 步骤 3 完成 | LyricsX 经 workspace（本地 LyricsKit）Debug 构建通过，11 条警告都是原有的（macOS 10.14 起废弃的 API、第三方包），没有因提高最低系统而新增的；`LyricsXFoundationTests` 292 个通过（1 个是原有的已知问题），`Scripts/Tests` 6 个通过 |
+| 2026-12-08 | 步骤 4：配套文档 | 写实现说明 `Internal/LyricsTextPatterns.md`：标量语义、内置字符类、两套实现的分界、开关怎么读、参照为什么冻结在测试里，以及切回原实现的命令与下一版要删的清单；登记进文档索引 |
+| 2026-12-08 | 步骤 4：术语 | 新增「正则引擎（pattern engine）」一条，把 `LyricsPatternEngine` 与「翻译引擎」、系统的 `_StringProcessing` 分开；下一版删 `legacy` 时一起删 |
