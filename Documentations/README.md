@@ -94,12 +94,12 @@
   - [0033 歌词来源和正在播放的 App 是同一家时加分](Evolutions/0033-player-lyrics-source-bonus.md)
     —— 在 QQ 音乐、网易云音乐、酷狗音乐或「音乐」里播放时，同一家歌词源的结果加 0.10，自动挑选与搜索面板同时生效；
     歌词源页加一个默认开启的开关。
+  - [0034 LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14](Evolutions/0034-regex-builder-lyrics-patterns.md)
+    —— `LyricsCore` 的 8 个正则改写成 RegexBuilder、行为逐位不变，由特征测试与对照旧模式的差分测试保证；原实现保留
+    一个版本、可经隐藏开关切回；LyricsKit 与 LyricsX 的最低系统一起提到 macOS 14。
   - [Draft 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头](Evolutions/draft-split-lyricsx-foundation.md)
     —— 拆出 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`，总入口改名 `LyricsFoundation`、只做转发；
     面板改名 `LyricsAppleMusicUI`、只依赖策略层，`LyricsXWidgetShared` 改名 `LyricsWidgetShared`。
-  - [Draft LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14](Evolutions/draft-regex-builder-lyrics-patterns.md)
-    —— `LyricsCore` 的 8 个正则改写成 RegexBuilder、行为逐位不变，由特征测试与对照旧模式的差分测试保证；
-    LyricsKit 与 LyricsX 的最低系统一起提到 macOS 14。
 
 ## 使用说明
 

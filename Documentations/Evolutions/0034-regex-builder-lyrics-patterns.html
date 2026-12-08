@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Draft - LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14</title>
+<title>0034 - LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14</title>
 <style>
 /* Evolution proposal page, shared style (style A, "Apple documentation").
    Copy this whole <style> block verbatim. Page-specific rules, if any, go only
@@ -160,13 +160,13 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <div class="page">
 
 <header class="doc-header">
-  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">Draft</span></p>
-  <h1><span class="proposal-number">Draft</span> LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14</h1>
+  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">0034</span></p>
+  <h1><span class="proposal-number">0034</span> LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14</h1>
   <dl class="meta">
-    <div><dt>状态</dt><dd><span class="status status-in-progress">In Progress</span></dd></div>
+    <div><dt>状态</dt><dd><span class="status status-implemented">Implemented</span></dd></div>
     <div><dt>最后更新</dt><dd>2026-12-08</dd></div>
     <div><dt>项目类型</dt><dd>App</dd></div>
-    <div><dt>原文</dt><dd><code>draft-regex-builder-lyrics-patterns.md</code></dd></div>
+    <div><dt>原文</dt><dd><code>0034-regex-builder-lyrics-patterns.md</code></dd></div>
     <div><dt>分支</dt><dd><code>feature/regex-builder-lyrics-patterns</code></dd></div>
     <div><dt>配套文档</dt><dd><a href="../Internal/LyricsTextPatterns.md">读歌词文本的正则</a></dd></div>
   </dl>
@@ -467,7 +467,7 @@ static func lyricsLines(in text: String) -&gt; [(timeTags: Substring, content: S
 <section id="log">
   <h2>决策日志</h2>
   <details>
-    <summary>20 条，最近一条：实现完成，待用户看过后收尾</summary>
+    <summary>21 条，最近一条：落地为 0034，状态改 Implemented</summary>
     <div class="details-body">
       <div class="table-wrap">
       <table>
@@ -493,6 +493,7 @@ static func lyricsLines(in text: String) -&gt; [(timeTags: Substring, content: S
           <tr><td class="numeric">2026-12-08</td><td>自审第 2 轮</td><td>结论 clean，第 1 轮两条确认修好。两条建议：注释里仍写着 macOS 12 的兼容代码不改，归入非目标里的兼容清理；语料缺 Prepend 字符（U+0600 会和下一个字符合成一个字符，只有逐标量试起点才找得到那里的匹配），补进边界例子与随机记号。另行验证过：按字符匹配时 <code>"\u{600}[00:01]a"</code> 里找不到时间标签，按标量匹配找得到；补完后测试全过</td></tr>
           <tr><td class="numeric">2026-12-08</td><td>自审第 3 轮</td><td>结论 clean，第 2 轮两条确认处理妥当。一条建议：「下一版删原实现」的清单漏了术语表的「正则引擎」一条与文档索引里的这个词，已补进实现说明与 <code>LegacyRegexPattern.swift</code> 的注释；这是最后一轮，这条修复没有再复审</td></tr>
           <tr><td class="numeric">2026-12-08</td><td>实现完成，待用户看过后收尾</td><td>自审三轮：第 1 轮 2 条、第 2 轮 2 条、第 3 轮 1 条，修了 4 条，1 条（注释里仍写着 macOS 12 的兼容代码）归入非目标；文档判断：实现说明与术语已同批落地，提案网页版已同步</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>落地为 0034，状态改 Implemented</td><td>用户看过后收尾，两个仓库的功能分支都已合进 <code>develop</code>。后续项：带上改写的版本没有解析出错的报告后，下一版删原实现（清单在实现说明「后续工作」）；兼容代码清理与三处怪癖另开改动；<code>LyricsService</code> 的正则留在旧库。配套文档与术语已同批落地，不需要使用指南</td></tr>
         </tbody>
       </table>
       </div>

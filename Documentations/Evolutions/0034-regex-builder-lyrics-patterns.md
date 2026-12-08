@@ -1,13 +1,13 @@
-# Draft - LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14
+# 0034 - LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14
 
-- **状态**: In Progress
+- **状态**: Implemented
 - **作者**: JH
 - **创建日期**: 2026-12-07
 - **最后更新**: 2026-12-08
 - **所属愿景**: 无
 - **关联提案**: 无
-- **实现分支 / PR**: `feature/regex-builder-lyrics-patterns`（LyricsKit、LyricsX），功能树
-  `.worktrees/MxIris-LyricsX-Project-RegexBuilderLyricsPatterns`（父仓库）
+- **实现分支 / PR**: `feature/regex-builder-lyrics-patterns`（LyricsKit、LyricsX），2026-12-08 合进两边的 `develop`；
+  功能树 `.worktrees/MxIris-LyricsX-Project-RegexBuilderLyricsPatterns`（父仓库，已删）
 - **配套文档**: 实现说明 [读歌词文本的正则](../Internal/LyricsTextPatterns.md)
 - **网页版**: 同目录同名的 `.html`
 
@@ -170,7 +170,7 @@ RegexBuilder，调用处改读带类型的捕获组；行为与改写前逐位�
 | `LyricsX/Documentations/ReviewDecisions.md` | 修改 | 2026-11-01「Apple Music 风格歌词窗口的开关在 macOS 15 以下是灰的」一条末尾补一行：最低系统提到 14 后，待验证的范围只剩 macOS 14 | 裁决的前提变了 | 3 |
 | `LyricsX/Documentations/Internal/LyricsTextPatterns.md` | 新增 | 实现说明：为什么按 Unicode 标量匹配、两套实现怎么切换（命令）、下一版删什么、几层测试各管什么 | 开关的命令要有地方查；下次维护会踩的决定 | 4 |
 | `LyricsX/Documentations/README.md` | 修改 | 登记上一行的实现说明 | 文档索引 | 4 |
-| `LyricsX/Documentations/Evolutions/draft-regex-builder-lyrics-patterns.md`、`.html`，`Evolutions/README.md`，`Documentations/README.md` | 新增 / 修改 | 本提案、网页版与两处索引 | 提案制 | 0 |
+| `LyricsX/Documentations/Evolutions/0034-regex-builder-lyrics-patterns.md`、`.html`（起草时名为 `draft-regex-builder-lyrics-patterns`），`Evolutions/README.md`，`Documentations/README.md` | 新增 / 修改 | 本提案、网页版与两处索引 | 提案制 | 0 |
 
 ## 架构图
 
@@ -673,3 +673,4 @@ Unicode 数字、常见 ID 标签名……），每条 0–30 个记号，种子
 | 2026-12-08 | 自审第 2 轮 | 结论 clean，第 1 轮两条确认修好。两条建议：注释里仍写着 macOS 12 的兼容代码不改，归入非目标里的兼容清理；语料缺 Prepend 字符（U+0600 会和下一个字符合成一个字符，只有逐标量试起点才找得到那里的匹配），补进边界例子与随机记号。另行验证过：按字符匹配时 `"\u{600}[00:01]a"` 里找不到时间标签，按标量匹配找得到；补完后测试全过 |
 | 2026-12-08 | 自审第 3 轮 | 结论 clean，第 2 轮两条确认处理妥当。一条建议：「下一版删原实现」的清单漏了术语表的「正则引擎」一条与文档索引里的这个词，已补进实现说明与 `LegacyRegexPattern.swift` 的注释；这是最后一轮，这条修复没有再复审 |
 | 2026-12-08 | 实现完成，待用户看过后收尾 | 自审三轮：第 1 轮 2 条、第 2 轮 2 条、第 3 轮 1 条，修了 4 条，1 条（注释里仍写着 macOS 12 的兼容代码）归入非目标；文档判断：实现说明与术语已同批落地，提案网页版已同步 |
+| 2026-12-08 | 落地为 0034，状态改 Implemented | 用户看过后收尾，两个仓库的功能分支都已合进 `develop`。后续项：带上改写的版本没有解析出错的报告后，下一版删原实现（清单在实现说明「后续工作」）；兼容代码清理与三处怪癖另开改动；`LyricsService` 的正则留在旧库。配套文档与术语已同批落地，不需要使用指南 |

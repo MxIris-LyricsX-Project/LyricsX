@@ -1,6 +1,6 @@
 # 读歌词文本的正则：实现说明
 
-> 配套提案：[LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14](../Evolutions/draft-regex-builder-lyrics-patterns.md)
+> 配套提案：[0034 LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14](../Evolutions/0034-regex-builder-lyrics-patterns.md)
 >
 > 面向维护者。代码在 LyricsKit 的 `Sources/LyricsCore/`，测试在 `Tests/LyricsKitTests/`。
 
