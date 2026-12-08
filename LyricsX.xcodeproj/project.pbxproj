@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 76;
+	objectVersion = 100;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -42,25 +42,21 @@
 /* Begin PBXCopyFilesBuildPhase section */
 		241F4F4E706B3117872B3C10 /* Embed Widget Extension */ = {
 			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
 			dstPath = "";
-			dstSubfolderSpec = 13;
+			dstSubfolder = PlugIns;
 			files = (
 				E0E547608AC04099D096F1FC /* LyricsXWidget.appex in Embed Widget Extension */,
 			);
 			name = "Embed Widget Extension";
-			runOnlyForDeploymentPostprocessing = 0;
 		};
 		BB60F3111E889FC000BA1FD2 /* Copy Helper */ = {
 			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
 			dstPath = Contents/Library/LoginItems;
-			dstSubfolderSpec = 1;
+			dstSubfolder = Wrapper;
 			files = (
 				BB60F3121E889FCD00BA1FD2 /* LyricsXHelper.app in Copy Helper */,
 			);
 			name = "Copy Helper";
-			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
 
@@ -86,30 +82,30 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		E9A91BB32FED62D5004BFEEA /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+		E9A91BB32FED62D5004BFEEA /* Exceptions for "LyricsX" folder in "LyricsX" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				"Supporting Files/Info.plist",
 			);
 			target = BB4141A91E458BA800A51775 /* LyricsX */;
 		};
-		E9A91BB42FED62D5004BFEEA /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+		E9A91BB42FED62D5004BFEEA /* Exceptions for "LyricsX" folder in "LyricsXWidget" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Intents/WidgetPlaybackIntents.swift,
 			);
 			target = 1E11AF12B3274D813B724258 /* LyricsXWidget */;
 		};
-		E9A91BC32FED6400004BFEEA /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+		E9A91BC32FED6400004BFEEA /* Exceptions for "LyricsXHelper" folder in "LyricsXHelper" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				"/Localized/Supporting Files/MainMenu.xib",
+				"/Localized: Supporting Files/MainMenu.xib",
 				AppDelegate.swift,
 				"Supporting Files/Assets.xcassets",
 			);
 			target = BB60F3001E889A1B00BA1FD2 /* LyricsXHelper */;
 		};
-		E9A91BEA2FED6424004BFEEA /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+		E9A91BEA2FED6424004BFEEA /* Exceptions for "LyricsXWidget" folder in "LyricsXWidget" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				"Supporting Files/Info.plist",
@@ -119,23 +115,45 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		E9A91B6D2FED62D4004BFEEA /* LyricsX */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (E9A91BB32FED62D5004BFEEA /* PBXFileSystemSynchronizedBuildFileExceptionSet */, E9A91BB42FED62D5004BFEEA /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {Component/ArtworkSimilarityScorer.swift = sourcecode.swift; }; explicitFolders = (); path = LyricsX; sourceTree = "<group>"; };
-		E9A91BBF2FED63FF004BFEEA /* LyricsXHelper */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (E9A91BC32FED6400004BFEEA /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = LyricsXHelper; sourceTree = "<group>"; };
-		E9A91BDA2FED6423004BFEEA /* LyricsXWidget */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (E9A91BEA2FED6424004BFEEA /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = LyricsXWidget; sourceTree = "<group>"; };
+		E9A91B6D2FED62D4004BFEEA /* LyricsX */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				E9A91BB32FED62D5004BFEEA /* Exceptions for "LyricsX" folder in "LyricsX" target */,
+				E9A91BB42FED62D5004BFEEA /* Exceptions for "LyricsX" folder in "LyricsXWidget" target */,
+			);
+			explicitFileTypes = {
+				Component/ArtworkSimilarityScorer.swift = sourcecode.swift;
+			};
+			path = LyricsX;
+			sourceTree = "<group>";
+		};
+		E9A91BBF2FED63FF004BFEEA /* LyricsXHelper */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				E9A91BC32FED6400004BFEEA /* Exceptions for "LyricsXHelper" folder in "LyricsXHelper" target */,
+			);
+			path = LyricsXHelper;
+			sourceTree = "<group>";
+		};
+		E9A91BDA2FED6423004BFEEA /* LyricsXWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				E9A91BEA2FED6424004BFEEA /* Exceptions for "LyricsXWidget" folder in "LyricsXWidget" target */,
+			);
+			path = LyricsXWidget;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		814E373E54B9F4DBDA72FE88 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
 			files = (
 				2184C9F27CF97FD28E82B0A8 /* LyricsXWidgetShared in Frameworks */,
 			);
-			runOnlyForDeploymentPostprocessing = 0;
 		};
 		BB4141A71E458BA800A51775 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
 			files = (
 				E9C4E2992AC9A10F004B9EB2 /* MASShortcut in Frameworks */,
 				E9EF0D512D6F5ECD00D45E0F /* UIFoundation in Frameworks */,
@@ -155,14 +173,11 @@
 				E9EF0D532D6F5ECD00D45E0F /* UIFoundationToolbox in Frameworks */,
 				F00DA0010A0A0A0A0A0A0A01 /* MSDisplayLink in Frameworks */,
 			);
-			runOnlyForDeploymentPostprocessing = 0;
 		};
 		BB60F2FE1E889A1B00BA1FD2 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
 			files = (
 			);
-			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
@@ -247,8 +262,6 @@
 			);
 			buildRules = (
 			);
-			dependencies = (
-			);
 			fileSystemSynchronizedGroups = (
 				E9A91BDA2FED6423004BFEEA /* LyricsXWidget */,
 			);
@@ -313,8 +326,6 @@
 			);
 			buildRules = (
 			);
-			dependencies = (
-			);
 			name = LyricsXHelper;
 			productName = LyricsXHelper;
 			productReference = BB60F3011E889A1B00BA1FD2 /* LyricsXHelper.app */;
@@ -328,7 +339,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastSwiftUpdateCheck = 0820;
-				LastUpgradeCheck = 2650;
+				LastUpgradeCheck = 2720;
 				ORGANIZATIONNAME = ddddxxx;
 				TargetAttributes = {
 					1E11AF12B3274D813B724258 = {
@@ -432,24 +443,18 @@
 /* Begin PBXResourcesBuildPhase section */
 		BB4141A81E458BA800A51775 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
 			files = (
 			);
-			runOnlyForDeploymentPostprocessing = 0;
 		};
 		BB60F2FF1E889A1B00BA1FD2 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
 			files = (
 			);
-			runOnlyForDeploymentPostprocessing = 0;
 		};
 		C64F274D2F9EBBB961297E29 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
 			files = (
 			);
-			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
@@ -457,45 +462,30 @@
 		E967A20D2D2AD6F800982E06 /* Copy “Launch at Login Helper” */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
 			name = "Copy “Launch at Login Helper”";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${BUILT_PRODUCTS_DIR}/LaunchAtLogin_LaunchAtLogin.bundle/Contents/Resources/copy-helper-swiftpm.sh\"\n";
+			shellScript = (
+				"\"${BUILT_PRODUCTS_DIR}/LaunchAtLogin_LaunchAtLogin.bundle/Contents/Resources/copy-helper-swiftpm.sh\"",
+				"",
+			);
 		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		8EA1D29A6F2DCE116DFAF30F /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
 			files = (
 			);
-			runOnlyForDeploymentPostprocessing = 0;
 		};
 		BB4141A61E458BA800A51775 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
 			files = (
 			);
-			runOnlyForDeploymentPostprocessing = 0;
 		};
 		BB60F2FD1E889A1B00BA1FD2 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
 			files = (
 			);
-			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
@@ -508,21 +498,21 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		160373E16CDDEA775B47C84C /* Release */ = {
+		160373E16CDDEA775B47C84C /* Release configuration for PBXNativeTarget "LyricsXWidget" */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E9C00C0100000000000000BE /* LyricsXWidget-Release.xcconfig */;
 			buildSettings = {
 			};
 			name = Release;
 		};
-		36F95C6F463C7E023699EF0C /* Debug */ = {
+		36F95C6F463C7E023699EF0C /* Debug configuration for PBXNativeTarget "LyricsXWidget" */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E9C00C0100000000000000BD /* LyricsXWidget-Debug.xcconfig */;
 			buildSettings = {
 			};
 			name = Debug;
 		};
-		BB4141B71E458BA900A51775 /* Debug */ = {
+		BB4141B71E458BA900A51775 /* Debug configuration for PBXProject "LyricsX" */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E9C00C0100000000000000B4 /* Project-Debug.xcconfig */;
 			buildSettings = {
@@ -530,7 +520,7 @@
 			};
 			name = Debug;
 		};
-		BB4141B81E458BA900A51775 /* Release */ = {
+		BB4141B81E458BA900A51775 /* Release configuration for PBXProject "LyricsX" */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E9C00C0100000000000000B5 /* Project-Release.xcconfig */;
 			buildSettings = {
@@ -538,31 +528,35 @@
 			};
 			name = Release;
 		};
-		BB4141BA1E458BA900A51775 /* Debug */ = {
+		BB4141BA1E458BA900A51775 /* Debug configuration for PBXNativeTarget "LyricsX" */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E9C00C0100000000000000B7 /* LyricsX-Debug.xcconfig */;
 			buildSettings = {
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 			};
 			name = Debug;
 		};
-		BB4141BB1E458BA900A51775 /* Release */ = {
+		BB4141BB1E458BA900A51775 /* Release configuration for PBXNativeTarget "LyricsX" */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E9C00C0100000000000000B8 /* LyricsX-Release.xcconfig */;
 			buildSettings = {
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 			};
 			name = Release;
 		};
-		BB60F30C1E889A1C00BA1FD2 /* Debug */ = {
+		BB60F30C1E889A1C00BA1FD2 /* Debug configuration for PBXNativeTarget "LyricsXHelper" */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E9C00C0100000000000000BA /* LyricsXHelper-Debug.xcconfig */;
 			buildSettings = {
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 			};
 			name = Debug;
 		};
-		BB60F30D1E889A1C00BA1FD2 /* Release */ = {
+		BB60F30D1E889A1C00BA1FD2 /* Release configuration for PBXNativeTarget "LyricsXHelper" */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E9C00C0100000000000000BB /* LyricsXHelper-Release.xcconfig */;
 			buildSettings = {
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 			};
 			name = Release;
 		};
@@ -572,37 +566,33 @@
 		BB4141A51E458BA800A51775 /* Build configuration list for PBXProject "LyricsX" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				BB4141B71E458BA900A51775 /* Debug */,
-				BB4141B81E458BA900A51775 /* Release */,
+				BB4141B71E458BA900A51775 /* Debug configuration for PBXProject "LyricsX" */,
+				BB4141B81E458BA900A51775 /* Release configuration for PBXProject "LyricsX" */,
 			);
-			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 		BB4141B91E458BA900A51775 /* Build configuration list for PBXNativeTarget "LyricsX" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				BB4141BA1E458BA900A51775 /* Debug */,
-				BB4141BB1E458BA900A51775 /* Release */,
+				BB4141BA1E458BA900A51775 /* Debug configuration for PBXNativeTarget "LyricsX" */,
+				BB4141BB1E458BA900A51775 /* Release configuration for PBXNativeTarget "LyricsX" */,
 			);
-			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 		BB60F30B1E889A1C00BA1FD2 /* Build configuration list for PBXNativeTarget "LyricsXHelper" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				BB60F30C1E889A1C00BA1FD2 /* Debug */,
-				BB60F30D1E889A1C00BA1FD2 /* Release */,
+				BB60F30C1E889A1C00BA1FD2 /* Debug configuration for PBXNativeTarget "LyricsXHelper" */,
+				BB60F30D1E889A1C00BA1FD2 /* Release configuration for PBXNativeTarget "LyricsXHelper" */,
 			);
-			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 		DA2C3CFAC3E8DE1F62E97F3F /* Build configuration list for PBXNativeTarget "LyricsXWidget" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				36F95C6F463C7E023699EF0C /* Debug */,
-				160373E16CDDEA775B47C84C /* Release */,
+				36F95C6F463C7E023699EF0C /* Debug configuration for PBXNativeTarget "LyricsXWidget" */,
+				160373E16CDDEA775B47C84C /* Release configuration for PBXNativeTarget "LyricsXWidget" */,
 			);
-			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
