@@ -7,15 +7,15 @@
 - **所属愿景**: 无
 - **关联提案**: [0032 搜索面板跟播放预览](0032-search-panel-synced-preview.md)（预览的行为照它，本提案只改外观与布局）；
   [Draft 拆分 LyricsXFoundation](draft-split-lyricsx-foundation.md)（若它先落地，本提案在 `LyricsXFoundation` 新增的
-  四个纯类型（含 `LyricsSearchPanelOpening`）进 `LyricsPolicies`，`SecureColorUnarchiveTransformer` 与 `LyricsFilePromiseProvider` 进 `LyricsUI`）
+  五个纯类型（含 `LyricsSearchPanelOpening`、`LyricsSearchPanelLayoutSwitch`）进 `LyricsPolicies`，`SecureColorUnarchiveTransformer` 与 `LyricsFilePromiseProvider` 进 `LyricsUI`）
 - **实现分支 / PR**: `feature/search-panel-redesign`（LyricsX），功能树 `.worktrees/MxIris-LyricsX-Project-SearchPanelRedesign`（父仓库）
 - **配套文档**: [搜索歌词面板](../Internal/SearchLyricsPanel.md)（实现说明）
 - **网页版**: 同目录同名的 `.html`
 
 ## 摘要
 
-「搜索歌词」面板从 storyboard 搬到代码里搭建，做成两种布局，由隐藏的 `UserDefaults` 开关 `LyricsSearchPanelLayout`
-选择，下次打开面板时生效，方便并排比较：
+「搜索歌词」面板从 storyboard 搬到代码里搭建，做成两种布局，在设置的「实验室」页选择（存在 `UserDefaults` 键
+`LyricsSearchPanelLayout` 里），改了马上生效，方便并排比较：
 
 - **双栏**（`split`，默认）：左侧是系统侧栏（`NSSplitViewController` 的 sidebar），上面两个搜索框，下面两行式的结果列表
   （歌名 / 评分，艺人 + 来源色点 / 加成）；右侧是选中结果的封面、歌名、艺人和标签，下面是跟着播放走的预览；
@@ -98,10 +98,11 @@
 ## 提议方案
 
 1. **开关**：`LyricsXFoundation` 新增 `LyricsSearchPanelLayout`（`split`、`stacked`），键 `LyricsSearchPanelLayout`，没设或不认识的值
-   都按 `split`。`SearchLyricsWindowController.showWindow(_:)` 每次读一次：面板**关着**（窗口不可见、也没有最小化在 Dock 里）、且读到的
-   布局与当前面板不同时，在**同一个窗口**上
-   换一个新的面板控制器（`contentViewController`），并换上那种布局的工具栏、样式与 autosave 名字；新控制器从空白开始，按正在播放的歌
-   重新搜索。窗口已经可见时（面板开着又按了一次快捷键）不换，等下次打开。
+   都按 `split`。实验室页有一行「搜索歌词布局」弹出菜单（「左右分栏」「上下排列」）读写这个键。`SearchLyricsWindowController`
+   用 KVO 观察它（终端里的 `defaults write` 也听得到），布局一变就在**同一个窗口**上换一个新的面板控制器（`contentViewController`），
+   并换上那种布局的工具栏、样式与 autosave 名字；新控制器从空白开始，按正在播放的歌重新搜索、光标放进歌名框。
+   窗口全屏或缩在 Dock 里时先不换，等它退出全屏或还原再换（`LyricsSearchPanelLayoutSwitch`）。
+   `showWindow(_:)` 打开面板时再对一次，布局与设置不符就照样换。（步骤 6 原本只在面板关着、下次打开时换，步骤 7 改成马上生效。）
 2. **面板改用代码搭建**：`SearchLyricsViewController` 去掉 storyboard，`init(layout:)`，`loadView()` 里先建一套共用的控件（两个搜索框、
    搜索按钮、转圈、结果表、封面、标签、预览、占位文字、「使用」按钮、结果数文字），再交给对应布局摆放。逻辑部分（搜索、跟切歌、
    预览进度、应用、封面下载）照旧。表格改成 view-based，cell 各自子类化。两个搜索框仍用 Cocoa binding 绑到 `searchTitle` / `searchArtist`
@@ -132,7 +133,8 @@
   LyricsX 的代码里（LyricsKit 的 `try` 多余、UIFoundation 的资源重复、TouchBarHelper 的伞头文件、Main.storyboard 一个没有入口的
   旧「Preferences」场景），不在本提案里改，列进后续项。
 - 默认布局取双栏：效果图阶段推荐的是它。
-- 开关在面板下次打开时生效、不做运行中切换：照歌词面板背景变体的先例；运行中切换要在两棵视图树之间搬控件。
+- 布局改了马上生效，做法是整个换掉面板控制器、按正在播放的歌重搜，不在两棵视图树之间搬控件。起初照歌词面板背景变体的先例
+  只在下次打开时生效，用户试用时改了键却不见变化，于是把选项放进实验室页、改成马上生效（步骤 7）。
 - 来源显示原来的服务名（`QQMusic` 等），不做中文名：设置里的歌词源页也这样显示，改名属于另一件事。
 - 效果图 A 右上角的「导出」按钮不做：拖出导出已经能做到，另加按钮是新功能。
 - 「使用」不设成回车默认按钮（见小实验）；双击一行应用照旧。
@@ -142,7 +144,7 @@
 
 - 不改搜索、排序、跟切歌、预览进度、应用的任何逻辑（0032、0033 定下的行为照旧）。
 - 不仿造 macOS 26 的浮动侧栏外观；侧栏长什么样由系统决定（macOS 14–15 是旧式侧栏，26 起是玻璃）。
-- 不做运行中切换布局、不把开关放进设置界面。
+- 换布局时不保留当前结果与选中：整个换掉面板控制器，按正在播放的歌重搜。
 - 不本地化歌词源名字，不加导出按钮。
 - 不碰 LyricsKit、UIFoundation 等依赖里的警告。
 
@@ -150,7 +152,7 @@
 
 | 文件 / 类型 | 动作 | 改什么 | 为什么 | 步骤 |
 |---|---|---|---|---|
-| `LyricsXPackage/Sources/LyricsXFoundation/LyricsSearchPanelLayout.swift` · `LyricsSearchPanelLayout` | 新增 | 两种布局、键名、`resolve(from:)` | 隐藏开关 | 1 |
+| `LyricsXPackage/Sources/LyricsXFoundation/LyricsSearchPanelLayout.swift` · `LyricsSearchPanelLayout` | 新增 | 两种布局、键名、`resolve(from:)`；步骤 7 加 `store(in:)` | 布局开关 | 1、7 |
 | `LyricsXPackage/Sources/LyricsXFoundation/LyricsSearchResultPresentation.swift` · `LyricsSearchResultScoreText`、`LyricsSearchResultFeatures`、`LyricsProviders.ServiceID.init?(serviceName:)` | 新增 | 评分拆两段；从附件种类算标签；从显示名反查来源 | 两种布局共用、可测 | 1 |
 | `LyricsXPackage/Tests/LyricsXFoundationTests/LyricsSearchPanelLayoutTests.swift`、`LyricsSearchResultPresentationTests.swift` | 新增 | 步骤 1 的行为清单 | 钉住开关与显示规则 | 1 |
 | `LyricsXPackage/Sources/LyricsXFoundation/SecureColorUnarchiveTransformer.swift` · `SecureColorUnarchiveTransformer` | 新增 | 只读出 `NSColor` 的安全解档变换器（读不出时是空值、不抛异常）、注册 | 替代弃用的 `NSKeyedUnarchiveFromData` | 2 |
@@ -168,15 +170,20 @@
 | `LyricsX/Search/SearchResultTagsView.swift` · `SearchResultTagsView` | 新增 | 一排圆角标签，放不下时功能标签整组隐去 | 两种布局都显示 | 5、6 |
 | `LyricsX/Search/SearchLyricsStackedLayout.swift` · `SearchLyricsStackedLayout` | 新增 | 精修布局的视图树与工具栏 | 方案 B | 5、6 |
 | `LyricsX/Search/SearchLyricsSplitLayout.swift` · `SearchLyricsSplitLayout` | 新增 | 双栏布局：分栏子控制器、侧栏与详情、工具栏 | 方案 A | 6 |
-| `LyricsXPackage/Sources/LyricsXFoundation/LyricsSearchPanelOpening.swift` · `LyricsSearchPanelOpening`，及 `LyricsSearchPanelOpeningTests.swift` | 新增 | 打开面板时换不换布局、要不要把焦点放进歌名框（关着才换、最小化算开着） | 整体自审要求这条判断可测；照 `LyricsWindowPresentationDecision` 的先例 | 6 |
-| `LyricsX/Search/SearchLyricsWindowController.swift` · `SearchLyricsWindowController` | 修改 | 按开关建控制器与窗口外观，换布局时换控制器，各自的 autosave 名字与尺寸 | 切换比较 | 5、6 |
+| `LyricsXPackage/Sources/LyricsXFoundation/LyricsSearchPanelOpening.swift` · `LyricsSearchPanelOpening`，及 `LyricsSearchPanelOpeningTests.swift` | 新增 | 打开面板时换不换布局、要不要把焦点放进歌名框（最小化算开着；步骤 7 起布局不符就换，不论开着与否） | 整体自审要求这条判断可测；照 `LyricsWindowPresentationDecision` 的先例 | 6、7 |
+| `LyricsX/Search/SearchLyricsWindowController.swift` · `SearchLyricsWindowController` | 修改 | 按开关建控制器与窗口外观，换布局时换控制器，各自的 autosave 名字与尺寸；步骤 7 起观察开关、马上换 | 切换比较 | 5、6、7 |
 | `LyricsX/Supporting Files/Base.lproj/Main.storyboard` · 场景 `hFt-BA-jFS` | 删除 | 整个搜索面板场景 | 改由代码搭建 | 5 |
 | `LyricsX/Supporting Files/mul.lproj/Main.xcstrings` | 修改 | 场景的八条文字标成 `stale` | 照 Xcode 的做法，不删 | 5 |
 | `LyricsX/Supporting Files/Localizable.xcstrings` | 修改 | 按下面的对照表复制五条旧翻译到新键；新增结果数（带复数）、拖出提示、两个标签、评分标签、预览说明，只补简繁中文 | 文字从 storyboard 搬到代码 | 5、6 |
 | `LyricsX/Utility/Global.swift` · `NSUserInterfaceItemIdentifier` | 修改 | 加双栏的列标识 | view-based 表格 | 6 |
+| `LyricsXPackage/Sources/LyricsXFoundation/LyricsSearchPanelLayoutSwitch.swift` · `LyricsSearchPanelLayoutSwitch`，及 `LyricsSearchPanelLayoutSwitchTests.swift` | 新增 | 布局不符就换，窗口全屏或在 Dock 里时等它回来 | 设置改了马上换，这条判断要可测 | 7 |
+| `LyricsX/Utility/Global.swift` · `UserDefaults.DefaultsKeys.lyricsSearchPanelLayout` | 新增 | 布局键，供观察 | 改了马上生效 | 7 |
+| `LyricsX/Preferences/PreferenceLabViewController.swift` · `insertSearchPanelLayoutRow()` | 修改 | 在 Musixmatch 那行之上插入「搜索歌词布局」弹出菜单，读写布局键，并跟着键的变化更新 | 开关进设置 | 7 |
+| `LyricsX/Supporting Files/Localizable.xcstrings` · 实验室页三条 | 修改 | 新增「搜索歌词布局：」「左右分栏」「上下排列」，只补简繁中文 | 新文字 | 7 |
 | `Documentations/Internal/SearchLyricsPanel.md` | 新增 | 两种布局、开关、为什么不收起、为什么不用默认按钮、侧栏外观因系统而异、怎么检查 | 实现说明 | 6 |
-| `LyricsX/CLAUDE.md` · Build Commands、Architecture | 修改 | `LyricsXFoundationTests` 覆盖清单补上新类型；App Internal Structure 补 `Search/` 一条 | 项目指令列着每个策略测试与目录 | 1、2、3、6 |
-| `Documentations/README.md`、`Documentations/Evolutions/README.md` | 修改 | 登记本提案与实现说明 | 索引 | 1、6 |
+| `LyricsX/CLAUDE.md` · Build Commands、Architecture | 修改 | `LyricsXFoundationTests` 覆盖清单补上新类型；App Internal Structure 补 `Search/` 一条 | 项目指令列着每个策略测试与目录 | 1、2、3、6、7 |
+| `Documentations/README.md`、`Documentations/Evolutions/README.md` | 修改 | 登记本提案与实现说明；步骤 7 把 `Documentations/README.md` 里的「隐藏开关、下次打开生效」改成「实验室页选、马上生效」 | 索引 | 1、6、7 |
+| `Documentations/ReviewDecisions.md` ·「App 被隐藏时，开着的搜索面板会被当成关着」 | 修改 | 开关进了设置界面，触发条件成立，补一段重新裁决 | 已裁决清单 | 7 |
 
 
 旧文字的去向（`Main.xcstrings` 的键 → `Localizable.xcstrings` 的键；复制时去掉 `base`）：
@@ -199,6 +206,7 @@
 SearchLyricsWindowController
 ├── - SearchLyricsViewController.create()        - from Main.storyboard
 ├── + layout = LyricsSearchPanelLayout.resolve() + read on every showWindow
+├── + KVO on the layout key (step 7)             + rebuild at once, search for the playing track
 └── + window chrome per layout                    + toolbar, style mask, autosave name, sizes
 
 SearchLyricsViewController (logic unchanged: search, follow track, preview, apply, artwork)
@@ -231,7 +239,7 @@ LyricsXFoundation
 AppDelegate.searchLyrics(_:)
 └── SearchLyricsWindowController.showWindow(_:)
     ├── LyricsSearchPanelLayout.resolve(from: .standard)
-    ├── panel closed (not visible, not in the Dock) && layout != viewController.layout ?
+    ├── layout != viewController.layout ?                 # step 7: open or not, unless full screen or in the Dock; step 6 only when closed
     │   └── install(SearchLyricsViewController(layout:))   # same window: new controller, toolbar, style, autosave
     ├── super.showWindow(_:)
     └── viewController.reloadKeyword()                     # search for the playing track, as before
@@ -249,6 +257,13 @@ public enum LyricsSearchPanelLayout: String, CaseIterable, Sendable {
     public static let `default`: LyricsSearchPanelLayout = .split
 
     public static func resolve(from userDefaults: UserDefaults) -> LyricsSearchPanelLayout
+    public func store(in userDefaults: UserDefaults)    // step 7: what the Lab pane writes
+}
+
+// Step 7: when the panel is rebuilt in the selected layout.
+public struct LyricsSearchPanelLayoutSwitch: Equatable, Sendable {
+    public var layoutToInstall: LyricsSearchPanelLayout?   // nil while full screen or in the Dock
+    public init(currentLayout:, selectedLayout:, isWindowInFullScreen:, isWindowMiniaturized:)
 }
 
 public struct LyricsSearchResultScoreText: Equatable, Sendable {
@@ -303,8 +318,7 @@ extension LyricsProviders.ServiceID {
   在 storyboard 里也要靠代码补。否。
 - **自己画浮动侧栏**（`NSGlassEffectView` 包一块圆角面板）：Apple 要求用 `NSSplitViewController` 的 sidebar 拿系统材质；小实验显示
   macOS 27 的侧栏本来就不是浮动样式，仿造会和系统其他 app 对不上。否。
-- **运行中切换布局**（KVO 监听开关）：要在两个视图树之间搬控件、保留选中与预览状态，代码多一倍；比较两种布局时关一次面板
-  的代价很小。否。
+- **换布局时保留结果**：要在两个视图树之间搬控件、保留选中与预览状态，代码多一倍；换布局后按正在播放的歌重搜就够了。否。
 - **「使用」做成回车默认按钮**：强调样式和「在列表里按回车应用」都白送，但搜索框的回车与默认按钮的关系在后台测不全（见小实验），
   出错就是「本想搜索却把歌词应用了」。否。
 - **SwiftUI 重写**：预览是 AppKit 的 `ScrollLyricsView`，逻辑是 Combine 与 AppKit 表格，写提案时最低系统是 macOS 12（0034 之后是 14）；重写的风险远大于收益。否。
@@ -313,8 +327,8 @@ extension LyricsProviders.ServiceID {
 
 ### 用户可见变化
 
-- 搜索歌词面板换成双栏布局；`defaults write com.JH.LyricsX LyricsSearchPanelLayout stacked`（Debug 构建的 bundle id 是
-  `dev.JH.LyricsX`）换成精修布局，下次打开面板时生效。
+- 搜索歌词面板换成双栏布局；在实验室页的「搜索歌词布局」选「上下排列」换成精修布局，马上生效。也可以
+  `defaults write com.JH.LyricsX LyricsSearchPanelLayout stacked`（Debug 构建的 bundle id 是 `dev.JH.LyricsX`）。
 - 「歌曲:」「艺人:」标签换成搜索框里的图标与占位文字。
 - 评分的加成单独显示成绿色；来源前面多一个色点；选中结果后显示「逐字时间」「含翻译」标签。
 - 面板打开就是完整大小，不再先收起。
@@ -322,7 +336,7 @@ extension LyricsProviders.ServiceID {
 
 ### 可发现性
 
-- 双栏布局默认开启：它是效果图阶段推荐的那版。精修布局只经隐藏开关打开，用于比较，比较完再决定留哪个。
+- 双栏布局默认开启：它是效果图阶段推荐的那版。精修布局在实验室页选，用于比较，比较完再决定留哪个。
 
 ### 数据与配置兼容
 
@@ -433,10 +447,10 @@ C1. **检查点：弃用警告清零**（已通过） —— 依赖：步骤 2�
    - 行为：`没设开关时打开的是双栏布局`；`侧栏上方是两个搜索框，下面是「N 条结果」与两行式结果列表`；
      `结果行显示歌名与评分、艺人与来源色点和加成`；`预览至少 200 点高`；`选中后右侧显示封面、歌名、艺人和来源、评分、逐字时间、含翻译标签`；
      `「使用」在右上角工具栏`；`在搜索框里按回车开始搜索，切歌后搜索框换成新歌的名字`；
-     `改开关后下次打开面板换成对应布局，面板开着（含最小化在 Dock 里）时改开关不换`；`两种布局各记各的窗口位置`
+     `改开关后下次打开面板换成对应布局，面板开着（含最小化在 Dock 里）时改开关不换`（步骤 7 起不再成立，改了马上换）；`两种布局各记各的窗口位置`
    - 验收：workspace 构建退出码 0、`--warnings` 不多出警告；开关的解析由步骤 1 的单元测试覆盖，关着才换、最小化算开着由
      `LyricsSearchPanelOpeningTests` 覆盖（整体自审时补上）；
-     要你看：删掉开关打开面板看双栏，写成 `stacked` 关掉重开看精修，再删掉看回双栏；面板开着时写开关、再按快捷键，布局不变；
+     要你看：删掉开关打开面板看双栏，写成 `stacked` 关掉重开看精修，再删掉看回双栏；面板开着时写开关、再按快捷键，布局不变（步骤 7 起不再成立）；
      双栏里拖动侧栏分隔线，正在唱的行仍在中间；窗口窄时双栏的「逐字时间」「含翻译」标签整个隐去、不被切半；
      双栏工具栏里「使用」按钮在 macOS 26 以上的玻璃底里看起来正常
    - 证据：workspace 构建 `** BUILD SUCCEEDED **`、退出码 0，`--warnings` 没有 LyricsX 的新警告；开关的解析由步骤 1 的测试覆盖。
@@ -446,7 +460,7 @@ C1. **检查点：弃用警告清零**（已通过） —— 依赖：步骤 2�
      resistance 是默认 required、隐去不生效；实现说明把开关生效时机说成与歌词面板所有开关一致），照改；第三轮一条必须修
      （clipping resistance 750 仍高过拖窗口与拖分隔线，标签会撑开窗口——改成 249）与文档建议，照改，第三轮的修复没再复审，
      留给整体自审。整体自审第一轮又把「关着才换、最小化算开着」抽成 `LyricsSearchPanelOpening`：先用忽略最小化的写法跑
-     `swift test --filter LyricsSearchPanelOpeningTests`，退出码 1，`aPanelInTheDockCountsAsOpenAndKeepsItsLayout` 失败；恢复后退出码 0，
+     `swift test --filter LyricsSearchPanelOpeningTests`，退出码 1，`aPanelInTheDockCountsAsOpenAndKeepsItsLayout` 失败（步骤 7 改名为 `aPanelInTheDockCountsAsOpenAndKeepsItsFocus`）；恢复后退出码 0，
      `Test run with 6 tests in 1 suite passed`
 
 C2. **检查点：两种布局都能用**（自动化部分已通过；界面要你看）—— 依赖：步骤 5、6、C1
@@ -457,17 +471,34 @@ C2. **检查点：两种布局都能用**（自动化部分已通过；界面要
      退出码 0，`Test run with 46 tests in 5 suites passed`（`LyricsSearchPanelResultsTests.swift` 里是不带 suite 的测试，一并跑到）。
      界面那几条要你看：搜索面板要点菜单才打开，agent 不做交互操作，没有实机走查
 
+7. **布局选项进设置、改了马上生效**（已完成；界面「要你看」留给用户）—— 改动地图里标 7 的行
+   - 依赖：步骤 6
+   - 行为：`实验室页有「搜索歌词布局」一行，选项是「左右分栏」「上下排列」，选中的是当前设置`；
+     `在实验室页换一个选项，开着的面板马上换成那种布局，按正在播放的歌重搜，光标在歌名框里`；
+     `在终端 defaults write 这个键，面板与实验室页的选项都马上跟着变`；`面板关着时改了，下次打开就是新布局`；
+     `打开面板时布局与设置不符就换，开着的面板也一样`；`窗口全屏或缩在 Dock 里时先不换，退出全屏或还原后再换`；`选项写进键的值就是 defaults write 用的 split / stacked`
+   - 验收：`swift test --filter LyricsSearchPanel`（workspace 的版本表，`LYRICSX_USE_LOCAL_DEPENDENCY=1`）退出码 0；workspace 构建退出码 0、
+     没有 LyricsX 的新警告；要你看：实验室页那一行的样子与对齐，面板开着时在实验室页来回切换，以及终端改键
+   - 证据：小实验先确认 KVO 听得到别的进程写进偏好的值：一个进程观察临时域的键，另一个进程 `defaults write` 两次，两次都收到，
+     而 `UserDefaults.didChangeNotification` 一次也没收到；GenericID 的 `publisher(for:)` 底层就是 KVO。先红：测试先写好，
+     这时新加的 `store(in:)` 测试编译不过；补上 `store(in:)`、打开策略仍是旧实现时，把 `LyricsSearchPanelOpeningTests` 里「开着的面板保持旧布局」
+     改成「换成选中的布局」，跑 `swift test --filter LyricsSearchPanel`，退出码 1，`anOpenPanelStillInAnotherLayoutTakesUpTheSelectedOne`
+     两处期望失败；改打开策略后退出码 0。完整验证：workspace 构建退出码 0、没有 LyricsX 的新警告；
+     `LyricsXFoundationTests`（跳过窗口配置测试与各个 Probes）308 个用例全过。代码审查建议全屏与 Dock 里的窗口先不换：
+     先把 `LyricsSearchPanelLayoutSwitch` 接上、不加等待条件，`swift test --filter LyricsSearchPanel` 退出码 1，四条「等它回来」的测试
+     （两个套件各两条）失败；加上后退出码 0，`LyricsXFoundationTests` 314 个用例全过、workspace 构建退出码 0。一度另写了「设置改变时」的策略类型，只让开着的面板重搜；
+     写文档时发现 App 被隐藏时开着的窗口也不可见，会被当成关着、换完是空面板，于是去掉这个类型，改成一律重搜
+
 **收尾时的判断**：配套文档写实现说明（步骤 6，从代码看不出的取舍：为什么不收起、为什么不用默认按钮、侧栏外观随系统、
-开关的 bundle id）；术语表不新增（「双栏」「精修」只是两种布局的名字，代码里是 `split` / `stacked`）。
+开关的 bundle id）；步骤 7 同步了实现说明、CLAUDE.md、文档索引与已裁决清单；术语表不新增（「双栏」「精修」只是两种布局的名字，代码里是 `split` / `stacked`）。
 
 ### 后续项
 
 - 构建里其余 12 条非弃用警告（LyricsKit `RegexPattern.swift` 五处多余的 `try`、UIFoundation 四处资源重复、TouchBarHelper 两处伞头文件、
   Main.storyboard 里没有入口的旧「Preferences」场景）。
-- 比较完两种布局后删掉落选的那个和开关。
-- 拆分提案（draft-split-lyricsx-foundation）按文件列出了各模块收哪些文件，本提案在 `LyricsXFoundation` 新增的五个文件没有登记进去；
+- 比较完两种布局后删掉落选的那个、开关和实验室页的选项。
+- 拆分提案（draft-split-lyricsx-foundation）按文件列出了各模块收哪些文件，本提案在 `LyricsXFoundation` 新增的六个文件没有登记进去；
   拆分动手时照本提案头部写的去向补上（那份提案在主检出里另有未提交的改动，本分支不去碰它）。
-- App 被隐藏时开着的面板会被当成关着（见实现说明），菜单栏 App 很少被隐藏，暂不另外判断。
 
 ## 决策日志
 
@@ -488,3 +519,6 @@ C2. **检查点：两种布局都能用**（自动化部分已通过；界面要
 | 2026-12-08 | 整体自审第二、三轮 | 第二轮三条都在提案文字上（步骤 6 与 C2 的证据没跟上新加的测试、文件数、决策日志缺一行），照改；第三轮只剩头部日期一条建议，照改，按多轮审查的规则结束 |
 | 2026-12-08 | 实现完成，待用户看过后收尾 | 完整验证：workspace 构建退出码 0、没有 LyricsX 的新警告；`LyricsXFoundationTests`（跳过会在进程里建窗口的两个窗口配置测试与各个 Probes）307 个用例全过。文档判断：写了实现说明 `Internal/SearchLyricsPanel.md`（从代码看不出的取舍与实机检查清单），不需要使用指南；没有新术语。界面各条「要你看」未做实机走查 |
 | 2026-12-08 | 合入 0034 | 用户提交了主检出里 Xcode 27 重存的工程与 storyboard 后要求合并；先把含 0034（最低系统提到 macOS 14、LyricsKit 改用 RegexBuilder）的 `develop` 合进功能分支，`ReviewDecisions.md` 两边各加的一节都保留。最低系统的说法改成 14；文本栈仍手工搭——`init(usingTextLayoutManager:)` 在 14 上已可用，但原写法照样成立，不改代码。步骤 4 证据里核对 macOS 12 系统缓存的那句是当时的记录，保留 |
+| 2026-12-08 | 布局选项进设置、改了马上生效（步骤 7） | 用户用 `defaults write` 改了键，面板开着所以不见变化，要求加设置。实验室页加「搜索歌词布局」弹出菜单；面板用 KVO 观察这个键（终端改键也马上生效），布局一变就换控制器、按正在播放的歌重搜。打开面板时布局不符也照样换，不再只限关着的面板。已裁决清单里「App 被隐藏时开着的面板被当成关着」的触发条件（开关进设置界面）成立，重新裁决为仍不修：换不换布局已与开着关着无关，只剩焦点会放回歌名框 |
+| 2026-12-08 | 步骤 7 的审查 | 文档审查一条必须修（「不做的事」里还写着不把开关放进设置界面）与若干建议，照改。代码审查没有必须修的，两条建议都采纳：实验室页那一行改成与 Musixmatch 行一样垂直居中，不用基线对齐（行对齐会让单元格的垂直摆放退回网格的 fill）；窗口全屏或缩在 Dock 里时先不换布局，等它回来再换，判断抽成 `LyricsSearchPanelLayoutSwitch` 并补测试，顺带补上审查者指出的「窗口控制器里的判断没有测试」 |
+| 2026-12-08 | 步骤 7 第二轮复核 | 判 clean，上一轮的修复都已落地；五条建议照改四条（两处文件计数、改动地图里多记的一个索引、调用树缺全屏与 Dock 的条件、`install` 的注释），另一条「切到上下排列时光标可能放不进工具栏里的搜索框」是推测、没有复现，不改代码，列进实现说明的实机检查清单 |

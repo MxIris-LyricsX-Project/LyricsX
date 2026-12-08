@@ -262,6 +262,11 @@ extension UserDefaults.DefaultsKeys {
     static let appleMusicLyricsBackgroundMode = Key<Int>("AppleMusicLyricsBackgroundMode")
     static let appleMusicLyricsWindowPinned = Key<Bool>("AppleMusicLyricsWindowPinned")
 
+    /// A `LyricsSearchPanelLayout` raw value, read and written through that
+    /// type; picked in the Lab pane. The Search Lyrics panel follows a change
+    /// at once.
+    static let lyricsSearchPanelLayout = Key<String?>(LyricsSearchPanelLayout.userDefaultsKey)
+
     // Source Priority
     /// Superseded by `lyricsSourceOrderingMode`, which `UserDefaultsMigrator`
     /// seeds from it once. Kept readable so downgrading to an older build still

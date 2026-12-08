@@ -102,7 +102,7 @@
     面板改名 `LyricsAppleMusicUI`、只依赖策略层，`LyricsXWidgetShared` 改名 `LyricsWidgetShared`。
   - [Draft 搜索歌词面板改版：双栏与精修两种布局，可切换比较](Evolutions/draft-search-panel-redesign.md)
     —— 面板从 storyboard 搬到代码，做成双栏（系统侧栏放搜索框与结果，右侧详情加预览，默认）与精修（保持上下结构换外观）
-    两种布局，由隐藏开关 `LyricsSearchPanelLayout` 选择；顺带把拖出导出与颜色偏好绑定换掉弃用的 API。
+    两种布局，在实验室页选择、马上生效；顺带把拖出导出与颜色偏好绑定换掉弃用的 API。
 
 ## 使用说明
 
@@ -147,7 +147,7 @@
   `NSImage.size` 是点不是像素这个坑。
 - [歌词 HUD 窗口显示与关闭](Internal/LyricsHUDPresentation.md) —— 为什么菜单动作必须读取实际窗口可见性和
   应用前台状态，以及隐藏、后台和前台三种状态分别如何处理。
-- [搜索歌词面板](Internal/SearchLyricsPanel.md) —— 双栏与精修两种布局和隐藏开关 `LyricsSearchPanelLayout`（下次打开生效、
+- [搜索歌词面板](Internal/SearchLyricsPanel.md) —— 双栏与精修两种布局和实验室页的布局选项（改了马上生效、
   换布局时结果重搜、各记各的窗口位置），侧栏外观为什么交给系统、「使用」为什么不是回车默认按钮、面板为什么不再先收起、
   预览为什么至少 200 点高、文本栈为什么手工搭，以及改面板之后两种布局各要实机看哪几处。
 - [菜单栏歌词的绘制](Internal/MenuBarLyricsRendering.md) —— 截图副本为什么让 `NSTextField` 间歇陷入每秒 300 次的

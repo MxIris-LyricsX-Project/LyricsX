@@ -2,10 +2,9 @@ import Foundation
 
 /// How the Search Lyrics panel lays itself out.
 ///
-/// Selected through a hidden user-defaults key and read whenever the panel
-/// is about to be opened, so `defaults write` takes effect the next time it
-/// opens — as the lyrics panel's backdrop variant does — and the two layouts
-/// can be compared side by side.
+/// Picked in the Lab pane, or with `defaults write` under `userDefaultsKey`;
+/// the panel follows a change at once, so the two layouts can be compared
+/// side by side.
 public enum LyricsSearchPanelLayout: String, CaseIterable, Sendable {
     /// The results in the window's sidebar under the two search fields, the
     /// selected result's cover, names and preview beside them, and Apply in
@@ -24,5 +23,10 @@ public enum LyricsSearchPanelLayout: String, CaseIterable, Sendable {
             return .default
         }
         return layout
+    }
+
+    /// Makes this the layout `resolve(from:)` reads back.
+    public func store(in userDefaults: UserDefaults) {
+        userDefaults.set(rawValue, forKey: Self.userDefaultsKey)
     }
 }
