@@ -584,3 +584,29 @@ Xcode 的 Thread Performance Checker 报 `ArtworkFingerprint` 在「用户发起
 
 **若理由失效**：有人报告换歌时卡顿、或检查器在真实使用中报到 `WidgetCoverArtwork`，就把封面准备挪到 utility 优先级，并让
 `WidgetReloadCoordinator` 把晚到的封面并进换歌那一次刷新。
+
+---
+
+## 2026-12-08 · LyricsKit 的歌词格式正则改写成 RegexBuilder（自审）
+
+提案《LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14》实现完成后的整体自审。
+
+### 新写的 `idTags`、`idTag` 用了缩写 —— 已修
+
+**发现内容**：`LyricsPatternMatching` 与原实现里新加的 `idTags(in:)`、`Lyrics.init?(_:)` 里新的闭包参数 `idTag`，
+以及三个特征测试名，都用了 `id`，违反全局编码规则「`ID` 照旧拼全（`identifier`）」。
+
+**裁决：已修。** 改成 `identifierTags(in:)`、`identifierTag`，测试名改成 `identifierTagsAreTrimmedAndEmptyValuesDropped`、
+`aTimeTagIsNeverAnIdentifierTag`、`anIdentifierTagValueRunsToTheLastBracketOfItsLine`。改名不涉及行为，没有对应的
+复现测试。早就存在的公开 API `Lyrics.idTags`、`IDTagKey` 不在这次范围内。
+
+### `id3TagRegex`、`LyricsPattern.id3Tag` 里的 `id3` —— 不改
+
+**理由**：ID3 是标签格式的专有名称，按行业通用缩写对待（与 `URL`、`JSON` 同类），`id3TagRegex` 也是改写前就有的名字。
+以后的审查不必再报。
+
+### 提案网页版没跟上 Markdown —— 已修
+
+**发现内容**：开工后网页版只改了状态，Markdown 后来补的步骤完成标记、决策日志与改动地图的新行都没同步。
+
+**裁决：已修**，按当时的提案重新同步；落地取号时照常由收尾流程再生成一次。

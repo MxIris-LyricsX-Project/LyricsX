@@ -421,7 +421,7 @@ enum LyricsPatternEngine: String, CaseIterable, Sendable {
 ```swift
 /// What LyricsCore reads out of lyrics text, found by the engine `LyricsPatternEngine.current` names.
 enum LyricsPatternMatching {
-    static func idTags(in text: String) -> [(key: Substring, value: Substring)]
+    static func identifierTags(in text: String) -> [(key: Substring, value: Substring)]
     static func lyricsLines(in text: String) -> [(timeTags: Substring, content: Substring, translation: Substring?)]
     static func attachmentLines(in text: String) -> [(lastTimeTag: Substring, tag: Substring, content: Substring)]
     static func timeTags(in text: String) -> [(minutes: Substring, seconds: Substring)]
@@ -453,9 +453,9 @@ static func lyricsLines(in text: String) -> [(timeTags: Substring, content: Subs
 
 ```swift
 // Lyrics.init?(_:)
-LyricsPatternMatching.idTags(in: description).forEach { idTag in
-    let key = idTag.key.trimmingCharacters(in: .whitespaces)
-    let value = idTag.value.trimmingCharacters(in: .whitespaces)
+LyricsPatternMatching.identifierTags(in: description).forEach { identifierTag in
+    let key = identifierTag.key.trimmingCharacters(in: .whitespaces)
+    let value = identifierTag.value.trimmingCharacters(in: .whitespaces)
     if !value.isEmpty {
         idTags[.init(key)] = value
     }
@@ -597,9 +597,9 @@ Unicode 数字、常见 ID 标签名……），每条 0–30 个记号，种子
 ## 落地步骤
 
 1. **特征测试，在旧代码上跑通**（已完成）—— 改动地图第 1 行
-   - 行为：`idTagsAreTrimmedAndEmptyValuesDropped`
-   - 行为：`aTimeTagIsNeverAnIDTag`
-   - 行为：`anIDTagValueRunsToTheLastBracketOfItsLine`
+   - 行为：`identifierTagsAreTrimmedAndEmptyValuesDropped`
+   - 行为：`aTimeTagIsNeverAnIdentifierTag`
+   - 行为：`anIdentifierTagValueRunsToTheLastBracketOfItsLine`
    - 行为：`aLineWithSeveralTimeTagsBecomesOneLinePerTag`
    - 行为：`linesAreSortedByPosition`
    - 行为：`signedAndFractionalTimeTagsResolveToSeconds`
@@ -669,3 +669,4 @@ Unicode 数字、常见 ID 标签名……），每条 0–30 个记号，种子
 | 2026-12-08 | 步骤 3 完成 | LyricsX 经 workspace（本地 LyricsKit）Debug 构建通过，11 条警告都是原有的（macOS 10.14 起废弃的 API、第三方包），没有因提高最低系统而新增的；`LyricsXFoundationTests` 292 个通过（1 个是原有的已知问题），`Scripts/Tests` 6 个通过 |
 | 2026-12-08 | 步骤 4：配套文档 | 写实现说明 `Internal/LyricsTextPatterns.md`：标量语义、内置字符类、两套实现的分界、开关怎么读、参照为什么冻结在测试里，以及切回原实现的命令与下一版要删的清单；登记进文档索引 |
 | 2026-12-08 | 步骤 4：术语 | 新增「正则引擎（pattern engine）」一条，把 `LyricsPatternEngine` 与「翻译引擎」、系统的 `_StringProcessing` 分开；下一版删 `legacy` 时一起删 |
+| 2026-12-08 | 自审第 1 轮 | 2 条发现，都已修：新写的标识符用了缩写 `id`，改成 `identifierTags(in:)` 等（`id3` 作为 ID3 格式名保留，记入已裁决清单）；网页版没跟上 Markdown，重新同步 |

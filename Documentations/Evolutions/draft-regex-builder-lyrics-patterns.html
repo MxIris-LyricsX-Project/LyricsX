@@ -168,6 +168,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
     <div><dt>项目类型</dt><dd>App</dd></div>
     <div><dt>原文</dt><dd><code>draft-regex-builder-lyrics-patterns.md</code></dd></div>
     <div><dt>分支</dt><dd><code>feature/regex-builder-lyrics-patterns</code></dd></div>
+    <div><dt>配套文档</dt><dd><a href="../Internal/LyricsTextPatterns.md">读歌词文本的正则</a></dd></div>
   </dl>
 </header>
 
@@ -285,6 +286,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
       <tr><td><code>LyricsKit/Tests/LyricsKitTests/Support/LegacyLyricsPatterns.swift</code></td><td><span class="tag tag-added">新增</span></td><td>冻结的旧模式与 <code>PatternMatchRecord</code></td><td>差分测试的参照，永久保留</td><td class="numeric">2</td></tr>
       <tr><td><code>LyricsKit/Tests/LyricsKitTests/Support/SeededRandomNumberGenerator.swift</code></td><td><span class="tag tag-added">新增</span></td><td>SplitMix64，固定种子</td><td>随机语料可复现</td><td class="numeric">2</td></tr>
       <tr><td><code>LyricsKit/Tests/LyricsKitTests/LyricsPatternDifferentialTests.swift</code></td><td><span class="tag tag-added">新增</span></td><td>按正则参数化的差分测试与本机歌词库探针</td><td>证明改写前后逐位一致</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsKit/Tests/LyricsKitTests/Support/LyricsTextCorpus.swift</code></td><td><span class="tag tag-added">新增</span></td><td>语料：边界例子、夹具、固定种子的随机串与随机文档、本机歌词库（默认抽样 200 个，环境变量放大或换目录）</td><td>差分测试与引擎对照测试共用</td><td class="numeric">2</td></tr>
       <tr><td><code>LyricsX/Config/*.xcconfig</code>（4 个）</td><td><span class="tag tag-changed">修改</span></td><td><code>MACOSX_DEPLOYMENT_TARGET</code> 12.0 → 14.0</td><td>要能依赖 macOS 14 的 LyricsKit</td><td class="numeric">3</td></tr>
       <tr><td><code>LyricsX/Config/LyricsXWidget/LyricsXWidget.xcconfig</code></td><td><span class="tag tag-changed">修改</span></td><td>注释里的 12.0 改 14.0</td><td>注释跟随事实</td><td class="numeric">3</td></tr>
       <tr><td><code>LyricsX/LyricsXPackage/Package.swift</code></td><td><span class="tag tag-changed">修改</span></td><td><code>.macOS(.v12)</code> → <code>.v14</code></td><td><code>LyricsXFoundation</code> 依赖 LyricsKit</td><td class="numeric">3</td></tr>
@@ -326,7 +328,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
     <summary>找片段这一层 LyricsPatternMatching</summary>
     <div class="details-body">
 <pre><code>enum LyricsPatternMatching {
-    static func idTags(in text: String) -&gt; [(key: Substring, value: Substring)]
+    static func identifierTags(in text: String) -&gt; [(key: Substring, value: Substring)]
     static func lyricsLines(in text: String) -&gt; [(timeTags: Substring, content: Substring, translation: Substring?)]
     static func attachmentLines(in text: String) -&gt; [(lastTimeTag: Substring, tag: Substring, content: Substring)]
     static func timeTags(in text: String) -&gt; [(minutes: Substring, seconds: Substring)]
@@ -455,17 +457,17 @@ static func lyricsLines(in text: String) -&gt; [(timeTags: Substring, content: S
 <section id="steps">
   <h2>落地步骤</h2>
   <ol>
-    <li><strong>特征测试，在旧代码上跑通</strong>（第 1 行）：ID 标签、多时间标签、排序、带符号与小数的时间标签、翻译、附件行、行内时间标签、换行方式、空文档、长度、行内标签与范围属性的解析，以及全角数字崩溃的退出测试。</li>
-    <li><strong>RegexBuilder 改写、保留原实现、差分与引擎对照测试</strong>（第 2–12 行）：每个正则在边界例子、夹具、随机串、本机歌词库上与旧模式逐位一致；两种引擎解析结果逐字相同；默认是新正则，<code>legacy</code> 切回原实现，未知值回到默认；特征测试对两种引擎都通过，原有 100 个测试照旧通过。</li>
-    <li><strong>LyricsX 最低系统提到 macOS 14</strong>（第 13–19 行）：workspace Debug 构建通过；<code>LyricsXFoundationTests</code> 与 <code>Scripts/Tests</code> 照旧通过。</li>
-    <li><strong>实现说明与收尾</strong>（第 20–21 行）：写 <code>LyricsTextPatterns.md</code>；判断术语；推送后父仓库更新指针。</li>
+    <li><strong>特征测试，在旧代码上跑通</strong>（已完成；第 1 行）：ID 标签、多时间标签、排序、带符号与小数的时间标签、翻译、附件行、行内时间标签、换行方式、空文档、长度、行内标签与范围属性的解析，以及全角数字崩溃的退出测试。</li>
+    <li><strong>RegexBuilder 改写、保留原实现、差分与引擎对照测试</strong>（已完成；第 2–13 行）：每个正则在边界例子、夹具、随机串、本机歌词库上与旧模式逐位一致；两种引擎解析结果逐字相同；默认是新正则，<code>legacy</code> 切回原实现，未知值回到默认；特征测试对两种引擎都通过，原有 100 个测试照旧通过。</li>
+    <li><strong>LyricsX 最低系统提到 macOS 14</strong>（已完成；第 14–20 行）：workspace Debug 构建通过；<code>LyricsXFoundationTests</code> 与 <code>Scripts/Tests</code> 照旧通过。</li>
+    <li><strong>实现说明与收尾</strong>（实现说明已完成；第 21–22 行）：写 <code>LyricsTextPatterns.md</code>；判断术语；推送后父仓库更新指针。</li>
   </ol>
 </section>
 
 <section id="log">
   <h2>决策日志</h2>
   <details>
-    <summary>8 条，最近一条：可选工序（开工时）</summary>
+    <summary>17 条，最近一条：自审第 1 轮</summary>
     <div class="details-body">
       <div class="table-wrap">
       <table>
@@ -473,12 +475,21 @@ static func lyricsLines(in text: String) -&gt; [(timeTags: Substring, content: S
         <tbody>
           <tr><td class="numeric">2026-12-07</td><td>Created as Draft</td><td>用户要求把 <code>LyricsCore/RegexPattern.swift</code> 的正则改写成 RegexBuilder，并用完整的测试保证行为不变</td></tr>
           <tr><td class="numeric">2026-12-07</td><td>可选工序</td><td>用了做小实验；没用带验收、独立方案对比</td></tr>
-          <tr><td class="numeric">2026-12-07</td><td>最低系统定为 macOS 14</td><td>用户在「两边提到 13」「两边提到 14」「保持 12、两套并存」中选了 14</td></tr>
+          <tr><td class="numeric">2026-12-07</td><td>最低系统定为 macOS 14</td><td>RegexBuilder 要 macOS 13，而 LyricsX 支持 macOS 12；用户在「两边提到 13」「两边提到 14」「保持 12、两套并存」中选了 14</td></tr>
           <tr><td class="numeric">2026-12-07</td><td>小实验结论</td><td>内置字符类加 Unicode 标量语义与旧正则 0 差异；整字符语义有差异；解析慢约 3.5 倍</td></tr>
           <tr><td class="numeric">2026-12-08</td><td>用户批准，开始实现</td><td>接受约 3.5 倍的解析耗时；追加要求：第一个带上改写的版本同时保留原实现，没有问题下一版再删</td></tr>
-          <tr><td class="numeric">2026-12-08</td><td>原实现的保留方式</td><td>默认走新正则；隐藏键 <code>LyricsKitPatternEngine</code> = <code>legacy</code> 切回原实现，由 LyricsKit 第一次用到时读一次；两套只在找片段这一层分开；测试用 task-local 指定引擎</td></tr>
-          <tr><td class="numeric">2026-12-08</td><td>改动范围随之调整</td><td><code>LyricsCore</code> 这一版保留 <code>Regex</code> 依赖；一次性核对改成提交的引擎对照测试；增加实现说明</td></tr>
-          <tr><td class="numeric">2026-12-08</td><td>可选工序（开工时）</td><td>在当前会话里实现；不带验收（沿用写提案时的选择）</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>原实现的保留方式</td><td>默认走新正则（否则无从判断它有没有问题）；隐藏的 user defaults 键 <code>LyricsKitPatternEngine</code> = <code>legacy</code> 切回原实现，由 LyricsKit 自己读、第一次用到时读一次；两套只在找片段这一层分开；测试用 task-local 指定引擎。替代做法见「替代方案考量」</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>改动范围随之调整</td><td><code>LyricsCore</code> 这一版保留 <code>Regex</code> 依赖；原计划的一次性核对改成提交的引擎对照测试；增加实现说明 <code>LyricsTextPatterns.md</code></td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>可选工序（开工时）</td><td>在当前会话里实现，不交给 subagent；不带验收（沿用写提案时的选择）</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>步骤 1 完成</td><td>26 个特征测试在旧代码上全部通过；逐字时间不合字数被丢弃一条已有 <code>SynchronizedTextTimingTests</code> 覆盖，特征测试改测 <code>tt</code>、<code>fu</code> 附件的解析</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>步骤 2 完成</td><td>LyricsKit 136 个测试全部通过（原有 100、特征 26、差分 4、引擎 6）；本机全部 3162 个歌词文件上差分与引擎对照也都相同。临时改坏两处（去掉 <code>lyricsLineRegex</code> 的标量语义、新引擎读 ID 标签时键值对调），差分、引擎对照与特征测试共 8 个变红，恢复后全绿</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>原实现保留三处 <code>try!</code></td><td>带 <code>options:</code> 的三个模式在原代码里走会抛错的 <code>String</code> 重载，<code>try!</code> 不可少；其余五处原来就走不抛错的 <code>StaticString</code> 重载、编译器报 <code>try!</code> 多余，去掉，选中的重载不变。模式与选项和原文件逐字相同</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>语料单独成文件</td><td><code>Support/LyricsTextCorpus.swift</code>，差分与引擎对照测试共用；本机歌词库默认抽样 200 个文件，照 LyricsX 歌词库探针的做法用环境变量放大或换目录，平时整套测试 4 秒内跑完</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>引擎对照测试跳过会崩溃的文档</td><td>含非 ASCII 数字时间标签的文档两种引擎都会崩溃（已知问题），对照时跳过；崩溃本身由特征测试的退出测试对两种引擎分别钉住</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>步骤 3 完成</td><td>LyricsX 经 workspace（本地 LyricsKit）Debug 构建通过，11 条警告都是原有的（macOS 10.14 起废弃的 API、第三方包），没有因提高最低系统而新增的；<code>LyricsXFoundationTests</code> 292 个通过（1 个是原有的已知问题），<code>Scripts/Tests</code> 6 个通过</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>步骤 4：配套文档</td><td>写实现说明 <code>Internal/LyricsTextPatterns.md</code>：标量语义、内置字符类、两套实现的分界、开关怎么读、参照为什么冻结在测试里，以及切回原实现的命令与下一版要删的清单；登记进文档索引</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>步骤 4：术语</td><td>新增「正则引擎（pattern engine）」一条，把 <code>LyricsPatternEngine</code> 与「翻译引擎」、系统的 <code>_StringProcessing</code> 分开；下一版删 <code>legacy</code> 时一起删</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>自审第 1 轮</td><td>2 条发现，都已修：新写的标识符用了缩写 <code>id</code>，改成 <code>identifierTags(in:)</code> 等（<code>id3</code> 作为 ID3 格式名保留，记入已裁决清单）；网页版没跟上 Markdown，重新同步</td></tr>
         </tbody>
       </table>
       </div>
