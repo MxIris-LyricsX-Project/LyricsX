@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 LyricsX is a macOS menu-bar application (`LSUIElement`) that automatically searches, downloads, and displays synchronized lyrics for the currently playing song. It supports multiple music players and lyrics sources, with desktop karaoke overlay and menu-bar lyrics display. This is a personally maintained fork of `ddddxxx/LyricsX`.
 
-- **Platform**: macOS 12+ only; the desktop widget needs macOS 15+
+- **Platform**: macOS 14+ only; the desktop widget needs macOS 15+
 - **Language**: Swift 5 (project setting), Swift 6.2 toolchain (Package.swift)
 - **Bundle ID**: `com.JH.LyricsX`
 
@@ -559,10 +559,10 @@ Config/
 ├── Version.xcconfig               # included by Shared: MARKETING_VERSION (raise it per release) and CURRENT_PROJECT_VERSION (2929 outside releases)
 ├── Shared-Debug.xcconfig          # includes Shared; adds Debug optimization, -DDEBUG, LX_BUNDLE_ID_PREFIX = dev.JH, ...
 ├── Shared-Release.xcconfig        # includes Shared; adds Release optimization, -DRELEASE, LX_BUNDLE_ID_PREFIX = com.JH, ...
-├── Project-Debug.xcconfig         # includes Shared-Debug; project-wide Debug (MACOSX_DEPLOYMENT_TARGET = 12.0, asset symbols)
+├── Project-Debug.xcconfig         # includes Shared-Debug; project-wide Debug (MACOSX_DEPLOYMENT_TARGET = 14.0, asset symbols)
 ├── Project-Release.xcconfig       # includes Shared-Release; project-wide Release
 ├── LyricsX/
-│   ├── LyricsX.xcconfig           # main app: Info.plist, app icon, framework search paths, REGISTER_APP_GROUPS, MACOSX_DEPLOYMENT_TARGET = 12.0
+│   ├── LyricsX.xcconfig           # main app: Info.plist, app icon, framework search paths, REGISTER_APP_GROUPS, MACOSX_DEPLOYMENT_TARGET = 14.0
 │   ├── LyricsX-Debug.xcconfig     # includes LyricsX.xcconfig; entitlements, PRODUCT_BUNDLE_IDENTIFIER = $(LX_BUNDLE_ID_PREFIX).LyricsX, PRODUCT_NAME = LyricsX-Debug
 │   └── LyricsX-Release.xcconfig   # includes LyricsX.xcconfig; entitlements, PRODUCT_BUNDLE_IDENTIFIER, PRODUCT_NAME = LyricsX
 ├── LyricsXHelper/
@@ -570,7 +570,7 @@ Config/
 │   ├── LyricsXHelper-Debug.xcconfig
 │   └── LyricsXHelper-Release.xcconfig
 └── LyricsXWidget/
-    ├── LyricsXWidget.xcconfig     # widget keeps MACOSX_DEPLOYMENT_TARGET = 15.0 separately (independent of project's 12.0)
+    ├── LyricsXWidget.xcconfig     # widget keeps MACOSX_DEPLOYMENT_TARGET = 15.0 separately (independent of project's 14.0)
     ├── LyricsXWidget-Debug.xcconfig
     └── LyricsXWidget-Release.xcconfig
 ```

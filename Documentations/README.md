@@ -94,6 +94,9 @@
   - [0033 歌词来源和正在播放的 App 是同一家时加分](Evolutions/0033-player-lyrics-source-bonus.md)
     —— 在 QQ 音乐、网易云音乐、酷狗音乐或「音乐」里播放时，同一家歌词源的结果加 0.10，自动挑选与搜索面板同时生效；
     歌词源页加一个默认开启的开关。
+  - [0034 LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14](Evolutions/0034-regex-builder-lyrics-patterns.md)
+    —— `LyricsCore` 的 8 个正则改写成 RegexBuilder、行为逐位不变，由特征测试与对照旧模式的差分测试保证；原实现保留
+    一个版本、可经隐藏开关切回；LyricsKit 与 LyricsX 的最低系统一起提到 macOS 14。
   - [Draft 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头](Evolutions/draft-split-lyricsx-foundation.md)
     —— 拆出 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`，总入口改名 `LyricsFoundation`、只做转发；
     面板改名 `LyricsAppleMusicUI`、只依赖策略层，`LyricsXWidgetShared` 改名 `LyricsWidgetShared`。
@@ -122,6 +125,9 @@
   为什么管不到已保存的歌词。
 - [把歌词写进「音乐」](Internal/MusicLyricsWriting.md) —— 什么时候写、写什么，否掉歌词时为什么只撤回
   LyricsX 自己写的那份，以及暂缓到 1.9.0 正式版之后的已知问题：自动写入会覆盖用户原有的歌词。
+- [读歌词文本的正则](Internal/LyricsTextPatterns.md) —— LyricsKit 的 8 个歌词格式正则改成 RegexBuilder 后为什么必须按
+  Unicode 标量匹配、字符类为什么用内置的，原实现怎么保留一个版本、怎么切回去（命令在这里），差分测试的参照为什么冻结
+  在测试里，以及下一版要删什么。
 - [设置窗口的尺寸](Internal/PreferenceWindowSizing.md) —— 切 tab 时窗口为什么会沿用上一页的
   尺寸，补的约束优先级为什么必须卡在 500 和 750 之间，量的为什么是选中页而不是 controller
   自己的 view，切 tab 为什么没有动画（试过的三种写法各自怎么失败的），grid 里的输入框为什么必须
@@ -167,7 +173,7 @@
 ## 术语
 
 - [项目术语表](Glossary.md) —— 候选池、钉住、补充搜索、覆盖表、优先级窗口、Route B、
-  歌词库缓存、手选标记、分数桶、同分容差、播放路由等本项目自造词，以及容易混淆的显示语言与目标语言。
+  歌词库缓存、手选标记、分数桶、同分容差、播放路由、正则引擎等本项目自造词，以及容易混淆的显示语言与目标语言。
 
 ## 工程实践
 

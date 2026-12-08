@@ -1,7 +1,7 @@
 // Settings shared by LyricsXWidget Debug and Release.
 //
 // Widget keeps its own MACOSX_DEPLOYMENT_TARGET = 15.0 separate from the
-// rest of the project (12.0). The widget code uses AppIntentConfiguration,
+// rest of the project (14.0). The widget code uses AppIntentConfiguration,
 // AppIntentTimelineProvider, and containerBackground(for: .widget), all of
 // which require macOS 14+; the 15.0 target is conservative and matches
 // what Xcode generates by default for new widget extensions.

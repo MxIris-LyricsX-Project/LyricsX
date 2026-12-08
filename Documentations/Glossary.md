@@ -153,6 +153,15 @@ Translation 框架在本机翻译，要求 macOS 26，只用已下载的语言�
 （`AILyricsTranslationEnabled`）决定，改引擎时也同步写回这个开关，降级回旧版本时 AI 翻译照旧。
 详见[系统翻译的提案](Evolutions/0021-system-lyrics-translation.md)。
 
+## 正则引擎（pattern engine）
+
+LyricsKit 读歌词文本用哪一套正则（`LyricsPatternEngine`）：`regexBuilder` 是默认，即 RegexBuilder 写的模式；
+`legacy` 是改写前的 `NSRegularExpression` 模式，只在带上改写的第一个版本里保留，由 user defaults 键
+`LyricsKitPatternEngine` 选中。详见 [读歌词文本的正则](Internal/LyricsTextPatterns.md)。
+
+- 不要和「翻译引擎」混淆，也不是系统里实际执行 Swift 正则的 `_StringProcessing`（文档里称「系统的正则引擎」）。
+- 下一版删掉 `legacy` 时，这一条一起删。
+
 ## 封面指纹（artwork fingerprint）
 
 判断两张图是不是同一张封面用的签名，`ArtworkFingerprint`：一个 64 位的 dHash（把图分成 9×8 格、比较相邻格子的亮度），
