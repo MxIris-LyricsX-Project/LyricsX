@@ -17,6 +17,14 @@ extension MusicPlayers {
             }
         }
 
+        /// The system-wide player can report `.stopped` for a state that is
+        /// not final: when another app took the now-playing slot, the helper
+        /// never sees the whitelisted app's own playback events, and the app
+        /// can sit on an empty or stale state until something makes the slot
+        /// change. A slow poll lets it recover on its own. Scriptable players
+        /// keep stopping their poll when playback stops.
+        private static let stoppedSystemWideUpdateInterval: TimeInterval = 5
+
         override init() {
             super.init()
             selectPlayer()
@@ -27,10 +35,18 @@ extension MusicPlayers {
             self.manualUpdateObservation = playbackStateWillChange.sink { [weak self] state in
                 // Apple Music can seek while paused without publishing a new
                 // position. Keep the existing poll alive until playback stops.
-                if state != .stopped {
-                    self?.scheduleManualUpdate()
+                guard let self else { return }
+                guard state == .stopped else {
+                    self.scheduleManualUpdate()
+                    return
+                }
+                // A stopped system-wide state may only mean the helper has not
+                // seen the app's events, so keep asking at a slower pace
+                // instead of treating it as final.
+                if self.designatedPlayer is MusicPlayers.SystemMedia {
+                    self.scheduleManualUpdate(interval: Self.stoppedSystemWideUpdateInterval)
                 } else {
-                    self?.cancelManualUpdate()
+                    self.cancelManualUpdate()
                 }
             }
         }
@@ -60,16 +76,17 @@ extension MusicPlayers {
         /// polls running.
         private let manualUpdateSchedulingQueue = DispatchQueue(label: "LyricsX.PlayerPollScheduling")
 
-        func scheduleManualUpdate() {
+        func scheduleManualUpdate(interval: TimeInterval? = nil) {
             manualUpdateSchedulingQueue.async { [self] in
                 scheduleCanceller?.cancel()
-                guard manualUpdateInterval > 0 else { return }
+                let effectiveInterval = interval ?? manualUpdateInterval
+                guard effectiveInterval > 0 else { return }
                 let pollQueue = DispatchQueue.global()
-                let interval: DispatchQueue.SchedulerTimeType.Stride = .seconds(manualUpdateInterval)
+                let stride: DispatchQueue.SchedulerTimeType.Stride = .seconds(effectiveInterval)
                 scheduleCanceller = pollQueue.schedule(
-                    after: pollQueue.now.advanced(by: interval),
-                    interval: interval,
-                    tolerance: interval * 0.1,
+                    after: pollQueue.now.advanced(by: stride),
+                    interval: stride,
+                    tolerance: stride * 0.1,
                     options: nil
                 ) { [unowned self] in
                     designatedPlayer?.updatePlayerState()
