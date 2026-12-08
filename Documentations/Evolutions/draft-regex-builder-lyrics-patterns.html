@@ -438,7 +438,7 @@ static func lyricsLines(in text: String) -&gt; [(timeTags: Substring, content: S
     <li>开关不做界面、不进发布说明。</li>
     <li><code>LyricsService</code> 的正则与 <code>Regex</code> 包依赖不动。</li>
     <li>不修三处怪癖。</li>
-    <li>不清理恒为真的 22 处版本判断（LyricsX 7 个文件、LyricsKit 6 个文件）。</li>
+    <li>不清理恒为真的 22 处版本判断（LyricsX 7 个文件、LyricsKit 6 个文件），也不删注释仍写着 macOS 12 的兼容代码（自带的 <code>flask</code> 符号、<code>Polyfill.swift</code>）。</li>
     <li>不打 tag、不改版本锁定；不为抵消耗时改解析结构。</li>
   </ul>
 </section>
@@ -467,7 +467,7 @@ static func lyricsLines(in text: String) -&gt; [(timeTags: Substring, content: S
 <section id="log">
   <h2>决策日志</h2>
   <details>
-    <summary>17 条，最近一条：自审第 1 轮</summary>
+    <summary>18 条，最近一条：自审第 2 轮</summary>
     <div class="details-body">
       <div class="table-wrap">
       <table>
@@ -490,6 +490,7 @@ static func lyricsLines(in text: String) -&gt; [(timeTags: Substring, content: S
           <tr><td class="numeric">2026-12-08</td><td>步骤 4：配套文档</td><td>写实现说明 <code>Internal/LyricsTextPatterns.md</code>：标量语义、内置字符类、两套实现的分界、开关怎么读、参照为什么冻结在测试里，以及切回原实现的命令与下一版要删的清单；登记进文档索引</td></tr>
           <tr><td class="numeric">2026-12-08</td><td>步骤 4：术语</td><td>新增「正则引擎（pattern engine）」一条，把 <code>LyricsPatternEngine</code> 与「翻译引擎」、系统的 <code>_StringProcessing</code> 分开；下一版删 <code>legacy</code> 时一起删</td></tr>
           <tr><td class="numeric">2026-12-08</td><td>自审第 1 轮</td><td>2 条发现，都已修：新写的标识符用了缩写 <code>id</code>，改成 <code>identifierTags(in:)</code> 等（<code>id3</code> 作为 ID3 格式名保留，记入已裁决清单）；网页版没跟上 Markdown，重新同步</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>自审第 2 轮</td><td>结论 clean，第 1 轮两条确认修好。两条建议：注释里仍写着 macOS 12 的兼容代码不改，归入非目标里的兼容清理；语料缺 Prepend 字符（U+0600 会和下一个字符合成一个字符，只有逐标量试起点才找得到那里的匹配），补进边界例子与随机记号。另行验证过：按字符匹配时 <code>"\u{600}[00:01]a"</code> 里找不到时间标签，按标量匹配找得到；补完后测试全过</td></tr>
         </tbody>
       </table>
       </div>

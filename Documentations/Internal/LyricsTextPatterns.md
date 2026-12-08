@@ -21,7 +21,8 @@ LyricsKit 的 `LyricsCore` 用 8 个正则读歌词文本：LRC 歌词行、ID �
 每个模式都带 `.matchingSemantics(.unicodeScalar)`。`NSRegularExpression`（ICU）一次匹配一个码点；Swift 的正则
 默认一次匹配一个字符（grapheme cluster），会把 `\r\n`、「字母 + 组合附加符」各当成一个字符。差别是实打实的：
 按默认语义，`[^【\n\r]*` 会把 `\r\n` 整个吞进歌词内容，`base60TimeRegex` 的「任意字符」会把 `1é5` 里的 `é`
-连同它的附加符一起吃掉。改写时做过对照：去掉这一句，差分测试在边界例子上马上报出差异。**新增或修改模式时不要
+连同它的附加符一起吃掉。标量语义还决定了匹配从哪里开始找：U+0600 这类 Prepend 字符会和后面的 `[` 合成一个字符，按字符前进
+就跳过了那个 `[`，`"\u{600}[00:01]a"` 里一个时间标签也找不到。改写时做过对照：去掉这一句，差分测试在边界例子上马上报出差异。**新增或修改模式时不要
 漏掉它。**
 
 ### 二、字符类用内置的，不手抄 ICU 的集合
@@ -141,6 +142,8 @@ LYRICSKIT_LYRICS_LIBRARY_DIRECTORY=/path/to/lyrics swift test --filter "OnTheLyr
   把 `LyricsPatternMatching` 里的 `switch` 收成新正则那一支，特征测试去掉按引擎参数化，`Package.swift` 里
   `LyricsCore` 去掉 `Regex` 产品依赖，本文的「切回原实现」一节随之删掉。`Tests/.../Support/LegacyLyricsPatterns.swift`
   不删。
+- 清理提高最低系统后多余的兼容代码：22 处恒为真的 `#available` / `@available`，`PreferenceViewController.swift` 为 macOS 12
+  自带的 `flask` 符号，`AppleMusicLyricsPanel/Polyfill.swift`。
 - 修上面三处怪癖，各自另开提案，同时改特征测试。
 - `LyricsService` 里还有一份 `timeTagRegex` / `resolveTimeTag` / `id3TagRegex` 和 KRC、QRC、网易云、酷狗、QQ 音乐
   的行内标签正则，仍用 `ddddxxx/Regex`。

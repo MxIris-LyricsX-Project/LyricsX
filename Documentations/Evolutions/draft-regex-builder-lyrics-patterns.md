@@ -139,7 +139,7 @@ RegexBuilder，调用处改读带类型的捕获组；行为与改写前逐位�
   `QQMusicQrcDecrypter.swift` 的两个 `NSRegularExpression`）不动，`Regex` 包依赖也就留着。
 - 不修上面三处怪癖（未转义的小数点、附件只挂最后一个时间标签、全角数字崩溃）；要修另开提案，届时把对应的
   特征测试改成新行为。
-- 不清理提高最低系统后恒为真的 22 处 `#available` / `@available` 判断（LyricsX 7 个文件、LyricsKit 6 个文件，都 ≤ 14.0）。
+- 不清理提高最低系统后恒为真的 22 处 `#available` / `@available` 判断（LyricsX 7 个文件、LyricsKit 6 个文件，都 ≤ 14.0），也不删为老系统准备的兼容代码（`PreferenceViewController.swift` 为 macOS 12 自带的 `flask` 符号、`AppleMusicLyricsPanel/Polyfill.swift`），它们的注释仍写着旧的最低系统。
 - 不给 LyricsKit 打 tag、不改 LyricsX 对 LyricsKit 的版本锁定；那是发版流程的事（见「影响 › 发布」）。
 - 不追性能：不为抵消 3.5 倍的耗时去改解析结构（比如先切行再逐行匹配，切行规则要和 ICU 的行终止符完全一致，
   风险大于收益）。
@@ -670,3 +670,4 @@ Unicode 数字、常见 ID 标签名……），每条 0–30 个记号，种子
 | 2026-12-08 | 步骤 4：配套文档 | 写实现说明 `Internal/LyricsTextPatterns.md`：标量语义、内置字符类、两套实现的分界、开关怎么读、参照为什么冻结在测试里，以及切回原实现的命令与下一版要删的清单；登记进文档索引 |
 | 2026-12-08 | 步骤 4：术语 | 新增「正则引擎（pattern engine）」一条，把 `LyricsPatternEngine` 与「翻译引擎」、系统的 `_StringProcessing` 分开；下一版删 `legacy` 时一起删 |
 | 2026-12-08 | 自审第 1 轮 | 2 条发现，都已修：新写的标识符用了缩写 `id`，改成 `identifierTags(in:)` 等（`id3` 作为 ID3 格式名保留，记入已裁决清单）；网页版没跟上 Markdown，重新同步 |
+| 2026-12-08 | 自审第 2 轮 | 结论 clean，第 1 轮两条确认修好。两条建议：注释里仍写着 macOS 12 的兼容代码不改，归入非目标里的兼容清理；语料缺 Prepend 字符（U+0600 会和下一个字符合成一个字符，只有逐标量试起点才找得到那里的匹配），补进边界例子与随机记号。另行验证过：按字符匹配时 `"\u{600}[00:01]a"` 里找不到时间标签，按标量匹配找得到；补完后测试全过 |
