@@ -1,6 +1,6 @@
 # Draft - LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14
 
-- **状态**: Accepted
+- **状态**: In Progress
 - **作者**: JH
 - **创建日期**: 2026-12-07
 - **最后更新**: 2026-12-08
@@ -8,7 +8,7 @@
 - **关联提案**: 无
 - **实现分支 / PR**: `feature/regex-builder-lyrics-patterns`（LyricsKit、LyricsX），功能树
   `.worktrees/MxIris-LyricsX-Project-RegexBuilderLyricsPatterns`（父仓库）
-- **配套文档**: 待定 —— 落地时判断（计划写实现说明，见落地步骤 4）
+- **配套文档**: 实现说明 [读歌词文本的正则](../Internal/LyricsTextPatterns.md)
 - **网页版**: 同目录同名的 `.html`
 
 ## 摘要
@@ -139,7 +139,7 @@ RegexBuilder，调用处改读带类型的捕获组；行为与改写前逐位�
   `QQMusicQrcDecrypter.swift` 的两个 `NSRegularExpression`）不动，`Regex` 包依赖也就留着。
 - 不修上面三处怪癖（未转义的小数点、附件只挂最后一个时间标签、全角数字崩溃）；要修另开提案，届时把对应的
   特征测试改成新行为。
-- 不清理提高最低系统后恒为真的 22 处 `#available` / `@available` 判断（LyricsX 7 个文件、LyricsKit 6 个文件，都 ≤ 14.0）。
+- 不清理提高最低系统后恒为真的 22 处 `#available` / `@available` 判断（LyricsX 7 个文件、LyricsKit 6 个文件，都 ≤ 14.0），也不删为老系统准备的兼容代码（`PreferenceViewController.swift` 为 macOS 12 自带的 `flask` 符号、`AppleMusicLyricsPanel/Polyfill.swift`），它们的注释仍写着旧的最低系统。
 - 不给 LyricsKit 打 tag、不改 LyricsX 对 LyricsKit 的版本锁定；那是发版流程的事（见「影响 › 发布」）。
 - 不追性能：不为抵消 3.5 倍的耗时去改解析结构（比如先切行再逐行匹配，切行规则要和 ICU 的行终止符完全一致，
   风险大于收益）。
@@ -160,6 +160,7 @@ RegexBuilder，调用处改读带类型的捕获组；行为与改写前逐位�
 | `LyricsKit/Tests/LyricsKitTests/Support/LegacyLyricsPatterns.swift` | 新增 | 冻结的 8 个旧模式（`NSRegularExpression`）与 `PatternMatchRecord`（整体与各组的 UTF-16 范围），两边转成记录的辅助函数 | 差分测试的参照 | 2 |
 | `LyricsKit/Tests/LyricsKitTests/Support/SeededRandomNumberGenerator.swift` | 新增 | SplitMix64，固定种子 | 随机语料可复现 | 2 |
 | `LyricsKit/Tests/LyricsKitTests/LyricsPatternDifferentialTests.swift` | 新增 | 按正则参数化的差分测试：边界例子、夹具、随机串；本机歌词库探针（目录不在就跳过） | 证明改写前后逐位一致 | 2 |
+| `LyricsKit/Tests/LyricsKitTests/Support/LyricsTextCorpus.swift` | 新增 | 语料：边界例子、夹具、固定种子的随机串与随机文档、本机歌词库（默认抽样 200 个，`LYRICSKIT_LYRICS_LIBRARY_SWEEP_LIMIT=all` 跑全部，`LYRICSKIT_LYRICS_LIBRARY_DIRECTORY` 换目录）；`containsTrappingTimeTag(_:)` | 差分测试与引擎对照测试共用 | 2 |
 | `LyricsX/Config/Project-Debug.xcconfig`、`Project-Release.xcconfig`、`LyricsX/LyricsX.xcconfig`、`LyricsXHelper/LyricsXHelper.xcconfig` | 修改 | `MACOSX_DEPLOYMENT_TARGET` 12.0 → 14.0 | LyricsX 要能依赖 macOS 14 的 LyricsKit | 3 |
 | `LyricsX/Config/LyricsXWidget/LyricsXWidget.xcconfig` | 修改 | 注释里的「rest of the project (12.0)」改 14.0 | 注释跟随事实 | 3 |
 | `LyricsX/LyricsXPackage/Package.swift` | 修改 | `.macOS(.v12)` → `.macOS(.v14)` | `LyricsXFoundation` 依赖 LyricsKit | 3 |
@@ -420,7 +421,7 @@ enum LyricsPatternEngine: String, CaseIterable, Sendable {
 ```swift
 /// What LyricsCore reads out of lyrics text, found by the engine `LyricsPatternEngine.current` names.
 enum LyricsPatternMatching {
-    static func idTags(in text: String) -> [(key: Substring, value: Substring)]
+    static func identifierTags(in text: String) -> [(key: Substring, value: Substring)]
     static func lyricsLines(in text: String) -> [(timeTags: Substring, content: Substring, translation: Substring?)]
     static func attachmentLines(in text: String) -> [(lastTimeTag: Substring, tag: Substring, content: Substring)]
     static func timeTags(in text: String) -> [(minutes: Substring, seconds: Substring)]
@@ -452,9 +453,9 @@ static func lyricsLines(in text: String) -> [(timeTags: Substring, content: Subs
 
 ```swift
 // Lyrics.init?(_:)
-LyricsPatternMatching.idTags(in: description).forEach { idTag in
-    let key = idTag.key.trimmingCharacters(in: .whitespaces)
-    let value = idTag.value.trimmingCharacters(in: .whitespaces)
+LyricsPatternMatching.identifierTags(in: description).forEach { identifierTag in
+    let key = identifierTag.key.trimmingCharacters(in: .whitespaces)
+    let value = identifierTag.value.trimmingCharacters(in: .whitespaces)
     if !value.isEmpty {
         idTags[.init(key)] = value
     }
@@ -595,25 +596,34 @@ Unicode 数字、常见 ID 标签名……），每条 0–30 个记号，种子
 
 ## 落地步骤
 
-1. **特征测试，在旧代码上跑通** —— 改动地图第 1 行
-   - 行为：`idTagsAreTrimmedAndEmptyValuesDropped`
-   - 行为：`aTimeTagThatLooksLikeAnIDTagIsNotAnIDTag`
+1. **特征测试，在旧代码上跑通**（已完成）—— 改动地图第 1 行
+   - 行为：`identifierTagsAreTrimmedAndEmptyValuesDropped`
+   - 行为：`aTimeTagIsNeverAnIdentifierTag`
+   - 行为：`anIdentifierTagValueRunsToTheLastBracketOfItsLine`
    - 行为：`aLineWithSeveralTimeTagsBecomesOneLinePerTag`
    - 行为：`linesAreSortedByPosition`
    - 行为：`signedAndFractionalTimeTagsResolveToSeconds`
+   - 行为：`aLineStartsOnlyAtTheBeginningOfALine`
    - 行为：`textInCornerBracketsBecomesTheTranslation`
+   - 行为：`theTranslationRunsToTheLastClosingBracket`
    - 行为：`anEmptyTranslationIsNotKept`
    - 行为：`aLineWhoseTimeTagsAreFollowedByABracketIsNotALyricsLine`
    - 行为：`anAttachmentLineAppliesToItsLastTimeTagOnly`
-   - 行为：`inlineTimeTagsThatDoNotFitTheLineAreDropped`
+   - 行为：`anAttachmentReachesOnlyALineAtExactlyItsPosition`
+   - 行为：`anAttachmentTagEndsAtTheFirstClosingBracket`
+   - 行为：`inlineTimeTagAttachmentsParseIntoTags`
+   - 行为：`furiganaAttachmentsParseIntoRanges`
    - 行为：`carriageReturnAndCRLFLineEndingsParseLikeLineFeeds`
+   - 行为：`otherLineSeparatorsStayInsideTheContent`
    - 行为：`aDocumentWithoutTimedLinesIsNil`
    - 行为：`lengthReadsMinutesAndSecondsOrSecondsAlone`
    - 行为：`lengthTreatsAnyCharacterAsTheFractionSeparator`
    - 行为：`inlineTimeTagReadsTagsAndDuration`
+   - 行为：`inlineTimeTagNeedsAtLeastOneTag`
    - 行为：`rangeAttributeReadsContentAndBounds`
-   - 行为：`fullWidthDigitTimeTagsStillCrash`（已知问题，退出测试）
-2. **RegexBuilder 改写、保留原实现、差分与引擎对照测试** —— 改动地图第 2–12 行
+   - 行为：`rangeAttributeContentRunsToItsFirstComma`
+   - 行为：`fullWidthDigitTimeTagsStillCrash`（已知问题，退出测试；在旧代码上通过，确认了崩溃）
+2. **RegexBuilder 改写、保留原实现、差分与引擎对照测试**（已完成）—— 改动地图第 2–13 行
    - 行为：`eachPatternMatchesItsPredecessorOnEdgeCases`
    - 行为：`eachPatternMatchesItsPredecessorOnFixtures`
    - 行为：`eachPatternMatchesItsPredecessorOnSeededRandomInput`
@@ -623,12 +633,13 @@ Unicode 数字、常见 ID 标签名……），每条 0–30 个记号，种子
    - 行为：`theRegexBuilderEngineIsTheDefault`
    - 行为：`legacyInTheUserDefaultsSelectsTheLegacyEngine`
    - 行为：`anUnknownUserDefaultsValueFallsBackToTheDefault`
+   - 行为：`aTestCanPinTheEngine`
    - 行为：步骤 1 的特征测试对两种引擎各跑一遍、都通过；原有 100 个测试照旧全部通过
-3. **LyricsX 最低系统提到 macOS 14** —— 改动地图第 13–19 行
+3. **LyricsX 最低系统提到 macOS 14**（已完成）—— 改动地图第 14–20 行
    - 行为：LyricsX 经 workspace（本地 LyricsKit）Debug 构建通过
    - 行为：`LyricsXPackage` 的 `LyricsXFoundationTests` 照旧通过
    - 行为：`python3 -m unittest discover -s Scripts/Tests` 照旧通过
-4. **实现说明与收尾** —— 改动地图第 20–21 行
+4. **实现说明与收尾**（实现说明已完成）—— 改动地图第 21–22 行
    - 行为：`Documentations/Internal/LyricsTextPatterns.md` 写明标量语义的理由、切回原实现的命令、下一版删什么、各层测试管什么
    - 收尾：判断术语；LyricsKit、LyricsX 推送集成分支后，父仓库更新两个指针
 
@@ -650,3 +661,15 @@ Unicode 数字、常见 ID 标签名……），每条 0–30 个记号，种子
 | 2026-12-08 | 原实现的保留方式 | 默认走新正则（否则无从判断它有没有问题）；隐藏的 user defaults 键 `LyricsKitPatternEngine` = `legacy` 切回原实现，由 LyricsKit 自己读、第一次用到时读一次；两套只在找片段这一层分开；测试用 task-local 指定引擎。替代做法见「替代方案考量」 |
 | 2026-12-08 | 改动范围随之调整 | `LyricsCore` 这一版保留 `Regex` 依赖；原计划的一次性核对改成提交的引擎对照测试；增加实现说明 `LyricsTextPatterns.md` |
 | 2026-12-08 | 可选工序（开工时） | 在当前会话里实现，不交给 subagent；不带验收（沿用写提案时的选择） |
+| 2026-12-08 | 步骤 1 完成 | 26 个特征测试在旧代码上全部通过；逐字时间不合字数被丢弃一条已有 `SynchronizedTextTimingTests` 覆盖，特征测试改测 `tt`、`fu` 附件的解析 |
+| 2026-12-08 | 步骤 2 完成 | LyricsKit 136 个测试全部通过（原有 100、特征 26、差分 4、引擎 6）；本机全部 3162 个歌词文件上差分与引擎对照也都相同。临时改坏两处（去掉 `lyricsLineRegex` 的标量语义、新引擎读 ID 标签时键值对调），差分、引擎对照与特征测试共 8 个变红，恢复后全绿 |
+| 2026-12-08 | 原实现保留三处 `try!` | 带 `options:` 的三个模式在原代码里走会抛错的 `String` 重载，`try!` 不可少；其余五处原来就走不抛错的 `StaticString` 重载、编译器报 `try!` 多余，去掉，选中的重载不变。模式与选项和原文件逐字相同 |
+| 2026-12-08 | 语料单独成文件 | `Support/LyricsTextCorpus.swift`，差分与引擎对照测试共用；本机歌词库默认抽样 200 个文件，照 LyricsX 歌词库探针的做法用环境变量放大或换目录，平时整套测试 4 秒内跑完 |
+| 2026-12-08 | 引擎对照测试跳过会崩溃的文档 | 含非 ASCII 数字时间标签的文档两种引擎都会崩溃（已知问题），对照时跳过；崩溃本身由特征测试的退出测试对两种引擎分别钉住 |
+| 2026-12-08 | 步骤 3 完成 | LyricsX 经 workspace（本地 LyricsKit）Debug 构建通过，11 条警告都是原有的（macOS 10.14 起废弃的 API、第三方包），没有因提高最低系统而新增的；`LyricsXFoundationTests` 292 个通过（1 个是原有的已知问题），`Scripts/Tests` 6 个通过 |
+| 2026-12-08 | 步骤 4：配套文档 | 写实现说明 `Internal/LyricsTextPatterns.md`：标量语义、内置字符类、两套实现的分界、开关怎么读、参照为什么冻结在测试里，以及切回原实现的命令与下一版要删的清单；登记进文档索引 |
+| 2026-12-08 | 步骤 4：术语 | 新增「正则引擎（pattern engine）」一条，把 `LyricsPatternEngine` 与「翻译引擎」、系统的 `_StringProcessing` 分开；下一版删 `legacy` 时一起删 |
+| 2026-12-08 | 自审第 1 轮 | 2 条发现，都已修：新写的标识符用了缩写 `id`，改成 `identifierTags(in:)` 等（`id3` 作为 ID3 格式名保留，记入已裁决清单）；网页版没跟上 Markdown，重新同步 |
+| 2026-12-08 | 自审第 2 轮 | 结论 clean，第 1 轮两条确认修好。两条建议：注释里仍写着 macOS 12 的兼容代码不改，归入非目标里的兼容清理；语料缺 Prepend 字符（U+0600 会和下一个字符合成一个字符，只有逐标量试起点才找得到那里的匹配），补进边界例子与随机记号。另行验证过：按字符匹配时 `"\u{600}[00:01]a"` 里找不到时间标签，按标量匹配找得到；补完后测试全过 |
+| 2026-12-08 | 自审第 3 轮 | 结论 clean，第 2 轮两条确认处理妥当。一条建议：「下一版删原实现」的清单漏了术语表的「正则引擎」一条与文档索引里的这个词，已补进实现说明与 `LegacyRegexPattern.swift` 的注释；这是最后一轮，这条修复没有再复审 |
+| 2026-12-08 | 实现完成，待用户看过后收尾 | 自审三轮：第 1 轮 2 条、第 2 轮 2 条、第 3 轮 1 条，修了 4 条，1 条（注释里仍写着 macOS 12 的兼容代码）归入非目标；文档判断：实现说明与术语已同批落地，提案网页版已同步 |

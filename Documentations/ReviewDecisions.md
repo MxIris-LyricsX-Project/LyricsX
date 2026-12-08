@@ -169,6 +169,9 @@ macOS 26.7 上会翻。
 **若理由失效**：1.9.0 发布后，在 macOS 12–14 的虚拟机里用上面的 `defaults write` 打开窗口实测；没有问题就删掉这个
 版本判断，并在那一版的发布说明里写明支持范围。
 
+**2026-12-08 补记**：应用的最低系统提到了 macOS 14（提案《LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到
+macOS 14》），12、13 不再需要验证，待实测的只剩 macOS 14。
+
 ---
 
 ## 2026-11-08 · 行内扫光改按 Music 26.6 的逐音节推进（`feature/apple-music-syllable-sweep`）
@@ -581,3 +584,53 @@ Xcode 的 Thread Performance Checker 报 `ArtworkFingerprint` 在「用户发起
 
 **若理由失效**：有人报告换歌时卡顿、或检查器在真实使用中报到 `WidgetCoverArtwork`，就把封面准备挪到 utility 优先级，并让
 `WidgetReloadCoordinator` 把晚到的封面并进换歌那一次刷新。
+
+---
+
+## 2026-12-08 · LyricsKit 的歌词格式正则改写成 RegexBuilder（自审）
+
+提案《LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14》实现完成后的整体自审。
+
+### 新写的 `idTags`、`idTag` 用了缩写 —— 已修
+
+**发现内容**：`LyricsPatternMatching` 与原实现里新加的 `idTags(in:)`、`Lyrics.init?(_:)` 里新的闭包参数 `idTag`，
+以及三个特征测试名，都用了 `id`，违反全局编码规则「`ID` 照旧拼全（`identifier`）」。
+
+**裁决：已修。** 改成 `identifierTags(in:)`、`identifierTag`，测试名改成 `identifierTagsAreTrimmedAndEmptyValuesDropped`、
+`aTimeTagIsNeverAnIdentifierTag`、`anIdentifierTagValueRunsToTheLastBracketOfItsLine`。改名不涉及行为，没有对应的
+复现测试。早就存在的公开 API `Lyrics.idTags`、`IDTagKey` 不在这次范围内。
+
+### `id3TagRegex`、`LyricsPattern.id3Tag` 里的 `id3` —— 不改
+
+**理由**：ID3 是标签格式的专有名称，按行业通用缩写对待（与 `URL`、`JSON` 同类），`id3TagRegex` 也是改写前就有的名字。
+以后的审查不必再报。
+
+### 提案网页版没跟上 Markdown —— 已修
+
+**发现内容**：开工后网页版只改了状态，Markdown 后来补的步骤完成标记、决策日志与改动地图的新行都没同步。
+
+**裁决：已修**，按当时的提案重新同步；落地取号时照常由收尾流程再生成一次。
+
+### 注释里还写着 macOS 12 的兼容代码 —— 这次不改
+
+**发现内容**：`LyricsX/Preferences/PreferenceViewController.swift` 的注释说为了「this project's macOS 12 floor」在 asset catalog
+里自带 `flask` 符号（它是 macOS 14 才有的系统符号），`AppleMusicLyricsPanel/Polyfill.swift` 的注释写「works on macOS 11/12」。
+最低系统提到 14 之后，这些注释与它们说明的兼容代码都过时了，运行行为不受影响。
+
+**裁决：这次不改。** 该做的是删掉多余的兼容代码，与提高最低系统后恒为真的 22 处 `#available` 一起清理；提案把这类清理
+定为非目标，留给单独的改动。
+
+### 差分测试的语料缺 Prepend 字符 —— 已补
+
+**发现内容**：U+0600 这类 Prepend 字符会和后面的字符合成一个字符，只有逐个标量尝试匹配起点，才找得到从那里开始的匹配；
+语料里原本没有这种输入。
+
+**裁决：已补。** 边界例子加了 `"\u{600}[00:01]a"`、`"x\u{6DD}<100,1>"` 等 12 条，随机记号加了 U+0600、U+06DD；差分与
+引擎对照测试全部通过。另行确认这些例子是有效的：按字符匹配时 `"\u{600}[00:01]a"` 里找不到时间标签，按标量匹配找得到。
+
+### 「下一版删原实现」的清单漏了文档 —— 已修（未复审）
+
+**发现内容**：`LegacyRegexPattern.swift` 开头与实现说明的删除清单只列了代码，没列术语表的「正则引擎」一条和文档索引里的这个词；
+照清单删，术语表会留下指向已删类型的条目。
+
+**裁决：已修。** 实现说明的清单补上这两处，`LegacyRegexPattern.swift` 的注释指向实现说明。这是自审的最后一轮，没有再复审。

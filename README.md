@@ -27,7 +27,7 @@ To use **Musixmatch** as lyrics source, you need to follow the steps provided [h
 
 ### Requirements
 
-- macOS 12+
+- macOS 14+
 - Desktop widgets require macOS 15+
 
 ## Features
