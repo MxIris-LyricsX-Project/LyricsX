@@ -141,7 +141,7 @@
 ### 非目标
 
 - 不改搜索、排序、跟切歌、预览进度、应用的任何逻辑（0032、0033 定下的行为照旧）。
-- 不仿造 macOS 26 的浮动侧栏外观；侧栏长什么样由系统决定（macOS 12–15 是旧式侧栏，26 起是玻璃）。
+- 不仿造 macOS 26 的浮动侧栏外观；侧栏长什么样由系统决定（macOS 14–15 是旧式侧栏，26 起是玻璃）。
 - 不做运行中切换布局、不把开关放进设置界面。
 - 不本地化歌词源名字，不加导出按钮。
 - 不碰 LyricsKit、UIFoundation 等依赖里的警告。
@@ -307,7 +307,7 @@ extension LyricsProviders.ServiceID {
   的代价很小。否。
 - **「使用」做成回车默认按钮**：强调样式和「在列表里按回车应用」都白送，但搜索框的回车与默认按钮的关系在后台测不全（见小实验），
   出错就是「本想搜索却把歌词应用了」。否。
-- **SwiftUI 重写**：预览是 AppKit 的 `ScrollLyricsView`，逻辑是 Combine 与 AppKit 表格，最低系统 macOS 12；重写的风险远大于收益。否。
+- **SwiftUI 重写**：预览是 AppKit 的 `ScrollLyricsView`，逻辑是 Combine 与 AppKit 表格，写提案时最低系统是 macOS 12（0034 之后是 14）；重写的风险远大于收益。否。
 
 ## 影响
 
@@ -331,8 +331,8 @@ extension LyricsProviders.ServiceID {
 
 ### 平台与最低版本
 
-- 最低系统不变（macOS 12）。侧栏外观随系统：macOS 12–15 旧式侧栏，26 起系统玻璃；`tintProminence` 只在 26 起用，
-  更早的系统用 `bezelColor`。SF Symbols 需要 macOS 11，满足。
+- 本提案不改最低系统。写提案时是 macOS 12，同期落地的 0034 把它提到了 14，合进来之后以 14 为准。侧栏外观随系统：macOS 14–15
+  旧式侧栏，26 起系统玻璃；`tintProminence` 只在 26 起用，更早的系统用 `bezelColor`。SF Symbols 需要 macOS 11，满足。
 
 ### 发布
 
@@ -487,3 +487,4 @@ C2. **检查点：两种布局都能用**（自动化部分已通过；界面要
 | 2026-12-08 | 整体自审第一轮 | 判断「打开面板时换不换布局、要不要把焦点放进歌名框」原来写在窗口控制器里、没有测试，抽成 `LyricsXFoundation` 的 `LyricsSearchPanelOpening`（照 `LyricsWindowPresentationDecision` 的先例）并补测试；App 被隐藏时开着的面板会被当成关着，判为不修（菜单栏 App 很少被隐藏，触发还要先改隐藏开关，代价是重搜一次），记进已裁决清单与实现说明；拆分提案的文件清单留作后续项 |
 | 2026-12-08 | 整体自审第二、三轮 | 第二轮三条都在提案文字上（步骤 6 与 C2 的证据没跟上新加的测试、文件数、决策日志缺一行），照改；第三轮只剩头部日期一条建议，照改，按多轮审查的规则结束 |
 | 2026-12-08 | 实现完成，待用户看过后收尾 | 完整验证：workspace 构建退出码 0、没有 LyricsX 的新警告；`LyricsXFoundationTests`（跳过会在进程里建窗口的两个窗口配置测试与各个 Probes）307 个用例全过。文档判断：写了实现说明 `Internal/SearchLyricsPanel.md`（从代码看不出的取舍与实机检查清单），不需要使用指南；没有新术语。界面各条「要你看」未做实机走查 |
+| 2026-12-08 | 合入 0034 | 用户提交了主检出里 Xcode 27 重存的工程与 storyboard 后要求合并；先把含 0034（最低系统提到 macOS 14、LyricsKit 改用 RegexBuilder）的 `develop` 合进功能分支，`ReviewDecisions.md` 两边各加的一节都保留。最低系统的说法改成 14；文本栈仍手工搭——`init(usingTextLayoutManager:)` 在 14 上已可用，但原写法照样成立，不改代码。步骤 4 证据里核对 macOS 12 系统缓存的那句是当时的记录，保留 |

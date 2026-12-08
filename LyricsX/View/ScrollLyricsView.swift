@@ -158,12 +158,12 @@ class ScrollLyricsView: NSScrollView {
         // view.
         automaticallyAdjustsContentInsets = false
 
-        // A TextKit 1 stack assembled here, not the text view's own: from
-        // macOS 13 `NSTextView(frame:)` makes a TextKit 2 one, and
-        // `init(usingTextLayoutManager:)`, which can ask for TextKit 1, does not
-        // exist on macOS 12. The text view keeps the stack alive — since macOS
-        // 10.12 it strongly references its text storage, which holds the rest
-        // (`NSTextView.stronglyReferencesTextStorage`).
+        // A TextKit 1 stack assembled here: from macOS 13 `NSTextView(frame:)`
+        // makes a TextKit 2 one. (`init(usingTextLayoutManager: false)` would
+        // do as well now that the app needs macOS 14; it did not exist on
+        // macOS 12, the minimum when this was written.) The text view keeps
+        // the stack alive — since macOS 10.12 it strongly references its text
+        // storage, which holds the rest (`NSTextView.stronglyReferencesTextStorage`).
         let textStorage = NSTextStorage()
         let layoutManager = NSLayoutManager()
         layoutManager.allowsNonContiguousLayout = true

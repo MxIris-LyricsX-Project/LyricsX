@@ -595,12 +595,13 @@ Xcode 的 Thread Performance Checker 报 `ArtworkFingerprint` 在「用户发起
 
 **裁决：误报。** `NSTextView.h` 的「Ownership policy」一节写明，macOS 10.12 起文本视图强持有它的文本存储
 （`NSTextView.stronglyReferencesTextStorage`，默认 YES）；文本存储持有布局管理器（`NSTextStorage.h` 的 `layoutManagers`），
-布局管理器持有容器（`NSLayoutManager.h` 的 `textContainers`）。部署目标是 macOS 12，这条链从文本视图一路持有下去，栈不会被释放。用弱引用观察的探针
+布局管理器持有容器（`NSLayoutManager.h` 的 `textContainers`）。部署目标当时是 macOS 12（0034 之后是 14），都在 10.12 之上，这条链从文本视图一路持有下去，栈不会被释放。用弱引用观察的探针
 在 macOS 27.2 上也看到栈一直活着，不建文本视图的对照组则被释放。
 
 **曾经的错改，别再照做**：一度改成 `init(usingTextLayoutManager: false)`，理由是「让文本视图自建并持有栈」。这个初始化方法
 macOS 13 才有（12.0.1、12.7 的系统缓存里没有这个选择子，13.0 起才有），头文件又没标可用版本，编译器不报，在 macOS 12 上一用就崩；
-`NSTextView(frame:)` 从 macOS 13 起建的是 TextKit 2，也不能代替。所以代码保持手工搭 TextKit 1 栈。
+`NSTextView(frame:)` 从 macOS 13 起建的是 TextKit 2，也不能代替。所以代码保持手工搭 TextKit 1 栈。0034 把最低系统提到 14 之后，
+`init(usingTextLayoutManager: false)` 已经可用，但手工搭栈照样成立，没有改。
 
 **若理由失效**：部署目标降到 10.12 以前，或者 Apple 改了文本视图的所有权约定（`stronglyReferencesTextStorage` 不再是 YES）。
 

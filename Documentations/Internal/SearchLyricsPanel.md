@@ -38,7 +38,7 @@ defaults delete com.JH.LyricsX LyricsSearchPanelLayout          # 回到双栏
 ## 为什么这样做
 
 - **侧栏长什么样由系统决定**：双栏用 `NSSplitViewController` 的 sidebar，不自己画。macOS 26 上它是四周留边的浮动玻璃
-  （效果图画的就是这种），macOS 27.2 上是贴边的一整块（比内容区略亮、有分隔线），macOS 12–15 是旧式侧栏。
+  （效果图画的就是这种），macOS 27.2 上是贴边的一整块（比内容区略亮、有分隔线），macOS 14–15 是旧式侧栏。
 - **「使用」不是回车默认按钮**：默认按钮能白送强调色与「在列表里按回车应用」，但搜索框里的回车与默认按钮的关系在后台测不全
   （app 不在前台时窗口当不了 key），出错就是「本想搜索却把歌词应用了」。强调样式改用 macOS 26 的 `tintProminence = .primary`，
   更早的系统用 `bezelColor = .controlAccentColor`；双击一行应用照旧。
@@ -47,9 +47,9 @@ defaults delete com.JH.LyricsX LyricsSearchPanelLayout          # 回到双栏
 - **预览至少 200 点高**：`ScrollLyricsView` 的上下渐隐用 `fadeStripWidth / frame.height` 算遮罩位置，高度为 0 时除以 0，
   低于 48 点时渐变位置交叉；居中用的上下内缩也会变成负值。storyboard 时代靠场景里的高度约束兜底，代码里由两种布局各自加上。
 - **预览的文本栈手工搭**：`ScrollLyricsView.init(frame:)` 自己搭 TextKit 1 栈再交给文本视图，因为 `NSTextView(frame:)` 从
-  macOS 13 起建的是 TextKit 2，而能要 TextKit 1 的 `init(usingTextLayoutManager:)` 在 macOS 12 上不存在（头文件没标可用版本，
-  编译器不报）。手工搭的栈由文本视图保住（10.12 起它强持有文本存储）。审查里一度怀疑这一点，裁决见
-  [已裁决清单](../ReviewDecisions.md)「搜索面板改版」一节。
+  macOS 13 起建的是 TextKit 2。写这段时最低系统还是 macOS 12，能要 TextKit 1 的 `init(usingTextLayoutManager:)` 在 12 上不存在
+  （头文件没标可用版本，编译器不报）；0034 把最低系统提到 14 之后它已可用，但手工搭栈照样成立，没有改。手工搭的栈由文本视图
+  保住（10.12 起它强持有文本存储）。审查里一度怀疑这一点，裁决见 [已裁决清单](../ReviewDecisions.md)「搜索面板改版」一节。
 - **标签放不下时整个隐去**：「逐字时间」「含翻译」在标签行放不下时一起隐去，来源与评分留着，不把标签切半。标签栈的
   clipping resistance 是 249：要低于拖窗口（510）、拖分隔线（490）和分栏项的 holding priority（250），否则它宁可撑开窗口、
   推开侧栏也不隐去标签；又要高于空标签行的宽度约束（50）。精修布局封面下那一行宽 200 点，放不下时同样整组隐去。
