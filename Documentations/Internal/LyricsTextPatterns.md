@@ -140,7 +140,8 @@ LYRICSKIT_LYRICS_LIBRARY_DIRECTORY=/path/to/lyrics swift test --filter "OnTheLyr
 
 - **下一版删原实现**：删 `LegacyRegexPattern.swift`、`LyricsPatternEngine.swift`、`LyricsPatternEngineTests.swift`，
   把 `LyricsPatternMatching` 里的 `switch` 收成新正则那一支，特征测试去掉按引擎参数化，`Package.swift` 里
-  `LyricsCore` 去掉 `Regex` 产品依赖，本文的「切回原实现」一节随之删掉。`Tests/.../Support/LegacyLyricsPatterns.swift`
+  `LyricsCore` 去掉 `Regex` 产品依赖；文档这边删掉本文的「切回原实现」一节、术语表的「正则引擎（pattern engine）」一条，
+  以及 `Documentations/README.md` 术语索引里的「正则引擎」。`Tests/.../Support/LegacyLyricsPatterns.swift`
   不删。
 - 清理提高最低系统后多余的兼容代码：22 处恒为真的 `#available` / `@available`，`PreferenceViewController.swift` 为 macOS 12
   自带的 `flask` 符号，`AppleMusicLyricsPanel/Polyfill.swift`。
