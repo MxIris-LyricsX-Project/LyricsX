@@ -35,6 +35,10 @@ class PreferenceLabViewController: PreferenceViewController {
     /// not downloaded; asks the system to download them.
     private let systemTranslationDownloadButton = NSButton()
 
+    /// Which layout the Search Lyrics panel uses.
+    private let searchPanelLayoutPopUpButton = NSPopUpButton(frame: .zero, pullsDown: false)
+    private var searchPanelLayoutObservation: AnyCancellable?
+
     /// The colour of the menu bar's karaoke progress, under its checkbox.
     private let menuBarKaraokeProgressColorWell = NSColorWell()
     /// Goes back from a picked colour to the system accent colour.
@@ -69,6 +73,7 @@ class PreferenceLabViewController: PreferenceViewController {
 
         insertLyricsTranslationBox()
         insertMenuBarKaraokeProgressColorRow()
+        insertSearchPanelLayoutRow()
         insertAppleMusicTokenStatusRow()
         embedContentInScrollView()
         if #available(macOS 26.0, *) {
@@ -130,6 +135,14 @@ class PreferenceLabViewController: PreferenceViewController {
         selectLyricsTranslationEngine(defaults.lyricsTranslationEngine)
         refreshLyricsTranslationStatusField()
         refreshMenuBarKaraokeProgressColorControls()
+        selectSearchPanelLayout()
+        // Key-value observing, which hears a `defaults write` from Terminal
+        // too; the notification below hears only this process.
+        searchPanelLayoutObservation = defaults.publisher(for: .lyricsSearchPanelLayout)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.selectSearchPanelLayout()
+            }
         defaultsObservation = NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
@@ -227,6 +240,62 @@ class PreferenceLabViewController: PreferenceViewController {
         colorRow.spacing = 8
         let row = gridView.insertRow(at: gridView.index(of: checkboxRow) + 1, with: [NSGridCell.emptyContentView, colorRow])
         row.topPadding = 5
+    }
+
+    /// Adds a labelled row above the Musixmatch token's with the Search
+    /// Lyrics panel's layout: one pop-up button item per layout.
+    private func insertSearchPanelLayoutRow() {
+        let label = NSTextField(labelWithString: NSLocalizedString(
+            "Search Lyrics layout:",
+            comment: "Label in the Lab pane for how the Search Lyrics panel lays itself out."
+        ))
+        let popUpButton = searchPanelLayoutPopUpButton
+        for layout in LyricsSearchPanelLayout.allCases {
+            popUpButton.addItem(withTitle: Self.title(of: layout))
+            popUpButton.lastItem?.representedObject = layout.rawValue
+        }
+        popUpButton.target = self
+        popUpButton.action = #selector(searchPanelLayoutChanged(_:))
+
+        let gridView = contentGridView
+        guard let musixmatchRow = gridView.cell(for: musixmatchTokenField)?.row else {
+            preconditionFailure("The Musixmatch token field sits in the Lab pane's grid.")
+        }
+        let row = gridView.insertRow(at: gridView.index(of: musixmatchRow), with: [label, popUpButton])
+        row.topPadding = 5
+        // Centred, as the Musixmatch row below lines its label up with its field.
+        row.yPlacement = .center
+    }
+
+    private static func title(of layout: LyricsSearchPanelLayout) -> String {
+        switch layout {
+        case .split:
+            return NSLocalizedString(
+                "Side by Side",
+                comment: "Lab pane choice of Search Lyrics panel layout: the results in a sidebar, the selected result's preview beside them."
+            )
+        case .stacked:
+            return NSLocalizedString(
+                "Stacked",
+                comment: "Lab pane choice of Search Lyrics panel layout: the results table above the selected result's preview."
+            )
+        }
+    }
+
+    private func selectSearchPanelLayout() {
+        let rawValue = LyricsSearchPanelLayout.resolve(from: defaults).rawValue
+        let index = searchPanelLayoutPopUpButton.indexOfItem(withRepresentedObject: rawValue)
+        if index >= 0 {
+            searchPanelLayoutPopUpButton.selectItem(at: index)
+        }
+    }
+
+    @objc private func searchPanelLayoutChanged(_ sender: NSPopUpButton) {
+        guard let rawValue = sender.selectedItem?.representedObject as? String,
+              let layout = LyricsSearchPanelLayout(rawValue: rawValue) else {
+            return
+        }
+        layout.store(in: defaults)
     }
 
     /// Adds the token check's row under the token field in the Apple Music

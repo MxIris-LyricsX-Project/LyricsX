@@ -1,12 +1,14 @@
 # 搜索歌词面板
 
-「搜索歌词」面板（状态栏菜单 → 搜索歌词，或它的快捷键）在代码里搭建，有两种布局，由隐藏开关选择。这份说明记录从代码里
+「搜索歌词」面板（状态栏菜单 → 搜索歌词，或它的快捷键）在代码里搭建，有两种布局，在设置的「实验室」页选择。这份说明记录从代码里
 看不出来的取舍，以及改面板之后怎么检查。来龙去脉见提案 [搜索歌词面板改版](../Evolutions/draft-search-panel-redesign.md)；
 预览怎样跟着播放走，见 [0032](../Evolutions/0032-search-panel-synced-preview.md)。
 
 ## 两种布局与开关
 
-| 开关值 | 布局 | 样子 |
+设置 → 实验室 →「搜索歌词布局」：「左右分栏」是双栏，「上下排列」是精修。它写的是 `LyricsSearchPanelLayout` 键，也可以直接改：
+
+| 键值 | 布局 | 样子 |
 |---|---|---|
 | 不设，或 `split` | 双栏（默认） | 系统侧栏里是两个搜索框、结果数与两行式结果列表；右边是封面、歌名、艺人、标签与预览；「使用」在右上角工具栏 |
 | `stacked` | 精修 | 搜索框与搜索按钮在工具栏；上半是四列结果表与右侧封面，下半是圆角卡片里的预览；底栏是结果数、拖出提示与「使用」 |
@@ -16,13 +18,16 @@ defaults write com.JH.LyricsX LyricsSearchPanelLayout stacked   # Debug 构建�
 defaults delete com.JH.LyricsX LyricsSearchPanelLayout          # 回到双栏
 ```
 
-- **面板下次打开时生效**：`SearchLyricsWindowController.showWindow(_:)` 在面板关着时（窗口不可见、也没有最小化在 Dock 里）
-  读开关，布局变了就在同一个窗口里换一个新的 `SearchLyricsViewController`，并换上那种布局的工具栏、窗口样式与 frame autosave
-  名字。面板开着时改开关、再按快捷键，布局不变。歌词面板的背景变体（`AppleMusicLyricsBackdropVariant`）也是下次打开时生效；
-  它的其余隐藏开关边播边读。这里不做运行中切换，因为那要在两棵视图树之间搬控件、保住选中与预览状态。
-- **换布局会丢掉当前结果**：新控制器从空白开始，按正在播放的歌重新搜索；旧控制器经 `tearDown()` 停掉搜索、解除搜索框的绑定。
-- **面板开着还是关着**由 `LyricsSearchPanelOpening`（纯函数，有测试）判断：窗口可见、或最小化在 Dock 里，都算开着。App 被隐藏
-  （⌘H）时窗口不可见，开着的面板会被当成关着；菜单栏 App 很少被隐藏，触发还要先改开关，代价只是重搜一次，所以不另外判断。
+- **改了马上生效**：`SearchLyricsWindowController` 用 KVO 观察这个键（GenericID 的 `publisher(for:)`），所以在终端里
+  `defaults write` 也一样马上生效；`UserDefaults.didChangeNotification` 只报本进程的改动，听不到终端。布局变了就在同一个窗口里
+  换一个新的 `SearchLyricsViewController`，换上那种布局的工具栏、窗口样式与 frame autosave 名字，窗口跳到那种布局记下的位置。
+  布局并不在两棵视图树之间搬控件，而是整个换掉控制器。窗口全屏或缩在 Dock 里时先不换：挪位置、改大小这两种状态都接不住，
+  等窗口退出全屏或从 Dock 还原再换。什么时候换由 `LyricsSearchPanelLayoutSwitch`（纯函数，有测试）判断。
+- **换布局会丢掉当前结果**：新控制器从空白开始，旧控制器经 `tearDown()` 停掉搜索、解除搜索框的绑定。新控制器随即按正在播放的歌
+  重新搜索，光标放进歌名框，和打开面板时一样。关着的面板也照样重搜、放光标：分辨开着还是关着只能看窗口是否可见，而 App 被隐藏
+  （⌘H）时开着的窗口也不可见，会被误判成关着、换完是个空面板；对真正关着的面板，这样做只多一次搜索。
+- **打开面板时**由 `LyricsSearchPanelOpening`（纯函数，有测试）决定：窗口可见、或最小化在 Dock 里算开着，开着的面板保留结果与焦点；
+  布局与设置不符时（观察漏掉了改动）照样换掉，新控制器的光标放进歌名框。
 - **两种布局各记各的窗口位置**（`SearchLyricsPanel.split` / `SearchLyricsPanel.stacked`），第一次打开时用默认尺寸居中。
   换布局时先把窗口的 autosave 名字清掉再改尺寸，否则改尺寸的那几步会存到旧布局的名字下。
 
@@ -57,7 +62,7 @@ defaults delete com.JH.LyricsX LyricsSearchPanelLayout          # 回到双栏
 
 ## 改面板之后怎么检查
 
-包测试够得着的只有纯逻辑：开关（`LyricsSearchPanelLayoutTests`）、打开面板时换不换布局与焦点（`LyricsSearchPanelOpeningTests`）、
+包测试够得着的只有纯逻辑：开关的读写（`LyricsSearchPanelLayoutTests`）、什么时候换布局（`LyricsSearchPanelLayoutSwitchTests`）、打开面板时换不换布局与焦点（`LyricsSearchPanelOpeningTests`）、
 评分与标签（`LyricsSearchResultPresentationTests`）、
 拖出导出（`LyricsFilePromiseProviderTests`），以及面板的选中与何时重搜（`LyricsSearchPanelResultsTests.swift` 里的测试）。界面要打开面板看，两种布局各走一遍：
 
@@ -68,3 +73,5 @@ defaults delete com.JH.LyricsX LyricsSearchPanelLayout          # 回到双栏
 4. 双击一条结果或点「使用」应用歌词。
 5. 把一条结果拖到 Finder，得到「歌名 - 歌手.lrcx」；拖进文本编辑的纯文本与富文本文稿，都得到 LRC 文本；拖进浮动歌词窗口照旧导入。
 6. 挪动、缩放窗口，切到另一种布局再切回来，位置与大小还在；窗口拉到最窄时，工具栏项都还在、结果表四列都看得到。
+7. 面板开着时在实验室页换布局：面板马上换样子、按正在播放的歌重搜，光标在歌名框里（换到「上下排列」时搜索框在工具栏里，
+   尤其要看光标进没进去）；在终端 `defaults write` 改键，面板和实验室页的选项都跟着变；面板全屏时改设置，退出全屏后才换。

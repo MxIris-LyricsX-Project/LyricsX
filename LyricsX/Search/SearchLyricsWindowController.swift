@@ -1,8 +1,10 @@
 import AppKit
+import Combine
 import LyricsXFoundation
 
 final class SearchLyricsWindowController: NSWindowController {
     private(set) var viewController: SearchLyricsViewController
+    private var layoutObservation: AnyCancellable?
 
     init() {
         let viewController = SearchLyricsViewController(layout: Self.selectedLayout())
@@ -15,6 +17,19 @@ final class SearchLyricsWindowController: NSWindowController {
         window.toolbarStyle = .unified
         super.init(window: window)
         applyChrome()
+        // The setting through key-value observing, so a `defaults write` made
+        // in Terminal arrives as well as a change in the Lab pane; and the
+        // window coming back from full screen or the Dock, where a change
+        // waits.
+        layoutObservation = Publishers.Merge3(
+            defaults.publisher(for: .lyricsSearchPanelLayout).map { _ in },
+            NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification, object: window).map { _ in },
+            NotificationCenter.default.publisher(for: NSWindow.didDeminiaturizeNotification, object: window).map { _ in }
+        )
+        .receive(on: DispatchQueue.main)
+        .sink { [weak self] in
+            self?.followSelectedLayout()
+        }
     }
 
     @available(*, unavailable)
@@ -23,13 +38,15 @@ final class SearchLyricsWindowController: NSWindowController {
     }
 
     override func showWindow(_ sender: Any?) {
-        // A closed panel takes up a changed layout and opens with the cursor
-        // in its title field; an open one — minimized in the Dock included —
-        // keeps its layout, its results and its focus.
+        // A closed panel opens with the cursor in its title field; an open
+        // one — minimized in the Dock included — keeps its results and its
+        // focus. Either takes up a layout the setting changed to, should
+        // `followSelectedLayout()` have missed the change.
         let opening = LyricsSearchPanelOpening(
             currentLayout: viewController.layout,
             selectedLayout: Self.selectedLayout(),
             isWindowVisible: window?.isVisible == true,
+            isWindowInFullScreen: window?.styleMask.contains(.fullScreen) == true,
             isWindowMiniaturized: window?.isMiniaturized == true
         )
         if let layout = opening.layoutToInstall {
@@ -46,12 +63,36 @@ final class SearchLyricsWindowController: NSWindowController {
         LyricsSearchPanelLayout.resolve(from: .standard)
     }
 
+    /// Rebuilds the panel in the layout the setting now selects, unless its
+    /// window is in full screen or in the Dock (see
+    /// `LyricsSearchPanelLayoutSwitch`). The new layout's controller starts
+    /// blank, so it searches for the playing track and takes the cursor into
+    /// its title field, as opening does — whether or not the panel is open: a
+    /// panel in a hidden app is not visible either, and a closed one spends
+    /// no more than one search.
+    private func followSelectedLayout() {
+        guard let window else { return }
+        let layoutSwitch = LyricsSearchPanelLayoutSwitch(
+            currentLayout: viewController.layout,
+            selectedLayout: Self.selectedLayout(),
+            isWindowInFullScreen: window.styleMask.contains(.fullScreen),
+            isWindowMiniaturized: window.isMiniaturized
+        )
+        guard let layout = layoutSwitch.layoutToInstall else { return }
+        install(SearchLyricsViewController(layout: layout))
+        viewController.reloadKeyword()
+        window.makeFirstResponder(viewController.controls.titleField)
+    }
+
     /// Puts a controller for another layout in the same window. It starts
-    /// blank and searches for the playing track when the window shows.
+    /// blank; the caller has it search for the playing track.
     private func install(_ newViewController: SearchLyricsViewController) {
         // Off the old layout's name first: every frame change below would be
         // saved under it, and that layout would come back in this one's frame.
         window?.setFrameAutosaveName("")
+        // A field still being edited goes with the old layout; its field
+        // editor must not stay behind in the window.
+        window?.endEditing(for: nil)
         viewController.tearDown()
         viewController = newViewController
         window?.contentViewController = newViewController

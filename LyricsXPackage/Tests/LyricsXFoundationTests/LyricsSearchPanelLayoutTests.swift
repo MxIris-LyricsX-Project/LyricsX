@@ -14,25 +14,36 @@ struct LyricsSearchPanelLayoutTests {
         body(userDefaults)
     }
 
-    @Test func theSwitchIsStoredUnderTheKeyItIsDocumentedWith() {
+    @Test func theSettingIsStoredUnderTheKeyItIsDocumentedWith() {
         #expect(LyricsSearchPanelLayout.userDefaultsKey == "LyricsSearchPanelLayout")
     }
 
-    @Test func withoutTheSwitchThePanelUsesTheSplitLayout() throws {
+    @Test func withoutTheSettingThePanelUsesTheSplitLayout() throws {
         try withUserDefaults(storing: nil) { userDefaults in
             #expect(LyricsSearchPanelLayout.resolve(from: userDefaults) == .split)
         }
     }
 
-    @Test func theSwitchSetToStackedSelectsTheStackedLayout() throws {
+    @Test func theSettingSetToStackedSelectsTheStackedLayout() throws {
         try withUserDefaults(storing: "stacked") { userDefaults in
             #expect(LyricsSearchPanelLayout.resolve(from: userDefaults) == .stacked)
         }
     }
 
-    @Test func anUnknownSwitchValueFallsBackToTheSplitLayout() throws {
+    @Test func anUnknownSettingValueFallsBackToTheSplitLayout() throws {
         try withUserDefaults(storing: "sideBySide") { userDefaults in
             #expect(LyricsSearchPanelLayout.resolve(from: userDefaults) == .split)
+        }
+    }
+
+    @Test(arguments: LyricsSearchPanelLayout.allCases)
+    func aLayoutTheSettingStoresIsTheOneItSelects(layout: LyricsSearchPanelLayout) throws {
+        try withUserDefaults(storing: nil) { userDefaults in
+            layout.store(in: userDefaults)
+
+            #expect(LyricsSearchPanelLayout.resolve(from: userDefaults) == layout)
+            // Under the documented key, in the spelling `defaults write` takes.
+            #expect(userDefaults.string(forKey: "LyricsSearchPanelLayout") == layout.rawValue)
         }
     }
 }

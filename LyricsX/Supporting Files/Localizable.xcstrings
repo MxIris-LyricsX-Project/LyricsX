@@ -4778,6 +4778,23 @@
         }
       }
     },
+    "Search Lyrics layout:" : {
+      "comment" : "Label in the Lab pane for how the Search Lyrics panel lays itself out.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索歌词布局："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋歌詞版面："
+          }
+        }
+      }
+    },
     "Searching for other lyrics…" : {
       "comment" : "Transient message shown when the next-candidate shortcut has to run a search first, because nothing else was in the pool.",
       "localizations" : {
@@ -4808,6 +4825,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選取一條結果，在這裡跟著播放預覽。"
+          }
+        }
+      }
+    },
+    "Side by Side" : {
+      "comment" : "Lab pane choice of Search Lyrics panel layout: the results in a sidebar, the selected result's preview beside them.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左右分栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左右分欄"
           }
         }
       }
@@ -5115,6 +5149,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "來源"
+          }
+        }
+      }
+    },
+    "Stacked" : {
+      "comment" : "Lab pane choice of Search Lyrics panel layout: the results table above the selected result's preview.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上下排列"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上下排列"
           }
         }
       }

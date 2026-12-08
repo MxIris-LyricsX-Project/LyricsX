@@ -52,10 +52,14 @@ playback-position preservation, candidate-pool ordering, the manual-selection
 override table, which track picked results belong to, the search panel's
 selection, when it searches again for a newly playing track and when its
 preview marks the playing line (`LyricsSearchPanelResults`), which of its two
-layouts the hidden `LyricsSearchPanelLayout` key picks (split unless it says
-stacked) and when showing the panel takes it up — only while the panel is
-closed, a panel minimized in the Dock counting as open
-(`LyricsSearchPanelOpening`) — how a result's score reads there with the boosts set apart and left
+layouts the `LyricsSearchPanelLayout` key picks (split unless it says
+stacked; the Lab pane writes it), when a panel in a layout the key no longer
+picks is rebuilt in the one it does — at once, open or closed, but not while
+its window is in full screen or in the Dock (`LyricsSearchPanelLayoutSwitch`)
+— and what showing the panel does: only a closed panel, or a rebuilt one,
+gets the cursor put in its title field, a panel minimized in the Dock
+counting as open (`LyricsSearchPanelOpening`) —
+how a result's score reads there with the boosts set apart and left
 out when they add nothing (`LyricsSearchResultScoreText`), which tags a result
 gets — inline time tags and Apple Music's syllable timing both count as word
 timing (`LyricsSearchResultFeatures`) — which source a result's service name
@@ -602,7 +606,7 @@ The app uses a **Combine-driven reactive architecture** with shared singletons:
 - **`Controller/`** — Display controllers: `KaraokeLyricsController` (desktop karaoke overlay), `MenuBarLyricsController` (menu bar text: `MenuBarMarqueeLabel` on macOS 26+, MarqueeLabel before), `TouchBarLyricsController`
 - **`LyricsHUD/`** — Floating lyrics panel (`LyricsHUDViewController`)
 - **`Preferences/`** — Preference pane ViewControllers (General, Display, Filter, Shortcut, Source, Lab)
-- **`Search/`** — The Search Lyrics panel, built in code: `SearchLyricsViewController` holds the logic and one set of controls, which `SearchLyricsSplitLayout` (the default: the system sidebar with the search fields and results) or `SearchLyricsStackedLayout` arranges, as the hidden `LyricsSearchPanelLayout` key picks the next time the panel opens. Why it is built this way, and what to check by hand after changing it, is in `Documentations/Internal/SearchLyricsPanel.md`
+- **`Search/`** — The Search Lyrics panel, built in code: `SearchLyricsViewController` holds the logic and one set of controls, which `SearchLyricsSplitLayout` (the default: the system sidebar with the search fields and results) or `SearchLyricsStackedLayout` arranges, as the Lab pane's Search Lyrics layout setting (the `LyricsSearchPanelLayout` key) picks; the panel follows a change at once, a `defaults write` included. Why it is built this way, and what to check by hand after changing it, is in `Documentations/Internal/SearchLyricsPanel.md`
 - **`View/`** — Custom views: `KaraokeLabel`, `KaraokeLyricsView`, `ScrollLyricsView` (from a storyboard, or in code through `init(frame:)`)
 - **`Utility/`** — Global constants (`Global.swift`), extensions, Combine utilities (`CXExtensions/`)
 
