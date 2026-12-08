@@ -139,9 +139,68 @@ class ScrollLyricsView: NSScrollView {
     private var displayedLyrics: Lyrics?
     private var preferenceObservers: Set<AnyCancellable> = []
 
+    /// A view built in code, its text view set up the way the lyrics window's
+    /// storyboard sets its own up: TextKit 1 — everything here works through
+    /// `layoutManager` — not editable or selectable, no background, growing
+    /// downwards with its lines and as wide as the view.
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        // Layer-backed from the start, as the storyboard has it: the edge
+        // fade is a layer mask.
+        wantsLayer = true
+        borderType = .noBorder
+        drawsBackground = false
+        contentView.drawsBackground = false
+        hasVerticalScroller = false
+        hasHorizontalScroller = false
+        // `updateEdgeInset()` sets the insets once lyrics are laid out; until
+        // then none, rather than a toolbar's worth under a full-size content
+        // view.
+        automaticallyAdjustsContentInsets = false
+
+        // A TextKit 1 stack assembled here: from macOS 13 `NSTextView(frame:)`
+        // makes a TextKit 2 one. (`init(usingTextLayoutManager: false)` would
+        // do as well now that the app needs macOS 14; it did not exist on
+        // macOS 12, the minimum when this was written.) The text view keeps
+        // the stack alive — since macOS 10.12 it strongly references its text
+        // storage, which holds the rest (`NSTextView.stronglyReferencesTextStorage`).
+        let textStorage = NSTextStorage()
+        let layoutManager = NSLayoutManager()
+        layoutManager.allowsNonContiguousLayout = true
+        textStorage.addLayoutManager(layoutManager)
+        let textContainer = NSTextContainer(size: NSSize(width: contentSize.width, height: CGFloat.greatestFiniteMagnitude))
+        textContainer.widthTracksTextView = true
+        layoutManager.addTextContainer(textContainer)
+
+        let lyricsTextView = LyricsTextView(frame: NSRect(origin: .zero, size: contentSize), textContainer: textContainer)
+        lyricsTextView.isEditable = false
+        lyricsTextView.isSelectable = false
+        lyricsTextView.drawsBackground = false
+        lyricsTextView.importsGraphics = false
+        lyricsTextView.isVerticallyResizable = true
+        lyricsTextView.isHorizontallyResizable = false
+        lyricsTextView.autoresizingMask = [.width]
+        // No height floor: the view's height follows the window, and
+        // `updateEdgeInset()` centres the first and the last line whatever
+        // the text view's own height.
+        lyricsTextView.minSize = .zero
+        lyricsTextView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        documentView = lyricsTextView
+        configureLyricsTextView()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+    }
+
     override func awakeFromNib() {
         super.awakeFromNib()
+        configureLyricsTextView()
+    }
 
+    /// What both ways of building the view share, once its text view is in
+    /// place.
+    private func configureLyricsTextView() {
         textView.doubleClickHandler = { [weak self] event in
             self?.handleDoubleClick(with: event)
         }

@@ -1,5 +1,6 @@
 import AppKit
 import GenericID
+import LyricsXFoundation
 
 private class NotificationObservationToken {
     var center: NotificationCenter?
@@ -108,8 +109,16 @@ extension NSObject {
         options: [NSBindingOption: Any] = [:]
     ) {
         var options = options
-        if defaultName.valueTransformer != nil {
-            options[.valueTransformerName] = NSValueTransformerName.keyedUnarchiveFromDataTransformerName
+        // Every key with a transformer is a colour archived through GenericID's
+        // `.keyedArchive`, the one thing this transformer reads. A key of
+        // another kind would bind as nil, so a new one has to bring its own.
+        if let valueTransformer = defaultName.valueTransformer {
+            assert(
+                valueTransformer === UserDefaults.ValueTransformer.keyedArchive && defaultName is UserDefaults.DefaultsKey<NSColor>,
+                "\(defaultName.key) is bound through the colour transformer, but is not a colour kept as a keyed archive"
+            )
+            SecureColorUnarchiveTransformer.register()
+            options[.valueTransformerName] = SecureColorUnarchiveTransformer.name
         }
         bind(binding, to: observable, withKeyPath: defaultName.key, options: options)
     }

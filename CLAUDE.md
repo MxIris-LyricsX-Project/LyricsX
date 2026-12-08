@@ -51,7 +51,23 @@ there itself, remembered across launches), editing eligibility, HUD window confi
 playback-position preservation, candidate-pool ordering, the manual-selection
 override table, which track picked results belong to, the search panel's
 selection, when it searches again for a newly playing track and when its
-preview marks the playing line (`LyricsSearchPanelResults`), which item the
+preview marks the playing line (`LyricsSearchPanelResults`), which of its two
+layouts the hidden `LyricsSearchPanelLayout` key picks (split unless it says
+stacked) and when showing the panel takes it up — only while the panel is
+closed, a panel minimized in the Dock counting as open
+(`LyricsSearchPanelOpening`) — how a result's score reads there with the boosts set apart and left
+out when they add nothing (`LyricsSearchResultScoreText`), which tags a result
+gets — inline time tags and Apple Music's syllable timing both count as word
+timing (`LyricsSearchResultFeatures`) — which source a result's service name
+names, for its colour dot (`ServiceID(serviceName:)`), how the colour
+preferences' bindings read their archived colours (`SecureColorUnarchiveTransformer`:
+what earlier versions saved reads back unchanged, what it writes still reads
+there, and anything but a colour reads as none instead of raising, as
+`NSSecureUnarchiveFromDataTransformer` would), what a search result dragged
+out of the panel leaves (`LyricsFilePromiseProvider`: the text ahead of the
+file promise on the pasteboard, a file under the name it is given in a
+folder, the LRC text in a text editor, a failed write handed back), which
+item the
 status menu's Local Lyrics submenu checks — the
 track's embedded lyrics or a file, worked out from the lyrics on screen alone
 (`LocalLyricsSource`) — how a lyrics search ended, and the source-ordering modes (including
@@ -586,7 +602,8 @@ The app uses a **Combine-driven reactive architecture** with shared singletons:
 - **`Controller/`** — Display controllers: `KaraokeLyricsController` (desktop karaoke overlay), `MenuBarLyricsController` (menu bar text: `MenuBarMarqueeLabel` on macOS 26+, MarqueeLabel before), `TouchBarLyricsController`
 - **`LyricsHUD/`** — Floating lyrics panel (`LyricsHUDViewController`)
 - **`Preferences/`** — Preference pane ViewControllers (General, Display, Filter, Shortcut, Source, Lab)
-- **`View/`** — Custom views: `KaraokeLabel`, `KaraokeLyricsView`, `ScrollLyricsView`
+- **`Search/`** — The Search Lyrics panel, built in code: `SearchLyricsViewController` holds the logic and one set of controls, which `SearchLyricsSplitLayout` (the default: the system sidebar with the search fields and results) or `SearchLyricsStackedLayout` arranges, as the hidden `LyricsSearchPanelLayout` key picks the next time the panel opens. Why it is built this way, and what to check by hand after changing it, is in `Documentations/Internal/SearchLyricsPanel.md`
+- **`View/`** — Custom views: `KaraokeLabel`, `KaraokeLyricsView`, `ScrollLyricsView` (from a storyboard, or in code through `init(frame:)`)
 - **`Utility/`** — Global constants (`Global.swift`), extensions, Combine utilities (`CXExtensions/`)
 
 ### Data Flow
