@@ -2,17 +2,17 @@
 
 - **状态**: Draft
 - **创建日期**: 2026-11-15
-- **最后更新**: 2026-11-15
+- **最后更新**: 2026-11-16
 
 ## 摘要
 
-`LyricsXFoundation` 现在有 29 个文件、约 3,700 行，里面混着五类东西：纯策略、两套歌词翻译、菜单栏和窗口用的 AppKit 视图、
+`LyricsXFoundation` 现在有 32 个文件、约 4,350 行，里面混着五类东西：纯策略、两套歌词翻译、菜单栏和窗口用的 AppKit 视图、
 MusicPlayer 类型的扩展，以及一层 `@_exported import LyricsKit` / `FoundationToolbox` 的转发。它的三个使用方各只用到其中一块：
 歌词面板只用两个 MusicPlayer 扩展和转发过来的 `Lyrics` / `LyricsLine`，菜单栏探针宿主（`StatusItemProbeSupport`）只用
 菜单栏歌词行、偏移行和 `KaraokeLineTiming`，但两者都要连带编译 AI 翻译和 Translation 框架的代码。
 这次按内容拆成 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI` 三个模块，总入口只负责转发；同时把 `LyricsXPackage` 里的模块
 统一改成以 `Lyrics` 开头、不带 X。拆分让依赖关系更清楚：面板和探针不会因为翻译或菜单栏视图的改动而重编，策略层也引用不到界面层，
-这一点由编译器检查。编译时间本身省不了多少，3,700 行本来就编得很快。
+这一点由编译器检查。编译时间本身省不了多少，4,000 多行本来就编得很快。
 
 ## 方案
 
@@ -20,7 +20,7 @@ MusicPlayer 类型的扩展，以及一层 `@_exported import LyricsKit` / `Foun
 
 | 模块 | 放什么 | 依赖 |
 |------|--------|------|
-| `LyricsPolicies`（新） | 19 个文件：`AutomaticLyricsReplacementWindow`、`HighResolutionArtworkPolicy`、`KaraokeLineTiming`、`LyricsDisplayEligibilityPolicy`、`LyricsEditingPolicy`、`LyricsOffsetStepPolicy`、`LyricsPlaybackPositionPolicy`、`LyricsSearchCompletion`、`LyricsSearchPanelResults`、`LyricsSelectionOverrideTable`、`LyricsSourceOrderingPolicy`、`LyricsStoragePolicy`、`LyricsUserPickMark`、`LyricsWindowPresentationDecision`、`MenuBarLyricsLinePolicy`、`MenuItemTitleAlignmentPolicy`、`PriorityOrderedCandidatePool`、`StringNormalization`、`MusicPlayerExtensions` | LyricsKit、MusicPlayer |
+| `LyricsPolicies`（新） | 21 个文件：`ArtworkFingerprint`、`AutomaticLyricsReplacementWindow`、`HighResolutionArtworkPolicy`、`KaraokeLineTiming`、`LyricsDisplayEligibilityPolicy`、`LyricsEditingPolicy`、`LyricsOffsetStepPolicy`、`LyricsPlaybackPositionPolicy`、`LyricsSearchCompletion`、`LyricsSearchPanelResults`、`LyricsSelectionOverrideTable`、`LyricsSourceOrderingPolicy`、`LyricsStoragePolicy`、`LyricsUserPickMark`、`LyricsWindowPresentationDecision`、`MenuBarLyricsLinePolicy`、`MenuItemTitleAlignmentPolicy`、`PlaybackRouteLyricsOffsets`、`PriorityOrderedCandidatePool`、`StringNormalization`、`MusicPlayerExtensions` | LyricsKit、MusicPlayer |
 | `LyricsTranslation`（新） | `AILyricsTranslation`、`SystemLyricsTranslation`、`LyricsTranslationEngine`。前两个互相调用（共用语言标识归一化、输入行整理、「原样返回」判断），只能放在一起 | LyricsKit |
 | `LyricsUI`（新） | `MenuBarMarqueeLabel` 与它的 cell、`TitleAlignedMenuItemView`、`LyricsInteractionViews`、`AppleMusicLyricsWindowConfiguration`、`LyricsHUDWindowConfiguration` | LyricsPolicies（用到 `KaraokeLineTiming`、`MenuItemTitleAlignmentPolicy`）、OSToolbox |
 | `LyricsFoundation`（总入口） | 只剩一个 `LyricsFoundation.swift`：`@_exported import` 上面三个以及 LyricsKit、FoundationToolbox | 上面三个、LyricsKit、FoundationToolbox |
@@ -40,14 +40,14 @@ MusicPlayer 类型的扩展，以及一层 `@_exported import LyricsKit` / `Foun
 
 ### 使用方怎么接
 
-- **app**：26 处 `import LyricsXFoundation` 换成 `import LyricsFoundation`，2 处 `import AppleMusicLyricsPanel` 换成
-  `import LyricsAppleMusicUI`，4 处 `import LyricsXWidgetShared` 换成 `import LyricsWidgetShared`。
-- **小组件扩展**：10 处 `import LyricsXWidgetShared` 换成 `import LyricsWidgetShared`。
+- **app**：29 处 `import LyricsXFoundation` 换成 `import LyricsFoundation`，2 处 `import AppleMusicLyricsPanel` 换成
+  `import LyricsAppleMusicUI`。
+- **app 与小组件扩展**：13 处 `import LyricsXWidgetShared` 换成 `import LyricsWidgetShared`。
 - **Xcode 工程**：`project.pbxproj` 里四个 package product 依赖改名（app 的三个，小组件扩展的一个）。改之前先确认 Xcode
   没开着这个工程，否则它会用内存里的旧版本覆盖掉改动。
 - **面板**改为依赖 `LyricsPolicies` 和 `LyricsKit`，不再依赖总入口；6 个文件的 `import LyricsXFoundation` 换成这两个。
 - **`StatusItemProbeSupport`** 改为依赖 `LyricsUI`。
-- **测试**：`LyricsFoundationTests` 仍是一个 target，改为依赖三个新模块。21 处 `@testable import LyricsXFoundation` 改成
+- **测试**：`LyricsFoundationTests` 仍是一个 target，改为依赖三个新模块。25 处 `@testable import LyricsXFoundation` 改成
   `@testable import` 被测类型所在的模块，因为 `@testable` 不会穿过总入口的转发。面板测试的 27 处 import、三个背景渲染测试里写死的
   `Sources/AppleMusicLyricsPanel/ArtworkGradientShaders.metal` 路径，以及小组件测试的 5 处 import 和它的 suite 名一并改。
 - **Metal 着色器**：`Bundle.module` 跟着模块名走，资源包会变成 `LyricsXPackage_LyricsAppleMusicUI.bundle`，代码不用改，
@@ -89,11 +89,15 @@ MusicPlayer 类型的扩展，以及一层 `@_exported import LyricsKit` / `Foun
 
 这次要搬目录、改 import，和正在进行的改动同时做会处处冲突，所以先让下面这些落进 `develop`，再开工：
 
-- **菜单栏卡拉OK进度**收尾：它改的正是要搬走的 `MenuBarMarqueeLabel`、`KaraokeLineTiming`。
+- ~~**菜单栏卡拉OK进度**收尾~~：已作为 [0027](0027-menu-bar-karaoke-progress.md) 落地，它改的 `MenuBarMarqueeLabel`、
+  `KaraokeLineTiming` 已经在 develop 上。
 - **往 `LyricsXFoundation` 里加文件的两个 PR**：合进来之后，再按本提案的分层把新文件归位，并把结果补进上面的拆分表。
   - #217（本地歌词子菜单）：`LocalLyricsSource` 及其测试。
   - #201（优先用网易云、QQ 音乐客户端的歌曲 ID）：`ClientPlaybackIdentity`、`NetEaseClientTrackResolver`、
     `NetEasePlaybackState`、`QQMusicClientTrackResolver` 及其测试。
+- **`AudioOutputDevice` 的归属**（0029 加的，读 CoreAudio 的默认输出设备并监听它的变化）：它不是策略，而是系统适配器，
+  和 #201 的客户端歌曲 ID 解析器同属「读取播放环境」一类。等 #201 合进来后一起定：要么放进 `LyricsPolicies`
+  （策略层因此多依赖 CoreAudio 与 OSToolbox），要么为这类适配器另建一个模块（候选名 `LyricsPlayback`）。
 - **只改 app 的 PR**（#220、#218、#199、#183）：不碰包里的文件，但 app 里的 import 要全部改写，先合进来能省得贡献者再 rebase 一次。
   打算不合的，不必等。
 
@@ -105,3 +109,4 @@ MusicPlayer 类型的扩展，以及一层 `@_exported import LyricsKit` / `Foun
 | 2026-11-15 | 三个新模块定名为 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI` | 用户定下命名规则：模块一律以 `Lyrics` 开头、不带 X。这三个名字与 LyricsKit 的 `LyricsCore`、`LyricsService`、`LyricsServiceUI` 都不重名 |
 | 2026-11-15 | 总入口改名为 `LyricsFoundation`，测试 target 改名为 `LyricsFoundationTests` | 按同一条命名规则。原先「app 与工程不改」的好处不再成立：app 的 import、工程里的 product 引用和文档里的测试命令都要跟着改 |
 | 2026-11-15 | 面板模块改名为 `LyricsAppleMusicUI`，`LyricsXWidgetShared` 改名为 `LyricsWidgetShared` | 用户指定了面板的新名字，命名规则因此覆盖包里所有产品模块；小组件共享模块按同一规则改名 |
+| 2026-11-16 | 0028、0029 新加的 `ArtworkFingerprint`、`PlaybackRouteLyricsOffsets` 归入 `LyricsPolicies`；`AudioOutputDevice` 待定 | 前两个只依赖 Foundation 与 CoreGraphics，是纯判断；`AudioOutputDevice` 是 CoreAudio 适配器，和 #201 的同类文件一起决定 |
