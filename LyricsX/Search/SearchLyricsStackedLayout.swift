@@ -98,7 +98,12 @@ enum SearchLyricsStackedLayout {
                 .label(controls.titleField.placeholderString)
             NSToolbar.View(NSToolbarItem.Identifier("SearchLyricsPanel.ArtistField"), view: controls.artistField)
                 .label(controls.artistField.placeholderString)
+            // On macOS 26 the spinner otherwise shares the search button's
+            // glass, and while stopped leaves an empty slot in it. Setting
+            // isBordered, though it already reads false, is what keeps the
+            // item off the glass, like the search fields.
             NSToolbar.View(NSToolbarItem.Identifier("SearchLyricsPanel.Progress"), view: controls.progressIndicator)
+                .isBordered(false)
             NSToolbar.Button(NSToolbarItem.Identifier("SearchLyricsPanel.Search"), button: controls.searchButton)
                 .label(controls.searchButton.toolTip)
         }
