@@ -107,30 +107,24 @@ enum SearchLyricsStackedLayout {
     }
 
     private static func configureResultsTable(_ tableView: NSTableView) {
-        tableView.style = .inset
-        tableView.usesAlternatingRowBackgroundColors = true
-        tableView.rowSizeStyle = .custom
-        tableView.rowHeight = 24
-        tableView.intercellSpacing = NSSize(width: 6, height: 2)
-        // Every column gives way as the window narrows: at the narrowest
-        // window the table is 356 points wide, and the four minimums with
-        // their spacing fit inside it, so the Score column stays in view.
-        tableView.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
-        let columns: [(NSUserInterfaceItemIdentifier, String, CGFloat, CGFloat, NSTextAlignment)] = [
-            (.searchResultColumnTitle, NSLocalizedString("Title", comment: "Search Lyrics panel: the song title search field's placeholder, and the results table's Title column"), 150, 60, .natural),
-            (.searchResultColumnArtist, NSLocalizedString("Artist", comment: "Search Lyrics panel: the artist search field's placeholder, and the results table's Artist column"), 110, 50, .natural),
-            (.searchResultColumnSource, NSLocalizedString("Source", comment: "Search Lyrics panel: the results table's column naming where each result comes from"), 100, 70, .natural),
-            // Wide enough for "1.24 +0.25" at its narrowest.
-            (.searchResultColumnQuality, NSLocalizedString("Score", comment: "Search Lyrics panel: the results table's column with the score each result was ranked by"), 96, 90, .right),
-        ]
-        for (identifier, title, width, minimumWidth, alignment) in columns {
-            let column = NSTableColumn(identifier: identifier)
-            column.title = title
-            column.headerCell.alignment = alignment
-            column.width = width
-            column.minWidth = minimumWidth
-            column.isEditable = false
-            tableView.addTableColumn(column)
-        }
+        LyricsSearchResultsTable.configure(
+            tableView,
+            identifier: { column in
+                switch column {
+                case .title: .searchResultColumnTitle
+                case .artist: .searchResultColumnArtist
+                case .source: .searchResultColumnSource
+                case .score: .searchResultColumnQuality
+                }
+            },
+            title: { column in
+                switch column {
+                case .title: NSLocalizedString("Title", comment: "Search Lyrics panel: the song title search field's placeholder, and the results table's Title column")
+                case .artist: NSLocalizedString("Artist", comment: "Search Lyrics panel: the artist search field's placeholder, and the results table's Artist column")
+                case .source: NSLocalizedString("Source", comment: "Search Lyrics panel: the results table's column naming where each result comes from")
+                case .score: NSLocalizedString("Score", comment: "Search Lyrics panel: the results table's column with the score each result was ranked by")
+                }
+            }
+        )
     }
 }

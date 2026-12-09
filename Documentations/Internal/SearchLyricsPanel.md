@@ -59,10 +59,15 @@ defaults delete com.JH.LyricsX LyricsSearchPanelLayout          # 回到双栏
   clipping resistance 是 249：要低于拖窗口（510）、拖分隔线（490）和分栏项的 holding priority（250），否则它宁可撑开窗口、
   推开侧栏也不隐去标签；又要高于空标签行的宽度约束（50）。精修布局封面下那一行宽 200 点，放不下时同样整组隐去。
 - **来源显示原来的服务名**（`QQMusic` 等）加一个色点，不做中文名：设置里的歌词源页也这样显示。
+- **精修结果表的列从最小宽度起步**：`.inset` 表格第一次摆出来时，几列加起来若比可见宽度还宽，AppKit 就把它当成横向滚动的表格：
+  不再按 `uniform` 缩列，评分列压在滚动条下，每一行画满整行宽、选中行是直角，直到窗口拉宽到超过列宽一次才恢复。原来的初始宽度
+  （150、110、100、96 点，连同间距和两侧内边距共 506 点）在默认窗口下就超了（表格可见宽度 476 点，滚动条常驻时 459 点）。现在四列
+  都从最小宽度起步，最窄的面板（356 点，滚动条常驻时 339 点）也放得下；多出的宽度由自动调整平分，「来源」到 100 点、「评分」到 96 点
+  为止，其余都给歌名和艺人。配置在 LyricsXFoundation 的 `LyricsSearchResultsTable`，双栏的单列表不受影响。
 
 ## 改面板之后怎么检查
 
-包测试够得着的只有纯逻辑：开关的读写（`LyricsSearchPanelLayoutTests`）、什么时候换布局（`LyricsSearchPanelLayoutSwitchTests`）、打开面板时换不换布局与焦点（`LyricsSearchPanelOpeningTests`）、
+包测试够得着的是纯逻辑，外加精修结果表的列宽（`LyricsSearchResultsTableTests`，在无窗口的滚动视图里量表格宽度、渲染选中行）：开关的读写（`LyricsSearchPanelLayoutTests`）、什么时候换布局（`LyricsSearchPanelLayoutSwitchTests`）、打开面板时换不换布局与焦点（`LyricsSearchPanelOpeningTests`）、
 评分与标签（`LyricsSearchResultPresentationTests`）、
 拖出导出（`LyricsFilePromiseProviderTests`），以及面板的选中与何时重搜（`LyricsSearchPanelResultsTests.swift` 里的测试）。界面要打开面板看，两种布局各走一遍：
 
@@ -73,5 +78,6 @@ defaults delete com.JH.LyricsX LyricsSearchPanelLayout          # 回到双栏
 4. 双击一条结果或点「使用」应用歌词。
 5. 把一条结果拖到 Finder，得到「歌名 - 歌手.lrcx」；拖进文本编辑的纯文本与富文本文稿，都得到 LRC 文本；拖进浮动歌词窗口照旧导入。
 6. 挪动、缩放窗口，切到另一种布局再切回来，位置与大小还在；窗口拉到最窄时，工具栏项都还在、结果表四列都看得到。
+   精修布局刚打开时（默认大小，系统设置里滚动条设成「始终」也一样），选中行两端是圆角，评分列不压在滚动条下。
 7. 面板开着时在实验室页换布局：面板马上换样子、按正在播放的歌重搜，光标在歌名框里（换到「上下排列」时搜索框在工具栏里，
    尤其要看光标进没进去）；在终端 `defaults write` 改键，面板和实验室页的选项都跟着变；面板全屏时改设置，退出全屏后才换。
