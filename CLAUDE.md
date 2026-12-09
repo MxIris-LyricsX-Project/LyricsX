@@ -59,7 +59,12 @@ its window is in full screen or in the Dock (`LyricsSearchPanelLayoutSwitch`)
 — and what showing the panel does: only a closed panel, or a rebuilt one,
 gets the cursor put in its title field, a panel minimized in the Dock
 counting as open (`LyricsSearchPanelOpening`) —
-how a result's score reads there with the boosts set apart and left
+that the stacked layout's results table fits the panel from the start, its
+columns starting at their minimum widths, with the selected row inset and
+rounded (`LyricsSearchResultsTable`, headless; red on the old starting
+widths, which were wider than the table at the panel's default size, so
+AppKit took it for a table that scrolls sideways and drew the selection
+square) — how a result's score reads there with the boosts set apart and left
 out when they add nothing (`LyricsSearchResultScoreText`), which tags a result
 gets — inline time tags and Apple Music's syllable timing both count as word
 timing (`LyricsSearchResultFeatures`) — which source a result's service name
