@@ -168,7 +168,7 @@
 | `LyricsX/Search/SearchLyricsPanelControls.swift` · `SearchLyricsPanelControls` | 新增 | 共用控件的创建与样式（搜索框、按钮、封面、标签、预览） | 两种布局复用同一套控件 | 5 |
 | `LyricsX/Search/SearchResultCellViews.swift` · `SearchResultTextCellView`、`SearchResultSourceCellView`、`SearchResultScoreCellView`、`SearchResultSummaryCellView` | 新增 | 精修的三种列 cell；双栏的两行式 cell | view-based 表格，一律子类化 cell | 5、6 |
 | `LyricsX/Search/SearchResultTagsView.swift` · `SearchResultTagsView` | 新增 | 一排圆角标签，放不下时功能标签整组隐去 | 两种布局都显示 | 5、6 |
-| `LyricsX/Search/SearchLyricsStackedLayout.swift` · `SearchLyricsStackedLayout` | 新增 | 精修布局的视图树与工具栏；步骤 8 起结果表的样式与列交给 `LyricsSearchResultsTable` | 方案 B | 5、6、8 |
+| `LyricsX/Search/SearchLyricsStackedLayout.swift` · `SearchLyricsStackedLayout` | 新增 | 精修布局的视图树与工具栏；步骤 8 起结果表的样式与列交给 `LyricsSearchResultsTable`；步骤 9 起工具栏的转圈项设 `isBordered = false` | 方案 B | 5、6、8、9 |
 | `LyricsX/Search/SearchLyricsSplitLayout.swift` · `SearchLyricsSplitLayout` | 新增 | 双栏布局：分栏子控制器、侧栏与详情、工具栏 | 方案 A | 6 |
 | `LyricsXPackage/Sources/LyricsXFoundation/LyricsSearchPanelOpening.swift` · `LyricsSearchPanelOpening`，及 `LyricsSearchPanelOpeningTests.swift` | 新增 | 打开面板时换不换布局、要不要把焦点放进歌名框（最小化算开着；步骤 7 起布局不符就换，不论开着与否） | 整体自审要求这条判断可测；照 `LyricsWindowPresentationDecision` 的先例 | 6、7 |
 | `LyricsX/Search/SearchLyricsWindowController.swift` · `SearchLyricsWindowController` | 修改 | 按开关建控制器与窗口外观，换布局时换控制器，各自的 autosave 名字与尺寸；步骤 7 起观察开关、马上换 | 切换比较 | 5、6、7 |
@@ -181,7 +181,7 @@
 | `LyricsX/Utility/Global.swift` · `UserDefaults.DefaultsKeys.lyricsSearchPanelLayout` | 新增 | 布局键，供观察 | 改了马上生效 | 7 |
 | `LyricsX/Preferences/PreferenceLabViewController.swift` · `insertSearchPanelLayoutRow()` | 修改 | 在 Musixmatch 那行之上插入「搜索歌词布局」弹出菜单，读写布局键，并跟着键的变化更新 | 开关进设置 | 7 |
 | `LyricsX/Supporting Files/Localizable.xcstrings` · 实验室页三条 | 修改 | 新增「搜索歌词布局：」「左右分栏」「上下排列」，只补简繁中文 | 新文字 | 7 |
-| `Documentations/Internal/SearchLyricsPanel.md` | 新增 | 两种布局、开关、为什么不收起、为什么不用默认按钮、侧栏外观因系统而异、怎么检查；步骤 8 补列为什么从最小宽度起步 | 实现说明 | 6、8 |
+| `Documentations/Internal/SearchLyricsPanel.md` | 新增 | 两种布局、开关、为什么不收起、为什么不用默认按钮、侧栏外观因系统而异、怎么检查；步骤 8 补列为什么从最小宽度起步；步骤 9 补转圈为什么不进玻璃 | 实现说明 | 6、8、9 |
 | `LyricsX/CLAUDE.md` · Build Commands、Architecture | 修改 | `LyricsXFoundationTests` 覆盖清单补上新类型；App Internal Structure 补 `Search/` 一条 | 项目指令列着每个策略测试与目录 | 1、2、3、6、7、8 |
 | `Documentations/README.md`、`Documentations/Evolutions/README.md` | 修改 | 登记本提案与实现说明；步骤 7 把 `Documentations/README.md` 里的「隐藏开关、下次打开生效」改成「实验室页选、马上生效」 | 索引 | 1、6、7 |
 | `Documentations/ReviewDecisions.md` ·「App 被隐藏时，开着的搜索面板会被当成关着」 | 修改 | 开关进了设置界面，触发条件成立，补一段重新裁决 | 已裁决清单 | 7 |
@@ -503,8 +503,19 @@ C2. **检查点：两种布局都能用**（自动化部分已通过；界面要
      `swift test --filter LyricsSearchResultsTableTests` 退出码 1，356 与 476 点两种宽度、两种滚动条下「放得下」「选中行内缩」各失败一次，
      共八处；改成从最小宽度起步、给「来源」「评分」设上限后退出码 0
 
+9. **精修工具栏的转圈不进玻璃**（已完成；界面「要你看」留给用户）—— 改动地图里标 9 的行
+   - 依赖：步骤 5
+   - 起因：用户看到 macOS 26 上精修布局的搜索按钮是一块左边空着的玻璃，放大镜挤在右边
+   - 行为：`搜索按钮单独一块玻璃，只包着放大镜`；`转圈不在玻璃里，搜索时出现在按钮左边`；`macOS 26 以前不变`
+   - 验收：workspace 构建退出码 0、没有 LyricsX 的新警告；要你看：精修布局工具栏里的搜索按钮与转圈
+   - 证据：小实验照面板的工具栏建一个屏幕外的真窗口，打出工具栏的视图树：转圈与搜索按钮同在一个 `NSToolbarPlatterView`（64 点宽）里，
+     转圈停着时隐藏，左边空出它的位置。比较几种改法：去掉转圈或给转圈项显式设 `isBordered = false`，按钮的玻璃都缩到 36 点、只包按钮，
+     后者的转圈直接放在工具栏上；插空白项或把转圈挪到按钮后面不行，前者给转圈单独一小块空玻璃，后者仍在同一块里；把转圈包进普通
+     `NSView` 也一样进玻璃。转圈项的 `isBordered` 不设时读出来也是 `false`，要显式设一次才起作用。没写自动测试：工具栏要放在真窗口里，
+     包测试不在进程里建窗口（macOS 27.2 上从终端启动会在 Dock 留下图标），这一条列进实现说明的实机检查清单
+
 **收尾时的判断**：配套文档写实现说明（步骤 6，从代码看不出的取舍：为什么不收起、为什么不用默认按钮、侧栏外观随系统、
-开关的 bundle id）；步骤 7 同步了实现说明、CLAUDE.md、文档索引与已裁决清单；步骤 8 同步了实现说明与 CLAUDE.md；术语表不新增（「双栏」「精修」只是两种布局的名字，代码里是 `split` / `stacked`）。
+开关的 bundle id）；步骤 7 同步了实现说明、CLAUDE.md、文档索引与已裁决清单；步骤 8 同步了实现说明与 CLAUDE.md；步骤 9 只改实现说明（没有新测试，CLAUDE.md 的测试清单不变）；术语表不新增（「双栏」「精修」只是两种布局的名字，代码里是 `split` / `stacked`）。
 
 ### 后续项
 
@@ -537,3 +548,4 @@ C2. **检查点：两种布局都能用**（自动化部分已通过；界面要
 | 2026-12-08 | 步骤 7 的审查 | 文档审查一条必须修（「不做的事」里还写着不把开关放进设置界面）与若干建议，照改。代码审查没有必须修的，两条建议都采纳：实验室页那一行改成与 Musixmatch 行一样垂直居中，不用基线对齐（行对齐会让单元格的垂直摆放退回网格的 fill）；窗口全屏或缩在 Dock 里时先不换布局，等它回来再换，判断抽成 `LyricsSearchPanelLayoutSwitch` 并补测试，顺带补上审查者指出的「窗口控制器里的判断没有测试」 |
 | 2026-12-08 | 步骤 7 第二轮复核 | 判 clean，上一轮的修复都已落地；五条建议照改四条（两处文件计数、改动地图里多记的一个索引、调用树缺全屏与 Dock 的条件、`install` 的注释），另一条「切到上下排列时光标可能放不进工具栏里的搜索框」是推测、没有复现，不改代码，列进实现说明的实机检查清单 |
 | 2026-12-09 | 精修结果表的列从最小宽度起步（步骤 8） | 用户指出精修布局的选中行没有圆角，原因在列宽：四列的初始宽度加起来比表格在默认窗口下还宽，AppKit 当成横向滚动的表格。改成各列从最小宽度起步，多出的宽度平分，「来源」「评分」设上限，好让歌名和艺人拿到大部分；表格的样式与列搬进 `LyricsXFoundation` 的 `LyricsSearchResultsTable`，以便无窗口测试。之前误把双栏侧栏的表改成 `.inset`，用户指出不该改，已撤回 |
+| 2026-12-09 | 精修工具栏的转圈不进玻璃（步骤 9） | 用户指出 macOS 26 上搜索按钮的玻璃左边空着。原因是转圈与按钮被放进同一块玻璃，转圈停着时隐藏。小实验比较了几种改法，选给转圈项显式设 `isBordered = false`：转圈仍在工具栏里、就在按钮旁边，不改原设计；去掉转圈要另找地方放它，插空白项会多出一小块空玻璃 |
