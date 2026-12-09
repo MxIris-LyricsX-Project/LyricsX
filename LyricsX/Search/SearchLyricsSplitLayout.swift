@@ -139,8 +139,9 @@ enum SearchLyricsSplitLayout {
     }
 
     private static func configureResultsTable(_ tableView: NSTableView) {
-        tableView.style = .inset
+        tableView.style = .sourceList
         tableView.headerView = nil
+        // Custom, or a source list sizes its rows itself and ignores rowHeight.
         tableView.rowSizeStyle = .custom
         tableView.rowHeight = 44
         tableView.intercellSpacing = NSSize(width: 0, height: 2)

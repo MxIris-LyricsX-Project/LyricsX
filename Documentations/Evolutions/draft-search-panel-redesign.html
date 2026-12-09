@@ -164,7 +164,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
   <h1><span class="proposal-number">Draft</span> 搜索歌词面板改版：双栏与精修两种布局，可切换比较</h1>
   <dl class="meta">
     <div><dt>状态</dt><dd><span class="status status-in-progress">In Progress</span></dd></div>
-    <div><dt>最后更新</dt><dd>2026-12-09</dd></div>
+    <div><dt>最后更新</dt><dd>2026-12-08</dd></div>
     <div><dt>项目类型</dt><dd>App</dd></div>
     <div><dt>原文</dt><dd><code>draft-search-panel-redesign.md</code></dd></div>
   </dl>
@@ -350,7 +350,7 @@ LyricsXFoundation
 <li><strong>开关</strong>：<code>LyricsXFoundation</code> 新增 <code>LyricsSearchPanelLayout</code>（<code>split</code>、<code>stacked</code>），键 <code>LyricsSearchPanelLayout</code>，没设或不认识的值都按 <code>split</code>。实验室页有一行「搜索歌词布局」弹出菜单（「左右分栏」「上下排列」）读写这个键。<code>SearchLyricsWindowController</code>用 KVO 观察它（终端里的 <code>defaults write</code> 也听得到），布局一变就在<strong>同一个窗口</strong>上换一个新的面板控制器（<code>contentViewController</code>），并换上那种布局的工具栏、样式与 autosave 名字；新控制器从空白开始，按正在播放的歌重新搜索、光标放进歌名框。窗口全屏或缩在 Dock 里时先不换，等它退出全屏或还原再换（<code>LyricsSearchPanelLayoutSwitch</code>）。<code>showWindow(_:)</code> 打开面板时再对一次，布局与设置不符就照样换。（步骤 6 原本只在面板关着、下次打开时换，步骤 7 改成马上生效。）</li>
 <li><strong>面板改用代码搭建</strong>：<code>SearchLyricsViewController</code> 去掉 storyboard，<code>init(layout:)</code>，<code>loadView()</code> 里先建一套共用的控件（两个搜索框、搜索按钮、转圈、结果表、封面、标签、预览、占位文字、「使用」按钮、结果数文字），再交给对应布局摆放。逻辑部分（搜索、跟切歌、预览进度、应用、封面下载）照旧。表格改成 view-based，cell 各自子类化。两个搜索框仍用 Cocoa binding 绑到 <code>searchTitle</code> / <code>searchArtist</code>（代码里 <code>bind(.value, to: self, withKeyPath:, options: [.continuouslyUpdatesValue: true])</code>，与 storyboard 里的绑定选项相同），所以 <code>reloadKeyword()</code> 与跟切歌时的直接赋值照旧会写回搜索框。</li>
 <li><strong>精修布局</strong>（<code>SearchLyricsStackedLayout</code>）：工具栏放两个搜索框（左图标是 SF Symbols 的 <code>music.note</code> / <code>person</code>，占位文字「歌曲」「艺人」）和搜索按钮、转圈；内容区上半是四列结果表（<code>.inset</code> 样式，交替底色，无网格线）与右侧 200 pt 圆角封面、封面下的标签；下半是圆角卡片里的预览；底栏是结果数与拖出提示、强调色「使用」。</li>
-<li><strong>双栏布局</strong>（<code>SearchLyricsSplitLayout</code>）：面板控制器嵌一个 <code>NSSplitViewController</code> 子控制器。侧栏（最小 260 pt，不可折叠）：两个搜索框、一行「N 条结果」与转圈、单列两行式结果表（<code>.inset</code> 样式，与精修一样）；详情：96 pt 圆角封面、歌名、艺人、标签（来源、评分与加成、逐字时间、含翻译），分隔线，预览，底部一行灰字「跟着播放预览 · 双击一行跳到那里」。窗口 <code>.fullSizeContentView</code>，工具栏是 <code>sidebarTrackingSeparator</code>、弹性空白、「使用」。<strong>双栏不放搜索按钮</strong>（效果图里也没有），在任一搜索框里按回车搜索；共用控件里的搜索按钮照样建好、照样跟着歌名是否为空启用，只是不放进视图树。</li>
+<li><strong>双栏布局</strong>（<code>SearchLyricsSplitLayout</code>）：面板控制器嵌一个 <code>NSSplitViewController</code> 子控制器。侧栏（最小 260 pt，不可折叠）：两个搜索框、一行「N 条结果」与转圈、单列两行式结果表（<code>.sourceList</code> 样式）；详情：96 pt 圆角封面、歌名、艺人、标签（来源、评分与加成、逐字时间、含翻译），分隔线，预览，底部一行灰字「跟着播放预览 · 双击一行跳到那里」。窗口 <code>.fullSizeContentView</code>，工具栏是 <code>sidebarTrackingSeparator</code>、弹性空白、「使用」。<strong>双栏不放搜索按钮</strong>（效果图里也没有），在任一搜索框里按回车搜索；共用控件里的搜索按钮照样建好、照样跟着歌名是否为空启用，只是不放进视图树。</li>
 <li><strong>共用的小部件</strong>：评分文字拆成总分和加成两段（<code>LyricsSearchResultScoreText</code>，纯函数），加成为零时不显示；标签由<code>LyricsSearchResultFeatures</code>（纯函数）从 <code>attachmentTags</code> 算出；来源由 <code>LyricsProviders.ServiceID(serviceName:)</code>（纯函数）从 <code>metadata.service</code> 的显示名反查，色点按来源取色（QQ 音乐绿、酷狗蓝、网易云红、Musixmatch 橙、Apple Music 粉、LRCLIB 灰），反查不到的来源不画点。</li>
 <li><strong>窗口</strong>：两种布局各用自己的 frame autosave 名字和默认尺寸（双栏 880×700，精修 720×760），各有最小尺寸；<code>titleVisibility = .hidden</code>，窗口标题仍是「搜索歌词」（窗口菜单和辅助功能用）。不再收起、展开。</li>
 <li><strong>拖出导出</strong>：<code>LyricsFilePromiseProvider</code>（<code>NSFilePromiseProvider</code> 子类，自己当自己的 delegate）带文件名、LRC 文本和文件类型（app 传 <code>org.lyricsx.lrcx</code>），<code>tableView(_:pasteboardWriterForRow:)</code> 返回它；拖到 Finder 写出文件，拖到文本编辑器得到文本，与现在一样。</li>
@@ -642,7 +642,7 @@ extension LyricsProviders.ServiceID {
 <section id="log">
   <h2>决策日志</h2>
 <details>
-<summary>19 条，最近一条：实现完成，待用户看过后收尾</summary>
+<summary>18 条，最近一条：实现完成，待用户看过后收尾</summary>
 <div class="details-body">
 <div class="table-wrap">
 <table>
@@ -666,7 +666,6 @@ extension LyricsProviders.ServiceID {
 <tr><td class="numeric">2026-12-08</td><td>布局选项进设置、改了马上生效（步骤 7）</td><td>用户用 <code>defaults write</code> 改了键，面板开着所以不见变化，要求加设置。实验室页加「搜索歌词布局」弹出菜单；面板用 KVO 观察这个键（终端改键也马上生效），布局一变就换控制器、按正在播放的歌重搜。打开面板时布局不符也照样换，不再只限关着的面板。已裁决清单里「App 被隐藏时开着的面板被当成关着」的触发条件（开关进设置界面）成立，重新裁决为仍不修：换不换布局已与开着关着无关，只剩焦点会放回歌名框</td></tr>
 <tr><td class="numeric">2026-12-08</td><td>步骤 7 的审查</td><td>文档审查一条必须修（「不做的事」里还写着不把开关放进设置界面）与若干建议，照改。代码审查没有必须修的，两条建议都采纳：实验室页那一行改成与 Musixmatch 行一样垂直居中，不用基线对齐（行对齐会让单元格的垂直摆放退回网格的 fill）；窗口全屏或缩在 Dock 里时先不换布局，等它回来再换，判断抽成 <code>LyricsSearchPanelLayoutSwitch</code> 并补测试，顺带补上审查者指出的「窗口控制器里的判断没有测试」</td></tr>
 <tr><td class="numeric">2026-12-08</td><td>步骤 7 第二轮复核</td><td>判 clean，上一轮的修复都已落地；五条建议照改四条（两处文件计数、改动地图里多记的一个索引、调用树缺全屏与 Dock 的条件、<code>install</code> 的注释），另一条「切到上下排列时光标可能放不进工具栏里的搜索框」是推测、没有复现，不改代码，列进实现说明的实机检查清单</td></tr>
-<tr><td class="numeric">2026-12-09</td><td>侧栏结果表改用 <code>.inset</code> 样式</td><td>用户要求；原来是 <code>.sourceList</code>。表格与滚动视图本来就不画背景，侧栏的材质照旧透出来</td></tr>
 </tbody>
 </table>
 </div>
