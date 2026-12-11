@@ -1,14 +1,14 @@
-# Draft - 搜索歌词面板改版：双栏与精修两种布局，可切换比较
+# 0035 - 搜索歌词面板改版：双栏与精修两种布局，可切换比较
 
-- **状态**: In Progress
+- **状态**: Implemented
 - **作者**: JH
 - **创建日期**: 2026-12-07
-- **最后更新**: 2026-12-09
+- **最后更新**: 2026-12-11
 - **所属愿景**: 无
 - **关联提案**: [0032 搜索面板跟播放预览](0032-search-panel-synced-preview.md)（预览的行为照它，本提案只改外观与布局）；
   [Draft 拆分 LyricsXFoundation](draft-split-lyricsx-foundation.md)（若它先落地，本提案在 `LyricsXFoundation` 新增的
   五个纯类型（含 `LyricsSearchPanelOpening`、`LyricsSearchPanelLayoutSwitch`）进 `LyricsPolicies`，`SecureColorUnarchiveTransformer`、`LyricsFilePromiseProvider` 与 `LyricsSearchResultsTable` 进 `LyricsUI`）
-- **实现分支 / PR**: `feature/search-panel-redesign`（LyricsX），功能树 `.worktrees/MxIris-LyricsX-Project-SearchPanelRedesign`（父仓库）
+- **实现分支 / PR**: `feature/search-panel-redesign`（LyricsX），功能树 `.worktrees/MxIris-LyricsX-Project-SearchPanelRedesign`（父仓库），2026-12-11 合进 `develop`
 - **配套文档**: [搜索歌词面板](../Internal/SearchLyricsPanel.md)（实现说明）
 - **网页版**: 同目录同名的 `.html`
 
@@ -549,3 +549,4 @@ C2. **检查点：两种布局都能用**（自动化部分已通过；界面要
 | 2026-12-08 | 步骤 7 第二轮复核 | 判 clean，上一轮的修复都已落地；五条建议照改四条（两处文件计数、改动地图里多记的一个索引、调用树缺全屏与 Dock 的条件、`install` 的注释），另一条「切到上下排列时光标可能放不进工具栏里的搜索框」是推测、没有复现，不改代码，列进实现说明的实机检查清单 |
 | 2026-12-09 | 精修结果表的列从最小宽度起步（步骤 8） | 用户指出精修布局的选中行没有圆角，原因在列宽：四列的初始宽度加起来比表格在默认窗口下还宽，AppKit 当成横向滚动的表格。改成各列从最小宽度起步，多出的宽度平分，「来源」「评分」设上限，好让歌名和艺人拿到大部分；表格的样式与列搬进 `LyricsXFoundation` 的 `LyricsSearchResultsTable`，以便无窗口测试。之前误把双栏侧栏的表改成 `.inset`，用户指出不该改，已撤回 |
 | 2026-12-09 | 精修工具栏的转圈不进玻璃（步骤 9） | 用户指出 macOS 26 上搜索按钮的玻璃左边空着。原因是转圈与按钮被放进同一块玻璃，转圈停着时隐藏。小实验比较了几种改法，选给转圈项显式设 `isBordered = false`：转圈仍在工具栏里、就在按钮旁边，不改原设计；去掉转圈要另找地方放它，插空白项会多出一小块空玻璃 |
+| 2026-12-11 | Implemented | 用户在实机上看过界面，指出的两处问题（步骤 8、9）修好后要求收尾。最终验证：合进 `develop` 后的代码多了 Xcode 27 重存的工程、scheme 与 Main.storyboard，在它上面重跑 workspace 构建，退出码 0、没有 LyricsX 的新警告；包测试沿用步骤 8 之后那次——之后只改了 app target 的工具栏，`LyricsXFoundationTests`（跳过窗口配置测试与各个 Probes）316 个用例全过。文档判断：实现说明 `Internal/SearchLyricsPanel.md` 已随各步骤同步，不需要使用指南（布局选项在实验室页，用法即所见）；没有新术语。没做的事都在后续项：其余 12 条非弃用警告、比较完删掉落选的布局、拆分提案的文件清单 |

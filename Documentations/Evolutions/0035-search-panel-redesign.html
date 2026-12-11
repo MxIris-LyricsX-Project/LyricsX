@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Draft - 搜索歌词面板改版：双栏与精修两种布局，可切换比较</title>
+<title>0035 - 搜索歌词面板改版：双栏与精修两种布局，可切换比较</title>
 <style>
 /* Evolution proposal page, shared style (style A, "Apple documentation").
    Copy this whole <style> block verbatim. Page-specific rules, if any, go only
@@ -160,13 +160,13 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <div class="page">
 
 <header class="doc-header">
-  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">Draft</span></p>
-  <h1><span class="proposal-number">Draft</span> 搜索歌词面板改版：双栏与精修两种布局，可切换比较</h1>
+  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">0035</span></p>
+  <h1><span class="proposal-number">0035</span> 搜索歌词面板改版：双栏与精修两种布局，可切换比较</h1>
   <dl class="meta">
-    <div><dt>状态</dt><dd><span class="status status-in-progress">In Progress</span></dd></div>
-    <div><dt>最后更新</dt><dd>2026-12-09</dd></div>
+    <div><dt>状态</dt><dd><span class="status status-implemented">Implemented</span></dd></div>
+    <div><dt>最后更新</dt><dd>2026-12-11</dd></div>
     <div><dt>项目类型</dt><dd>App</dd></div>
-    <div><dt>原文</dt><dd><code>draft-search-panel-redesign.md</code></dd></div>
+    <div><dt>原文</dt><dd><code>0035-search-panel-redesign.md</code></dd></div>
   </dl>
 </header>
 
@@ -202,7 +202,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
   <h2>要你定</h2>
   <div class="callout callout-note">
     <p class="callout-title">没有待定的问题</p>
-    <p>界面各条「要你看」见落地步骤；看过之后用 <code>finish-feature</code> 收尾，或在功能分支上接着改。</p>
+    <p>已于 2026-12-11 合进 <code>develop</code>；没做的事见落地步骤末尾的后续项。</p>
   </div>
 </section>
 
@@ -667,7 +667,7 @@ extension LyricsProviders.ServiceID {
 <section id="log">
   <h2>决策日志</h2>
 <details>
-<summary>20 条，最近一条：实现完成，待用户看过后收尾</summary>
+<summary>21 条，最近一条：Implemented</summary>
 <div class="details-body">
 <div class="table-wrap">
 <table>
@@ -693,6 +693,7 @@ extension LyricsProviders.ServiceID {
 <tr><td class="numeric">2026-12-08</td><td>步骤 7 第二轮复核</td><td>判 clean，上一轮的修复都已落地；五条建议照改四条（两处文件计数、改动地图里多记的一个索引、调用树缺全屏与 Dock 的条件、<code>install</code> 的注释），另一条「切到上下排列时光标可能放不进工具栏里的搜索框」是推测、没有复现，不改代码，列进实现说明的实机检查清单</td></tr>
 <tr><td class="numeric">2026-12-09</td><td>精修结果表的列从最小宽度起步（步骤 8）</td><td>用户指出精修布局的选中行没有圆角，原因在列宽：四列的初始宽度加起来比表格在默认窗口下还宽，AppKit 当成横向滚动的表格。改成各列从最小宽度起步，多出的宽度平分，「来源」「评分」设上限，好让歌名和艺人拿到大部分；表格的样式与列搬进 <code>LyricsXFoundation</code> 的 <code>LyricsSearchResultsTable</code>，以便无窗口测试。之前误把双栏侧栏的表改成 <code>.inset</code>，用户指出不该改，已撤回</td></tr>
 <tr><td class="numeric">2026-12-09</td><td>精修工具栏的转圈不进玻璃（步骤 9）</td><td>用户指出 macOS 26 上搜索按钮的玻璃左边空着。原因是转圈与按钮被放进同一块玻璃，转圈停着时隐藏。小实验比较了几种改法，选给转圈项显式设 <code>isBordered = false</code>：转圈仍在工具栏里、就在按钮旁边，不改原设计；去掉转圈要另找地方放它，插空白项会多出一小块空玻璃</td></tr>
+<tr><td class="numeric">2026-12-11</td><td>Implemented</td><td>用户在实机上看过界面，指出的两处问题（步骤 8、9）修好后要求收尾。最终验证：合进 <code>develop</code> 后的代码多了 Xcode 27 重存的工程、scheme 与 Main.storyboard，在它上面重跑 workspace 构建，退出码 0、没有 LyricsX 的新警告；包测试沿用步骤 8 之后那次——之后只改了 app target 的工具栏，<code>LyricsXFoundationTests</code>（跳过窗口配置测试与各个 Probes）316 个用例全过。文档判断：实现说明 <code>Internal/SearchLyricsPanel.md</code> 已随各步骤同步，不需要使用指南（布局选项在实验室页，用法即所见）；没有新术语。没做的事都在后续项：其余 12 条非弃用警告、比较完删掉落选的布局、拆分提案的文件清单</td></tr>
 </tbody>
 </table>
 </div>

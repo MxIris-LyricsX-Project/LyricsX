@@ -97,12 +97,12 @@
   - [0034 LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14](Evolutions/0034-regex-builder-lyrics-patterns.md)
     —— `LyricsCore` 的 8 个正则改写成 RegexBuilder、行为逐位不变，由特征测试与对照旧模式的差分测试保证；原实现保留
     一个版本、可经隐藏开关切回；LyricsKit 与 LyricsX 的最低系统一起提到 macOS 14。
+  - [0035 搜索歌词面板改版：双栏与精修两种布局，可切换比较](Evolutions/0035-search-panel-redesign.md)
+    —— 面板从 storyboard 搬到代码，做成双栏（系统侧栏放搜索框与结果，右侧详情加预览，默认）与精修（保持上下结构换外观）
+    两种布局，在实验室页选择、马上生效；顺带把拖出导出与颜色偏好绑定换掉弃用的 API。
   - [Draft 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头](Evolutions/draft-split-lyricsx-foundation.md)
     —— 拆出 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`，总入口改名 `LyricsFoundation`、只做转发；
     面板改名 `LyricsAppleMusicUI`、只依赖策略层，`LyricsXWidgetShared` 改名 `LyricsWidgetShared`。
-  - [Draft 搜索歌词面板改版：双栏与精修两种布局，可切换比较](Evolutions/draft-search-panel-redesign.md)
-    —— 面板从 storyboard 搬到代码，做成双栏（系统侧栏放搜索框与结果，右侧详情加预览，默认）与精修（保持上下结构换外观）
-    两种布局，在实验室页选择、马上生效；顺带把拖出导出与颜色偏好绑定换掉弃用的 API。
 
 ## 使用说明
 

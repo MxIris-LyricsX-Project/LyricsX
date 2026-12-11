@@ -1,7 +1,7 @@
 # 搜索歌词面板
 
 「搜索歌词」面板（状态栏菜单 → 搜索歌词，或它的快捷键）在代码里搭建，有两种布局，在设置的「实验室」页选择。这份说明记录从代码里
-看不出来的取舍，以及改面板之后怎么检查。来龙去脉见提案 [搜索歌词面板改版](../Evolutions/draft-search-panel-redesign.md)；
+看不出来的取舍，以及改面板之后怎么检查。来龙去脉见提案 [0035 搜索歌词面板改版](../Evolutions/0035-search-panel-redesign.md)；
 预览怎样跟着播放走，见 [0032](../Evolutions/0032-search-panel-synced-preview.md)。
 
 ## 两种布局与开关
