@@ -671,3 +671,78 @@ macOS 13 才有（12.0.1、12.7 的系统缓存里没有这个选择子，13.0 �
 照清单删，术语表会留下指向已删类型的条目。
 
 **裁决：已修。** 实现说明的清单补上这两处，`LegacyRegexPattern.swift` 的注释指向实现说明。这是自审的最后一轮，没有再复审。
+
+## 2026-12-11 · 系统正在播放按白名单跟住 App（自审，mediaremote-adapter 与 MusicPlayer）
+
+修 #219（浏览器盖过 foobar2000 时跟丢）的整体自审。改动在 mediaremote-adapter（有白名单时按播放器读取白名单 App，不再只读系统选出的那个）
+和 MusicPlayer（`SystemMedia` 每条报告都同步播放状态，监听进程退出后重启）。
+
+### 两个 adapter 进程的报告先后不定，播放状态可能短暂回跳 —— 推测，不修
+
+**发现内容**：`SystemMedia` 现在每条报告都按其中的 `isPlaying` 改播放状态。`serve` 进程的每秒查询若在暂停前一刻读到「在播放」，
+而这一行又比 `loop` 进程的「已暂停」晚送到，状态会回到播放，直到下一次查询。
+
+**裁决：不修。** 要触发，`serve` 从读取到送达得比 `loop` 收到通知后的 0.1 s 合并延迟还慢，而读取只是几次本机 XPC 往返；
+即使发生，下一次查询（1 s 内）就纠正回来。查询带回播放状态，正是暂停通知丢了时能自愈的原因，不能为这个推测去掉。
+
+**若理由失效**：有人报告暂停后歌词又走了一下才停，就让 `SystemMedia` 区分报告来源：播放状态只信 `loop` 的变化，查询只在
+`loop` 一段时间没报告时补漏。
+
+### 白名单 App 在监听启动后才出现、或停止后再播放，监听接不上 —— 误报
+
+**发现内容**：跟踪模式只靠按播放器的通知，而 daemon 要本进程读过某个播放器才推它的内容更新，所以监听启动后才注册的白名单 App、
+或停止清空之后再播放的白名单 App，可能收不到。
+
+**裁决：误报。** 按播放器的播放状态通知对每个注册过的播放器都会发（逆向 mediaremoted 确认），收到后读一次就订阅上了内容更新。
+探针 `allowedApplicationStartingAfterTheLoopArrives`、`allowedApplicationPlayingAgainAfterStopArrives` 照这两种情况搭起来都通过，
+留作回归测试。
+
+### `MediaController` 旧监听进程的退出回调会清掉新进程的引用 —— 不修，当前调用路径触发不到
+
+**发现内容**：`MediaController` 在 `bundleIdentifiers`、`debugDumpEnabled` 的 `didSet` 里先停后启监听；旧进程的 `terminationHandler`
+稍后把已经指向新进程的 `listeningProcess` 清成 nil，再调 `onListenerTerminated`。`SystemMedia` 接了这个回调来重启，于是会多起一个
+没人持有、`stopListening()` 关不掉的 `loop`。
+
+**裁决：不修。** 清引用这一半基线就有。`SystemMedia` 换白名单时整个换一个新的 `MediaController`，`debugDumpEnabled` 只在启动前
+设成同值（`didSet` 有 guard），两条 `didSet` 路径都走不到。
+
+**若理由失效**：宿主改成就地改 `bundleIdentifiers`，或运行中切换 `debugDumpEnabled` 时，先让 `terminationHandler` 只在
+`listeningProcess === process` 时清引用、发回调，并配一条探针。
+
+### 多个白名单 App 时，当前那个停止后切到另一个暂停着的旧曲目 —— 有意如此
+
+**发现内容**：白名单里有 Music 和 Spotify，Spotify 早先暂停、还留着曲目。Music 停止时宿主收不到清空，而是显示 Spotify 那首暂停的歌。
+
+**裁决：保留。** 控制中心也是这样：Music 停止后系统会把暂停着的 Spotify 选为正在播放，基线跟着系统所选时同样显示它。
+只有白名单里没有任何 App 还留着曲目时才清空。
+
+### 监听进程一启动就崩时会一直重启 —— 有意如此
+
+**发现内容**：`loop` 若在某个系统上一启动就崩，`SystemMedia` 会不停重启它（间隔加倍，最长 60 s），一直留下崩溃报告；基线是死一次就不再起来。
+
+**裁决：保留。** 不重启的代价是宿主只剩每秒轮询，白名单模式下跟不上任何变化；60 s 一次的重启开销可以忽略。
+
+### 跟踪模式退回读系统所选 App 后，去重记录没清 —— 已修，没有复现测试
+
+**发现内容**：跟踪模式列不出客户端时退回读系统选出的 App，那一行不记进去重用的「上一行」。若退回时打印了清空，之后照常读到的行
+又与退回前那一行逐字相同，就会被当成重复跳过，宿主一直是空的。
+
+**裁决：已修**，退回时清掉去重记录。能触发的时机是 mediaremoted 重启：连接断开时列不出客户端、退回路径打印清空，恢复后读到的
+暂停曲目时间戳不变，与之前那行相同。探针不该为此重启系统守护进程，所以没有复现测试。
+
+### 发版顺序：MusicPlayer 仍钉着旧的 adapter —— 发版时处理
+
+**发现内容**：MusicPlayer 的 `Package.swift` 仍是 `exact: "0.1.7"`，README 写的跟踪行为要等 adapter 打新 tag、改了这个版本号才生效。
+
+**裁决：不算缺陷。** 照 `LyricsX/CLAUDE.md` 的依赖发版顺序，先给 mediaremote-adapter 打 tag，再改 MusicPlayer 的钉版本并打 tag，
+最后改 LyricsX 的钉版本。
+
+### 重启监听时进程起不来，重启链就断了 —— 不修
+
+**发现内容**：监听进程退出后，`SystemMedia` 延迟调 `startListening()`；若这时 `Process.run()` 抛错（进程数或文件描述符耗尽、
+`/usr/bin/perl` 不可用），`MediaController` 只把 `listeningProcess` 置 nil、不回调 `onListenerTerminated`，之后不会再试。
+
+**裁决：不修。** 触发要求系统连进程都起不来，那时宿主别的功能也一样失灵；基线连第一次重启都没有，这不是回退。宿主仍有每秒轮询。
+
+**若理由失效**：有人报告监听停了再没恢复，就让 `MediaController.startListening()` 在 `run()` 抛错时也异步回调 `onListenerTerminated`，
+由 `SystemMedia` 的加倍等待接着重试。
