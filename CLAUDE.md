@@ -317,6 +317,20 @@ behind its fallback table, are in
 swift test --filter StatusMenuTitleAlignmentProbes
 ```
 
+The Search Lyrics panel's stacked layout puts its search fields in the
+toolbar, where from macOS 26 the toolbar makes them large and draws nothing
+around them. Run this on any change to `LyricsSearchPanelSearchField` or to
+the stacked toolbar; the reasons are in
+`Documentations/Internal/SearchLyricsPanel.md`:
+
+```bash
+# The fields in a real window's toolbar inside the probe host, once per
+# border (~4 s; a window flashes on screen): each keeps its note or person
+# symbol, red on the old fields, which showed the magnifying glass; the glass
+# border holds them in search items, the outline border draws its own.
+swift test --filter ToolbarSearchFieldProbes
+```
+
 `LyricsXWidgetSharedTests` covers the desktop widget's shared code. Its
 `WidgetLyricsLayoutPolicyTests` pin down which lyric lines the large and
 extra-large widgets show — whole lines that fit the space between the header

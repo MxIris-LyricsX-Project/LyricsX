@@ -183,6 +183,7 @@ let package = Package(
         .testTarget(
             name: "MenuBarLyricsTests",
             dependencies: [
+                "LyricsXFoundation",
                 "StatusItemProbeSupport",
                 "StatusItemProbeHost",
             ]
