@@ -418,8 +418,8 @@ to it is under "How a release runs" below. `Release.zsh` sets
 packages from their **published tags**, not from local checkouts.
 
 All three are pinned to an **exact version**: `LyricsXPackage/Package.swift`
-carries `exact: "1.13.1"` for LyricsKit and `exact: "1.12.0"` for MusicPlayer,
-and MusicPlayer's own `Package.swift` carries `exact: "0.1.7"` for
+carries `exact: "2.0.0"` for LyricsKit and `exact: "1.12.1"` for MusicPlayer,
+and MusicPlayer's own `Package.swift` carries `exact: "0.1.8"` for
 mediaremote-adapter. So nothing moves underneath a release — a dependency
 changes only when someone edits one of those strings, which puts every
 dependency change in `git log`. They used to be `branch:` requirements, where
@@ -432,7 +432,7 @@ depends on mediaremote-adapter and LyricsX depends on both LyricsKit and
 MusicPlayer:
 
 1. **mediaremote-adapter** (`MxIris-LyricsX-Project/mediaremote-adapter`)
-   — default branch `master`; its tags carry **no** `v` prefix (`0.1.7`).
+   — default branch `master`; its tags carry **no** `v` prefix (`0.1.8`).
 2. **LyricsKit** (`MxIris-LyricsX-Project/LyricsKit`) — LyricsX tracks its
    `develop`, which runs ahead of `main`; tag from `develop`.
 3. **MusicPlayer** (`MxIris-LyricsX-Project/MusicPlayer`) — LyricsX tracks its
