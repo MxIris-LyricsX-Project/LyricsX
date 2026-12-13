@@ -38,6 +38,10 @@ class PreferenceLabViewController: PreferenceViewController {
     /// Which layout the Search Lyrics panel uses.
     private let searchPanelLayoutPopUpButton = NSPopUpButton(frame: .zero, pullsDown: false)
     private var searchPanelLayoutObservation: AnyCancellable?
+    /// How the stacked layout outlines its search fields in the toolbar; in
+    /// the pane from macOS 26 only.
+    private let searchFieldBorderPopUpButton = NSPopUpButton(frame: .zero, pullsDown: false)
+    private var searchFieldBorderObservation: AnyCancellable?
 
     /// The colour of the menu bar's karaoke progress, under its checkbox.
     private let menuBarKaraokeProgressColorWell = NSColorWell()
@@ -74,6 +78,7 @@ class PreferenceLabViewController: PreferenceViewController {
         insertLyricsTranslationBox()
         insertMenuBarKaraokeProgressColorRow()
         insertSearchPanelLayoutRow()
+        insertSearchFieldBorderRow()
         insertAppleMusicTokenStatusRow()
         embedContentInScrollView()
         if #available(macOS 26.0, *) {
@@ -136,12 +141,19 @@ class PreferenceLabViewController: PreferenceViewController {
         refreshLyricsTranslationStatusField()
         refreshMenuBarKaraokeProgressColorControls()
         selectSearchPanelLayout()
+        refreshSearchFieldBorderPopUpButton()
         // Key-value observing, which hears a `defaults write` from Terminal
         // too; the notification below hears only this process.
         searchPanelLayoutObservation = defaults.publisher(for: .lyricsSearchPanelLayout)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 self?.selectSearchPanelLayout()
+                self?.refreshSearchFieldBorderPopUpButton()
+            }
+        searchFieldBorderObservation = defaults.publisher(for: .lyricsSearchPanelSearchFieldBorder)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.refreshSearchFieldBorderPopUpButton()
             }
         defaultsObservation = NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
             .receive(on: DispatchQueue.main)
@@ -296,6 +308,69 @@ class PreferenceLabViewController: PreferenceViewController {
             return
         }
         layout.store(in: defaults)
+    }
+
+    /// Adds a labelled row under the layout's with the border of the stacked
+    /// layout's search fields: one pop-up button item per border. Only from
+    /// macOS 26, as before it the toolbar draws the fields' own bezel and the
+    /// setting changes nothing.
+    private func insertSearchFieldBorderRow() {
+        guard #available(macOS 26, *) else { return }
+        let label = NSTextField(labelWithString: NSLocalizedString(
+            "Search field border:",
+            comment: "Label in the Lab pane for how the Search Lyrics panel's stacked layout outlines its two search fields in the toolbar."
+        ))
+        let popUpButton = searchFieldBorderPopUpButton
+        for border in LyricsSearchPanelSearchFieldBorder.allCases {
+            popUpButton.addItem(withTitle: Self.title(of: border))
+            popUpButton.lastItem?.representedObject = border.rawValue
+        }
+        popUpButton.toolTip = NSLocalizedString(
+            "For the Stacked layout, which has its search fields in the toolbar",
+            comment: "Tooltip on the Lab pane's search field border pop-up button, which is dimmed while the Search Lyrics panel uses the other layout."
+        )
+        popUpButton.target = self
+        popUpButton.action = #selector(searchFieldBorderChanged(_:))
+
+        let gridView = contentGridView
+        guard let layoutRow = gridView.cell(for: searchPanelLayoutPopUpButton)?.row else {
+            preconditionFailure("The Search Lyrics layout row is in the grid before this one.")
+        }
+        let row = gridView.insertRow(at: gridView.index(of: layoutRow) + 1, with: [label, popUpButton])
+        row.yPlacement = .center
+    }
+
+    private static func title(of border: LyricsSearchPanelSearchFieldBorder) -> String {
+        switch border {
+        case .glass:
+            return NSLocalizedString(
+                "Glass",
+                comment: "Lab pane choice of search field border: each field on the toolbar's glass, like the system's search fields."
+            )
+        case .outline:
+            return NSLocalizedString(
+                "Outline",
+                comment: "Lab pane choice of search field border: a rounded outline each field draws around itself."
+            )
+        }
+    }
+
+    private func refreshSearchFieldBorderPopUpButton() {
+        let rawValue = LyricsSearchPanelSearchFieldBorder.resolve(from: defaults).rawValue
+        let index = searchFieldBorderPopUpButton.indexOfItem(withRepresentedObject: rawValue)
+        if index >= 0 {
+            searchFieldBorderPopUpButton.selectItem(at: index)
+        }
+        // Only the stacked layout has its search fields in the toolbar.
+        searchFieldBorderPopUpButton.isEnabled = LyricsSearchPanelLayout.resolve(from: defaults) == .stacked
+    }
+
+    @objc private func searchFieldBorderChanged(_ sender: NSPopUpButton) {
+        guard let rawValue = sender.selectedItem?.representedObject as? String,
+              let border = LyricsSearchPanelSearchFieldBorder(rawValue: rawValue) else {
+            return
+        }
+        border.store(in: defaults)
     }
 
     /// Adds the token check's row under the token field in the Apple Music
