@@ -532,7 +532,6 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E9C00C0100000000000000B7 /* LyricsX-Debug.xcconfig */;
 			buildSettings = {
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
 			};
 			name = Debug;
 		};
@@ -540,7 +539,6 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E9C00C0100000000000000B8 /* LyricsX-Release.xcconfig */;
 			buildSettings = {
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
 			};
 			name = Release;
 		};
@@ -548,7 +546,6 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E9C00C0100000000000000BA /* LyricsXHelper-Debug.xcconfig */;
 			buildSettings = {
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
 			};
 			name = Debug;
 		};
@@ -556,7 +553,6 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = E9C00C0100000000000000BB /* LyricsXHelper-Release.xcconfig */;
 			buildSettings = {
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
 			};
 			name = Release;
 		};
