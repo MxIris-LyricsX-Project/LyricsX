@@ -1731,40 +1731,6 @@
         }
       }
     },
-    "For the Stacked layout, which has its search fields in the toolbar" : {
-      "comment" : "Tooltip on the Lab pane's search field border pop-up button, which is dimmed while the Search Lyrics panel uses the other layout.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用于「上下排列」布局，它的搜索框在工具栏里"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用於「上下排列」版面，它的搜尋欄在工具列中"
-          }
-        }
-      }
-    },
-    "Glass" : {
-      "comment" : "Lab pane choice of search field border: each field on the toolbar's glass, like the system's search fields.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "玻璃"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "玻璃"
-          }
-        }
-      }
-    },
     "Grant access in System Settings > Privacy & Security > Media & Apple Music, then try again." : {
       "comment" : "Alert body directing the user to System Settings to grant Apple Music access.",
       "localizations" : {
@@ -3221,23 +3187,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其中一項內容過長。"
-          }
-        }
-      }
-    },
-    "Outline" : {
-      "comment" : "Lab pane choice of search field border: a rounded outline each field draws around itself.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "描边"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "描邊"
           }
         }
       }
@@ -4701,23 +4650,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜尋"
-          }
-        }
-      }
-    },
-    "Search field border:" : {
-      "comment" : "Label in the Lab pane for how the Search Lyrics panel's stacked layout outlines its two search fields in the toolbar.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "搜索框边框："
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "搜尋欄邊框："
           }
         }
       }

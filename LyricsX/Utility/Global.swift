@@ -267,11 +267,6 @@ extension UserDefaults.DefaultsKeys {
     /// at once.
     static let lyricsSearchPanelLayout = Key<String?>(LyricsSearchPanelLayout.userDefaultsKey)
 
-    /// A `LyricsSearchPanelSearchFieldBorder` raw value: how the stacked
-    /// layout outlines its search fields from macOS 26. Hidden, set with
-    /// `defaults write`; an open panel follows at once.
-    static let lyricsSearchPanelSearchFieldBorder = Key<String?>(LyricsSearchPanelSearchFieldBorder.userDefaultsKey)
-
     // Source Priority
     /// Superseded by `lyricsSourceOrderingMode`, which `UserDefaultsMigrator`
     /// seeds from it once. Kept readable so downgrading to an older build still
