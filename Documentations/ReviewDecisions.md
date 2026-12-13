@@ -746,3 +746,72 @@ macOS 13 才有（12.0.1、12.7 的系统缓存里没有这个选择子，13.0 �
 
 **若理由失效**：有人报告监听停了再没恢复，就让 `MediaController.startListening()` 在 `run()` 抛错时也异步回调 `onListenerTerminated`，
 由 `SystemMedia` 的加倍等待接着重试。
+
+## 2026-12-13 · 1.10.0 发版前审查（v1.9.2 以来的 LyricsX 与三个依赖库）
+
+三路独立审查：搜索面板、LyricsX 其余部分、三个依赖库。修了两处：工程文件里 Xcode 27 写进的目标级部署目标，和搜索结果拖到
+Finder 的文件名（`LyricsStoragePolicyTests` 里有回归测试）。下面是没修的。
+
+### 按播放器读取的私有函数在 macOS 15.4–26 上原型可能不同 —— 误报
+
+**发现内容**：`mediaremote-adapter` 的 `MediaRemote.h` 里 `MRMediaRemoteGetNowPlayingInfoForPlayer`、
+`MRMediaRemoteGetPlaybackStateForPlayer`、`MRNowPlayingPlayerPathCreate` 的原型只在 27.2 上用探针验证过，
+`MRMediaRemoteCanReadPlayers()` 只查符号在不在。
+
+**裁决：误报。** 对照 15.5（24F74）与 27.2 两个 dyld shared cache 里这三个函数的汇编，参数的取用完全一致：
+`GetNowPlayingInfoForPlayer` 用 x0（player path）、w1（是否带封面）、x2（queue）、x3（block），
+`GetPlaybackStateForPlayer` 用 x0、x1（queue）、x2（block），`PlayerPathCreate` 把 x0–x2 原样转给三参数的 objc 方法。
+26.6 在修 #219 时核对过。上游 ungive 的 `get --bundle-id` 用的也是同一组原型。这次只有 `ipsw dyld disass` 的汇编，
+没有经 IDA（idalib 打开 26.4 的 MediaRemote.i64 失败）。
+
+**若理由失效**：有人在 15.x 上报告白名单模式的 adapter 进程反复崩溃，先让对方设 `MEDIAREMOTEADAPTER_elected_application_only=1`。
+
+### 新的正则引擎在 macOS 14–26 上可能与旧引擎不一致 —— 不修（已接受的风险）
+
+**发现内容**：`LyricsKit` 的 RegexBuilder 正则跑在系统自带的 `_StringProcessing` 上，新旧两套逐位一致只在 27.2 上证明过。
+
+**裁决：不修。** 提案 0034 已接受这项风险并保留了旧实现。这次在 macOS 26.6.2 的虚拟机里另跑了一遍差分测试与引擎对照测试，
+全部通过；14、15 的虚拟机只有 Swift 6.1，编不了要求 6.2 的 LyricsKit，测不到。有人报告歌词解析出错，先让对方
+`defaults write com.JH.LyricsX LyricsKitPatternEngine legacy` 并重启。
+
+### 自动写入「音乐」时，读不到歌词被当成字段为空 —— 暂缓
+
+**发现内容**：`AppController.writeLyricsToMusic` 把 `value(forKey: "lyrics") as? String` 的 nil 交给
+`MusicLyricsWriteRecord.allowsAutomaticWrite(over:)`，后者把 nil 当空字段放行；「音乐」对空字段返回的是 `""`。
+
+**裁决：暂缓。** 推测：要 Apple Event 超时或失败时 ScriptingBridge 返回 nil 而不是抛错，没有实测。1.9.2 无条件覆盖，这一版只是
+没把这个缺口堵上，不是回退。**若理由失效**：实测到 nil 只出现在读取失败时，就把 nil 当成「不能写」。
+
+### 拒绝专辑后，#230 的重搜仍会让旁边的歌词文件上屏 —— 暂缓
+
+**发现内容**：`AppController` 的注释说重搜会放过被拒的专辑，但拒绝专辑不清 `automaticSearchTrackID`，`currentTrackChanged()`
+里的本地查找排在专辑守卫之前。
+
+**裁决：暂缓。** 要在同一首歌上先拒绝专辑、随后 token 检查又通过才会发生，概率很低，后果是旁边的 `.lrc` 或「音乐」里还没清掉的
+歌词重新显示，不丢数据。下次动 #230 的重搜时一起改。
+
+### 钥匙串里的 token：交互禁止对文件型钥匙串无效、写入失败后读回旧值 —— 不修
+
+**发现内容**：`LyricsSourceTokenStore` 用 `kSecUseAuthenticationContext` 禁止交互，但没设 `kSecUseDataProtectionKeychain`，
+文件型 login keychain 可能照样弹授权框；`store` 写钥匙串失败时退回偏好设置，而 `token()` 先读钥匙串，会一直读到旧值。
+
+**裁决：不修。** 两条都是推测：前者要在自签与官方构建之间切换，后者要「能读不能改」的钥匙串状态，都没构造出来。AI 翻译 key 的存储
+用的是同一写法，1.9.0 发布以来没有这类报告。
+
+### 自定义歌词目录被移到废纸篓后，书签沿用废纸篓里的位置 —— 暂缓
+
+**发现内容**：`Extension.swift` 里书签失效后改为沿用解析出的新位置；用户把目录拖进废纸篓时，之后的歌词会写进废纸篓。
+
+**裁决：暂缓。** 推测，没实测书签对废纸篓里的目录是否解析成功；歌词都能重新下载。有人报告再按废纸篓路径排除。
+
+### 其余建议级发现 —— 不修
+
+- `project.pbxproj` 里 MSDisplayLink 的 `minimumVersion` 仍是 2.0.0，`Package.swift` 是 `from: "2.2.1"`：两边取交集后照常解析。
+- 「播放器自家歌词源」开关在一次搜索中途切换，候选池前后两部分排序依据不同：封面加分开关同样如此，提案 0033 的非目标。
+- 再按一次「搜索歌词」会把开着的面板里改过的框换回正在播放的歌并重搜：1.9.2 就这样；只是 `SearchLyricsWindowController.showWindow`
+  的注释说得不对。
+- 换布局时 `view.window` 可能为 nil，遮挡通知会订阅到所有窗口：推测，后果只是预览多滚动几次。
+- `SearchLyricsViewController` 的 `req`、`lrc` 缩写与 `updateImage()` 里的 `NSLog`：旧代码搬过来的，下次改到这几处时顺手换。
+- adapter 监听进程退出后旧管道的 `readabilityHandler` 没清、认不出 bundle ID 的客户端在两条路径上处理相反：推测，基线就有或没有
+  真实客户端能触发。
+- 全角数字的时间标签（`[１:00]`）在 `LyricsPatternMatching` 的强制解包处崩溃：两套引擎都有，提案 0034 列为非目标。
