@@ -69,8 +69,8 @@ public final class LyricsSearchPanelSearchField: NSSearchField {
 /// field in a plain view item, so without one the fields read as loose text.
 /// Earlier systems draw the field's own bezel, and ignore this.
 ///
-/// Set with `defaults write` under `userDefaultsKey`; an open panel follows
-/// at once, so the two can be compared.
+/// Picked in the Lab pane, or with `defaults write` under `userDefaultsKey`;
+/// an open panel follows at once, so the two can be compared.
 public enum LyricsSearchPanelSearchFieldBorder: String, CaseIterable, Sendable {
     /// Each field in a search item, which the toolbar puts on its glass like
     /// the search button.
@@ -88,6 +88,11 @@ public enum LyricsSearchPanelSearchFieldBorder: String, CaseIterable, Sendable {
             return .default
         }
         return border
+    }
+
+    /// Makes this the border `resolve(from:)` reads back.
+    public func store(in userDefaults: UserDefaults) {
+        userDefaults.set(rawValue, forKey: Self.userDefaultsKey)
     }
 
     /// Whether the toolbar holds each field in an `NSSearchToolbarItem`

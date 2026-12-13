@@ -53,7 +53,9 @@ override table, which track picked results belong to, the search panel's
 selection, when it searches again for a newly playing track and when its
 preview marks the playing line (`LyricsSearchPanelResults`), which of its two
 layouts the `LyricsSearchPanelLayout` key picks (split unless it says
-stacked; the Lab pane writes it), when a panel in a layout the key no longer
+stacked; the Lab pane writes it), which border the stacked layout's search
+fields get (`LyricsSearchPanelSearchFieldBorder`: glass unless it says outline;
+the Lab pane writes it too, from macOS 26), when a panel in a layout the key no longer
 picks is rebuilt in the one it does — at once, open or closed, but not while
 its window is in full screen or in the Dock (`LyricsSearchPanelLayoutSwitch`)
 — and what showing the panel does: only a closed panel, or a rebuilt one,

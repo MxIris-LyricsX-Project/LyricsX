@@ -70,23 +70,25 @@ defaults delete com.JH.LyricsX LyricsSearchPanelLayout          # 回到双栏
   转圈也没有 `isBordered`，这一行不起作用。
 - **精修工具栏的搜索框要自带边框**：macOS 26 起，工具栏对放在普通视图项里的搜索框什么也不画，只剩文字和图标。
   给视图项设 `isBordered` 也不会进玻璃：这个值会转交给搜索框本身，画出来是旧式的直角方框、文字还上移。所以有两种做法，
-  用隐藏的 `LyricsSearchPanelSearchFieldBorder` 键切换（`glass`，默认；`outline`），面板开着时改了会当场换一个工具栏：
+  用 `LyricsSearchPanelSearchFieldBorder` 键切换（`glass`，默认；`outline`），面板开着时改了会当场换一个工具栏。实验室页在
+  「搜索歌词布局」下面有一行「搜索框边框」写这个键，只在 macOS 26 起出现，面板是双栏布局时变灰：
   `glass` 把搜索框放进系统搜索项（`NSSearchToolbarItem`，经 UIFoundation 的 `NSToolbar.Search`），得到系统自己的搜索框外观；
   `outline` 仍用普通视图项，由 `LyricsSearchPanelSearchField.showsOutline` 自己画胶囊描边和浅底。两种都在两个框之间放一个
   固定空白，否则工具栏让它们贴在一起。搜索项会把自己设成搜索框的 delegate，所以面板建完工具栏后要把 delegate 设回自己。
-  macOS 26 以前搜索框自带边框，这些都不起作用。定下一种之后删掉另一种和这个键。
+  macOS 26 以前搜索框自带边框，这些都不起作用。定下一种之后删掉另一种、这个键和实验室页的那一行。
 - **搜索框的符号图标要在改尺寸后重设**：搜索框的控件尺寸一变，`NSSearchFieldCell` 就把搜索按钮换回放大镜，而且不经过
   `resetSearchButtonCell()`；macOS 26 起工具栏把里面的控件都改成大号，精修布局的音符、人像图标因此一直显示成放大镜。
   `LyricsSearchPanelSearchField` 的 cell 在 `controlSize` 设置之后、以及 `resetSearchButtonCell()` 之后重新套用符号。
 
 ## 改面板之后怎么检查
 
-包测试够得着的是纯逻辑，外加精修结果表的列宽（`LyricsSearchResultsTableTests`，在无窗口的滚动视图里量表格宽度、渲染选中行）：开关的读写（`LyricsSearchPanelLayoutTests`）、什么时候换布局（`LyricsSearchPanelLayoutSwitchTests`）、打开面板时换不换布局与焦点（`LyricsSearchPanelOpeningTests`）、
+包测试够得着的是纯逻辑，外加精修结果表的列宽（`LyricsSearchResultsTableTests`，在无窗口的滚动视图里量表格宽度、渲染选中行）：开关的读写（`LyricsSearchPanelLayoutTests`、`LyricsSearchPanelSearchFieldBorderTests`）、什么时候换布局（`LyricsSearchPanelLayoutSwitchTests`）、打开面板时换不换布局与焦点（`LyricsSearchPanelOpeningTests`）、
 评分与标签（`LyricsSearchResultPresentationTests`）、
 拖出导出（`LyricsFilePromiseProviderTests`），以及面板的选中与何时重搜（`LyricsSearchPanelResultsTests.swift` 里的测试）。界面要打开面板看，两种布局各走一遍：
 
 1. 打开面板：光标在歌名框里；搜索框左侧是音符与人像图标（精修布局在工具栏里也是）；macOS 26 起精修布局的两个搜索框各有边框、
-   中间隔开，`defaults write <bundle-id> LyricsSearchPanelSearchFieldBorder outline` 与 `glass` 之间切换时面板当场跟着变，
+   中间隔开，在实验室页的「搜索框边框」或用 `defaults write <bundle-id> LyricsSearchPanelSearchFieldBorder outline` 与 `glass`
+   之间切换时面板当场跟着变、实验室页的选项也跟着变，
    切换后在框里打字、回车照常搜索；精修布局里歌名为空时搜索按钮不可点，macOS 26 起搜索按钮的玻璃
    只包着放大镜、左边不空，搜索时转圈出现在按钮左边的玻璃外面。
 2. 回车搜索，转圈；结果的来源有色点，评分的加成是绿色。
