@@ -20,8 +20,8 @@ struct LyricsFilePromiseProviderTests {
         }
     }
 
-    /// Which name that is — the result's lyrics file name — is worked out in
-    /// the app, out of the package tests' reach.
+    /// Which name that is comes from `LyricsStoragePolicy.draggedResultFileName`,
+    /// covered in `LyricsStoragePolicyTests`.
     @Test func theDroppedFileTakesTheNameItWasGiven() {
         let provider = makeProvider()
 

@@ -723,7 +723,12 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
     func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> (any NSPasteboardWriting)? {
         let lyrics = searchResult[row]
         return LyricsFilePromiseProvider(
-            fileName: lyrics.fileName ?? "Unknown",
+            fileName: LyricsStoragePolicy.draggedResultFileName(
+                lyricsTitle: lyrics.idTags[.title],
+                lyricsArtist: lyrics.idTags[.artist],
+                trackTitle: lyrics.metadata.title,
+                trackArtist: lyrics.metadata.artist
+            ),
             contents: lyrics.description,
             // Exported by the app's Info.plist; a promise of a type that does
             // not conform to public.data raises.

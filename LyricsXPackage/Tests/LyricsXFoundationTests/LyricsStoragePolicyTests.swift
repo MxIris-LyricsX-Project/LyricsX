@@ -337,3 +337,62 @@ func theLookupLooksForTheShortenedName() throws {
 
     #expect(LyricsStoragePolicy.libraryFileBaseNameCandidates(title: longTitle, artist: longArtist).first == writtenName)
 }
+
+// MARK: - Dragging a search result out of the panel
+
+/// A result the panel found and nobody applied carries only its own tags —
+/// the track's names are written into lyrics when they are applied — so
+/// those tags name the file, as the result's row shows them.
+@Test
+func aDraggedResultIsNamedAfterItsOwnTitleAndArtist() {
+    #expect(
+        LyricsStoragePolicy.draggedResultFileName(
+            lyricsTitle: "干物女",
+            lyricsArtist: "白允y",
+            trackTitle: nil,
+            trackArtist: nil
+        ) == "干物女 - 白允y.lrcx"
+    )
+}
+
+/// An applied result also carries the playing track's names, which can be
+/// another version's; the file still takes the names on the result's row.
+@Test
+func anAppliedResultKeepsTheNamesOnItsRow() {
+    #expect(
+        LyricsStoragePolicy.draggedResultFileName(
+            lyricsTitle: "干物女",
+            lyricsArtist: "白允y",
+            trackTitle: "干物女 (Live)",
+            trackArtist: "白允y、某人"
+        ) == "干物女 - 白允y.lrcx"
+    )
+}
+
+/// A source that leaves out the tags still gets the track's names, once
+/// the result has been applied.
+@Test
+func aResultWithoutTagsTakesTheTracksNames() {
+    #expect(
+        LyricsStoragePolicy.draggedResultFileName(
+            lyricsTitle: nil,
+            lyricsArtist: "  ",
+            trackTitle: "Title",
+            trackArtist: "Artist"
+        ) == "Title - Artist.lrcx"
+    )
+}
+
+/// With no names at all the file is still a lyrics file Finder can open
+/// with LyricsX, rather than a bare "Unknown".
+@Test
+func aResultWithoutAnyNamesIsStillALyricsFile() {
+    #expect(
+        LyricsStoragePolicy.draggedResultFileName(
+            lyricsTitle: nil,
+            lyricsArtist: nil,
+            trackTitle: nil,
+            trackArtist: nil
+        ) == "Unknown.lrcx"
+    )
+}

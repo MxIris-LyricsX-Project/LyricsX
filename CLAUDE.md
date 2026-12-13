@@ -75,7 +75,11 @@ there, and anything but a colour reads as none instead of raising, as
 `NSSecureUnarchiveFromDataTransformer` would), what a search result dragged
 out of the panel leaves (`LyricsFilePromiseProvider`: the text ahead of the
 file promise on the pasteboard, a file under the name it is given in a
-folder, the LRC text in a text editor, a failed write handed back), which
+folder, the LRC text in a text editor, a failed write handed back) and the
+name it is given (`LyricsStoragePolicy.draggedResultFileName`: the title and
+artist on the result's row, always with `.lrcx`; red on the old name, which
+came from the applied track only and dropped a result nobody applied as
+"Unknown" without an extension), which
 item the
 status menu's Local Lyrics submenu checks — the
 track's embedded lyrics or a file, worked out from the lyrics on screen alone

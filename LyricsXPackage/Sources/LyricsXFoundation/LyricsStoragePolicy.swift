@@ -211,6 +211,24 @@ public enum LyricsStoragePolicy {
         return fittingFileNameLimit("\(title) - \(artist)")
     }
 
+    /// The name of the file a search result dragged out of the panel becomes:
+    /// the title and artist in the lyrics' own tags, which the result's row
+    /// shows; the track's names, written into lyrics only when they are
+    /// applied, for a source that leaves the tags out; "Unknown" without
+    /// either. Always with the lyrics extension, so Finder opens the file
+    /// with LyricsX.
+    public static func draggedResultFileName(
+        lyricsTitle: String?,
+        lyricsArtist: String?,
+        trackTitle: String?,
+        trackArtist: String?
+    ) -> String {
+        let baseName = libraryFileBaseName(title: lyricsTitle, artist: lyricsArtist)
+            ?? libraryFileBaseName(title: trackTitle, artist: trackArtist)
+            ?? "Unknown"
+        return "\(baseName).\(lyricsFileExtension)"
+    }
+
     /// The longest base name that still leaves room for the extension.
     /// APFS, HFS+ and the SMB and exFAT volumes a custom library can sit on
     /// all cap a file name at 255 UTF-16 units, APFS counting the decomposed

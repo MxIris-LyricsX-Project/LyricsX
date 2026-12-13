@@ -197,16 +197,6 @@ extension Lyrics {
         metadata.artist = track.artist
     }
 
-    var fileName: String? {
-        guard let baseName = LyricsStoragePolicy.libraryFileBaseName(
-            title: metadata.title,
-            artist: metadata.artist
-        ) else {
-            return nil
-        }
-        return "\(baseName).lrcx"
-    }
-
     /// The file `persist()` writes these lyrics to: their own file when that
     /// is rewritten in place, the library file for their title and artist
     /// otherwise — including lyrics embedded in a track, and lyrics read from
