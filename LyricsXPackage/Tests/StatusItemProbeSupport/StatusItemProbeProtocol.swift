@@ -55,6 +55,9 @@ package enum StatusItemProbeMode: String, Sendable {
     /// Open a real menu with a `TitleAlignedMenuItemView` row and report
     /// where its label starts against the menu's titles.
     case menuTitleAlignment
+    /// Put the Search Lyrics panel's search fields in a real window's toolbar
+    /// and report what the toolbar left of them.
+    case toolbarSearchFields
 }
 
 /// One menu `MenuTitleAlignmentProbe` opens.
@@ -116,6 +119,9 @@ package struct StatusItemProbeRequest: Sendable {
     package var reportPath: String
     /// The menu a `.menuTitleAlignment` run opens.
     package var menuTitleAlignmentCase: MenuTitleAlignmentCase?
+    /// The border a `.toolbarSearchFields` run gives the search fields,
+    /// `LyricsSearchPanelSearchFieldBorder`'s raw value.
+    package var searchFieldBorder: String?
 
     package init(
         mode: StatusItemProbeMode = .liveStatusItem,
@@ -126,7 +132,8 @@ package struct StatusItemProbeRequest: Sendable {
         settleSeconds: Double,
         measuredSeconds: Double,
         reportPath: String,
-        menuTitleAlignmentCase: MenuTitleAlignmentCase? = nil
+        menuTitleAlignmentCase: MenuTitleAlignmentCase? = nil,
+        searchFieldBorder: String? = nil
     ) {
         self.mode = mode
         self.content = content
@@ -137,6 +144,7 @@ package struct StatusItemProbeRequest: Sendable {
         self.measuredSeconds = measuredSeconds
         self.reportPath = reportPath
         self.menuTitleAlignmentCase = menuTitleAlignmentCase
+        self.searchFieldBorder = searchFieldBorder
     }
 
     /// A snapshot-parity run, which needs nothing but somewhere to report.
@@ -176,6 +184,20 @@ package struct StatusItemProbeRequest: Sendable {
         )
     }
 
+    /// A toolbar search field run: the fields get `border` and are looked at
+    /// once `settleSeconds` passed.
+    package static func toolbarSearchFields(border: String, settleSeconds: Double = 0.5, reportPath: String) -> StatusItemProbeRequest {
+        StatusItemProbeRequest(
+            mode: .toolbarSearchFields,
+            content: StatusItemContent(lyrics: .menuBarMarqueeLabel, neighbors: .none),
+            text: "",
+            settleSeconds: settleSeconds,
+            measuredSeconds: 0,
+            reportPath: reportPath,
+            searchFieldBorder: border
+        )
+    }
+
     package var arguments: [String] {
         var arguments = [
             "--mode", mode.rawValue,
@@ -189,6 +211,9 @@ package struct StatusItemProbeRequest: Sendable {
         ]
         if let menuTitleAlignmentCase {
             arguments += ["--menu-title-alignment-case", menuTitleAlignmentCase.argument]
+        }
+        if let searchFieldBorder {
+            arguments += ["--search-field-border", searchFieldBorder]
         }
         return arguments
     }
@@ -224,7 +249,8 @@ package struct StatusItemProbeRequest: Sendable {
             settleSeconds: settleSeconds,
             measuredSeconds: measuredSeconds,
             reportPath: reportPath,
-            menuTitleAlignmentCase: menuTitleAlignmentCase
+            menuTitleAlignmentCase: menuTitleAlignmentCase,
+            searchFieldBorder: values["--search-field-border"]
         )
     }
 }

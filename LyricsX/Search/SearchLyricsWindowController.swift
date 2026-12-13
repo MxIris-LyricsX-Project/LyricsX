@@ -5,6 +5,7 @@ import LyricsXFoundation
 final class SearchLyricsWindowController: NSWindowController {
     private(set) var viewController: SearchLyricsViewController
     private var layoutObservation: AnyCancellable?
+    private var searchFieldBorderObservation: AnyCancellable?
 
     init() {
         let viewController = SearchLyricsViewController(layout: Self.selectedLayout())
@@ -30,6 +31,15 @@ final class SearchLyricsWindowController: NSWindowController {
         .sink { [weak self] in
             self?.followSelectedLayout()
         }
+        // The stacked layout's search field border, a hidden setting for
+        // comparing the two: a new toolbar shows a change at once.
+        searchFieldBorderObservation = defaults.publisher(for: .lyricsSearchPanelSearchFieldBorder)
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self, let window = self.window, viewController.layout == .stacked else { return }
+                window.toolbar = viewController.makeToolbar()
+            }
     }
 
     @available(*, unavailable)

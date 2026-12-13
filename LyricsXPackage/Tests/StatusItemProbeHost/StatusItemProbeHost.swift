@@ -123,6 +123,20 @@ private final class StatusItemProbeSession {
         if request.mode == .karaokeRendering {
             KaraokeRenderingRun.runAndExit(reportPath: request.reportPath)
         }
+        if request.mode == .toolbarSearchFields {
+            let reportPath = request.reportPath
+            let border = request.searchFieldBorder.flatMap(LyricsSearchPanelSearchFieldBorder.init(rawValue:)) ?? .default
+            ToolbarSearchFieldProbe.run(border: border, settleSeconds: request.settleSeconds) { report in
+                do {
+                    try JSONEncoder().encode(report).write(to: URL(fileURLWithPath: reportPath))
+                    exit(0)
+                } catch {
+                    FileHandle.standardError.write(Data("StatusItemProbeHost: \(error)\n".utf8))
+                    exit(8)
+                }
+            }
+            return
+        }
         if request.mode == .menuTitleAlignment, let menuCase = request.menuTitleAlignmentCase {
             // Out of `applicationDidFinishLaunching`, so the menu's tracking
             // loop runs in an app that has finished launching.

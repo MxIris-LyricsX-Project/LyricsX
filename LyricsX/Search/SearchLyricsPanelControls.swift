@@ -6,11 +6,11 @@ import LyricsXFoundation
 /// layout only decides where each one goes and how the results table looks.
 @MainActor
 final class SearchLyricsPanelControls {
-    let titleField = SearchLyricsPanelControls.makeSearchField(
+    let titleField = LyricsSearchPanelSearchField(
         symbolName: "music.note",
         placeholder: NSLocalizedString("Title", comment: "Search Lyrics panel: the song title search field's placeholder, and the results table's Title column")
     )
-    let artistField = SearchLyricsPanelControls.makeSearchField(
+    let artistField = LyricsSearchPanelSearchField(
         symbolName: "person",
         placeholder: NSLocalizedString("Artist", comment: "Search Lyrics panel: the artist search field's placeholder, and the results table's Artist column")
     )
@@ -52,18 +52,6 @@ final class SearchLyricsPanelControls {
         resultsTableView.allowsEmptySelection = true
         resultsTableView.allowsMultipleSelection = false
         resultsTableView.gridStyleMask = []
-    }
-
-    private static func makeSearchField(symbolName: String, placeholder: String) -> NSSearchField {
-        let searchField = NSSearchField()
-        searchField.placeholderString = placeholder
-        searchField.setAccessibilityLabel(placeholder)
-        searchField.sendsWholeSearchString = true
-        if let searchButtonCell = (searchField.cell as? NSSearchFieldCell)?.searchButtonCell {
-            searchButtonCell.image = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)
-        }
-        searchField.translatesAutoresizingMaskIntoConstraints = false
-        return searchField
     }
 
     private static func makeSearchButton() -> NSButton {
