@@ -25,9 +25,10 @@ concurrency:
 
 jobs:
   release:
-    runs-on: macos-26
+    # GitHub's macos-26 images stop at Xcode 26.6; Xcode 27 is only on the xcode-27 image.
+    runs-on: xcode-27
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       RELEASE_TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
     steps:
       - name: Checkout
@@ -40,7 +41,7 @@ jobs:
         # Metal toolchain is a separately downloadable component rather than
         # part of Xcode itself. Whether a runner image ships with it depends on
         # the Xcode version pinned in DEVELOPER_DIR, and actions/runner-images
-        # has had it come and go on macOS 26 images. Without it the archive
+        # has had it come and go on its macOS images. Without it the archive
         # fails with "cannot execute tool 'metal' due to missing Metal
         # Toolchain". The check short-circuits when the component is present,
         # so a runner that already has it pays nothing.
