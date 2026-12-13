@@ -125,8 +125,7 @@ private final class StatusItemProbeSession {
         }
         if request.mode == .toolbarSearchFields {
             let reportPath = request.reportPath
-            let border = request.searchFieldBorder.flatMap(LyricsSearchPanelSearchFieldBorder.init(rawValue:)) ?? .default
-            ToolbarSearchFieldProbe.run(border: border, settleSeconds: request.settleSeconds) { report in
+            ToolbarSearchFieldProbe.run(settleSeconds: request.settleSeconds) { report in
                 do {
                     try JSONEncoder().encode(report).write(to: URL(fileURLWithPath: reportPath))
                     exit(0)

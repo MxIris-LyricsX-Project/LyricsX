@@ -16,35 +16,29 @@ package struct ToolbarSearchFieldState: Codable, Sendable {
     /// Whether the item holding the field is an `NSSearchToolbarItem`,
     /// which the toolbar puts on its glass.
     package var itemIsSearchItem: Bool
-    /// The width of the outline the field draws itself; zero for none.
-    package var outlineWidth: Double
     /// Whether the field is in a window's view hierarchy at all.
     package var isInWindow: Bool
 }
 
 /// What `ToolbarSearchFieldProbe` saw in the window's toolbar.
 package struct ToolbarSearchFieldReport: Codable, Sendable {
-    /// The border the fields were given, `LyricsSearchPanelSearchFieldBorder`.
-    package var border: String
     package var fields: [ToolbarSearchFieldState]
     /// What kept the probe from looking, if anything did.
     package var problem: String?
 }
 
 /// Puts the Search Lyrics panel's two search fields in the toolbar of a real
-/// window set up like the panel's, the way the stacked layout does, gives
-/// them a border, and reports what the toolbar left of them once
-/// `settleSeconds` passed.
+/// window set up like the panel's, the way the stacked layout does, and
+/// reports what the toolbar left of them once `settleSeconds` passed.
 @MainActor
 package enum ToolbarSearchFieldProbe {
     /// Shows the window, reports, and closes it. Returns through `completion`
     /// on the main queue.
     package static func run(
-        border: LyricsSearchPanelSearchFieldBorder,
         settleSeconds: Double,
         completion: @escaping @MainActor (ToolbarSearchFieldReport) -> Void
     ) {
-        let session = ToolbarSearchFieldSession(border: border)
+        let session = ToolbarSearchFieldSession()
         session.show()
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: UInt64(max(settleSeconds, 0.5) * 1_000_000_000))
@@ -58,7 +52,6 @@ package enum ToolbarSearchFieldProbe {
 private final class ToolbarSearchFieldSession: NSObject, NSToolbarDelegate {
     private let titleField = LyricsSearchPanelSearchField(symbolName: "music.note", placeholder: "Title")
     private let artistField = LyricsSearchPanelSearchField(symbolName: "person", placeholder: "Artist")
-    private let border: LyricsSearchPanelSearchFieldBorder
     private let givenImages: [ObjectIdentifier: NSImage?]
     private var items: [NSToolbarItem.Identifier: NSToolbarItem] = [:]
     private let window = NSWindow(
@@ -71,8 +64,7 @@ private final class ToolbarSearchFieldSession: NSObject, NSToolbarDelegate {
     private static let titleIdentifier = NSToolbarItem.Identifier("SearchLyricsPanel.TitleField")
     private static let artistIdentifier = NSToolbarItem.Identifier("SearchLyricsPanel.ArtistField")
 
-    init(border: LyricsSearchPanelSearchFieldBorder) {
-        self.border = border
+    override init() {
         var givenImages: [ObjectIdentifier: NSImage?] = [:]
         for searchField in [titleField, artistField] {
             givenImages[ObjectIdentifier(searchField)] = (searchField.cell as? NSSearchFieldCell)?.searchButtonCell?.image
@@ -83,7 +75,7 @@ private final class ToolbarSearchFieldSession: NSObject, NSToolbarDelegate {
             searchField.widthAnchor.constraint(greaterThanOrEqualToConstant: 140).isActive = true
             searchField.widthAnchor.constraint(lessThanOrEqualToConstant: 420).isActive = true
             let item: NSToolbarItem
-            if border.holdsFieldsInSearchItems {
+            if LyricsSearchPanelSearchField.toolbarHoldsFieldsInSearchItems {
                 let searchItem = NSSearchToolbarItem(itemIdentifier: identifier)
                 searchItem.searchField = searchField
                 item = searchItem
@@ -92,7 +84,6 @@ private final class ToolbarSearchFieldSession: NSObject, NSToolbarDelegate {
                 item.view = searchField
             }
             item.label = searchField.placeholderString ?? ""
-            searchField.showsOutline = border.fieldsDrawOutline
             items[identifier] = item
         }
     }
@@ -123,12 +114,11 @@ private final class ToolbarSearchFieldSession: NSObject, NSToolbarDelegate {
                 bezelStyle: searchField.bezelStyle.rawValue,
                 drawsBackground: searchField.drawsBackground,
                 itemIsSearchItem: item is NSSearchToolbarItem,
-                outlineWidth: Double(searchField.layer?.borderWidth ?? 0),
                 isInWindow: searchField.window != nil
             )
         }
         let problem = fields.allSatisfy(\.isInWindow) ? nil : "a search field never reached the window"
-        return ToolbarSearchFieldReport(border: border.rawValue, fields: fields, problem: problem)
+        return ToolbarSearchFieldReport(fields: fields, problem: problem)
     }
 
     func close() {
@@ -140,7 +130,7 @@ private final class ToolbarSearchFieldSession: NSObject, NSToolbarDelegate {
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        LyricsSearchPanelSearchFieldBorder.separatesFields
+        LyricsSearchPanelSearchField.toolbarSeparatesFields
             ? [Self.titleIdentifier, .space, Self.artistIdentifier]
             : [Self.titleIdentifier, Self.artistIdentifier]
     }

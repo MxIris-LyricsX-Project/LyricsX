@@ -102,10 +102,7 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
         case .split:
             return SearchLyricsSplitLayout.makeToolbar(for: controls)
         case .stacked:
-            let toolbar = SearchLyricsStackedLayout.makeToolbar(
-                for: controls,
-                border: LyricsSearchPanelSearchFieldBorder.resolve(from: .standard)
-            )
+            let toolbar = SearchLyricsStackedLayout.makeToolbar(for: controls)
             // A search item makes itself its field's delegate; the panel
             // handles the fields' keys.
             controls.titleField.delegate = self

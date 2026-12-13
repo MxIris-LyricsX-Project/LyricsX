@@ -82,11 +82,11 @@ enum SearchLyricsStackedLayout {
         }
     }
 
-    /// The toolbar holding the search fields with `border`. A field already
-    /// in a toolbar moves to this one; its owner has to make itself the
-    /// fields' delegate again afterwards, since a search item takes over the
-    /// delegate of the field it is given.
-    static func makeToolbar(for controls: SearchLyricsPanelControls, border: LyricsSearchPanelSearchFieldBorder) -> NSToolbar {
+    /// The toolbar holding the search fields. A field already in a toolbar
+    /// moves to this one; its owner has to make itself the fields' delegate
+    /// again afterwards, since a search item takes over the delegate of the
+    /// field it is given.
+    static func makeToolbar(for controls: SearchLyricsPanelControls) -> NSToolbar {
         for searchField in [controls.titleField, controls.artistField] {
             // Measured by the toolbar from these: a floor and room to grow.
             // Nothing between them above priority 200, or the toolbar's own
@@ -96,15 +96,14 @@ enum SearchLyricsStackedLayout {
                 make.width.greaterThanOrEqualTo(140)
                 make.width.lessThanOrEqualTo(420)
             }
-            searchField.showsOutline = border.fieldsDrawOutline
         }
         // Labels name the items in the overflow menu and to VoiceOver.
         let toolbar = NSToolbar("SearchLyricsPanel.Stacked", allowsUserCustomization: false) {
-            searchFieldItem(NSToolbarItem.Identifier("SearchLyricsPanel.TitleField"), holding: controls.titleField, border: border)
-            if LyricsSearchPanelSearchFieldBorder.separatesFields {
+            searchFieldItem(NSToolbarItem.Identifier("SearchLyricsPanel.TitleField"), holding: controls.titleField)
+            if LyricsSearchPanelSearchField.toolbarSeparatesFields {
                 NSToolbar.box.space
             }
-            searchFieldItem(NSToolbarItem.Identifier("SearchLyricsPanel.ArtistField"), holding: controls.artistField, border: border)
+            searchFieldItem(NSToolbarItem.Identifier("SearchLyricsPanel.ArtistField"), holding: controls.artistField)
             // On macOS 26 the spinner otherwise shares the search button's
             // glass, and while stopped leaves an empty slot in it. Setting
             // isBordered, though it already reads false, is what keeps the
@@ -119,15 +118,13 @@ enum SearchLyricsStackedLayout {
     }
 
     /// From macOS 26 a toolbar draws nothing around a field in a plain view
-    /// item: the glass border holds the field in a search item, which the
-    /// toolbar puts on its glass, and the outline border has the field draw
-    /// its own.
+    /// item, so the field goes in a search item, which the toolbar puts on
+    /// its glass.
     private static func searchFieldItem(
         _ identifier: NSToolbarItem.Identifier,
-        holding searchField: LyricsSearchPanelSearchField,
-        border: LyricsSearchPanelSearchFieldBorder
+        holding searchField: LyricsSearchPanelSearchField
     ) -> ToolbarItem {
-        if border.holdsFieldsInSearchItems {
+        if LyricsSearchPanelSearchField.toolbarHoldsFieldsInSearchItems {
             return NSToolbar.Search(identifier, searchField: searchField)
                 .label(searchField.placeholderString)
         }
