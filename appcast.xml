@@ -5,6 +5,47 @@
         <description>Most recent changes with links to updates.</description>
         <language>en</language>
         <item>
+            <title>1.10.0</title>
+            <pubDate>Sun, 13 Dec 2026 14:23:14 +0000</pubDate>
+            <sparkle:version>11000999</sparkle:version>
+            <sparkle:shortVersionString>1.10.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<h2>What's New</h2>
+<h3>Upgrading</h3>
+<ul>
+<li>This version requires macOS 14 or later.</li>
+<li>Apple Music and Musixmatch tokens are now kept in the Keychain; an older version asks for them again.</li>
+</ul>
+<h3>New</h3>
+<ul>
+<li>The Search Lyrics window is redesigned, with a side-by-side or stacked layout in Preferences → Lab.</li>
+<li>The Search Lyrics preview follows playback and sweeps the playing line as it is sung.</li>
+<li>The Search Lyrics window searches again when the song changes while it is open.</li>
+<li>Lyrics from the playing app's own service, such as QQ Music, rank higher: Preferences → Source.</li>
+</ul>
+<h3>Improvements</h3>
+<ul>
+<li>Writing lyrics to Music automatically no longer replaces lyrics you added there yourself.</li>
+<li>System-wide now playing keeps following an allowed player, such as foobar2000, while a browser plays. (#219)</li>
+</ul>
+<h3>Fixes</h3>
+<ul>
+<li>Fixed Apple Music lyrics being ignored for some songs. (#229)</li>
+<li>A song still without lyrics is searched again once Apple Music accepts your token.</li>
+<li>Lyrics no longer keep running after a pause in the system-wide now playing application.</li>
+<li>The <strong>Enable lyrics filter</strong> switch works again.</li>
+<li>A custom lyrics folder is no longer forgotten after you move or rename it.</li>
+<li>Lyrics for songs with very long titles can now be saved.</li>
+<li>Choosing lyrics by hand no longer freezes the app while Music is busy.</li>
+<li>A search result dragged to Finder is saved under its title and artist.</li>
+</ul>
+<h3>Acknowledgements</h3>
+<ul>
+<li>@dongge0210 (#230, #232, LyricsKit #8) fixed the Apple Music lyrics issues above and tracked down the missed pauses.</li>
+</ul>]]></description>
+            <enclosure url="https://github.com/MxIris-LyricsX-Project/LyricsX/releases/download/v1.10.0/LyricsX_1.10.0+11000999.zip" length="11673820" type="application/octet-stream" sparkle:edSignature="ZC8DrZx6WvIC+ioIuKocwOB+Ls46WfZqKcFOMnDJ4L7IvoftYvmZdXsfqLxaNUEyiAh/6AiCB7B5Vi85hzqsCA==" />
+        </item>
+        <item>
             <title>1.9.2</title>
             <pubDate>Sat, 21 Nov 2026 16:04:06 +0000</pubDate>
             <sparkle:version>10902999</sparkle:version>
