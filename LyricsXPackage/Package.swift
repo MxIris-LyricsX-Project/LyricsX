@@ -100,12 +100,23 @@ let package = Package(
         ),
         .package(
             url: "https://github.com/Mx-Iris/UIFoundation",
-            // 0.42.0 is the first release with PlaybackSlider.
-            from: "0.42.0",
-            // The panel's scrubber, PlaybackSlider, draws Music's colours with
-            // plus-lighter blending, a private Core Animation filter that
-            // UIFoundation compiles in only under this trait.
-            traits: ["AppleInternal"]
+            // 0.42.0 is the first release with PlaybackSlider; the settings
+            // layer is written against PersistentSettings as of 0.53.1.
+            from: "0.53.1",
+            // AppleInternal: the panel's scrubber, PlaybackSlider, draws
+            // Music's colours with plus-lighter blending, a private Core
+            // Animation filter that UIFoundation compiles in only under this
+            // trait. Settings: UIFoundationSettings (PersistentSettings and
+            // its store) is compiled only under this trait.
+            traits: ["AppleInternal", "Settings"]
+        ),
+        .package(
+            url: "https://github.com/pointfreeco/swift-dependencies",
+            from: "1.17.0"
+        ),
+        .package(
+            url: "https://github.com/SwiftyLab/MetaCodable",
+            from: "1.6.0"
         ),
         .package(
             url: "https://github.com/Lakr233/MSDisplayLink",

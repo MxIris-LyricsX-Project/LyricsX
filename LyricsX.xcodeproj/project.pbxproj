@@ -679,10 +679,11 @@
 			repositoryURL = "https://github.com/Mx-Iris/UIFoundation";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 0.42.0;
+				minimumVersion = 0.53.1;
 			};
 			traits = (
 				AppleInternal,
+				Settings,
 			);
 		};
 		F00DA0020A0A0A0A0A0A0A02 /* XCRemoteSwiftPackageReference "MSDisplayLink" */ = {

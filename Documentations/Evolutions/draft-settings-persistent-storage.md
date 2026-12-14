@@ -1,6 +1,6 @@
 # Draft - 设置存储迁到 UIFoundation 的 PersistentSettings
 
-- **状态**: Accepted
+- **状态**: In Progress
 - **作者**: JH
 - **创建日期**: 2026-12-14
 - **最后更新**: 2026-12-14
@@ -448,18 +448,22 @@ SettingsMigration.run(domain: [String: Any], into settings: Settings) -> (copied
 ### 发布
 
 - 不新增权限、entitlement 或隐私清单条目；app 不沙盒，写 Application Support 不需要授权。
+- 发版用的项目版本表里 FrameworkToolbox 从 0.15.0 升到 0.21.0（UIFoundation 0.53.1 要求至少 0.19.0）。日常的 workspace 构建本来就用 0.21.0；
+  它的 0.14.0 修过 macOS 26.4 以下的启动崩溃，发版前在 macOS 15 虚拟机上确认 Release 能启动。
 - 新增的 Swift 包都静态链接进 app，不新增 framework；UIFoundation 只多编进 `UIFoundationSettings`。发版前照常手动跑一次 CI 试运行，
   确认签名与公证不受影响。
 - 这一版的发布说明要写一句「从这一版降级回旧版时，设置会回到升级前的样子」（与 0005 的「快捷键需要重新设置」同一版的话一起写在前面）。
 
 ## 落地步骤
 
-1. **只升 UIFoundation、加依赖，不动任何设置** —— 改动地图里 pbxproj、两份 `Package.resolved`、`LyricsXPackage/Package.swift` 的依赖部分
+1. **只升 UIFoundation、加依赖，不动任何设置**（完成） —— 改动地图里 pbxproj、两份 `Package.resolved`、`LyricsXPackage/Package.swift` 的依赖部分
    - 依赖：无
    - 行为：appBuildsAgainstUIFoundation0531WithSettingsTrait；packageResolvesSwiftDependenciesAndMetaCodable；noOtherDependencyMoves
    - 验收：删 agent DerivedData 后经 workspace 做 Debug 与 Release 构建 → 两次退出码 0，构建日志含 `-DSettings`，`Package.resolved` 的 diff 只有 UIFoundation 与新增的包；
      要你看：Apple Music 风格歌词面板的进度条拖动、点击跳转正常（`PlaybackScrubberProbes` 会在进程内开窗口，按约定不从终端跑）
-   - 证据：
+   - 证据：删产物目录后 `swift-xcode-build build --workspace … --configuration Debug` → 退出码 0（42 s），`Release` → 退出码 0（1 m 29 s，Developer ID 签名 `codesign --verify` 通过）；
+     UIFoundation 各 target 的编译命令含 `-DAppleInternal -DSettings`、`-user-module-version 0.53.1`；版本表只新增 swift-dependencies 1.17.2 一族、MetaCodable 1.6.2（带 swift-argument-parser 1.8.2），
+     UIFoundation → 0.53.1，项目那份另有 FrameworkToolbox 0.15.0 → 0.21.0（见决策日志）。要你看：面板进度条。
 2. **建 `LyricsXSettings`：模型、分支、快照、访问层、依赖入口** —— `Settings.swift`、`Settings+Branches.swift`、`ArchivedColor.swift`、`SettingsSnapshot.swift`、`SettingsAccess.swift`（不含迁移）、`SettingsAccess+DependencyValues.swift`、`InMemorySettingsStorage.swift`、测试 target
    - 依赖：步骤 1
    - 行为：aNestedWriteReachesStorage；snapshotHasTheNewValueWhenTheWriteReturns；snapshotIsReadableFromABackgroundQueue；decodingAModelLeavesTheLiveSnapshotAlone；
@@ -546,3 +550,4 @@ C2. **检查点：整个 app 跑在新存储上** —— 依赖：步骤 6、7�
 | 2026-12-14 | 文件读不出时从 `UserDefaults` 重新迁移，不是直接用默认值 | 用户确认的是「改名留存、用默认值」；`UserDefaults` 里是升级前的值，比默认值更接近用户设置，写进简报请用户确认。 |
 | 2026-12-14 | 用户批准，开始实现 | 状态改为 Accepted。 |
 | 2026-12-14 | 实现方式：每步交给新开的 subagent，照提案跑验收、写证据 | 改动约 180 处，一个会话装不下；写提案时已选带验收。 |
+| 2026-12-14 | 项目版本表里 FrameworkToolbox 随 UIFoundation 升到 0.21.0 | UIFoundation 0.53.1 要求 FrameworkToolbox 至少 0.19.0，改不回 0.15.0；取 0.21.0 与 workspace 版本表一致，日常构建已在用。 |
