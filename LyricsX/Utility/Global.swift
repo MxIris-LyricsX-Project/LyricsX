@@ -203,16 +203,22 @@ extension UserDefaults.DefaultsKeys {
     static let lyricsWindowHighlightColor = Key<NSColor>("LyricsWindowHighlightColor", transformer: .keyedArchive)
 
     // Shortcut
-    static let shortcutToggleMenuBarLyrics = Key<String>("ShortcutToggleMenuBarLyrics")
-    static let shortcutToggleKaraokeLyrics = Key<String>("ShortcutToggleKaraokeLyrics")
-    static let shortcutShowLyricsWindow = Key<String>("ShortcutShowLyricsWindow")
-    static let shortcutOffsetIncrease = Key<String>("ShortcutOffsetIncrease")
-    static let shortcutOffsetDecrease = Key<String>("ShortcutOffsetDecrease")
-    static let shortcutWriteToiTunes = Key<String>("ShortcutWriteToiTunes")
-    static let shortcutSearchLyrics = Key<String>("ShortcutSearchLyrics")
-    static let shortcutWrongLyrics = Key<String>("ShortcutWrongLyrics")
-    static let shortcutNextLyricsCandidate = Key<String>("ShortcutNextLyricsCandidate")
-    static let shortcutTogglePreferences = Key<String>("ShortcutTogglePreferences")
+    // Where MASShortcut kept the global shortcuts, each an NSKeyedArchiver
+    // archive of a `MASShortcut` (key code and Cocoa modifier flags). Nothing
+    // reads or writes them since the move to KeyboardShortcuts, which keeps its
+    // own `KeyboardShortcuts_…` keys (see `KeyboardShortcutNames.swift`). They
+    // stay so a downgraded build still finds the shortcuts it knew; the user's
+    // shortcuts are not carried over.
+    static let shortcutToggleMenuBarLyrics = Key<Data?>("ShortcutToggleMenuBarLyrics")
+    static let shortcutToggleKaraokeLyrics = Key<Data?>("ShortcutToggleKaraokeLyrics")
+    static let shortcutShowLyricsWindow = Key<Data?>("ShortcutShowLyricsWindow")
+    static let shortcutOffsetIncrease = Key<Data?>("ShortcutOffsetIncrease")
+    static let shortcutOffsetDecrease = Key<Data?>("ShortcutOffsetDecrease")
+    static let shortcutWriteToiTunes = Key<Data?>("ShortcutWriteToiTunes")
+    static let shortcutSearchLyrics = Key<Data?>("ShortcutSearchLyrics")
+    static let shortcutWrongLyrics = Key<Data?>("ShortcutWrongLyrics")
+    static let shortcutNextLyricsCandidate = Key<Data?>("ShortcutNextLyricsCandidate")
+    static let shortcutTogglePreferences = Key<Data?>("ShortcutTogglePreferences")
 
     // Filter
     static let lyricsFilterEnabled = Key<Bool>("LyricsFilterEnabled")

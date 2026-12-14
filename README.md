@@ -73,7 +73,7 @@ LyricsX use custom lyrics file format "LRCX" which support word time tag, multi-
 - [TouchBarHelper](https://github.com/ddddxxx/TouchBarHelper)
 - [CombineX](https://github.com/cx-org/CombineX)
 - [SnapKit](https://github.com/SnapKit/SnapKit)
-- [MASShortcut](https://github.com/shpakovski/MASShortcut)
+- [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts)
 - [Sparkle](https://github.com/sparkle-project/Sparkle)
 - [Then](https://github.com/devxoul/Then)
 

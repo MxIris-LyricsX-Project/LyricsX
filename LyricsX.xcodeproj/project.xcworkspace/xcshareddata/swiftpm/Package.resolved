@@ -1,5 +1,5 @@
 {
-  "originHash" : "0ab5d289fd98a0ee552b4e50fae43f5e99ab707468394dd28cc9f7bf7d31a22c",
+  "originHash" : "a95ef34e8471be320d9e3f2c6cfb34d5acc4e81fbf5e9583acc8ae84f2d9a0e8",
   "pins" : [
     {
       "identity" : "associatedobject",
@@ -47,6 +47,15 @@
       }
     },
     {
+      "identity" : "keyboardshortcuts",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sindresorhus/KeyboardShortcuts",
+      "state" : {
+        "revision" : "772133d9dbe800fdac0473226822994c5c162c58",
+        "version" : "3.1.0"
+      }
+    },
+    {
       "identity" : "launchatlogin-legacy",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/sindresorhus/LaunchAtLogin-Legacy",
@@ -71,15 +80,6 @@
       "state" : {
         "revision" : "83f13dcde8fcbc501b3ccf1cc6b278924e42024c",
         "version" : "0.1.0"
-      }
-    },
-    {
-      "identity" : "masshortcut",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/shpakovski/MASShortcut",
-      "state" : {
-        "branch" : "master",
-        "revision" : "6f2603c6b6cc18f64a799e5d2c9d3bbc467c413a"
       }
     },
     {
