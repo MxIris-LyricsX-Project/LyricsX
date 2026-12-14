@@ -99,8 +99,11 @@ extension KeyboardShortcuts.Name {
 
 ### 二、storyboard 保留占位视图，recorder 在代码里插入
 
-10 个格子里的 `customView` **保留原样不动**（id、grid 位置、160 × 19 的约束全部不变），
-只把 `customClass="MASShortcutView"` 去掉，让它退回普通 `NSView`。
+10 个格子里的 `customView` **保留**（id、grid 位置、160pt 宽度约束不变），
+去掉 `customClass="MASShortcutView"` 让它退回普通 `NSView`，去掉 `associatedUserDefaultsKey`
+运行时属性（「搜索歌词」那格的 `isRemovedDuringMASReview` 留着）。高度约束改成只在
+Interface Builder 里生效（`placeholder="YES"`，即「Remove at build time」），运行时占位的高度
+由插进去的 recorder 决定。
 `PreferenceShortcutViewController` 为这 10 个占位各拉一个 `@IBOutlet`，在 `viewDidLoad` 里
 按「占位 → Name」的对应表创建 `RecorderCocoa` 并铺满占位（四边 0 约束）。
 
@@ -149,7 +152,7 @@ Xcode 项目里加 `KeyboardShortcuts`（`from: "3.1.0"`），移除 `MASShortcu
 | `LyricsX.xcodeproj/project.pbxproj`、`…/swiftpm/Package.resolved` | 加 `KeyboardShortcuts`（`from: "3.1.0"`）；最后删 `MASShortcut` | 换库 | 1、5 |
 | `LyricsX/Utility/KeyboardShortcutNames.swift`（新） | 声明 10 个 `KeyboardShortcuts.Name` | 名字集中在一处，`rawValue` 与旧键错开 | 2 |
 | `LyricsX/Component/AppDelegate.swift` | `setupShortcuts()` 改用 `onKeyDown(for:)`；删 `extension MASShortcutBinder`；删 `import MASShortcut` | 触发换库 | 3、5 |
-| `LyricsX/Supporting Files/Base.lproj/Preferences.storyboard` | 10 个 `customView` 去掉 `customClass` 与 `associatedUserDefaultsKey`，连 outlet；按实际渲染调整尺寸约束、行高、页高 | `RecorderCocoa` 进不了 storyboard | 4 |
+| `LyricsX/Supporting Files/Base.lproj/Preferences.storyboard` | 10 个 `customView` 去掉 `customClass` 与 `associatedUserDefaultsKey`，连 outlet；高度约束改为设计期占位 | `RecorderCocoa` 进不了 storyboard | 4 |
 | `LyricsX/Preferences/PreferenceShortcutViewController.swift` | 10 个占位 outlet，`viewDidLoad` 里插入 `RecorderCocoa`；删 `import MASShortcut` | 同上 | 4、5 |
 | `LyricsX/Utility/Global.swift` | 10 个 `shortcut*` 旧键标注「仅供降级」，类型声明的错误随注释说明 | 旧键保留给降级 | 5 |
 | `ReleaseNotes/<version>_en.md`、`_zh.md` | 写明「快捷键需要重新设置」 | 升级后快捷键为空 | 6 |
@@ -241,10 +244,11 @@ private func setupShortcuts() {
 MainActor.assumeIsolated { setupShortcuts() }
 ```
 
-**占位视图的高度约束要重新量。** 现在是 19pt（贴合 `MASShortcutView` 的自绘尺寸）；
+**占位视图的高度交给 recorder。** 原来的 19pt 贴合 `MASShortcutView` 的自绘尺寸，会把搜索框压扁。
 `RecorderCocoa` 的固有宽度是 130pt、初始高度 24pt（`RecorderCocoa.swift:40`、`:187`），
-固有高度跟随系统 `NSSearchField`（macOS 26 起常规尺寸的控件更高）。19pt 会把搜索框压扁，
-落地时按实际渲染调整这 10 条约束，并相应调整 grid 行高与「快捷键」页的视图高度。
+固有高度跟随系统 `NSSearchField`，各系统版本不一样。所以高度约束只留在设计期（设成 24pt），
+运行时去掉，占位视图被四边约束撑成 recorder 自己的高度；宽度仍固定 160pt。grid 行高是 30pt、
+单元格纵向居中，放得下常规尺寸的搜索框，行高与页面高度都不用改。
 
 ## 替代方案考量
 
@@ -310,9 +314,9 @@ LyricsXPackage 已经满足。
 2. （已完成）新增 `KeyboardShortcutNames.swift`，声明 10 个 `Name`。此时无人使用，仍能独立构建。
 3. （已完成）`setupShortcuts()` 改用 `KeyboardShortcuts.onKeyDown`，删掉 `extension MASShortcutBinder`。
    此时快捷键可触发但还没有 UI 能设置它们 —— 可构建、可运行。
-4. storyboard 去掉 10 处 `customClass="MASShortcutView"` 与 `associatedUserDefaultsKey`
+4. （已完成）storyboard 去掉 10 处 `customClass="MASShortcutView"` 与 `associatedUserDefaultsKey`
    运行时属性，为占位视图拉 outlet；`PreferenceShortcutViewController` 插入 recorder。
-   **实际渲染后调整 10 条尺寸约束、grid 行高与页面高度**（19pt → 按 `RecorderCocoa` 的 24pt 固有高度）。
+   10 条高度约束改为设计期占位（`placeholder="YES"`），运行时高度跟随 recorder。
 5. 移除 `MASShortcut` 依赖与全部 `import MASShortcut`；`Global.swift` 的 10 个旧键加弃用注释。
 6. 补发布说明的「快捷键需重新设置」提示（中英各一份）。
 7. 手工验证：10 个快捷键逐个录制 → 触发 → 重启 app 后仍在；录一个与系统冲突的组合，
@@ -333,3 +337,4 @@ LyricsXPackage 已经满足。
 | 2026-12-14 | 可选工序 | 在当前会话里实现，不交给 subagent；不补验收：关键行为由构建与测试覆盖，快捷键页布局与按键触发要用户手动看。 |
 | 2026-12-14 | 用户批准，开始实现 | 状态改 Accepted，实现分支 `feature/keyboard-shortcuts-library-swap`。 |
 | 2026-12-14 | 触发直接调用 `AppDelegate` 的方法，`setupShortcuts()` 标 `@MainActor` | 原方案把「绑 Selector」的重载改写成辅助函数；实现时发现这些动作方法都不看 `sender`、也没有别的响应者实现同名 selector，直接调用更简单且有编译期检查。KeyboardShortcuts 的 API 是 main actor 隔离的，`AppDelegate` 不是，所以经 `MainActor.assumeIsolated` 调用。 |
+| 2026-12-14 | 占位视图的高度约束改为设计期占位，不按渲染结果调整行高与页高 | 原方案要在实际渲染后调整 10 条高度约束、行高与页高；搜索框的高度随系统版本变，写死任何一个值都会在下一版系统上不对。改为只在 Interface Builder 里保留高度约束，运行时由 recorder 的固有高度撑开；30pt 的行高放得下常规尺寸的搜索框。 |
