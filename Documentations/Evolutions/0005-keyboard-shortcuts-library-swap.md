@@ -1,12 +1,12 @@
 # 0005 - 快捷键库从 MASShortcut 换成 KeyboardShortcuts
 
-- **状态**: Draft
+- **状态**: Accepted
 - **作者**: JH
 - **创建日期**: 2026-08-11
-- **最后更新**: 2026-08-11
+- **最后更新**: 2026-12-14
 - **所属愿景**: 无
-- **关联提案**: [0001 切换到下一条歌词候选](0001-next-lyrics-candidate.md)（它新增的「下一条歌词候选」是当前 10 个快捷键之一，本提案连同它一起搬）
-- **实现分支 / PR**: 待定
+- **关联提案**: [0001 切换到下一条歌词候选](0001-next-lyrics-candidate.md)（它新增的「下一条歌词候选」是当前 10 个快捷键之一，本提案连同它一起搬）；[0006 设置界面迁移到 SwiftUI](0006-swiftui-settings.md)（设置迁移分三步：本提案换快捷键库，之后换设置存储，最后 0006 换界面）
+- **实现分支 / PR**: `feature/keyboard-shortcuts-library-swap`
 - **配套文档**: 待定 —— 落地时登记实现说明 / 使用指南的链接
 
 ## 摘要
@@ -39,25 +39,25 @@
 
 ## 前期调研
 
-- **现状：触发** —— `AppDelegate.setupShortcuts()`（`LyricsX/Component/AppDelegate.swift:195-208`）
-  用 `MASShortcutBinder.shared()` 绑定 10 个快捷键；辅助方法在同文件 `:502-521`
+- **现状：触发** —— `AppDelegate.setupShortcuts()`（`LyricsX/Component/AppDelegate.swift:221-233`）
+  用 `MASShortcutBinder.shared()` 绑定 10 个快捷键；辅助方法在同文件 `:602-620`
   的 `extension MASShortcutBinder`（三个重载：绑闭包、绑 `Selector`、绑「翻转某个 Bool 偏好」）。
-- **现状：录制 UI** —— 「快捷键」页是一个 `NSGridView`（`Preferences.storyboard:1316`，
+- **现状：录制 UI** —— 「快捷键」页是一个 `NSGridView`（`Preferences.storyboard:1321`，
   10 行 × 2 列），第 2 列每格放一个 `customClass="MASShortcutView"` 的 `customView`，
-  各带一条 `associatedUserDefaultsKey` 运行时属性指向偏好键（`:1346-1552`）。
+  各带一条 `associatedUserDefaultsKey` 运行时属性指向偏好键（`:1351-1556`）。
   每个都被约束成固定 160 × 19。
-- **现状：存储格式与声明不符** —— `Global.swift:156-165` 把 10 个键声明成 `Key<String>`，
+- **现状：存储格式与声明不符** —— `Global.swift:205-215` 把 10 个键声明成 `Key<String>`，
   但 `MASShortcutBinder` 实际写入的是 `NSKeyedArchiver` 归档的 `MASShortcut` 对象。
   实测本机 `defaults read com.JH.LyricsX ShortcutShowLyricsWindow` 返回 135 字节的二进制 plist，
   解出来是 `$archiver: NSKeyedArchiver`。归档里两个字段：`"KeyCode"` 与 `"ModifierFlags"`
   （`MASShortcut.m:4-5`），后者是 Cocoa 的 `NSEventModifierFlags`。
-- **KeyboardShortcuts 的现状** —— 最新 release `3.0.1`（2026-06-17），仓库活跃，2692 stars。
-- **最低系统版本不成问题** —— 它的 `Package.swift` 声明 `.macOS(.v10_15)`，远低于 LyricsX 的 12.0。
+- **KeyboardShortcuts 的现状** —— 最新 release `3.1.0`（2026-09-11），仓库活跃。
+- **最低系统版本不成问题** —— 它的 `Package.swift` 声明 `.macOS(.v10_15)`，远低于 LyricsX 的 14.0。
 - **工具链要求** —— 它的 `Package.swift` 是 `swift-tools-version:6.2`，并开启
   `.defaultIsolation(MainActor.self)` 等 upcoming feature。LyricsXPackage 已经是 Swift 6.2 工具链，
   不构成障碍；但这意味着**不能降级到更老的 Xcode 构建**。
 - **`RecorderCocoa` 进不了 storyboard（已查证，不是推测）** ——
-  `Sources/KeyboardShortcuts/RecorderCocoa.swift:186`：
+  `Sources/KeyboardShortcuts/RecorderCocoa.swift:216`（3.1.0）：
 
   ```swift
   @available(*, unavailable)
@@ -76,11 +76,11 @@
 - **存储与 API** ——
   - 键名 `KeyboardShortcuts_<Name.rawValue>`，值是 `Shortcut` 的 JSON
     （`{"carbonKeyCode":…,"carbonModifiers":…}`），写死用 `UserDefaults.standard`
-    （`KeyboardShortcuts.swift:578-601`）。LyricsX 这 10 个键本来就在 `.standard`，不冲突。
-  - `Name` 的 `rawValue` **不能含 `.`**（用作 KVO key path，`Name.swift:29`）。
+    （`KeyboardShortcuts.swift:589-612`）。LyricsX 这 10 个键本来就在 `.standard`，不冲突。
+  - `Name` 的 `rawValue` 有合法性检查（`KeyboardShortcuts.isValidShortcutName`，`Name.swift:35`），不能含 `.`。
   - 触发用 `KeyboardShortcuts.onKeyDown(for:action:)` / `onKeyUp(for:action:)`
-    （`KeyboardShortcuts.swift:545`、`:573`）。
-  - 另有 `NSMenuItem.setShortcut(for:)`（`NSMenuItem++.swift:108`），能让菜单项自动显示并跟随
+    （`KeyboardShortcuts.swift:556`、`:584`）。
+  - 另有 `NSMenuItem.setShortcut(for:)`（`NSMenuItem++.swift:103`），能让菜单项自动显示并跟随
     用户设置的快捷键 —— 本提案不用，见非目标。
 
 ## 提议方案
@@ -122,7 +122,7 @@ KeyboardShortcuts.onKeyDown(for: .toggleMenuBarLyrics) {
 
 ### 四、依赖增删
 
-Xcode 项目里加 `KeyboardShortcuts`（`from: "3.0.1"`），移除 `MASShortcut`。
+Xcode 项目里加 `KeyboardShortcuts`（`from: "3.1.0"`），移除 `MASShortcut`。
 
 ### 非目标
 
@@ -135,6 +135,40 @@ Xcode 项目里加 `KeyboardShortcuts`（`from: "3.0.1"`），移除 `MASShortcu
 - **不改这 10 个快捷键的默认值** —— 现在全部无默认值，保持不变。
   `Name(_:initial:)` 支持默认快捷键，但作者自己也提醒别用（抢用户已有的快捷键很讨厌）。
 - **不动 `Global.swift` 里那 10 个旧的 `Key<String>` 声明的存在** —— 见「数据与配置兼容」。
+
+## 改动地图
+
+| 文件 / 类型 | 改什么 | 为什么 | 步骤 |
+|---|---|---|---|
+| `LyricsX.xcodeproj/project.pbxproj`、`…/swiftpm/Package.resolved` | 加 `KeyboardShortcuts`（`from: "3.1.0"`）；最后删 `MASShortcut` | 换库 | 1、5 |
+| `LyricsX/Utility/KeyboardShortcutNames.swift`（新） | 声明 10 个 `KeyboardShortcuts.Name` | 名字集中在一处，`rawValue` 与旧键错开 | 2 |
+| `LyricsX/Component/AppDelegate.swift` | `setupShortcuts()` 改用 `onKeyDown(for:)`；删 `extension MASShortcutBinder`；删 `import MASShortcut` | 触发换库 | 3、5 |
+| `LyricsX/Supporting Files/Base.lproj/Preferences.storyboard` | 10 个 `customView` 去掉 `customClass` 与 `associatedUserDefaultsKey`，连 outlet；按实际渲染调整尺寸约束、行高、页高 | `RecorderCocoa` 进不了 storyboard | 4 |
+| `LyricsX/Preferences/PreferenceShortcutViewController.swift` | 10 个占位 outlet，`viewDidLoad` 里插入 `RecorderCocoa`；删 `import MASShortcut` | 同上 | 4、5 |
+| `LyricsX/Utility/Global.swift` | 10 个 `shortcut*` 旧键标注「仅供降级」，类型声明的错误随注释说明 | 旧键保留给降级 | 5 |
+| `ReleaseNotes/<version>_en.md`、`_zh.md` | 写明「快捷键需要重新设置」 | 升级后快捷键为空 | 6 |
+
+## 架构图
+
+```text
+LyricsX (app target) dependencies
+- MASShortcut                       archived Objective-C library
++ KeyboardShortcuts 3.1.0
+
+AppDelegate.setupShortcuts()
+- MASShortcutBinder.shared().bindShortcut(withDefaultsKey: "Shortcut…")      ×10
++ KeyboardShortcuts.onKeyDown(for: .toggleMenuBarLyrics) { … }              ×10
+
+  PreferenceShortcutViewController : PreferenceViewController
+    NSGridView                       (Preferences.storyboard, layout unchanged)
+-     MASShortcutView ×10            customClass + associatedUserDefaultsKey
++     NSView placeholder ×10         @IBOutlet
++       KeyboardShortcuts.RecorderCocoa : NSSearchField   added in viewDidLoad
+
+UserDefaults.standard
+  "Shortcut…" ×10                    kept, never read again (downgrade only)
++ "KeyboardShortcuts_…" ×10          written by the library
+```
 
 ## 详细设计
 
@@ -198,7 +232,8 @@ private func setupShortcuts() {
 ```
 
 **占位视图的高度约束要重新量。** 现在是 19pt（贴合 `MASShortcutView` 的自绘尺寸）；
-`RecorderCocoa` 的固有尺寸是 130 × 24（`RecorderCocoa.swift:156`）。19pt 会把搜索框压扁，
+`RecorderCocoa` 的固有宽度是 130pt、初始高度 24pt（`RecorderCocoa.swift:40`、`:187`），
+固有高度跟随系统 `NSSearchField`（macOS 26 起常规尺寸的控件更高）。19pt 会把搜索框压扁，
 落地时按实际渲染调整这 10 条约束，并相应调整 grid 行高与「快捷键」页的视图高度。
 
 ## 替代方案考量
@@ -241,13 +276,14 @@ private func setupShortcuts() {
 - **旧的 10 个 `Shortcut*` 偏好键不删、不读、不写**，成为孤儿数据（每个几十到一百多字节）。
   保留的理由是降级：用户装回旧版本时，快捷键还在。
 - 新数据写在 `KeyboardShortcuts_*` 系列键上，两套互不干扰。
+- 之后设置存储即使改成 JSON 文件，快捷键也仍在 `UserDefaults.standard`：库写死了存储位置，不支持别的 suite 或自定义存储。
 - 无迁移，因此没有「迁移失败」这个状态；用户看到的就是一页空白的快捷键设置。
 - `Global.swift` 里那 10 个 `Key<String>` 声明保留但标注为「已弃用，仅供降级读取」——
   顺带修正一个既有的错误：它们声明成 `String` 而实际存的是归档 `Data`。
 
 ### 平台与最低版本
 
-不变（macOS 12+）。KeyboardShortcuts 要求 macOS 10.15，低于本项目。
+不变（macOS 14+）。KeyboardShortcuts 要求 macOS 10.15，低于本项目。
 构建侧要求 Swift 6.2 工具链（依赖的 `Package.swift` 是 `swift-tools-version:6.2`），
 LyricsXPackage 已经满足。
 
@@ -259,7 +295,7 @@ LyricsXPackage 已经满足。
 
 ## 落地步骤
 
-1. Xcode 项目加 `KeyboardShortcuts`（`from: "3.0.1"`）依赖，**先不删 MASShortcut** ——
+1. Xcode 项目加 `KeyboardShortcuts`（`from: "3.1.0"`）依赖，**先不删 MASShortcut** ——
    这一步应能独立构建通过。
 2. 新增 `KeyboardShortcutNames.swift`，声明 10 个 `Name`。此时无人使用，仍能独立构建。
 3. `setupShortcuts()` 改用 `KeyboardShortcuts.onKeyDown`，删掉 `extension MASShortcutBinder`。
@@ -283,3 +319,6 @@ LyricsXPackage 已经满足。
 | 2026-08-11 | Created as Draft | 起因：用户指出 MASShortcut 已无人维护，且其录制控件在 macOS 26 上与系统 UI 不匹配，要求换成 sindresorhus/KeyboardShortcuts。 |
 | 2026-08-11 | 查证「支持 Storyboard」的说法 | 用户认为该库支持 Storyboard 与绑定。实测 `RecorderCocoa.init?(coder:)` 标了 `@available(*, unavailable)` 且 `fatalError`，**不能**直接放进 storyboard；作者在 issue #14 明确拒绝支持。可行的是作者本人给的替代做法：IB 里放空占位、代码里 `addSubview`。方案据此确定为「保留占位视图 + 代码插入」，storyboard 的布局与本地化因此仍然不用动。 |
 | 2026-08-11 | 不做数据迁移 | 用户决定：快捷键只有 10 个，升级后重新设置即可，不值得为一次性迁移写解归档代码。可行的迁移路径已在「替代方案考量」留档。 |
+| 2026-12-14 | 重新核对事实，作为设置迁移的第一步 | 用户决定把设置迁移拆成三份提案依次落地（换快捷键库 → 换设置存储 → 换设置界面），本提案先做。核对后结论不变：`RecorderCocoa` 仍是 `NSSearchField` 子类、仍进不了 storyboard；库升到 3.1.0，项目最低系统已是 14.0，行号随代码更新。「不迁移已存快捷键」的决定保留。 |
+| 2026-12-14 | 可选工序 | 在当前会话里实现，不交给 subagent；不补验收：关键行为由构建与测试覆盖，快捷键页布局与按键触发要用户手动看。 |
+| 2026-12-14 | 用户批准，开始实现 | 状态改 Accepted，实现分支 `feature/keyboard-shortcuts-library-swap`。 |
