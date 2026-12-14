@@ -1,6 +1,6 @@
 # 0005 - 快捷键库从 MASShortcut 换成 KeyboardShortcuts
 
-- **状态**: Accepted
+- **状态**: In Progress
 - **作者**: JH
 - **创建日期**: 2026-08-11
 - **最后更新**: 2026-12-14
@@ -295,7 +295,7 @@ LyricsXPackage 已经满足。
 
 ## 落地步骤
 
-1. Xcode 项目加 `KeyboardShortcuts`（`from: "3.1.0"`）依赖，**先不删 MASShortcut** ——
+1. （已完成）Xcode 项目加 `KeyboardShortcuts`（`from: "3.1.0"`）依赖，**先不删 MASShortcut** ——
    这一步应能独立构建通过。
 2. 新增 `KeyboardShortcutNames.swift`，声明 10 个 `Name`。此时无人使用，仍能独立构建。
 3. `setupShortcuts()` 改用 `KeyboardShortcuts.onKeyDown`，删掉 `extension MASShortcutBinder`。
