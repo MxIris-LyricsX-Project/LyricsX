@@ -336,9 +336,9 @@ func aColourBindingThroughTheTransformerWorksBothWays() throws {
     settings.desktopLyrics.desktopLyricsShadowColor = ArchivedColor(.systemOrange)
     #expect(components(of: target.color) == components(of: .systemOrange))
 
-    let bindingInfo = try #require(target.infoForBinding(NSBindingName("color")))
-    let observedObject = try #require(bindingInfo[.observedObject] as? NSObject)
-    let observedKeyPath = try #require(bindingInfo[.observedKeyPath] as? String)
+    let bindingInformation = try #require(target.infoForBinding(NSBindingName("color")))
+    let observedObject = try #require(bindingInformation[.observedObject] as? NSObject)
+    let observedKeyPath = try #require(bindingInformation[.observedKeyPath] as? String)
     let transformer = try #require(ValueTransformer(forName: SecureColorUnarchiveTransformer.name))
     observedObject.setValue(transformer.reverseTransformedValue(NSColor.systemPurple), forKeyPath: observedKeyPath)
 

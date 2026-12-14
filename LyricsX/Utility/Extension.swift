@@ -166,6 +166,7 @@ extension SettingsSnapshotReader {
 }
 
 /// Resolves the bookmark of the folder chosen for saving lyrics.
+@Loggable(subsystem: "com.JH.LyricsX.diagnostics", category: "LyricsCustomSavingDirectory")
 enum LyricsCustomSavingDirectory {
     struct Resolution {
         let directoryURL: URL
@@ -190,7 +191,7 @@ enum LyricsCustomSavingDirectory {
             let renewedBookmark = bookmarkDataIsStale ? makeRenewedBookmark(for: directoryURL) : nil
             return Resolution(directoryURL: directoryURL, renewedBookmark: renewedBookmark)
         } catch {
-            log(error.localizedDescription)
+            #log(.error, "Could not resolve the custom lyrics folder's bookmark: \(error.localizedDescription, privacy: .public)")
             return nil
         }
     }

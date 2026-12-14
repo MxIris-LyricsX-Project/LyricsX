@@ -459,6 +459,7 @@ SettingsAccess then assigns each branch that changed back to the live model, and
   - 「偏好双语歌词」「简繁转换」不再跟着之后的系统语言变化；
   - 以后的版本改某项默认值，老用户不会自动拿到，要改得另写迁移。
 - **降级**：旧键原样保留、此后不再写，所以降级回旧版看到的是升级前的设置，升级后的改动不会带过去（用户已接受）。
+  反方向同理：降级后在旧版里改的设置写在 `UserDefaults`，再升级时 `Settings.json` 已经存在，不会再迁移，这些改动也带不回来。
   `aiLyricsTranslationEnabled` 也不再随引擎同步。
 - **文件读不出**：改名成 `Settings.unreadable-<时间>.json` 留着，从 `UserDefaults` 重新迁移（升级前的值），之后照常保存；不弹窗，只记日志。
 - 迁移里个别值类型对不上：跳过那一项、保留默认值，记日志，不影响其余项。
@@ -523,7 +524,9 @@ C1. **检查点：模型、迁移、代理合起来能接住真实设置**（完
      启动验收没跑：用户从 Xcode 跑的同 bundle ID 的 Debug 版正开着，再起一个会抢同一份设置，退出时还可能关掉用户那个；改为要你看（见 C2）。
 6. **后台读者改读快照，后台写回主线程**（完成） —— 改动地图里步骤 6 的各行
    - 依赖：步骤 5
-   - 行为：backgroundReadersNeverTouchSettingsAccess；bookmarkRenewalWritesOnTheMainThread（写回经 `@MainActor` 的 `SettingsAccess.replaceCustomSavingPathBookmark`，`SettingsBookmarkRenewalTests` 测它只盖旧书签）
+   - 行为：后台读者不碰 `SettingsAccess`（一次性验证：严格并发构建；常驻防线是 Debug 下 `SettingsAccess` 的 `dispatchPrecondition`，以及后台写正在用的模型时的 trap）；
+     书签续期回主线程、只盖旧书签 → `aRenewedBookmarkReplacesTheStaleOneItWasMadeFrom`、`aRenewedBookmarkLeavesAFolderChosenSinceAlone`、`aRenewedBookmarkLeavesAClearedFolderAlone`
+     （写回方法是 `@MainActor` 的 `SettingsAccess.replaceCustomSavingPathBookmark`，由编译器挡住后台调用）
    - 验收：临时 `SWIFT_STRICT_CONCURRENCY=complete` 构建，`grep` 构建日志里涉及 `SettingsAccess` 的隔离诊断 → 0 条，关回去后 Debug 构建退出码 0；
      要你看：播放一首有歌词的歌，桌面歌词、菜单栏歌词、Touch Bar 正常，Console 里没有 `dispatchPrecondition` 断言
    - 证据：`-- SWIFT_STRICT_CONCURRENCY=complete` 的 Debug 构建 → 退出码 0，app 代码 158 条隔离诊断里涉及 `settings` / `SettingsAccess` / `SettingsSnapshot` 的 0 条；
@@ -531,7 +534,8 @@ C1. **检查点：模型、迁移、代理合起来能接住真实设置**（完
      `LyricsXSettingsTests` → 退出码 0。播放验收转为要你看（见 C2）。
 7. **主线程读写与订阅换成 `settings`**（完成） —— 改动地图里步骤 7 的各行
    - 依赖：步骤 5
-   - 行为：noMovedKeyIsReadThroughUserDefaults；subscribersFireOnTheMainThread
+   - 行为：noMovedKeyIsReadThroughUserDefaults（app 源码里不再以字符串出现迁走的键名，除了列明的例外）；
+     订阅在主线程触发 → `changesSendNothingAtFirstThenOnceForEachWriteThatChangesAWatchedValue`
    - 验收：Debug 构建退出码 0；脚本在 `LyricsX/` 里搜 66 个迁走键的 `defaults[.键]`、`publisher(for:`、`observeDefaults` 用法 → 0 处
    - 证据：Debug 构建 → 退出码 0；搜索脚本（6 类写法加 5 个 `UserDefaults` 便利属性，对改动前的 HEAD 报 144 处）→ `swift files scanned: 72`、`findings: 0`；
      `LyricsXSettingsTests` → 退出码 0（43 条，新增的 `changesSendNothingAtFirstThenOnceForEachWriteThatChangesAWatchedValue` 断言处理器跑在主线程）；
@@ -607,3 +611,4 @@ C2. **检查点：整个 app 跑在新存储上**（自动部分完成，启动�
 | 2026-12-14 | 配套文档：新增实现说明 `Documentations/Internal/SettingsStorage.md`；术语表加「设置快照」并更正「翻译引擎」一条 | 只在主线程写、后台读快照是以后每次碰设置都要守的规矩；「设置快照」容易和模型、小组件快照混淆。 |
 | 2026-12-14 | 自审后补了三条缺测试的行为：书签回写的判断挪进 `SettingsAccess.replaceCustomSavingPathBookmark` 并加测试，启动加载与退出保存的顺序由读 `AppDelegate.swift` 的守卫测试守住；macOS 14 打开 Apple Music 风格窗口的办法改为编辑 `Settings.json` | 这三条原来只有读代码的证据，没有能变红的回路；那个窗口在 macOS 14 上本来只能靠 `defaults write` 打开。 |
 | 2026-12-14 | 绑定写回照 `NSUserDefaultsController` 的语义：不能为空的字段收到 nil 回到默认值，模型没变时也给该键发一次 KVO | 自审发现清空全局偏移输入框后它一直空着、实际仍用旧值；以前删键会回到默认值 0 并刷新输入框。 |
+| 2026-12-14 | 第 6、7 步的行为改写成真实的测试名，只能一次性验证的写明；补常驻测试 `noMovedKeyIsReadThroughUserDefaults` | 自审发现行为清单里有四个名字并不是测试；app 源码以字符串读迁走的键能编过，原来没有防线。 |
