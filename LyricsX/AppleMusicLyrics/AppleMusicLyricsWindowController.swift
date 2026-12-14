@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import LyricsXFoundation
+import LyricsXSettings
 import MusicPlayer
 import OpenCC
 import AppleMusicLyricsPanel
@@ -13,20 +14,18 @@ extension AppleMusicLyrics {
         private var delayedArtworkUpgrade: DispatchWorkItem?
 
         init() {
+            @Dependency(\.settingsSnapshot) var settingsSnapshot
             AppleMusicLyrics.hostEnvironment = .init(
                 player: MusicPlayers.Selected.shared,
-                isBilingualPreferred: { defaults[.preferBilingualLyrics] },
+                isBilingualPreferred: { settingsSnapshot.current.general.preferBilingualLyrics },
                 transformTranslation: { ChineseConverter.shared?.convert($0) ?? $0 },
                 displayTranslation: { lyrics, line in lyrics.displayTranslation(for: line) },
                 lyricsTimeDelay: { $0.adjustedTimeDelay },
-                translationSettingsDidChange: defaults
-                    .publisher(for: [
-                        .preferBilingualLyrics,
-                        .chineseConversionIndex,
-                        .preferredLyricsTranslationLanguage,
-                    ])
-                    .map { _ in }
-                    .eraseToAnyPublisher(),
+                translationSettingsDidChange: settingsSnapshot.changes(
+                    of: \.general.preferBilingualLyrics,
+                    \.general.chineseConversionIndex,
+                    \.translation.preferredLyricsTranslationLanguage
+                ),
                 artworkUpgrades: HighResolutionArtworkService.shared.artworkPublisher
                     .map { AppleMusicLyrics.ArtworkUpgrade(trackIdentifier: $0.trackIdentifier, image: $0.image) }
                     .eraseToAnyPublisher()

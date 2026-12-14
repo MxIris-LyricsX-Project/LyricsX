@@ -342,6 +342,8 @@ public final class SettingsSnapshotReader: Sendable {
     public var current: SettingsSnapshot { get }       // OSAllocatedUnfairLock
     /// Current value first, then every change, de-duplicated, sent on the writing (main) thread.
     public func publisher<Value: Equatable & Sendable>(for keyPath: KeyPath<SettingsSnapshot, Value>) -> AnyPublisher<Value, Never>
+    /// Nothing at first, then once per write that changes any of the watched values — for subscriptions that watched several keys.
+    public func changes<each Value: Equatable>(of keyPath: repeat KeyPath<SettingsSnapshot, each Value>) -> AnyPublisher<Void, Never>
 }
 
 @MainActor
@@ -521,11 +523,13 @@ C1. **检查点：模型、迁移、代理合起来能接住真实设置**（完
    - 证据：`-- SWIFT_STRICT_CONCURRENCY=complete` 的 Debug 构建 → 退出码 0，app 代码 158 条隔离诊断里涉及 `settings` / `SettingsAccess` / `SettingsSnapshot` 的 0 条；
      反向验证（把 `adjustedOffset` 临时改成经 `\.settings` 读）→ 退出码 65，`Main actor-isolated subscript … from a nonisolated context`。正常 Debug 构建 → 退出码 0，
      `LyricsXSettingsTests` → 退出码 0。播放验收转为要你看（见 C2）。
-7. **主线程读写与订阅换成 `settings`** —— 改动地图里步骤 7 的各行
+7. **主线程读写与订阅换成 `settings`**（完成） —— 改动地图里步骤 7 的各行
    - 依赖：步骤 5
    - 行为：noMovedKeyIsReadThroughUserDefaults；subscribersFireOnTheMainThread
    - 验收：Debug 构建退出码 0；脚本在 `LyricsX/` 里搜 66 个迁走键的 `defaults[.键]`、`publisher(for:`、`observeDefaults` 用法 → 0 处
-   - 证据：
+   - 证据：Debug 构建 → 退出码 0；搜索脚本（6 类写法加 5 个 `UserDefaults` 便利属性，对改动前的 HEAD 报 144 处）→ `swift files scanned: 72`、`findings: 0`；
+     `LyricsXSettingsTests` → 退出码 0（43 条，新增的 `changesSendNothingAtFirstThenOnceForEachWriteThatChangesAWatchedValue` 断言处理器跑在主线程）；
+     严格并发构建里设置相关隔离诊断 0 条（第一次查出 `LyricsHUDViewController` 的 `awakeFromNib` 一处，已改）。
 8. **界面绑定改指代理** —— 两份 storyboard、`Observation.swift`、代码绑定所在的 6 个文件
    - 依赖：步骤 4、7
    - 行为：storyboardsHaveNoUserDefaultsController；codeBindingsTargetSettingsBindingValues
@@ -549,6 +553,8 @@ C2. **检查点：整个 app 跑在新存储上** —— 依赖：步骤 6、7�
 
 ## 后续项
 
+- **两个静态观察者的初始值线程**：`ChineseConverter.shared` 与过滤谓词的初始值在第一次访问它们的线程上发出，之后的变化在主线程，期间读写不同步。
+  改存储之前就是这样（原来带 `.initial` 的 KVO 也一样），与本提案无关，没在这条分支上改。
 - **读不出时调 `resumeSaving()`**：UIFoundation 发版带上「读不出就暂停保存」后升级，`.failed` 分支要补调 `resumeSaving()`；
   代码里有注释，`anUnreadableFileIsMovedAsideAndTheOldValuesMigrated` 断言之后还能保存，漏加时会变红。
 - **删掉 Cocoa Bindings 代理**：0006 把设置窗口换成 SwiftUI 时整层删除（`SettingsBindingValues`、`SettingsBindingController`、`SettingsBindingKey`、`bind(_:toSetting:)`）。
@@ -582,3 +588,6 @@ C2. **检查点：整个 app 跑在新存储上** —— 依赖：步骤 6、7�
 | 2026-12-14 | 第 5 步的启动验收改为要你看 | 本机正开着用户的 Debug 版（同 bundle ID），agent 再启动一个会抢同一份设置，用 AppleScript 退出还可能关掉用户那个。 |
 | 2026-12-14 | 存储路径 helpers 搬到 app 侧的 `extension SettingsSnapshotReader`；书签续期只在模型里还是那份旧书签时才写回 | 后台调用方直接拿快照读；用户期间换了文件夹、或另一次读已续期时不会被旧值覆盖。 |
 | 2026-12-14 | 新增 `Settings.Translation.resolvedLyricsTranslationEngine`，引擎没选过按 off | 迁移已把旧 AI 开关折算进引擎，模型里不再需要回退到旧开关。 |
+| 2026-12-14 | 订一组键的订阅改用新增的 `changes(of:)`，每次写入最多触发一次 | 原来 GenericID 按键各发一次 KVO；现在更窄但不漏。 |
+| 2026-12-14 | 删掉 `UserDefaults` 上包着迁走键的 5 个便利属性；字体属性挪到 `Settings.DesktopLyrics` / `Settings.LyricsWindow`；原来 `defaults.remove` 的地方改写回该字段的默认值 | 一个偏好只有一处读写入口。 |
+| 2026-12-14 | 翻译设置的订阅不再听 `aiLyricsTranslationEnabled` | 已经没有代码写它，引擎解析也不看它。 |

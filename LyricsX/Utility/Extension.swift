@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import LyricsXFoundation
 import LyricsXSettings
 import MusicPlayer
@@ -81,20 +82,22 @@ extension NSFont {
     }
 }
 
-extension UserDefaults {
+extension Settings.DesktopLyrics {
     var desktopLyricsFont: NSFont {
         return NSFont(
-            name: self[.desktopLyricsFontName],
-            size: CGFloat(self[.desktopLyricsFontSize]),
-            fallback: self[.desktopLyricsFontNameFallback]
+            name: desktopLyricsFontName,
+            size: CGFloat(desktopLyricsFontSize),
+            fallback: desktopLyricsFontNameFallback
         )
-            ?? NSFont.systemFont(ofSize: CGFloat(self[.desktopLyricsFontSize]))
+            ?? NSFont.systemFont(ofSize: CGFloat(desktopLyricsFontSize))
     }
+}
 
+extension Settings.LyricsWindow {
     var lyricsWindowFont: NSFont {
         return LyricsHUDWindowConfiguration.textFont(
-            named: defaults[.lyricsWindowFontName],
-            size: CGFloat(defaults[.lyricsWindowFontSize])
+            named: lyricsWindowFontName,
+            size: CGFloat(lyricsWindowFontSize)
         )
     }
 }
@@ -221,24 +224,6 @@ enum LyricsCustomSavingDirectory {
     }
 }
 
-extension UserDefaults {
-    var lyricsCustomSavingPath: URL? {
-        get {
-            guard let bookmark = self[.lyricsCustomSavingPathBookmark],
-                  let resolution = LyricsCustomSavingDirectory.resolve(bookmark: bookmark) else {
-                return nil
-            }
-            if let renewedBookmark = resolution.renewedBookmark {
-                self[.lyricsCustomSavingPathBookmark] = renewedBookmark
-            }
-            return resolution.directoryURL
-        }
-        set {
-            self[.lyricsCustomSavingPathBookmark] = try? newValue?.bookmarkData(options: [.withSecurityScope])
-        }
-    }
-}
-
 extension Lyrics {
     func associateWithTrack(_ track: MusicTrack) {
         metadata.title = track.title
@@ -324,8 +309,15 @@ extension NSPredicate {
 
     private static var _lyricsPredicate: NSPredicate!
 
-    private static let observer = defaults.observe(.lyricsFilterKeys, options: [.new, .initial]) { _, change in
-        let predicates = change.newValue.compactMap { (key: String) -> NSPredicate? in
+    private static let observer: AnyCancellable = {
+        @Dependency(\.settingsSnapshot) var settingsSnapshot
+        return settingsSnapshot.publisher(for: \.filter.lyricsFilterKeys).sink { lyricsFilterKeys in
+            updateLyricsPredicate(lyricsFilterKeys: lyricsFilterKeys)
+        }
+    }()
+
+    private static func updateLyricsPredicate(lyricsFilterKeys: [String]) {
+        let predicates = lyricsFilterKeys.compactMap { (key: String) -> NSPredicate? in
             let isRegex = key.hasPrefix("/")
             let pattern = isRegex ? String(key.dropFirst()) : key
             let options: NSRegularExpression.Options = isRegex ? [] : [.ignoreMetacharacters]

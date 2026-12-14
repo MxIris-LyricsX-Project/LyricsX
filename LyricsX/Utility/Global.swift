@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import GenericID
 import LyricsXFoundation
+import LyricsXSettings
 import MusicPlayer
 
 let fontNameFallbackCountMax = 1
@@ -395,8 +396,12 @@ extension Lyrics {
     }
 }
 
+// The ranking below runs on the main thread, but these are free functions
+// that are not isolated to the main actor, so they read the snapshot.
+
 var lyricsSourceOrderingMode: LyricsSourceOrderingMode {
-    LyricsSourceOrderingMode(storedRawValue: defaults[.lyricsSourceOrderingMode])
+    @Dependency(\.settingsSnapshot) var settingsSnapshot
+    return LyricsSourceOrderingMode(storedRawValue: settingsSnapshot.current.lyricsSources.lyricsSourceOrderingMode)
 }
 
 func lyricsHasHigherPriority(_ new: Lyrics, over existing: Lyrics) -> Bool {
@@ -407,7 +412,8 @@ func lyricsHasHigherPriority(_ new: Lyrics, over existing: Lyrics) -> Bool {
     let newSourceIndex: Int
     let existingSourceIndex: Int
     if mode.usesSourcePriorityOrder {
-        let normalizedOrder = (defaults[.lyricsSourcePriorityOrder] ?? []).map { $0.lowercased() }
+        @Dependency(\.settingsSnapshot) var settingsSnapshot
+        let normalizedOrder = settingsSnapshot.current.lyricsSources.lyricsSourcePriorityOrder.map { $0.lowercased() }
         newSourceIndex = sourcePriorityIndex(of: new, in: normalizedOrder)
         existingSourceIndex = sourcePriorityIndex(of: existing, in: normalizedOrder)
     } else {
@@ -440,12 +446,14 @@ func effectiveQuality(_ lyrics: Lyrics) -> Double {
 }
 
 func effectiveArtworkBonus(_ lyrics: Lyrics) -> Double {
-    guard defaults[.artworkSimilarityBoostEnabled] else { return 0 }
+    @Dependency(\.settingsSnapshot) var settingsSnapshot
+    guard settingsSnapshot.current.lyricsSources.artworkSimilarityBoostEnabled else { return 0 }
     return lyrics.artworkMatchBonus
 }
 
 func effectivePlayerLyricsSourceBonus(_ lyrics: Lyrics) -> Double {
-    guard defaults[.playerLyricsSourceBoostEnabled], lyrics.isFromPlayerLyricsSource else { return 0 }
+    @Dependency(\.settingsSnapshot) var settingsSnapshot
+    guard settingsSnapshot.current.lyricsSources.playerLyricsSourceBoostEnabled, lyrics.isFromPlayerLyricsSource else { return 0 }
     return PlayerLyricsSourcePolicy.matchBonus
 }
 

@@ -78,6 +78,32 @@ public final class SettingsSnapshotReader: Sendable {
             .eraseToAnyPublisher()
     }
 
+    /// Nothing on subscribing, then one signal for each write that changes
+    /// any of the values at `keyPath`, sent on the thread that wrote it (the
+    /// main thread) — for code that redoes one thing whichever of several
+    /// preferences changed, as GenericID's publisher for a list of keys did.
+    public func changes<each Value: Equatable>(of keyPath: repeat KeyPath<SettingsSnapshot, each Value>) -> AnyPublisher<Void, Never> {
+        var valueComparisons: [(SettingsSnapshot, SettingsSnapshot) -> Bool] = []
+        for watchedKeyPath in repeat each keyPath {
+            valueComparisons.append(Self.valueComparison(for: watchedKeyPath))
+        }
+        return subject
+            .removeDuplicates { previousSnapshot, nextSnapshot in
+                valueComparisons.allSatisfy { valuesAreEqual in valuesAreEqual(previousSnapshot, nextSnapshot) }
+            }
+            .dropFirst()
+            .map { _ in }
+            .eraseToAnyPublisher()
+    }
+
+    private static func valueComparison<Value: Equatable>(
+        for keyPath: KeyPath<SettingsSnapshot, Value>
+    ) -> (SettingsSnapshot, SettingsSnapshot) -> Bool {
+        { firstSnapshot, secondSnapshot in
+            firstSnapshot[keyPath: keyPath] == secondSnapshot[keyPath: keyPath]
+        }
+    }
+
     /// Stores `snapshot`, then tells the publishers: a subscriber reading
     /// ``current`` from its handler sees the value it was sent.
     ///

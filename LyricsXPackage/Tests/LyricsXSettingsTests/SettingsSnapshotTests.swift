@@ -105,6 +105,30 @@ func publisherSendsTheCurrentValueThenEachDistinctChange() {
     cancellable.cancel()
 }
 
+/// What a subscription to several preferences gets: nothing on
+/// subscribing, then one signal for each write that changes any of them, on
+/// the thread that wrote it, and none for a write that changes nothing it
+/// watches — what GenericID's publisher for a list of keys sent.
+@Test @MainActor
+func changesSendNothingAtFirstThenOnceForEachWriteThatChangesAWatchedValue() {
+    let settings = makeSettings()
+    var signalsOnTheMainThread: [Bool] = []
+
+    let cancellable = settings.snapshot
+        .changes(of: \.general.globalLyricsOffset, \.desktopLyrics.desktopLyricsFontSize)
+        .sink { signalsOnTheMainThread.append(Thread.isMainThread) }
+    #expect(signalsOnTheMainThread.isEmpty)
+
+    settings.general.globalLyricsOffset = 100
+    settings.general.globalLyricsOffset = 100
+    settings.general.strictSearchEnabled = true
+    settings.desktopLyrics.desktopLyricsFontSize = 30
+    settings.desktopLyrics.desktopLyricsFontName = "Menlo"
+
+    #expect(signalsOnTheMainThread == [true, true])
+    cancellable.cancel()
+}
+
 /// A subscriber reading the snapshot from its handler sees the value it was
 /// sent, not the one before.
 @Test @MainActor

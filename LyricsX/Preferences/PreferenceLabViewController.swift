@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import LyricsXFoundation
+import LyricsXSettings
 import MusicKit
 
 class PreferenceLabViewController: PreferenceViewController {
@@ -46,7 +47,10 @@ class PreferenceLabViewController: PreferenceViewController {
 
     private let aiLyricsTranslator = OpenAICompatibleLyricsTranslator()
     private var aiConnectionTestTask: Task<Void, Never>?
+    /// The translation status, which stays in `UserDefaults`.
     private var defaultsObservation: AnyCancellable?
+    private var menuBarKaraokeProgressSettingsObservation: AnyCancellable?
+    @Dependency(\.settings) private var settings
     private var languagePairToDownloadObservation: AnyCancellable?
     /// `AppController.systemTranslationLanguagePairToDownload` as last
     /// delivered on the main queue; the controller sets it on the lyrics
@@ -115,7 +119,7 @@ class PreferenceLabViewController: PreferenceViewController {
         // driven by an action instead of a value binding: the action gates
         // writes on the actual authorization result and rolls the state back
         // if the user denies access.
-        appleMusicNameRecoveryButton.state = defaults[.appleMusicNameRecoveryEnabled] ? .on : .off
+        appleMusicNameRecoveryButton.state = settings.lyricsSources.appleMusicNameRecoveryEnabled ? .on : .off
         if #available(macOS 12, *) {
             // Available — leave the checkbox interactive.
         } else {
@@ -128,11 +132,11 @@ class PreferenceLabViewController: PreferenceViewController {
 
         musixmatchTokenField.stringValue = LyricsSourceTokenStore.token(.musixmatch) ?? ""
         appleMusicMediaUserTokenField.stringValue = LyricsSourceTokenStore.token(.appleMusicMediaUser) ?? ""
-        appleMusicStorefrontField.stringValue = defaults[.appleMusicStorefront] ?? ""
-        appleMusicLanguageField.stringValue = defaults[.appleMusicLanguage] ?? ""
-        preferredLyricsTranslationLanguageField.stringValue = defaults[.preferredLyricsTranslationLanguage] ?? ""
-        lyricsTranslationTargetLanguageField.stringValue = defaults[.lyricsTranslationTargetLanguage]
-        selectLyricsTranslationEngine(defaults.lyricsTranslationEngine)
+        appleMusicStorefrontField.stringValue = settings.lyricsSources.appleMusicStorefront ?? ""
+        appleMusicLanguageField.stringValue = settings.lyricsSources.appleMusicLanguage ?? ""
+        preferredLyricsTranslationLanguageField.stringValue = settings.translation.preferredLyricsTranslationLanguage ?? ""
+        lyricsTranslationTargetLanguageField.stringValue = settings.translation.lyricsTranslationTargetLanguage
+        selectLyricsTranslationEngine(settings.translation.resolvedLyricsTranslationEngine)
         refreshLyricsTranslationStatusField()
         refreshMenuBarKaraokeProgressColorControls()
         selectSearchPanelLayout()
@@ -147,6 +151,11 @@ class PreferenceLabViewController: PreferenceViewController {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 self?.refreshLyricsTranslationStatusField()
+            }
+        menuBarKaraokeProgressSettingsObservation = settings.snapshot
+            .changes(of: \.menuBar.menuBarKaraokeProgressColor, \.menuBar.menuBarKaraokeProgressEnabled)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in
                 self?.refreshMenuBarKaraokeProgressColorControls()
             }
         languagePairToDownloadObservation = AppController.shared.$systemTranslationLanguagePairToDownload
@@ -327,7 +336,7 @@ class PreferenceLabViewController: PreferenceViewController {
     /// there is none; the button only does something when there is one.
     /// Both follow the checkbox, which needs macOS 26.
     private func refreshMenuBarKaraokeProgressColorControls() {
-        let customColor = defaults[.menuBarKaraokeProgressColor]
+        let customColor = settings.menuBar.menuBarKaraokeProgressColor?.color
         // Not while the colour panel is driving the well: setting its colour
         // then would feed the panel back the colour it just sent.
         if !menuBarKaraokeProgressColorWell.isActive {
@@ -335,7 +344,7 @@ class PreferenceLabViewController: PreferenceViewController {
         }
         let isAvailable: Bool
         if #available(macOS 26, *) {
-            isAvailable = defaults[.menuBarKaraokeProgressEnabled]
+            isAvailable = settings.menuBar.menuBarKaraokeProgressEnabled
         } else {
             isAvailable = false
         }
@@ -344,12 +353,12 @@ class PreferenceLabViewController: PreferenceViewController {
     }
 
     @objc private func menuBarKaraokeProgressColorChanged(_ sender: NSColorWell) {
-        defaults[.menuBarKaraokeProgressColor] = sender.color
+        settings.menuBar.menuBarKaraokeProgressColor = ArchivedColor(sender.color)
     }
 
     @objc private func useAccentColorForMenuBarKaraokeProgress(_ sender: NSButton) {
         menuBarKaraokeProgressColorWell.deactivate()
-        defaults.remove(.menuBarKaraokeProgressColor)
+        settings.menuBar.menuBarKaraokeProgressColor = nil
     }
 
     /// Adds the lyrics translation box above the Apple Music one, built the way
@@ -602,18 +611,18 @@ class PreferenceLabViewController: PreferenceViewController {
     @objc private func preferredLyricsTranslationLanguageChanged(_ sender: NSTextField) {
         let value = sender.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else {
-            defaults.remove(.preferredLyricsTranslationLanguage)
+            settings.translation.preferredLyricsTranslationLanguage = nil
             return
         }
         guard let language = AILyricsTranslationPolicy.normalizedLanguageIdentifier(value) else {
-            sender.stringValue = defaults[.preferredLyricsTranslationLanguage] ?? ""
+            sender.stringValue = settings.translation.preferredLyricsTranslationLanguage ?? ""
             updateLyricsTranslationStatus(NSLocalizedString(
                 "Display language must be a valid language tag, such as zh-Hans or ja.",
                 comment: "Validation feedback for the preferred lyric display language."
             ))
             return
         }
-        defaults[.preferredLyricsTranslationLanguage] = language
+        settings.translation.preferredLyricsTranslationLanguage = language
         sender.stringValue = language
     }
 
@@ -656,14 +665,14 @@ class PreferenceLabViewController: PreferenceViewController {
     @objc private func lyricsTranslationEngineChanged(_ sender: NSPopUpButton) {
         guard let rawValue = sender.selectedItem?.representedObject as? String,
               let engine = LyricsTranslationEngine(rawValue: rawValue),
-              engine != defaults.lyricsTranslationEngine else {
+              engine != settings.translation.resolvedLyricsTranslationEngine else {
             return
         }
         // What the previous engine reported is about that engine. Replaced
         // before the switch is stored, so whatever the new engine reports —
         // it starts on the change, on another queue — lands after it.
         updateLyricsTranslationStatus(engine == .off ? Self.lyricsTranslationOffStatus : "")
-        defaults.lyricsTranslationEngine = engine
+        settings.translation.lyricsTranslationEngine = engine.rawValue
         selectLyricsTranslationEngine(engine)
     }
 
@@ -671,18 +680,18 @@ class PreferenceLabViewController: PreferenceViewController {
         let value = sender.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else {
             // Blank stands for the default the placeholder shows.
-            defaults.remove(.lyricsTranslationTargetLanguage)
+            settings.translation.lyricsTranslationTargetLanguage = Settings.Translation.default.lyricsTranslationTargetLanguage
             return
         }
         guard let language = AILyricsTranslationPolicy.normalizedLanguageIdentifier(value) else {
-            sender.stringValue = defaults[.lyricsTranslationTargetLanguage]
+            sender.stringValue = settings.translation.lyricsTranslationTargetLanguage
             updateLyricsTranslationStatus(NSLocalizedString(
                 "The target language must be a language tag, such as zh-Hans or ja.",
                 comment: "Status for lyrics translation when the target language is not a valid language tag."
             ))
             return
         }
-        defaults[.lyricsTranslationTargetLanguage] = language
+        settings.translation.lyricsTranslationTargetLanguage = language
         sender.stringValue = language
     }
 
@@ -691,7 +700,7 @@ class PreferenceLabViewController: PreferenceViewController {
     /// tooltip.
     private func refreshSystemTranslationDownloadButton() {
         let languagePair = systemTranslationLanguagePairToDownload
-        let isWaitingOnDownload = languagePair != nil && defaults.lyricsTranslationEngine == .system
+        let isWaitingOnDownload = languagePair != nil && settings.translation.resolvedLyricsTranslationEngine == .system
         systemTranslationDownloadButton.isHidden = !isWaitingOnDownload
         systemTranslationDownloadButton.toolTip = languagePair.map { languagePair in
             String(
@@ -810,9 +819,9 @@ class PreferenceLabViewController: PreferenceViewController {
     @IBAction func appleMusicStorefrontChanged(_ sender: NSTextField) {
         let value = sender.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         if value.isEmpty {
-            defaults.remove(.appleMusicStorefront)
+            settings.lyricsSources.appleMusicStorefront = nil
         } else {
-            defaults[.appleMusicStorefront] = value
+            settings.lyricsSources.appleMusicStorefront = value
         }
         Task { @MainActor in await AppController.shared.updateLyricsManager() }
     }
@@ -820,9 +829,9 @@ class PreferenceLabViewController: PreferenceViewController {
     @IBAction func appleMusicLanguageChanged(_ sender: NSTextField) {
         let value = sender.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         if value.isEmpty {
-            defaults.remove(.appleMusicLanguage)
+            settings.lyricsSources.appleMusicLanguage = nil
         } else {
-            defaults[.appleMusicLanguage] = value
+            settings.lyricsSources.appleMusicLanguage = value
         }
         Task { @MainActor in await AppController.shared.updateLyricsManager() }
     }
@@ -840,12 +849,12 @@ class PreferenceLabViewController: PreferenceViewController {
     @IBAction func appleMusicNameRecoveryButtonAction(_ sender: NSButton) {
         let didTurnOn = sender.state == .on
         guard didTurnOn else {
-            defaults[.appleMusicNameRecoveryEnabled] = false
+            settings.lyricsSources.appleMusicNameRecoveryEnabled = false
             return
         }
         guard #available(macOS 12, *) else {
             sender.state = .off
-            defaults[.appleMusicNameRecoveryEnabled] = false
+            settings.lyricsSources.appleMusicNameRecoveryEnabled = false
             return
         }
         Task { @MainActor in
@@ -869,10 +878,10 @@ class PreferenceLabViewController: PreferenceViewController {
         }
 
         if resolvedStatus == .authorized {
-            defaults[.appleMusicNameRecoveryEnabled] = true
+            settings.lyricsSources.appleMusicNameRecoveryEnabled = true
         } else {
             button.state = .off
-            defaults[.appleMusicNameRecoveryEnabled] = false
+            settings.lyricsSources.appleMusicNameRecoveryEnabled = false
             presentAppleMusicAccessDeniedAlert()
         }
     }

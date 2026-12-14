@@ -19,8 +19,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
     @Dependency(\.settings) private var settings
 
     /// For the lyrics storage paths, read on `DispatchQueue.lyricsDisplay`
-    /// as well as here.
+    /// as well as here, and for the reads and subscriptions of delegate
+    /// methods that are not isolated to the main actor.
     @Dependency(\.settingsSnapshot) private var settingsSnapshot
+
+    private var settingsObservations = Set<AnyCancellable>()
 
     /// The status menu's lyrics offset row, which lines its label up with the
     /// menu's titles by itself.
@@ -53,7 +56,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         // timer alive in the background. `lyricsHUD` stays a cached lazy
         // property (lightweight) and is reused across opens.
         let hud: NSWindowController
-        if defaults[.useAppleMusicLyricsWindow] {
+        if settingsSnapshot.current.lyricsWindow.useAppleMusicLyricsWindow {
             hud = AppleMusicLyrics.WindowController()
         } else {
             hud = lyricsHUD
@@ -153,35 +156,43 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             StaleWidgetExtensionTerminator().terminateStaleProcesses()
         }
 
-        // Mirror the keys LyricsXHelper reads from the shared suite. KVO on the
-        // standard defaults is reliable; Cocoa Bindings to a bare UserDefaults
-        // instance was not — it never actually pushed values into the suite, so
-        // the helper read a stale/absent value and exited. `.initial` writes the
-        // current value at launch; `.new` keeps the suite in sync as the user
-        // toggles the preference.
-        observeDefaults(key: .launchAndQuitWithPlayer, options: [.new, .initial]) { _, change in
-            sharedDefaults[.launchAndQuitWithPlayer] = change.newValue
-        }
-        observeDefaults(key: .preferredPlayerIndex, options: [.new, .initial]) { _, change in
-            sharedDefaults[.preferredPlayerIndex] = change.newValue
-        }
+        // Mirror the keys LyricsXHelper reads from the shared suite. Cocoa
+        // Bindings to a bare UserDefaults instance was not reliable — it never
+        // actually pushed values into the suite, so the helper read a
+        // stale/absent value and exited. The publishers send the current value
+        // at launch and keep the suite in sync as the user toggles the
+        // preference.
+        settingsSnapshot.publisher(for: \.general.launchAndQuitWithPlayer)
+            .sink { launchAndQuitWithPlayer in
+                sharedDefaults[.launchAndQuitWithPlayer] = launchAndQuitWithPlayer
+            }
+            .store(in: &settingsObservations)
+        settingsSnapshot.publisher(for: \.general.preferredPlayerIndex)
+            .sink { preferredPlayerIndex in
+                sharedDefaults[.preferredPlayerIndex] = preferredPlayerIndex
+            }
+            .store(in: &settingsObservations)
 
         updateController.updater.checkForUpdatesInBackground()
 
         // Flipping the beta toggle should take effect immediately. Sparkle
         // re-evaluates allowedChannels(for:) on every feed parse, so kicking
         // a background check is enough — no feed-URL swap required.
-        observeDefaults(key: .receiveBetaUpdates, options: [.new]) { [weak self] _, _ in
-            self?.updateController.updater.checkForUpdatesInBackground()
-        }
-
-        observeDefaults(key: .touchBarLyricsEnabled, options: [.new, .initial]) { _, change in
-            if change.newValue, TouchBarLyricsController.shared == nil {
-                TouchBarLyricsController.shared = TouchBarLyricsController()
-            } else if !change.newValue, TouchBarLyricsController.shared != nil {
-                TouchBarLyricsController.shared = nil
+        settingsSnapshot.changes(of: \.general.receiveBetaUpdates)
+            .sink { [weak self] in
+                self?.updateController.updater.checkForUpdatesInBackground()
             }
-        }
+            .store(in: &settingsObservations)
+
+        settingsSnapshot.publisher(for: \.menuBar.touchBarLyricsEnabled)
+            .sink { touchBarLyricsEnabled in
+                if touchBarLyricsEnabled, TouchBarLyricsController.shared == nil {
+                    TouchBarLyricsController.shared = TouchBarLyricsController()
+                } else if !touchBarLyricsEnabled, TouchBarLyricsController.shared != nil {
+                    TouchBarLyricsController.shared = nil
+                }
+            }
+            .store(in: &settingsObservations)
 
         DispatchQueue.main.async { [self] in
             if defaults[.isShowLyricsHUD] {
@@ -206,14 +217,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             }
             AppController.shared.retireWidgetSnapshot()
         }
-        if defaults[.launchAndQuitWithPlayer] {
+        let generalSettings = settingsSnapshot.current.general
+        if generalSettings.launchAndQuitWithPlayer {
             let url = Bundle.main.bundleURL
                 .appendingPathComponent("Contents/Library/LoginItems/LyricsXHelper.app")
             // Write everything the helper reads at launch right before spawning
             // it, then flush — don't rely on cfprefsd having the latest values
             // batched when this process dies.
-            sharedDefaults[.launchAndQuitWithPlayer] = defaults[.launchAndQuitWithPlayer]
-            sharedDefaults[.preferredPlayerIndex] = defaults[.preferredPlayerIndex]
+            sharedDefaults[.launchAndQuitWithPlayer] = generalSettings.launchAndQuitWithPlayer
+            sharedDefaults[.preferredPlayerIndex] = generalSettings.preferredPlayerIndex
             sharedDefaults[.launchHelperTime] = Date()
             sharedDefaults.synchronize()
 
@@ -254,8 +266,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
 
     @MainActor
     private func setupShortcuts() {
-        performOnKeyDown(of: .toggleMenuBarLyrics) { defaults[.menuBarLyricsEnabled].toggle() }
-        performOnKeyDown(of: .toggleKaraokeLyrics) { defaults[.desktopLyricsEnabled].toggle() }
+        performOnKeyDown(of: .toggleMenuBarLyrics) { [settings] in settings.menuBar.menuBarLyricsEnabled.toggle() }
+        performOnKeyDown(of: .toggleKaraokeLyrics) { [settings] in settings.desktopLyrics.desktopLyricsEnabled.toggle() }
         performOnKeyDown(of: .showLyricsWindow) { [unowned self] in showLyricsHUD(nil) }
         performOnKeyDown(of: .increaseOffset) { [unowned self] in increaseOffset(nil) }
         performOnKeyDown(of: .decreaseOffset) { [unowned self] in decreaseOffset(nil) }
@@ -573,7 +585,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             return
         }
         defaults[.noSearchingTrackIds].append(track.id)
-        if defaults[.writeToiTunesAutomatically] {
+        if settingsSnapshot.current.lab.writeToiTunesAutomatically {
             AppController.shared.removeRejectedLyricsFromMusic(of: track)
         }
         removeRejectedLyricsFile()
@@ -587,7 +599,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             return
         }
         defaults[.noSearchingAlbumNames].append(album)
-        if defaults[.writeToiTunesAutomatically] {
+        if settingsSnapshot.current.lab.writeToiTunesAutomatically {
             AppController.shared.removeRejectedLyricsFromMusic(of: track)
         }
         removeRejectedLyricsFile()
@@ -644,6 +656,6 @@ extension AppDelegate: SPUUpdaterDelegate {
     // eligible; items WITH a channel are only eligible if the channel name is
     // in the returned set. So {} = "stable only", {"beta"} = "stable + beta".
     func allowedChannels(for updater: SPUUpdater) -> Set<String> {
-        return defaults[.receiveBetaUpdates] ? ["beta"] : []
+        return settingsSnapshot.current.general.receiveBetaUpdates ? ["beta"] : []
     }
 }

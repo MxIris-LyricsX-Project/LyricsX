@@ -6,6 +6,10 @@ import LyricsXSettings
 
 class PreferenceGeneralViewController: PreferenceViewController {
     @objc dynamic var launchAtLogin = LaunchAtLogin.kvo
+
+    @Dependency(\.settings) private var settings
+
+    @Dependency(\.settingsSnapshot) private var settingsSnapshot
     @IBOutlet var preferAuto: NSButton!
     @IBOutlet var preferiTunes: NSButton!
     @IBOutlet var preferSpotify: NSButton!
@@ -36,7 +40,7 @@ class PreferenceGeneralViewController: PreferenceViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        switch defaults[.preferredPlayerIndex] {
+        switch settings.general.preferredPlayerIndex {
         case 0:
             preferiTunes.state = .on
         case 1:
@@ -54,7 +58,7 @@ class PreferenceGeneralViewController: PreferenceViewController {
             autoLaunchButton.isEnabled = false
         }
 
-        if let url = defaults.lyricsCustomSavingPath {
+        if let url = settingsSnapshot.lyricsCustomSavingPath {
             userPathMenuItem.title = url.lastPathComponent
             userPathMenuItem.toolTip = url.path
         } else {
@@ -121,7 +125,6 @@ class PreferenceGeneralViewController: PreferenceViewController {
     }
 
     @IBAction func showInFinderAction(_ sender: Any) {
-        @Dependency(\.settingsSnapshot) var settingsSnapshot
         let url = settingsSnapshot.lyricsSavingPath().0
         NSWorkspace.shared.open(url)
     }
@@ -133,7 +136,7 @@ class PreferenceGeneralViewController: PreferenceViewController {
         openPanel.beginSheetModal(for: view.window!) { result in
             if result == .OK {
                 let url = openPanel.url!
-                defaults.lyricsCustomSavingPath = url
+                self.settings.general.lyricsCustomSavingPathBookmark = try? url.bookmarkData(options: [.withSecurityScope])
                 self.userPathMenuItem.title = url.lastPathComponent
                 self.userPathMenuItem.toolTip = url.path
                 self.userPathMenuItem.isHidden = false
@@ -161,12 +164,12 @@ class PreferenceGeneralViewController: PreferenceViewController {
     }
 
     @IBAction func preferredPlayerAction(_ sender: NSButton) {
-        defaults[.preferredPlayerIndex] = sender.tag
+        settings.general.preferredPlayerIndex = sender.tag
 
         if sender.tag < 0 {
             autoLaunchButton.isEnabled = false
             autoLaunchButton.state = .off
-            defaults[.launchAndQuitWithPlayer] = false
+            settings.general.launchAndQuitWithPlayer = false
         } else {
             autoLaunchButton.isEnabled = true
         }
@@ -174,8 +177,8 @@ class PreferenceGeneralViewController: PreferenceViewController {
         if sender.tag == 1 || sender.tag == 3 || sender.tag == 4 {
             loadHomonymLrcButton.isEnabled = false
             loadHomonymLrcButton.state = .off
-            defaults[.loadLyricsBesideTrack] = false
-            defaults[.writeBackToLyricsBesideTrack] = false
+            settings.general.loadLyricsBesideTrack = false
+            settings.general.writeBackToLyricsBesideTrack = false
         } else {
             loadHomonymLrcButton.isEnabled = true
         }

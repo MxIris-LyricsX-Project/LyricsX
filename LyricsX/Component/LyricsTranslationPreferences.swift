@@ -1,5 +1,4 @@
 import Foundation
-import GenericID
 import LyricsXFoundation
 import LyricsXSettings
 
@@ -11,29 +10,6 @@ var isSystemLyricsTranslationAvailable: Bool {
         return true
     }
     return false
-}
-
-extension UserDefaults {
-    /// The engine that translates lyrics. Setting it also sets the AI switch
-    /// it replaced, which builds from before the engine choice still read.
-    var lyricsTranslationEngine: LyricsTranslationEngine {
-        get {
-            return LyricsTranslationEnginePolicy.engine(
-                storedValue: self[.lyricsTranslationEngine],
-                legacyAITranslationEnabled: self[.aiLyricsTranslationEnabled],
-                isSystemTranslationAvailable: isSystemLyricsTranslationAvailable
-            )
-        }
-        set {
-            self[.lyricsTranslationEngine] = newValue.rawValue
-            self[.aiLyricsTranslationEnabled] = LyricsTranslationEnginePolicy.legacyAITranslationEnabled(for: newValue)
-        }
-    }
-
-    /// The language either engine translates into, with the default filled in.
-    var resolvedLyricsTranslationTargetLanguage: String {
-        return AILyricsTranslationPolicy.resolvedTargetLanguage(self[.lyricsTranslationTargetLanguage])
-    }
 }
 
 extension Settings.Translation {

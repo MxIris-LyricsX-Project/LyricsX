@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import GenericID
+import LyricsXSettings
 import MusicPlayer
 
 class LyricsHUDViewController: NSViewController, NSWindowDelegate, ScrollLyricsViewDelegate, DragNDropDelegate {
@@ -53,12 +54,17 @@ class LyricsHUDViewController: NSViewController, NSWindowDelegate, ScrollLyricsV
         lyricsScrollView.bind(\.textColor, withDefaultName: .lyricsWindowTextColor)
         lyricsScrollView.bind(\.highlightColor, withDefaultName: .lyricsWindowHighlightColor)
 
-        observeDefaults(key: .lyricsWindowFontSize, options: [.new, .initial]) { [unowned self] _, change in
-            let fontSize = CGFloat(change.newValue)
-            self.lyricsScrollViewTopMargin.constant = fontSize
-            self.lyricsScrollViewLeftMargin.constant = fontSize
-            self.displayLyrics(animation: false)
-        }
+        // A local: `awakeFromNib` is not isolated to the main actor, and a
+        // stored property of this view controller is.
+        @Dependency(\.settingsSnapshot) var settingsSnapshot
+        settingsSnapshot.publisher(for: \.lyricsWindow.lyricsWindowFontSize)
+            .sink { [unowned self] lyricsWindowFontSize in
+                let fontSize = CGFloat(lyricsWindowFontSize)
+                self.lyricsScrollViewTopMargin.constant = fontSize
+                self.lyricsScrollViewLeftMargin.constant = fontSize
+                self.displayLyrics(animation: false)
+            }
+            .store(in: &cancelBag)
 
         AppController.shared.$currentLyrics
             .signal()

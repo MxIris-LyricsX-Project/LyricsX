@@ -14,7 +14,8 @@ class KaraokeLyricsWindowController: NSWindowController {
 
     private var lyricsView = KaraokeLyricsView(frame: .zero)
 
-    /// What `handleLyricsDisplay` reads on `DispatchQueue.lyricsDisplay`.
+    /// What `handleLyricsDisplay` reads on `DispatchQueue.lyricsDisplay`, and
+    /// what the window's own preferences are read and watched through.
     @Dependency(\.settingsSnapshot) private var settingsSnapshot
 
     private var cancelBag = Set<AnyCancellable>()
@@ -59,7 +60,7 @@ class KaraokeLyricsWindowController: NSWindowController {
                 .receive(on: DispatchQueue.lyricsDisplay)
                 .invoke(KaraokeLyricsWindowController.playbackStateChanged, weaklyOn: self)
                 .store(in: &self.cancelBag)
-            defaults.publisher(for: Self.displayRefreshPreferenceKeys)
+            self.displayRefreshPreferenceChanges
                 .prepend()
                 .receive(on: DispatchQueue.lyricsDisplay)
                 .invoke(KaraokeLyricsWindowController.displayPreferencesChanged, weaklyOn: self)
@@ -86,22 +87,29 @@ class KaraokeLyricsWindowController: NSWindowController {
         let negateOption = [NSBindingOption.valueTransformerName: NSValueTransformerName.negateBooleanTransformerName]
         window?.contentView?.bind(.hidden, withDefaultName: .desktopLyricsEnabled, options: negateOption)
 
-        observeDefaults(key: .disableLyricsWhenSreenShot, options: [.new, .initial]) { [unowned self] _, change in
-            self.window?.sharingType = change.newValue ? .none : .readOnly
-        }
-        observeDefaults(keys: [
-            .hideLyricsWhenMousePassingBy,
-            .desktopLyricsDraggable,
-        ], options: [.initial]) {
-            self.lyricsView.shouldHideWithMouse = defaults[.hideLyricsWhenMousePassingBy] && !defaults[.desktopLyricsDraggable]
-        }
-        observeDefaults(keys: [
-            .desktopLyricsFontName,
-            .desktopLyricsFontSize,
-            .desktopLyricsFontNameFallback,
-        ], options: [.initial]) { [unowned self] in
-            self.lyricsView.font = defaults.desktopLyricsFont
-        }
+        settingsSnapshot.publisher(for: \.desktopLyrics.disableLyricsWhenSreenShot)
+            .sink { [unowned self] disableLyricsWhenSreenShot in
+                self.window?.sharingType = disableLyricsWhenSreenShot ? .none : .readOnly
+            }
+            .store(in: &cancelBag)
+        settingsSnapshot.changes(of: \.desktopLyrics.hideLyricsWhenMousePassingBy, \.desktopLyrics.desktopLyricsDraggable)
+            .prepend(())
+            .sink { [unowned self] in
+                let desktopLyricsSettings = self.settingsSnapshot.current.desktopLyrics
+                self.lyricsView.shouldHideWithMouse = desktopLyricsSettings.hideLyricsWhenMousePassingBy
+                    && !desktopLyricsSettings.desktopLyricsDraggable
+            }
+            .store(in: &cancelBag)
+        settingsSnapshot.changes(
+            of: \.desktopLyrics.desktopLyricsFontName,
+            \.desktopLyrics.desktopLyricsFontSize,
+            \.desktopLyrics.desktopLyricsFontNameFallback
+        )
+            .prepend(())
+            .sink { [unowned self] in
+                self.lyricsView.font = self.settingsSnapshot.current.desktopLyrics.desktopLyricsFont
+            }
+            .store(in: &cancelBag)
 
         observeNotification(name: NSApplication.didChangeScreenParametersNotification, queue: .main) { [unowned self] _ in
             self.updateWindowFrame(animate: true)
@@ -119,29 +127,31 @@ class KaraokeLyricsWindowController: NSWindowController {
         window?.saveFrame(usingName: KaraokeLyricsWindowController.windowFrame)
     }
 
-    // Mirrors the Cocoa bindings / observeDefaults set above. Those
+    // Mirrors the Cocoa bindings / setting subscriptions set above. Those
     // main-thread invalidations can tear down `inlineProgress`, so these
     // preference publishes re-install it after the bindings settle.
-    private static let displayRefreshPreferenceKeys: [UserDefaults.DefaultsKeys] = [
-        .desktopLyricsEnabled,
-        .disableLyricsWhenPaused,
-        .preferBilingualLyrics,
-        .preferredLyricsTranslationLanguage,
-        .desktopLyricsOneLineMode,
-        .chineseConversionIndex,
-        .globalLyricsOffset,
-        .desktopLyricsVerticalMode,
-        .desktopLyricsEnableFurigana,
-        .desktopLyricsUseSourceKana,
-        .desktopLyricsEnableRomajin,
-        .desktopLyricsFontName,
-        .desktopLyricsFontSize,
-        .desktopLyricsFontNameFallback,
-        .desktopLyricsColor,
-        .desktopLyricsProgressColor,
-        .desktopLyricsShadowColor,
-        .desktopLyricsBackgroundColor,
-    ]
+    private var displayRefreshPreferenceChanges: AnyPublisher<Void, Never> {
+        settingsSnapshot.changes(
+            of: \.desktopLyrics.desktopLyricsEnabled,
+            \.desktopLyrics.disableLyricsWhenPaused,
+            \.general.preferBilingualLyrics,
+            \.translation.preferredLyricsTranslationLanguage,
+            \.desktopLyrics.desktopLyricsOneLineMode,
+            \.general.chineseConversionIndex,
+            \.general.globalLyricsOffset,
+            \.desktopLyrics.desktopLyricsVerticalMode,
+            \.desktopLyrics.desktopLyricsEnableFurigana,
+            \.desktopLyrics.desktopLyricsUseSourceKana,
+            \.desktopLyrics.desktopLyricsEnableRomajin,
+            \.desktopLyrics.desktopLyricsFontName,
+            \.desktopLyrics.desktopLyricsFontSize,
+            \.desktopLyrics.desktopLyricsFontNameFallback,
+            \.desktopLyrics.desktopLyricsColor,
+            \.desktopLyrics.desktopLyricsProgressColor,
+            \.desktopLyrics.desktopLyricsShadowColor,
+            \.desktopLyrics.desktopLyricsBackgroundColor
+        )
+    }
 
     private var hasDisplayedLyrics = false
     private var pendingDisplayPreferenceRefresh = false
@@ -305,7 +315,7 @@ class KaraokeLyricsWindowController: NSWindowController {
     private var vecToCenter: CGVector?
 
     override func mouseDown(with event: NSEvent) {
-        guard defaults[.desktopLyricsDraggable], let window = window else {
+        guard settingsSnapshot.current.desktopLyrics.desktopLyricsDraggable, let window = window else {
             vecToCenter = nil
             return
         }
@@ -316,7 +326,7 @@ class KaraokeLyricsWindowController: NSWindowController {
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard defaults[.desktopLyricsDraggable],
+        guard settingsSnapshot.current.desktopLyrics.desktopLyricsDraggable,
               let vecToCenter = vecToCenter,
               let window = window else {
             return
