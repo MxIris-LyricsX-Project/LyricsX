@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Draft - 设置存储迁到 UIFoundation 的 PersistentSettings</title>
+<style>
+/* Evolution proposal page, shared style (style A, "Apple documentation").
+   Copy this whole <style> block verbatim. Page-specific rules, if any, go only
+   in the marked block at the end. Must render in WebKit (Safari, Xcode preview,
+   Quick Look): no JavaScript, no external resources. */
+:root {
+  --background: #ffffff; --foreground: #1d1d1f; --secondary: #6e6e73; --separator: #d2d2d7;
+  --panel: #f5f5f7; --code-background: #f2f2f4; --accent: #0071e3;
+  --added: #1f8a4c; --added-fill: #e3f5ea;
+  --changed: #b26a00; --changed-fill: #fdf0db;
+  --removed: #c62828; --removed-fill: #fbe4e4;
+  --moved: #0066cc; --moved-fill: #e5f0fc;
+  --kept: #6e6e73; --kept-fill: #ececef;
+  --token-keyword: #ad3da4; --token-type: #3900a0; --token-string: #c41a16; --token-number: #1c00cf;
+  --token-comment: #707f8c; --token-macro: #643820;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1c1c1e; --foreground: #f2f2f7; --secondary: #a1a1a6; --separator: #3a3a3c;
+    --panel: #2c2c2e; --code-background: #2a2a2d; --accent: #4ea1ff;
+    --added: #4cd281; --added-fill: #183826;
+    --changed: #ffb340; --changed-fill: #3d2c10;
+    --removed: #ff6b6b; --removed-fill: #3d1a1a;
+    --moved: #5aa9ff; --moved-fill: #142b45;
+    --kept: #b0b0b5; --kept-fill: #333336;
+    --token-keyword: #fc5fa3; --token-type: #d0a8ff; --token-string: #fc6a5d; --token-number: #d0bf69;
+    --token-comment: #7f8c98; --token-macro: #fd8f3f;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--background); color: var(--foreground);
+  font: 15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased; }
+.page { max-width: 1080px; margin: 0 auto; padding: 28px 24px 72px; }
+.svg-definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Header */
+.eyebrow { margin: 0 0 6px; font-size: 13px; color: var(--secondary); }
+.crumb + .crumb::before { content: " / "; }
+h1 { font-size: 28px; line-height: 1.3; letter-spacing: -0.01em; margin: 0 0 12px; }
+h1 code { font-size: 0.8em; }
+.proposal-number { color: var(--secondary); margin-right: 4px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; font-size: 13px; color: var(--secondary); }
+.meta div { display: flex; gap: 6px; align-items: baseline; }
+.meta dd { margin: 0; color: var(--foreground); }
+.meta dd code { font-size: 12px; }
+.status { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--kept); background: var(--kept-fill); }
+.status-accepted { color: var(--moved); background: var(--moved-fill); }
+.status-in-progress { color: var(--changed); background: var(--changed-fill); }
+.status-implemented { color: var(--added); background: var(--added-fill); }
+.status-rejected, .status-withdrawn { color: var(--removed); background: var(--removed-fill); }
+
+/* Table of contents */
+.toc { margin: 22px 0 8px; padding: 8px 10px; background: var(--panel); border-radius: 12px; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 4px; }
+.toc li { margin: 0; }
+.toc a { display: inline-block; padding: 3px 11px; border-radius: 999px; color: var(--accent); text-decoration: none; font-size: 14px; }
+.toc a:hover { background: var(--background); }
+
+/* Text */
+section { scroll-margin-top: 16px; }
+h2 { font-size: 21px; margin: 40px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--separator); }
+h3 { font-size: 16px; margin: 22px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 22px; }
+li { margin: 4px 0; }
+blockquote { margin: 12px 0; padding: 2px 14px; border-left: 3px solid var(--separator); color: var(--secondary); }
+hr { border: none; border-top: 1px solid var(--separator); margin: 24px 0; }
+
+/* Code */
+code { font: 0.86em/1.4 ui-monospace, "SF Mono", Menlo, monospace; background: var(--code-background); padding: 1px 5px; border-radius: 5px; }
+pre { background: var(--code-background); border-radius: 10px; padding: 14px 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
+pre code { font: inherit; background: none; padding: 0; border-radius: 0; }
+.token-keyword { color: var(--token-keyword); font-weight: 600; }
+.token-type { color: var(--token-type); }
+.token-string { color: var(--token-string); }
+.token-number { color: var(--token-number); }
+.token-comment { color: var(--token-comment); }
+.token-macro { color: var(--token-macro); }
+
+/* Callouts */
+.callout { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 10px; padding: 12px 16px; margin: 14px 0; }
+.callout-note { border-left-color: var(--secondary); }
+.callout-warning { border-left-color: var(--changed); }
+.callout-title { margin: 0 0 6px; font-weight: 600; }
+.callout > :last-child { margin-bottom: 0; }
+.callout ol, .callout ul { margin: 6px 0 0; }
+
+/* Diagrams */
+.legend { list-style: none; padding: 0; margin: 8px 0 12px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--secondary); }
+.legend li { margin: 0; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid; vertical-align: -2px; margin-right: 6px; }
+.swatch-added { background: var(--added-fill); border-color: var(--added); }
+.swatch-changed { background: var(--changed-fill); border-color: var(--changed); }
+.swatch-removed { background: var(--removed-fill); border-color: var(--removed); border-style: dashed; }
+.swatch-moved { background: var(--moved-fill); border-color: var(--moved); }
+.swatch-kept { background: var(--kept-fill); border-color: var(--kept); }
+.figure { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--separator); border-radius: 12px; padding: 12px; margin: 12px 0; }
+.figure svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.figure-narrow svg { min-width: 0; max-width: 640px; margin: 0 auto; }
+.figure-caption { font-size: 13px; color: var(--secondary); margin-top: 8px; }
+svg text { font: 12px ui-monospace, "SF Mono", Menlo, monospace; fill: var(--foreground); }
+svg .group-label { font-size: 13px; font-weight: 700; }
+svg .caption { font-size: 10.5px; fill: var(--secondary); }
+svg .strike { text-decoration: line-through; }
+svg .group { fill: none; stroke: var(--separator); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .box-added { fill: var(--added-fill); stroke: var(--added); stroke-width: 1.5; }
+svg .box-changed { fill: var(--changed-fill); stroke: var(--changed); stroke-width: 1.5; }
+svg .box-removed { fill: var(--removed-fill); stroke: var(--removed); stroke-width: 1.5; stroke-dasharray: 4 3; }
+svg .box-moved { fill: var(--moved-fill); stroke: var(--moved); stroke-width: 1.5; }
+svg .box-kept { fill: var(--kept-fill); stroke: var(--kept); stroke-width: 1.2; }
+svg .arrow { fill: none; stroke: var(--secondary); stroke-width: 1.4; marker-end: url(#arrowhead); }
+svg .arrow-weak { stroke-dasharray: 4 3; }
+svg .arrow-removed { stroke: var(--removed); stroke-dasharray: 4 3; }
+svg .arrowhead { fill: var(--secondary); }
+
+/* Tables */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { border: 1px solid var(--separator); padding: 7px 9px; text-align: left; vertical-align: top; }
+th { background: var(--panel); font-weight: 600; }
+.numeric { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; white-space: nowrap; padding: 0 7px; border-radius: 5px; font-size: 12px; font-weight: 600; color: var(--kept); background: var(--kept-fill); }
+.tag-added { color: var(--added); background: var(--added-fill); }
+.tag-changed { color: var(--changed); background: var(--changed-fill); }
+.tag-removed { color: var(--removed); background: var(--removed-fill); }
+.tag-moved { color: var(--moved); background: var(--moved-fill); }
+
+/* Collapsible sections */
+details { border: 1px solid var(--separator); border-radius: 12px; margin: 12px 0; overflow: hidden; }
+summary { cursor: pointer; list-style: none; padding: 11px 16px; font-weight: 600; background: var(--panel); }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "›"; display: inline-block; width: 1em; color: var(--secondary); -webkit-transition: -webkit-transform 0.15s; transition: transform 0.15s; }
+details[open] > summary::before { -webkit-transform: rotate(90deg); transform: rotate(90deg); }
+details[open] > summary { border-bottom: 1px solid var(--separator); }
+.details-body { padding: 4px 16px 12px; }
+
+@media (max-width: 640px) {
+  .page { padding: 20px 16px 56px; }
+  h1 { font-size: 23px; }
+}
+
+/* ===== Page-specific styles (only for elements the shared style lacks, e.g. UI mockups) ===== */
+.step-list { list-style: none; padding: 0; }
+.step-list > li { border: 1px solid var(--separator); border-radius: 12px; padding: 10px 14px; margin: 10px 0; }
+.step-list > li.checkpoint { border-style: dashed; background: var(--panel); }
+.step-title { font-weight: 600; margin: 0 0 4px; }
+.step-list dl { margin: 4px 0 0; display: grid; grid-template-columns: 4.5em 1fr; gap: 2px 10px; font-size: 14px; }
+.step-list dt { color: var(--secondary); }
+.step-list dd { margin: 0; }
+
+</style>
+</head>
+<body>
+<svg class="svg-definitions" aria-hidden="true" focusable="false">
+  <defs><marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+</svg>
+<div class="page">
+
+<header class="doc-header">
+  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">Draft</span></p>
+  <h1><span class="proposal-number">Draft</span> 设置存储迁到 UIFoundation 的 PersistentSettings</h1>
+  <dl class="meta">
+    <div><dt>状态</dt><dd><span class="status status-accepted">Accepted</span></dd></div>
+    <div><dt>最后更新</dt><dd>2026-12-14</dd></div>
+    <div><dt>项目类型</dt><dd>App（macOS 菜单栏应用）</dd></div>
+    <div><dt>原文</dt><dd><code>draft-settings-persistent-storage.md</code></dd></div>
+  </dl>
+</header>
+
+<nav class="toc" aria-label="目录">
+  <ol>
+    <li><a href="#summary">摘要</a></li>
+    <li><a href="#assumptions">没问就定的</a></li>
+    <li><a href="#architecture">架构图</a></li>
+    <li><a href="#interface">界面原型图</a></li>
+    <li><a href="#map">改动地图</a></li>
+    <li><a href="#proposal">提议方案</a></li>
+    <li><a href="#design">详细设计</a></li>
+    <li><a href="#research">动机与调研</a></li>
+    <li><a href="#impact">影响</a></li>
+    <li><a href="#steps">落地步骤</a></li>
+    <li><a href="#results">实测结果</a></li>
+    <li><a href="#follow-ups">后续项</a></li>
+    <li><a href="#log">决策日志</a></li>
+  </ol>
+</nav>
+
+<main class="content">
+
+<section id="summary">
+  <h2>摘要</h2>
+  <p>把设置窗口和菜单开关能改的约 65 个偏好（准确地说 66 个），从 <code>UserDefaults</code> 搬进 UIFoundation 的 <code>PersistentSettings</code> 模型，存成 <code>~/Library/Application Support/&lt;包 ID&gt;/Settings.json</code>。升级后第一次启动自动迁移，用户看不到任何变化；旧的 AppKit 设置窗口照常可用，直到 0006 把它换成 SwiftUI。数据表、运行状态、隐藏开关和系统的键留在 <code>UserDefaults</code>。</p>
+  <p>代价：迁过去的项不能再用 <code>defaults write</code> 改；降级回旧版只能看到升级前的设置。</p>
+  <p>这是设置迁移三步里的第二步：<a href="0005-keyboard-shortcuts-library-swap.md">0005 换快捷键库</a>（已落地）→ 本提案换存储 → <a href="0006-swiftui-settings.md">0006 换界面</a>。</p>
+</section>
+
+<section id="assumptions">
+  <h2>没问就定的</h2>
+  <div class="callout callout-note">
+    <p class="callout-title">这些是写提案时自己定的，可以推翻</p>
+    <ul>
+      <li>文件读不出时，改名留存后<strong>从 <code>UserDefaults</code> 重新迁移</strong>（升级前的值），而不是直接用默认值。</li>
+      <li>属性名沿用现在的 GenericID 键名（<code>desktopLyricsColor</code>），旧键与属性一一对应，替换可以机械地做。</li>
+      <li>新模块叫 <code>LyricsXSettings</code>，沿用现有命名（模块改名草案还没批准）。</li>
+      <li><code>LyricsSearchPanelLayout</code> 留在 <code>UserDefaults</code>：它是比较两种布局的临时开关。</li>
+      <li>没人读写的 3 个键（<code>lyricsWindowFontNameFallback</code>、<code>appleMusicLyricsBackgroundMode</code>、<code>notifiedUpdateVersion</code>）删掉声明，不迁。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="architecture">
+  <h2>架构图</h2>
+  <ul class="legend">
+    <li><i class="swatch swatch-added"></i>新增</li>
+    <li><i class="swatch swatch-changed"></i>修改</li>
+    <li><i class="swatch swatch-kept"></i>不变</li>
+  </ul>
+  <h3>存储与读写路径</h3>
+  <div class="figure">
+  <svg viewBox="0 0 1000 350" role="img" aria-label="Storage layout after the change">
+    <rect class="group" x="10" y="10" width="320" height="330" rx="10"/>
+    <text class="group-label" x="22" y="30">LyricsX (app target)</text>
+    <rect class="box-changed" x="25" y="44" width="290" height="46" rx="6"/><text x="35" y="63">main-thread code</text><text class="caption" x="35" y="80">@Dependency(\.settings)</text>
+    <rect class="box-changed" x="25" y="104" width="290" height="46" rx="6"/><text x="35" y="123">Global.swift keys</text><text class="caption" x="35" y="140">66 moved keys deleted, 30 kept</text>
+    <rect class="box-changed" x="25" y="164" width="290" height="46" rx="6"/><text x="35" y="183">background readers</text><text class="caption" x="35" y="200">lyricsDisplay, musicScripting, Task</text>
+    <rect class="box-changed" x="25" y="224" width="290" height="46" rx="6"/><text x="35" y="243">storyboards + code bindings</text><text class="caption" x="35" y="260">values.&lt;OldKey&gt; keyPaths unchanged</text>
+    <rect class="box-changed" x="25" y="284" width="290" height="46" rx="6"/><text x="35" y="303">default registration</text><text class="caption" x="35" y="320">plist + registerUserDefaults(): kept keys</text>
+
+    <rect class="group" x="360" y="10" width="340" height="330" rx="10"/>
+    <text class="group-label" x="372" y="30">LyricsXSettings (new module)</text>
+    <rect class="box-added" x="375" y="44" width="300" height="46" rx="6"/><text x="385" y="63">SettingsAccess</text><text class="caption" x="385" y="80">@MainActor · load() · flushSynchronously()</text>
+    <rect class="box-added" x="375" y="104" width="300" height="46" rx="6"/><text x="385" y="123">Settings : PersistentSettings</text><text class="caption" x="385" y="140">@Observable · 8 struct branches</text>
+    <rect class="box-added" x="375" y="164" width="300" height="46" rx="6"/><text x="385" y="183">SettingsSnapshotReader</text><text class="caption" x="385" y="200">lock · publisher(for:) · any thread</text>
+    <rect class="box-added" x="375" y="224" width="300" height="46" rx="6"/><text x="385" y="243">SettingsBindingValues</text><text class="caption" x="385" y="260">KVC/KVO, old key names, until 0006</text>
+    <rect class="box-added" x="375" y="284" width="300" height="46" rx="6"/><text x="385" y="303">SettingsMigration</text><text class="caption" x="385" y="320">LegacySettingsKey table · first launch</text>
+
+    <rect class="group" x="730" y="10" width="260" height="330" rx="10"/>
+    <text class="group-label" x="742" y="30">Storage</text>
+    <rect class="box-kept" x="745" y="44" width="235" height="46" rx="6"/><text x="755" y="63">sharedDefaults</text><text class="caption" x="755" y="80">read by LyricsXHelper (3 values)</text>
+    <rect class="box-added" x="745" y="104" width="235" height="46" rx="6"/><text x="755" y="123">Settings.json</text><text class="caption" x="755" y="140">Application Support/&lt;bundle id&gt;</text>
+    <rect class="box-kept" x="745" y="184" width="235" height="82" rx="6"/><text x="755" y="203">UserDefaults.standard</text><text class="caption" x="755" y="221">data tables, runtime state,</text><text class="caption" x="755" y="237">legacy keys, hidden switches,</text><text class="caption" x="755" y="253">AppleLanguages</text>
+
+    <path class="arrow" d="M 315 67 L 375 67"/>
+    <path class="arrow" d="M 315 187 L 375 187"/>
+    <path class="arrow" d="M 315 247 L 375 247"/>
+    <path class="arrow" d="M 525 90 L 525 104"/>
+    <path class="arrow" d="M 525 150 L 525 164"/>
+    <text class="caption" x="533" y="161">didSet</text>
+    <path class="arrow" d="M 675 140 L 688 140 L 688 247 L 675 247"/>
+    <path class="arrow" d="M 675 122 L 745 122"/>
+    <text class="caption" x="703" y="116">save</text>
+    <path class="arrow arrow-weak" d="M 675 307 L 862 307 L 862 266"/>
+    <text class="caption" x="700" y="300">persistentDomain</text>
+    <path class="arrow arrow-weak" d="M 200 44 L 200 4 L 862 4 L 862 44"/>
+  </svg>
+  </div>
+  <p class="figure-caption">主线程经 <code>SettingsAccess</code> 读写模型；后台只读快照；旧窗口的绑定经代理读写模型。<code>UserDefaults</code> 里留下的键照旧由原来的代码读写（虚线：迁移只读旧值、Helper 同步）；数据表等仍由后台代码直接读写 <code>UserDefaults</code>，图里不画。</p>
+
+  <h3>一次写入怎么传开</h3>
+  <div class="figure">
+  <svg viewBox="0 0 1000 250" role="img" aria-label="How one write propagates">
+    <rect class="box-kept" x="20" y="20" width="250" height="50" rx="6"/><text x="30" y="40">main-thread write</text><text class="caption" x="30" y="58">settings.desktopLyrics.… = false</text>
+    <rect class="box-added" x="20" y="100" width="250" height="50" rx="6"/><text x="30" y="120">Settings.&lt;branch&gt;.didSet</text><text class="caption" x="30" y="138">synchronous, after the change</text>
+    <rect class="box-added" x="330" y="100" width="230" height="50" rx="6"/><text x="340" y="120">SettingsChangeRelay</text><text class="caption" x="340" y="138">only on the adopted model</text>
+    <rect class="box-added" x="620" y="20" width="360" height="50" rx="6"/><text x="630" y="40">1 snapshot: lock { current = … }</text><text class="caption" x="630" y="58">background readers see it at once</text>
+    <rect class="box-added" x="620" y="100" width="360" height="50" rx="6"/><text x="630" y="120">2 subject.send ─▶ publisher(for:)</text><text class="caption" x="630" y="138">24 subscribers · .receive(on:) kept</text>
+    <rect class="box-added" x="620" y="180" width="360" height="50" rx="6"/><text x="630" y="200">3 will/didChangeValue(forKey:)</text><text class="caption" x="630" y="218">changed old keys only ─▶ Cocoa Bindings</text>
+    <rect class="box-kept" x="20" y="180" width="250" height="50" rx="6"/><text x="30" y="200">SettingsStore (Observation)</text><text class="caption" x="30" y="218">1 s debounce ─▶ Settings.json</text>
+    <path class="arrow" d="M 145 70 L 145 100"/>
+    <path class="arrow" d="M 270 125 L 330 125"/>
+    <path class="arrow" d="M 560 115 L 620 45"/>
+    <path class="arrow" d="M 560 125 L 620 125"/>
+    <path class="arrow" d="M 560 135 L 620 205"/>
+    <path class="arrow arrow-weak" d="M 20 45 L 10 45 L 10 205 L 20 205"/>
+  </svg>
+  </div>
+
+  <h3>启动时加载</h3>
+  <div class="figure">
+  <svg viewBox="0 0 1000 200" role="img" aria-label="Launch sequence">
+    <rect class="box-kept" x="20" y="20" width="210" height="50" rx="6"/><text x="30" y="40">UserDefaultsMigrator</text><text class="caption" x="30" y="58">2 existing steps</text>
+    <rect class="box-kept" x="250" y="20" width="190" height="50" rx="6"/><text x="260" y="40">registerUserDefaults()</text><text class="caption" x="260" y="58">kept keys only</text>
+    <rect class="box-added" x="460" y="20" width="200" height="50" rx="6"/><text x="470" y="40">SettingsAccess.load()</text><text class="caption" x="470" y="58">synchronous</text>
+    <rect class="box-kept" x="770" y="20" width="210" height="50" rx="6"/><text x="780" y="40">AppController.shared …</text><text class="caption" x="780" y="58">relay attached, full refresh</text>
+    <rect class="box-kept" x="460" y="100" width="150" height="40" rx="6"/><text x="470" y="125">.loaded ─▶ adopt</text>
+    <rect class="box-added" x="460" y="150" width="262" height="40" rx="6"/><text x="470" y="175">.noStoredData ─▶ migrate ─▶ save()</text>
+    <rect class="box-added" x="732" y="100" width="263" height="90" rx="6"/><text x="742" y="120">.failed</text><text class="caption" x="742" y="140">rename Settings.unreadable-&lt;date&gt;</text><text class="caption" x="742" y="156">resumeSaving()</text><text class="caption" x="742" y="172">migrate ─▶ save()</text>
+    <path class="arrow" d="M 230 45 L 250 45"/>
+    <path class="arrow" d="M 440 45 L 460 45"/>
+    <path class="arrow" d="M 660 45 L 770 45"/>
+    <path class="arrow arrow-weak" d="M 520 70 L 520 100"/>
+    <path class="arrow arrow-weak" d="M 640 70 L 640 150"/>
+    <path class="arrow arrow-weak" d="M 655 70 L 770 100"/>
+  </svg>
+  </div>
+</section>
+
+<section id="interface">
+  <h2>界面原型图</h2>
+  <p>无。界面一点不变：storyboard 只把看不见的控制器对象换成桥接对象，控件、布局、文案都不动。</p>
+</section>
+
+<section id="map">
+  <h2>改动地图</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>文件 / 类型</th><th>动作</th><th>改什么</th><th>为什么</th><th>步骤</th></tr></thead>
+    <tbody>
+      <tr><td><code>LyricsX.xcodeproj/project.pbxproj · UIFoundation 包引用</code></td><td><span class="tag tag-changed">修改</span></td><td>最低版本 0.53.1，traits 加 Settings；app target 加 LyricsXSettings 产品</td><td>用上设置层</td><td class="numeric">1、2</td></tr>
+      <tr><td><code>LyricsX.xcodeproj/…/Package.resolved、父仓库 workspace 的 Package.resolved</code></td><td><span class="tag tag-changed">修改</span></td><td>UIFoundation 0.53.1，新增 swift-dependencies 一族与 MetaCodable</td><td>版本表随依赖走</td><td class="numeric">1</td></tr>
+      <tr><td><code>LyricsXPackage/Package.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>UIFoundation trait 加 Settings；新增 LyricsXSettings 与 LyricsXSettingsTests target、产品；新增两个依赖</td><td>模型放包里才能测</td><td class="numeric">1、2</td></tr>
+      <tr><td><code>LyricsXSettings/Settings.swift · Settings</code></td><td><span class="tag tag-added">新增</span></td><td>根模型、accessPersistedValues()、store、分支 didSet 转发</td><td>规范形状的根</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsXSettings/Settings+Branches.swift · General 等 8 个</code></td><td><span class="tag tag-added">新增</span></td><td>8 个分支 struct 与默认值</td><td>偏好按页分组</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsXSettings/ArchivedColor.swift · ArchivedColor</code></td><td><span class="tag tag-added">新增</span></td><td>归档颜色的 Codable 包装</td><td>迁移按字节拷贝、转换器不动</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsXSettings/SettingsSnapshot.swift · SettingsSnapshot、SettingsSnapshotReader、SettingsChangeRelay</code></td><td><span class="tag tag-added">新增</span></td><td>加锁快照、publisher(for:)、转发</td><td>后台读与订阅</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsXSettings/SettingsAccess.swift · SettingsAccess</code></td><td><span class="tag tag-added">新增</span></td><td>包 store、load()、flushSynchronously()、preview</td><td>规范形状的访问层</td><td class="numeric">2、3</td></tr>
+      <tr><td><code>LyricsXSettings/SettingsAccess+DependencyValues.swift</code></td><td><span class="tag tag-added">新增</span></td><td>\.settings、\.settingsSnapshot 两个依赖入口</td><td>经依赖取用</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsXSettings/InMemorySettingsStorage.swift</code></td><td><span class="tag tag-added">新增</span></td><td>只在内存里的存储</td><td>测试与预览</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsXSettings/LegacySettingsKey.swift · LegacySettingsKey</code></td><td><span class="tag tag-added">新增</span></td><td>旧键名 → 读、写、迁移转换的一张表</td><td>迁移与绑定共用</td><td class="numeric">3</td></tr>
+      <tr><td><code>LyricsXSettings/SettingsMigration.swift</code></td><td><span class="tag tag-added">新增</span></td><td>从 persistentDomain 迁移、读不出时改名留存</td><td>升级不丢设置</td><td class="numeric">3</td></tr>
+      <tr><td><code>LyricsXSettings/SettingsBindingValues.swift · SettingsBindingValues、SettingsBindingController、SettingsBindingKey</code></td><td><span class="tag tag-added">新增</span></td><td>Cocoa Bindings 的 KVC/KVO 代理</td><td>过渡期旧窗口</td><td class="numeric">4</td></tr>
+      <tr><td><code>LyricsXPackage/Tests/LyricsXSettingsTests/*</code></td><td><span class="tag tag-added">新增</span></td><td>见各步行为清单</td><td>包测试是唯一自动化关口</td><td class="numeric">2–4</td></tr>
+      <tr><td><code>LyricsX/Component/AppDelegate.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>启动时 load()、退出 flush、Helper 同步改订阅、代码绑定、其余读写</td><td>接入新存储</td><td class="numeric">5、7、8</td></tr>
+      <tr><td><code>LyricsX/Component/AppController.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>55 处：后台读改快照，主线程读写改 settings，订阅改 publisher</td><td>主要使用方</td><td class="numeric">6、7</td></tr>
+      <tr><td><code>KaraokeLyricsController.swift、MenuBarLyricsController.swift、TouchBarLyricsItem.swift、TouchBarLyricsController.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>后台读改快照，订阅改 publisher，代码绑定改绑代理</td><td>后台读者</td><td class="numeric">6、7、8</td></tr>
+      <tr><td><code>LyricsX/Utility/Extension.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>存储路径、过滤、偏移的读改快照；书签续期回主线程</td><td>后台读写</td><td class="numeric">6</td></tr>
+      <tr><td><code>LyricsMetadata+Extension.swift、HighResolutionArtworkService.swift、ChineseConverter+Singleton.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>读改快照、订阅改 publisher</td><td>后台读者</td><td class="numeric">6、7</td></tr>
+      <tr><td><code>Preferences/*ViewController.swift、Search/*、AppleMusicLyricsWindowController.swift、LyricsHUDViewController.swift、ScrollLyricsView.swift、SelectedPlayer.swift、PlaybackRouteLyricsOffsetController.swift、IBInspection.swift、Global.swift（排序函数）</code></td><td><span class="tag tag-changed">修改</span></td><td>主线程读写改 settings，订阅改 publisher</td><td>主线程使用方</td><td class="numeric">7</td></tr>
+      <tr><td><code>LyricsX/Utility/Observation.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>新增 bind(_:toSetting:)；迁走的键不再经 bind(_:withDefaultName:)</td><td>代码绑定</td><td class="numeric">8</td></tr>
+      <tr><td><code>Preferences.storyboard、Main.storyboard</code></td><td><span class="tag tag-changed">修改</span></td><td>5 个 &lt;userDefaultsController&gt; 换成 SettingsBindingController</td><td>过渡期旧窗口</td><td class="numeric">8</td></tr>
+      <tr><td><code>LyricsX/Utility/Global.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>删 66 个迁走的键与 3 个死键，留下的键注明为何留在 UserDefaults</td><td>一个偏好只有一处声明</td><td class="numeric">9</td></tr>
+      <tr><td><code>UserDefaults.plist、AppDelegate.registerUserDefaults()</code></td><td><span class="tag tag-changed">修改</span></td><td>删迁走键与两个死键的默认值，只留仍在 UserDefaults 的</td><td>默认值只有一处</td><td class="numeric">9</td></tr>
+      <tr><td><code>CLAUDE.md</code></td><td><span class="tag tag-changed">修改</span></td><td>UIFoundation 版本与 trait、LyricsXSettingsTests 命令、设置存在哪、后台只读快照的规则</td><td>指令随改动同步</td><td class="numeric">9</td></tr>
+      <tr><td><code>Documentations/Internal/SettingsStorage.md</code></td><td><span class="tag tag-added">新增</span></td><td>实现说明：文件位置、什么留在 UserDefaults、快照规则、迁移与降级</td><td>维护者要知道的规矩</td><td class="numeric">9</td></tr>
+      <tr><td><code>Documentations/README.md、Documentations/Evolutions/README.md</code></td><td><span class="tag tag-changed">修改</span></td><td>登记提案与实现说明</td><td>索引</td><td class="numeric">9</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="proposal">
+  <h2>提议方案</h2>
+  <h3>存什么、存在哪</h3>
+  <ul>
+    <li><strong>搬进 <code>Settings.json</code> 的</strong>只有偏好：66 个，按设置页分成 8 个分支（清单见详细设计）。</li>
+    <li><strong>留在 <code>UserDefaults</code> 的</strong>：数据表、运行状态、旧键、系统的键、全部隐藏开关、库自己的键。它们大多在后台队列读写，<code>UserDefaults</code> 本身线程安全、写完即可读。</li>
+    <li>文件位置：<code>FileSystemSettingsStorage(applicationDirectoryName: &lt;包 ID&gt;)</code>，Release 是 <code>…/com.JH.LyricsX/Settings.json</code>，Debug 是 <code>…/dev.JH.LyricsX/Settings.json</code>，两者互不干扰。</li>
+  </ul>
+  <h3>模型与访问</h3>
+  <ul>
+    <li>新建包模块 <code>LyricsXSettings</code>（Swift 6 语言模式），照 UIFoundation 规范：<code>@Observable @Codable final class Settings: PersistentSettings</code>，8 个 struct 分支，字段带 <code>@Default</code>。</li>
+    <li>主线程代码经 <code>@Dependency(\.settings)</code> 拿到 <code>@MainActor</code> 的 <code>SettingsAccess</code>；不写静态便捷访问器，测试经 <code>withDependencies</code> 注入隔离实例。</li>
+    <li>默认值等于现在的有效默认值：plist 或代码注册的值，没注册的取零值，读取点另有兜底的取兜底（<code>lyricsPriorityWindow</code> 取 5）；跟系统语言走的两项照原逻辑算。由一条对照测试守住。</li>
+    <li>颜色存成 <code>ArchivedColor</code>（原归档 <code>Data</code>，JSON 里是 base64），迁移按字节拷贝，值转换器原样保留。</li>
+  </ul>
+  <h3>后台线程只读快照</h3>
+  <ul>
+    <li><code>SettingsSnapshot</code> 是 8 个分支值组成的 <code>Sendable</code> struct，放在 <code>OSAllocatedUnfairLock</code> 里；后台代码经 <code>@Dependency(\.settingsSnapshot)</code> 读，不碰 <code>SettingsAccess</code>。</li>
+    <li>刷新靠分支属性的 <code>didSet</code>，写入一返回快照即是新值。转发对象只挂在 store 采用的模型上，解码出的其他模型不会动到快照。</li>
+    <li>规则：偏好只在主线程写。唯一的后台写（存储路径书签续期）改回主线程。</li>
+    <li>漏网的后台读用两道关找：临时打开 <code>SWIFT_STRICT_CONCURRENCY=complete</code> 编一次；Debug 下 <code>SettingsAccess</code> 断言在主线程。</li>
+  </ul>
+  <h3>变更订阅</h3>
+  <ul>
+    <li><code>publisher(for:)</code> 先发当前值，之后每次变化去重后在写入线程（主线程）同步发出；24 个 GenericID 订阅换成它，原来不要初始值的加 <code>dropFirst()</code>。</li>
+    <li>Helper 照旧由 <code>AppDelegate</code> 订阅两个值写进 <code>sharedDefaults</code>。</li>
+  </ul>
+  <h3>过渡期的旧设置窗口</h3>
+  <ul>
+    <li><code>SettingsBindingValues</code> 按旧键名读写模型、发 KVO；<code>SettingsBindingController</code> 是 storyboard 能实例化的壳。</li>
+    <li>两份 storyboard 的 5 个 <code>&lt;userDefaultsController&gt;</code> 换成它，43 条绑定的 keyPath 不改；代码里的绑定改用 <code>bind(_:toSetting:)</code>。</li>
+    <li>0006 换成 SwiftUI 时整层删掉。</li>
+  </ul>
+  <h3>迁移</h3>
+  <ul>
+    <li><code>load()</code> 在 <code>applicationDidFinishLaunching</code> 里同步调用：两段旧迁移与 <code>registerUserDefaults()</code> 之后、<code>AppController.shared</code> 之前。</li>
+    <li>没有文件：只从 <code>persistentDomain(forName: 包 ID)</code> 拷用户设过的值，拷完立刻保存，文件存在即代表迁移过。</li>
+    <li>文件读不出：改名成 <code>Settings.unreadable-&lt;时间&gt;.json</code> 留存，<code>resumeSaving()</code>，再从 <code>UserDefaults</code> 迁移。</li>
+    <li>类型对不上的值跳过并记日志；翻译引擎没选过时按 <code>LyricsTranslationEnginePolicy</code> 用旧 AI 开关算出。旧键只读不删、此后不再写。</li>
+    <li>退出时在 <code>applicationWillTerminate</code> 里 <code>flushSynchronously()</code>。</li>
+  </ul>
+  <h3>依赖与版本</h3>
+  <ul>
+    <li>UIFoundation 升到 0.53.1，两处 trait 加 <code>Settings</code>；新增 swift-dependencies（from 1.17.0）、MetaCodable（from 1.6.0），只由 <code>LyricsXSettings</code> 依赖，它 <code>@_exported import Dependencies</code>。</li>
+    <li>根模型上 MetaCodable 与 <code>didSet</code> 若冲突，根模型改手写 <code>Codable</code>，分支照旧用 MetaCodable。</li>
+  </ul>
+  <h3>非目标</h3>
+  <ul>
+    <li><strong>不改设置界面</strong>：这是 0006 的事。</li>
+    <li><strong>不搬数据表与运行状态</strong>：不是界面上改的偏好，大多在后台先写后读（用户已定）。</li>
+    <li><strong>不改隐藏开关</strong>：<code>defaults write</code> 是它们唯一的界面。</li>
+    <li><strong>不删旧的 <code>UserDefaults</code> 值</strong>：留给降级，过几个版本再清理。</li>
+    <li><strong>不改属性名</strong>：沿用 GenericID 键名。</li>
+    <li><strong>不接入设置窗口与 <code>@AppSettings</code></strong>：<code>UIFoundationSettingsUI</code> 归 0006。</li>
+  </ul>
+</section>
+
+<section id="design">
+  <h2>详细设计</h2>
+  <details open>
+    <summary>分支与字段（66 个）</summary>
+    <div class="details-body">
+      <p>属性名与旧键名一一对应（旧键名是属性名首字母大写，例外在括号里注明）。</p>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>分支</th><th>字段</th></tr></thead>
+        <tbody>
+        <tr><td><code>General（14）</code></td><td>preferredPlayerIndex、launchAndQuitWithPlayer、lyricsSavingPathPopUpIndex、lyricsCustomSavingPathBookmark: Data?、loadLyricsBesideTrack、writeBackToLyricsBesideTrack、ignoreCachedLyricsLibrary、strictSearchEnabled、stripSearchTitleBracketsEnabled、preferBilingualLyrics、chineseConversionIndex、hideMenuBarItems、receiveBetaUpdates、globalLyricsOffset</td></tr>
+        <tr><td><code>DesktopLyrics（17）</code></td><td>desktopLyricsEnabled、desktopLyricsOneLineMode、desktopLyricsVerticalMode、desktopLyricsDraggable、desktopLyricsEnableFurigana、desktopLyricsUseSourceKana、desktopLyricsEnableRomajin、desktopLyricsFontName、desktopLyricsFontSize、desktopLyricsFontNameFallback、desktopLyricsColor、desktopLyricsProgressColor、desktopLyricsShadowColor、desktopLyricsBackgroundColor（四个都是 ArchivedColor）、hideLyricsWhenMousePassingBy、disableLyricsWhenPaused、disableLyricsWhenSreenShot</td></tr>
+        <tr><td><code>LyricsWindow（5）</code></td><td>lyricsWindowFontName、lyricsWindowFontSize、lyricsWindowTextColor、lyricsWindowHighlightColor、useAppleMusicLyricsWindow</td></tr>
+        <tr><td><code>MenuBar（7）</code></td><td>menuBarLyricsEnabled、combinedMenubarLyrics、menuBarPlaybackControlsEnabled、menuBarHidesLyricsWhenPaused、menuBarKaraokeProgressEnabled、menuBarKaraokeProgressColor: ArchivedColor?（空表示跟随系统强调色）、touchBarLyricsEnabled</td></tr>
+        <tr><td><code>Filter（2）</code></td><td>lyricsFilterEnabled、lyricsFilterKeys</td></tr>
+        <tr><td><code>LyricsSources（10）</code></td><td>lyricsSourceOrderingMode、lyricsSourcePriorityOrder、disabledLyricsSources、lyricsPriorityWindow、artworkSimilarityBoostEnabled、playerLyricsSourceBoostEnabled、highResolutionPanelArtworkEnabled、appleMusicNameRecoveryEnabled、appleMusicStorefront: String?、appleMusicLanguage: String?</td></tr>
+        <tr><td><code>Translation（6）</code></td><td>lyricsTranslationEngine: String?、preferredLyricsTranslationLanguage: String?、lyricsTranslationTargetLanguage（旧键 AILyricsTranslationTargetLanguage）、aiLyricsTranslationEndpoint（旧键 AILyricsTranslationEndpoint，Model、Prompt 同理）</td></tr>
+        <tr><td><code>Lab（5）</code></td><td>useSystemWideNowPlaying、systemWideNowPlayingAppList、writeToiTunesAutomatically、writeiTunesWithTranslation、writeiTunesConvertToPlainLRC</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </details>
+  <details>
+    <summary>主要类型</summary>
+    <div class="details-body">
+<pre><code>// LyricsXSettings/Settings.swift
+@Observable
+@Codable
+@Loggable
+public final class Settings: PersistentSettings {
+    @Default(General.default)
+    public var general: General = .default { didSet { changeRelay?.settingsDidChange(self) } }
+    // desktopLyrics, lyricsWindow, menuBar, filter, lyricsSources, translation, lab: the same shape
+
+    /// Set only on the model the store adopted, so decoding a model elsewhere
+    /// (a test fixture, a rejected payload) never touches the live snapshot.
+    @ObservationIgnored @IgnoreCoding
+    var changeRelay: SettingsChangeRelay?
+
+    public func accessPersistedValues() { _ = general; _ = desktopLyrics; /* all eight */ }
+
+    @MainActor
+    public static let store = SettingsStore(
+        defaultValue: Settings(),
+        storage: FileSystemSettingsStorage(applicationDirectoryName: Bundle.main.bundleIdentifier ?? &quot;com.JH.LyricsX&quot;)
+    )
+}
+
+// LyricsXSettings/Settings+Branches.swift
+@Codable @MemberInit
+public struct DesktopLyrics: Sendable, Equatable {
+    @Default(true) public var desktopLyricsEnabled: Bool
+    @Default(ArchivedColor(NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))) public var desktopLyricsColor: ArchivedColor
+    // …
+    public static let `default` = Self()
+}
+
+// LyricsXSettings/ArchivedColor.swift
+public struct ArchivedColor: Codable, Sendable, Equatable {
+    public let archivedData: Data          // NSKeyedArchiver, secure coding, exactly what UserDefaults held
+    public init(_ color: NSColor)
+    public init(archivedData: Data)
+    public var color: NSColor? { get }     // nil when the data is not a colour
+}
+
+// LyricsXSettings/SettingsSnapshot.swift
+public struct SettingsSnapshot: Sendable, Equatable {
+    public var general: General
+    // … all eight branches
+    init(_ settings: Settings)
+}
+
+public final class SettingsSnapshotReader: Sendable {
+    public var current: SettingsSnapshot { get }       // OSAllocatedUnfairLock
+    /// Current value first, then every change, de-duplicated, sent on the writing (main) thread.
+    public func publisher&lt;Value: Equatable &amp; Sendable&gt;(for keyPath: KeyPath&lt;SettingsSnapshot, Value&gt;) -&gt; AnyPublisher&lt;Value, Never&gt;
+}
+
+@MainActor
+final class SettingsChangeRelay {
+    func settingsDidChange(_ settings: Settings)       // snapshot, subject, binding KVO — in that order
+}
+
+// LyricsXSettings/SettingsAccess.swift
+@MainActor
+@dynamicMemberLookup
+public final class SettingsAccess {
+    public subscript&lt;Value&gt;(dynamicMember keyPath: ReferenceWritableKeyPath&lt;Settings, Value&gt;) -&gt; Value { get set }
+    public nonisolated let snapshot: SettingsSnapshotReader
+    public let bindingValues: SettingsBindingValues
+
+    /// Reads Settings.json, or migrates from `legacyDefaults` the first time. Call once at launch, before anything reads a setting.
+    @discardableResult
+    public func load(legacyDefaults: UserDefaults = .standard, legacyDomainName: String) -&gt; SettingsLoadResult
+    public func flushSynchronously()
+    static var preview: SettingsAccess                 // in-memory storage; previews and tests
+}
+
+public enum SettingsLoadResult: Sendable {
+    case loaded
+    case migrated(copiedKeyCount: Int, skippedKeys: [String])
+    case recoveredFromUnreadableFile(movedTo: URL, copiedKeyCount: Int)
+}
+
+// LyricsXSettings/SettingsAccess+DependencyValues.swift
+extension DependencyValues {
+    @DependencyEntry(liveValue: MainActor.assumeIsolated { SettingsAccess.shared },
+                     previewValue: MainActor.assumeIsolated { SettingsAccess.preview })
+    public var settings: SettingsAccess
+
+    @DependencyEntry(liveValue: SettingsSnapshotReader.live, previewValue: SettingsSnapshotReader())
+    public var settingsSnapshot: SettingsSnapshotReader
+}</code></pre>
+      <p>两个依赖入口都不给 <code>testValue</code>：测试漏了注入就直接报错。<code>SettingsSnapshotReader.live</code> 是不依赖主 actor 的静态实例，后台第一次解析 <code>\.settingsSnapshot</code> 不会碰到 <code>MainActor.assumeIsolated</code>。</p>
+    </div>
+  </details>
+  <details>
+    <summary>旧键表与绑定代理</summary>
+    <div class="details-body">
+<pre><code>// LyricsXSettings/LegacySettingsKey.swift
+struct LegacySettingsKey: Sendable {
+    let name: String                                            // &quot;DesktopLyricsColor&quot;
+    let branch: PartialKeyPath&lt;SettingsSnapshot&gt;                // for change notification
+    let migrate: @MainActor @Sendable (_ storedValue: Any, _ settings: Settings) -&gt; Bool  // false: type mismatch, default kept
+    let bindingValue: @Sendable (SettingsSnapshot) -&gt; Any?     // what Cocoa Bindings see (archived Data for colours)
+    let setBindingValue: (@MainActor @Sendable (Any?, Settings) -&gt; Void)?  // nil for keys nothing binds
+    static let all: [LegacySettingsKey]                         // the 66 moved keys
+}
+
+// LyricsXSettings/SettingsBindingValues.swift
+@MainActor
+public final class SettingsBindingValues: NSObject {
+    public override func value(forKey key: String) -&gt; Any?
+    public override func setValue(_ value: Any?, forKey key: String)
+    public override class func automaticallyNotifiesObservers(forKey key: String) -&gt; Bool { false }
+    func snapshotDidChange(from old: SettingsSnapshot, to new: SettingsSnapshot)   // will/did only for keys whose value changed
+}
+
+@objc(SettingsBindingController)
+public final class SettingsBindingController: NSObject {
+    @objc public var values: SettingsBindingValues { MainActor.assumeIsolated { SettingsAccess.shared.bindingValues } }
+}
+
+public struct SettingsBindingKey: RawRepresentable, Sendable { public let rawValue: String }  // .desktopLyricsColor, … one per bound key</code></pre>
+    </div>
+  </details>
+  <details>
+    <summary>迁移细节</summary>
+    <div class="details-body">
+<pre><code>SettingsMigration.run(domain: [String: Any], into settings: Settings) -&gt; (copied: Int, skipped: [String])
+  for key in LegacySettingsKey.all where domain[key.name] != nil:
+      key.migrate(domain[key.name]!, settings) ? copied += 1 : skipped.append(key.name)
+  if domain[&quot;LyricsTranslationEngine&quot;] == nil, let legacy = domain[&quot;AILyricsTranslationEnabled&quot;] as? Bool:
+      settings.translation.lyricsTranslationEngine =
+          LyricsTranslationEnginePolicy.engine(storedValue: nil, legacyAITranslationEnabled: legacy,
+                                               isSystemTranslationAvailable: true).rawValue</code></pre>
+      <p><code>Int</code> 字段接受 <code>NSNumber</code> 与能解析成整数的 <code>String</code>（<code>LyricsWindowFontSize</code> 曾注册成 <code>"13"</code>）；<code>[String]</code>、<code>Data</code>、<code>String</code> 只接受同类型。</p>
+    </div>
+  </details>
+</section>
+
+<section id="research">
+  <h2>动机与调研</h2>
+  <details>
+    <summary>动机</summary>
+    <div class="details-body">
+      <ul>
+        <li><strong>0006 的页面需要带类型的可观察模型</strong>：<code>AppSettings&lt;Root: PersistentSettings, Value&gt;</code> 只接受 <code>PersistentSettings</code> 根模型。</li>
+        <li><strong>一个偏好散在四处、靠字符串对齐</strong>：键在 <code>Global.swift</code>，默认值一半在 <code>UserDefaults.plist</code>、一半在 <code>registerUserDefaults()</code>，界面在 storyboard 用 <code>values.&lt;键名&gt;</code> 再绑一遍。已有的错：<code>LyricsWindowFontSize</code> 注册成字符串 <code>"13"</code>；两个 <code>DesktopLyricsInsetBottom*</code> 默认值没人读；3 个键声明了没人用。</li>
+        <li><strong>变更通知的线程没有规矩</strong>：约 10 个订阅没有 <code>.receive(on:)</code>，跑在写入方线程。</li>
+        <li><strong>每一步都要能单独发版</strong>：存储换掉而界面不动，回归面最清楚。</li>
+      </ul>
+    </div>
+  </details>
+  <details>
+    <summary>键的盘点与线程</summary>
+    <div class="details-body">
+      <ul>
+        <li>99 个键：偏好 66、数据表 5、运行状态 7、旧键 14、系统的键 2、隐藏开关 2、没人读写 3。Global.swift 之外还有 <code>AppleMusicLyrics*</code>、<code>DesktopLyricsIgnoreSafeArea</code>、<code>KeyboardShortcuts_*</code>、<code>SU*</code>。</li>
+        <li>默认值：plist 注册 26 个；代码再注册 6 个颜色、2 个桌面歌词位置、2 个跟系统语言走的值。</li>
+        <li>绑定：<code>Preferences.storyboard</code> 41 条（4 个控制器，6 条颜色走值转换器），<code>Main.storyboard</code> 2 条；代码里经 <code>bind(_:withDefaultName:)</code> 的约 18 条。</li>
+        <li>线程：约 150 处在主线程，约 55 处在后台（<code>lyricsDisplay</code>、<code>musicScriptingQueue</code>、readQueue、非隔离 <code>Task</code>、<code>actor HighResolutionArtworkService</code>）。后台写的偏好只有 <code>lyricsCustomSavingPathBookmark</code>。</li>
+        <li>跨进程：Helper 只读 app 写进 <code>sharedDefaults</code> 的 3 个值；小组件不读用户设置；app 不沙盒。</li>
+      </ul>
+    </div>
+  </details>
+  <details>
+    <summary>UIFoundation 与依赖</summary>
+    <div class="details-body">
+      <ul>
+        <li><code>SettingsStore</code> 是 <code>@MainActor</code>，防抖 1 秒整份写盘；<code>load()</code> 读不出时返回 <code>.failed</code> 并暂停保存，<code>resumeSaving()</code> 解除。</li>
+        <li>设置层在 <code>Settings</code> trait 之后，最低 macOS 14；LyricsX 现钉 0.42.0，到 0.53.1 共 79 个提交，标题里没有标注破坏性改动。</li>
+        <li>swift-syntax 范围：swift-dependencies <code>509..&lt;605</code>、MetaCodable <code>509.1..&lt;605</code>、FrameworkToolbox <code>600..&lt;604</code>，现钉 603.0.2，都满足。</li>
+        <li>参考实现：RuntimeViewer 的 <code>RuntimeViewerSettings</code>。</li>
+      </ul>
+    </div>
+  </details>
+  <details open>
+    <summary>两个小实验</summary>
+    <div class="details-body">
+      <ul>
+        <li><strong>storyboard 的 <code>values.X</code> 绑定能否改指自定义代理</strong>：复选框 <code>value</code>、<code>enabled</code>、弹出菜单 <code>selectedIndex</code>、颜色井（带值转换器）四种绑定，加载、模型改、控件改、写回后重新挂观察，13 项全过；<code>run.sh</code> → <code>EXIT 0</code>。</li>
+        <li><strong><code>@Observable</code> 属性的 <code>didSet</code> 能否同步刷新快照</strong>：Swift 5 与 6 都可行，写完即可读，<code>onChange</code> 先于 <code>didSet</code>；解码也会触发 <code>didSet</code>，所以快照挂在被采用的模型上。两种模式都 <code>EXIT 0</code>。</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<section id="impact">
+  <h2>影响</h2>
+  <h3>用户可见变化</h3>
+  <ul>
+    <li>正常使用看不出变化，升级后的设置原样保留。</li>
+    <li>迁过去的 66 项不能再用 <code>defaults write</code> 改，要改得退出 app 后编辑 <code>Settings.json</code>；隐藏开关照旧用 <code>defaults write</code>。</li>
+  </ul>
+  <h3>可发现性</h3>
+  <p>不涉及：没有新功能，也没有新设置项。</p>
+  <h3>数据与配置兼容</h3>
+  <ul>
+    <li>升级后第一次启动迁移用户设过的值；没设过的取模型默认值，与升级前看到的一样。</li>
+    <li><strong>默认值会被写进文件</strong>：「偏好双语歌词」「简繁转换」不再跟着之后的系统语言变；以后改某项默认值，老用户不会自动拿到，要另写迁移。</li>
+    <li><strong>降级</strong>：旧键保留、不再写，降级回旧版看到的是升级前的设置（用户已接受）。</li>
+    <li><strong>文件读不出</strong>：改名留存，从 <code>UserDefaults</code> 重新迁移，之后照常保存；不弹窗，只记日志。</li>
+  </ul>
+  <h3>发布</h3>
+  <ul>
+    <li>不新增权限、entitlement 或隐私清单条目；新增的包都静态链接。发版前照常手动跑一次 CI 试运行。</li>
+    <li>发布说明写一句「降级回旧版时，设置会回到升级前的样子」，和 0005 的「快捷键需要重新设置」一起放在前面。</li>
+  </ul>
+</section>
+
+<section id="steps">
+  <h2>落地步骤</h2>
+  <p>每步带验收，证据在实现时填进原文。</p>
+  <ol class="step-list">
+    <li><p class="step-title">1 只升 UIFoundation、加依赖，不动任何设置</p><dl><dt>依赖</dt><dd>无</dd><dt>行为</dt><dd>appBuildsAgainstUIFoundation0531WithSettingsTrait；packageResolvesSwiftDependenciesAndMetaCodable；noOtherDependencyMoves</dd><dt>验收</dt><dd>删 agent DerivedData 后经 workspace 做 Debug 与 Release 构建 → 退出码 0，日志含 -DSettings，Package.resolved 只动 UIFoundation 与新包；要你看：面板进度条拖动、点击跳转正常</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
+    <li><p class="step-title">2 建 LyricsXSettings：模型、分支、快照、访问层、依赖入口</p><dl><dt>依赖</dt><dd>步骤 1</dd><dt>行为</dt><dd>aNestedWriteReachesStorage；snapshotHasTheNewValueWhenTheWriteReturns；snapshotIsReadableFromABackgroundQueue；decodingAModelLeavesTheLiveSnapshotAlone；loadReattachesTheRelayAndRefreshesTheWholeSnapshot；publisherSendsTheCurrentValueThenEachDistinctChange；aFileMissingKeysDecodesWithDefaults；defaultsMatchWhatUserDefaultsReturnedBefore</dd><dt>验收</dt><dd>swift test --filter LyricsXSettingsTests → 退出码 0，测试名都在通过列表里</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
+    <li><p class="step-title">3 一次性迁移</p><dl><dt>依赖</dt><dd>步骤 2</dd><dt>行为</dt><dd>migrationCopiesOnlyValuesTheUserSet；colourBytesAreCopiedUnchanged；anIntegerStoredAsAStringIsMigrated；anEngineNeverChosenFollowsTheOldAISwitch；aMismatchedTypeIsSkippedAndLogged；noMigrationWhenTheFileExists；userDefaultsAreLeftUntouched；anUnreadableFileIsMovedAsideAndTheOldValuesMigrated；theFileIsWrittenRightAfterMigrating</dd><dt>验收</dt><dd>包测试退出码 0；RealDefaultsMigrationProbe 用 defaults export 出的本机 Debug 域逐键比对 → mismatches: 0</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
+    <li><p class="step-title">4 Cocoa Bindings 代理</p><dl><dt>依赖</dt><dd>步骤 2</dd><dt>行为</dt><dd>bindingValuesReadTheModelUnderOldKeyNames；aBindingWriteUpdatesTheModel；aModelWritePostsKVOOnlyForChangedKeys；colourKeysVendArchivedData；everyStoryboardBindingKeyHasAnEntry</dd><dt>验收</dt><dd>包测试退出码 0（只用 KVC/KVO，不开窗口）</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
+    <li class="checkpoint"><p class="step-title">C1 检查点：模型、迁移、代理合起来能接住真实设置</p><dl><dt>依赖</dt><dd>步骤 2、3、4</dd><dt>验收</dt><dd>迁移本机 Debug 域后经代理按旧键名逐个读回，与 defaults read 比对 → mismatches: 0</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
+    <li><p class="step-title">5 启动时加载、退出时保存</p><dl><dt>依赖</dt><dd>C1</dd><dt>行为</dt><dd>settingsLoadBeforeAppControllerStarts；quittingWritesPendingChanges</dd><dt>验收</dt><dd>Debug 构建退出码 0；后台启动 Debug app 后正常退出，Settings.json 与 defaults export 逐键比对 → mismatches: 0</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
+    <li><p class="step-title">6 后台读者改读快照，后台写回主线程</p><dl><dt>依赖</dt><dd>步骤 5</dd><dt>行为</dt><dd>backgroundReadersNeverTouchSettingsAccess；bookmarkRenewalWritesOnTheMainThread</dd><dt>验收</dt><dd>临时严格并发构建里涉及 SettingsAccess 的隔离诊断 → 0 条，关回去构建退出码 0；要你看：播放一首有歌词的歌，桌面歌词、菜单栏、Touch Bar 正常，没有主线程断言</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
+    <li><p class="step-title">7 主线程读写与订阅换成 settings</p><dl><dt>依赖</dt><dd>步骤 5</dd><dt>行为</dt><dd>noMovedKeyIsReadThroughUserDefaults；subscribersFireOnTheMainThread</dd><dt>验收</dt><dd>构建退出码 0；脚本搜 66 个迁走键的旧用法 → 0 处</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
+    <li><p class="step-title">8 界面绑定改指代理</p><dl><dt>依赖</dt><dd>步骤 4、7</dd><dt>行为</dt><dd>storyboardsHaveNoUserDefaultsController；codeBindingsTargetSettingsBindingValues</dd><dt>验收</dt><dd>确认 Xcode 没开着这两份 storyboard 再改；&lt;userDefaultsController → 0 处，xmllint 通过，构建退出码 0 且无 storyboard 告警</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
+    <li class="checkpoint"><p class="step-title">C2 检查点：整个 app 跑在新存储上</p><dl><dt>依赖</dt><dd>步骤 6、7、8</dd><dt>验收</dt><dd>Settings.json 与迁移前 defaults export 逐键一致 → mismatches: 0；要你看：偏好各页、改一项重开仍在、菜单开关、桌面歌词、菜单栏、歌词窗口、播放、隐藏开关仍生效</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
+    <li><p class="step-title">9 删旧声明与旧默认值，补文档</p><dl><dt>依赖</dt><dd>C2</dd><dt>行为</dt><dd>movedKeysAreDeclaredOnlyInLyricsXSettings；registeredDefaultsCoverOnlyKeptKeys</dd><dt>验收</dt><dd>构建与 LyricsXSettingsTests 退出码 0；UserDefaults.plist 只剩仍在 UserDefaults 的键</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
+  </ol>
+</section>
+
+<section id="results">
+  <h2>实测结果</h2>
+  <p>实现后填写。</p>
+</section>
+
+<section id="follow-ups">
+  <h2>后续项</h2>
+  <ul>
+    <li><strong>删掉 Cocoa Bindings 代理</strong>：0006 换成 SwiftUI 时整层删除。</li>
+    <li><strong>清理旧的 <code>UserDefaults</code> 值</strong>：留给降级，过几个版本再删。</li>
+    <li><strong>数据表的存储</strong>：这次留在 <code>UserDefaults</code>；若继续变大，再单独考虑。</li>
+  </ul>
+</section>
+
+<section id="log">
+  <h2>决策日志</h2>
+  <details>
+    <summary>10 条，最近一条：文件读不出时从 UserDefaults 重新迁移</summary>
+    <div class="details-body">
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>日期</th><th>变更</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td class="numeric">2026-12-14</td><td>Created as Draft</td><td>设置迁移第二步：0006 的 SwiftUI 页面需要 <code>PersistentSettings</code> 模型，存储先于界面单独落地，每一步都能单独发版。按完整档走：两轮澄清提问，问完才写提案。</td></tr>
+          <tr><td class="numeric">2026-12-14</td><td>可选工序：用了带验收、独立方案对比、做小实验</td><td>步骤多、跨模块，迁移结果能用测试与真实数据实测；完整档推荐独立方案对比；Cocoa Bindings 能否改指自定义对象答案不同步骤就不同，先做实验。</td></tr>
+          <tr><td class="numeric">2026-12-14</td><td>小实验：storyboard 绑定可以改指自定义代理</td><td>4 种绑定双向都通，过渡期只换 5 个控制器对象，43 条绑定不改；否掉了逐条改写绑定或改成 target/action。</td></tr>
+          <tr><td class="numeric">2026-12-14</td><td>独立方案对比：差异 11 处，问用户 2 处、查证吸收 6 处、转小实验 1 处、主会话自定 2 处</td><td>问用户的是非偏好键放哪、要不要 swift-dependencies；吸收的是颜色按归档 Data 存、读不出时改名留存、临时开严格并发检查、第一步单独升 UIFoundation、MetaCodable 兼容性（查证可用）、<code>LyricsSearchPanelLayout</code> 是临时开关（独立版漏了这一事实）；转小实验的是快照怎么刷新。</td></tr>
+          <tr><td class="numeric">2026-12-14</td><td>数据表与运行状态留在 <code>UserDefaults</code></td><td>用户定的。否掉了独立方案的「数据表各存一个文件、状态只放内存」：多一层文件存储和一次数据迁移，换来的只是离开 <code>UserDefaults</code>；也否掉了全放进 <code>Settings.json</code>：后台写要回主线程、写完读不到，数据表随每次设置变化整份重写。</td></tr>
+          <tr><td class="numeric">2026-12-14</td><td>引入 swift-dependencies，按 UIFoundation 规范取 <code>SettingsAccess</code></td><td>用户定的，和其他 app 的设置层同一形状。否掉了「用 <code>SettingsAccess.shared</code> 加初始化器注入」：它省 5 个包，但偏离规范第 2 条。</td></tr>
+          <tr><td class="numeric">2026-12-14</td><td>小实验：快照由分支属性的 <code>didSet</code> 同步刷新</td><td>Swift 5 与 6 都可行，写完即可读；否掉了主会话原先的「观察到变化后异步刷新」（差一拍）。解码也会触发 <code>didSet</code>，所以转发对象只挂在 store 采用的模型上。</td></tr>
+          <tr><td class="numeric">2026-12-14</td><td>颜色存归档 Data</td><td>否掉了存 sRGB 分量：会丢色彩空间与 catalog 颜色，迁移也做不到按字节一致。</td></tr>
+          <tr><td class="numeric">2026-12-14</td><td><code>LyricsSearchPanelLayout</code> 留在 <code>UserDefaults</code>，新模块叫 <code>LyricsXSettings</code>，属性名沿用旧键名</td><td>布局开关比较完就要删；模块改名草案还没批准；旧键 → 属性一一对应，替换可以机械地做。</td></tr>
+          <tr><td class="numeric">2026-12-14</td><td>文件读不出时从 <code>UserDefaults</code> 重新迁移，不是直接用默认值</td><td>用户确认的是「改名留存、用默认值」；<code>UserDefaults</code> 里是升级前的值，比默认值更接近用户设置，写进简报请用户确认。</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </details>
+</section>
+
+</main>
+</div>
+</body>
+</html>

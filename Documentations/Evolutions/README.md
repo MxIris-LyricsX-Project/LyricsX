@@ -45,3 +45,4 @@
 | [0034](0034-regex-builder-lyrics-patterns.md) | LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14 | Implemented |
 | [0035](0035-search-panel-redesign.md) | 搜索歌词面板改版：双栏与精修两种布局，可切换比较 | Implemented |
 | [draft](draft-split-lyricsx-foundation.md) | 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头 | Draft |
+| [draft](draft-settings-persistent-storage.md) | 设置存储迁到 UIFoundation 的 PersistentSettings | Accepted |

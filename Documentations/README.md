@@ -103,6 +103,9 @@
   - [Draft 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头](Evolutions/draft-split-lyricsx-foundation.md)
     —— 拆出 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`，总入口改名 `LyricsFoundation`、只做转发；
     面板改名 `LyricsAppleMusicUI`、只依赖策略层，`LyricsXWidgetShared` 改名 `LyricsWidgetShared`。
+  - [Draft 设置存储迁到 UIFoundation 的 PersistentSettings](Evolutions/draft-settings-persistent-storage.md)
+    —— 设置迁移第二步：66 个偏好从 `UserDefaults` 搬进新模块 `LyricsXSettings` 的模型、存成 `Settings.json`，升级后自动迁移；
+    后台线程只读加锁快照，旧设置窗口经桥接对象过渡到 0006；数据表、运行状态、隐藏开关留在 `UserDefaults`。
 
 ## 使用说明
 
