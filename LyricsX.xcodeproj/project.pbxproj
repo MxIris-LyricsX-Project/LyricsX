@@ -19,7 +19,6 @@
 		E967A20C2D2AD6DB00982E06 /* LaunchAtLogin in Frameworks */ = {isa = PBXBuildFile; productRef = E967A20B2D2AD6DB00982E06 /* LaunchAtLogin */; };
 		E983FA212C85EA6E00170CF7 /* MarqueeLabel in Frameworks */ = {isa = PBXBuildFile; productRef = E983FA202C85EA6E00170CF7 /* MarqueeLabel */; };
 		E983FA242C86302200170CF7 /* MarqueeLabel in Frameworks */ = {isa = PBXBuildFile; productRef = E983FA232C86302200170CF7 /* MarqueeLabel */; };
-		E9C4E2992AC9A10F004B9EB2 /* MASShortcut in Frameworks */ = {isa = PBXBuildFile; productRef = E9C4E2982AC9A10F004B9EB2 /* MASShortcut */; };
 		E9C4E2992AC9A10F004B9EC1 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = E9C4E2982AC9A10F004B9EC1 /* KeyboardShortcuts */; };
 		E9C4E29C2AC9A124004B9EB2 /* SnapKit in Frameworks */ = {isa = PBXBuildFile; productRef = E9C4E29B2AC9A124004B9EB2 /* SnapKit */; };
 		E9C4E2A22AC9A3D6004B9EB2 /* SwiftCF in Frameworks */ = {isa = PBXBuildFile; productRef = E9C4E2A12AC9A3D6004B9EB2 /* SwiftCF */; };
@@ -156,7 +155,6 @@
 		BB4141A71E458BA800A51775 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
-				E9C4E2992AC9A10F004B9EB2 /* MASShortcut in Frameworks */,
 				E9C4E2992AC9A10F004B9EC1 /* KeyboardShortcuts in Frameworks */,
 				E9EF0D512D6F5ECD00D45E0F /* UIFoundation in Frameworks */,
 				E9C4E29C2AC9A124004B9EB2 /* SnapKit in Frameworks */,
@@ -301,7 +299,6 @@
 				BBB03F392331D8A800A3879E /* OpenCC */,
 				BB6C75E7248B908500804AEB /* TouchBarHelper */,
 				BBA82F09256AB8620076831F /* Sparkle */,
-				E9C4E2982AC9A10F004B9EB2 /* MASShortcut */,
 				E9C4E2982AC9A10F004B9EC1 /* KeyboardShortcuts */,
 				E9C4E29B2AC9A124004B9EB2 /* SnapKit */,
 				E9C4E2A12AC9A3D6004B9EB2 /* SwiftCF */,
@@ -423,7 +420,6 @@
 				BBB03F382331D8A800A3879E /* XCRemoteSwiftPackageReference "SwiftyOpenCC" */,
 				BB6C75E6248B908500804AEB /* XCRemoteSwiftPackageReference "TouchBarHelper" */,
 				BBA82F08256AB8620076831F /* XCRemoteSwiftPackageReference "Sparkle" */,
-				E9C4E2972AC9A10F004B9EB2 /* XCRemoteSwiftPackageReference "MASShortcut" */,
 				E9C4E2972AC9A10F004B9EC1 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */,
 				E9C4E29A2AC9A124004B9EB2 /* XCRemoteSwiftPackageReference "SnapKit" */,
 				E9C4E2A02AC9A3D6004B9EB2 /* XCRemoteSwiftPackageReference "SwiftCF" */,
@@ -654,14 +650,6 @@
 				minimumVersion = 0.1.0;
 			};
 		};
-		E9C4E2972AC9A10F004B9EB2 /* XCRemoteSwiftPackageReference "MASShortcut" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/shpakovski/MASShortcut";
-			requirement = {
-				branch = master;
-				kind = branch;
-			};
-		};
 		E9C4E2972AC9A10F004B9EC1 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/sindresorhus/KeyboardShortcuts";
@@ -754,11 +742,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = E983FA222C86302200170CF7 /* XCRemoteSwiftPackageReference "MarqueeLabel" */;
 			productName = MarqueeLabel;
-		};
-		E9C4E2982AC9A10F004B9EB2 /* MASShortcut */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = E9C4E2972AC9A10F004B9EB2 /* XCRemoteSwiftPackageReference "MASShortcut" */;
-			productName = MASShortcut;
 		};
 		E9C4E2982AC9A10F004B9EC1 /* KeyboardShortcuts */ = {
 			isa = XCSwiftPackageProductDependency;

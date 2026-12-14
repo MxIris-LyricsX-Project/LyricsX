@@ -1,5 +1,5 @@
 {
-  "originHash" : "aefe12fba973772abdbb8ff1c1d097c370dcf607d6d896831124d95b556bdb62",
+  "originHash" : "a95ef34e8471be320d9e3f2c6cfb34d5acc4e81fbf5e9583acc8ae84f2d9a0e8",
   "pins" : [
     {
       "identity" : "associatedobject",
@@ -80,15 +80,6 @@
       "state" : {
         "revision" : "83f13dcde8fcbc501b3ccf1cc6b278924e42024c",
         "version" : "0.1.0"
-      }
-    },
-    {
-      "identity" : "masshortcut",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/shpakovski/MASShortcut",
-      "state" : {
-        "branch" : "master",
-        "revision" : "6f2603c6b6cc18f64a799e5d2c9d3bbc467c413a"
       }
     },
     {

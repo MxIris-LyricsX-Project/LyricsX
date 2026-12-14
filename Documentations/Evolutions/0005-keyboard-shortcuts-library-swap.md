@@ -143,7 +143,7 @@ Xcode 项目里加 `KeyboardShortcuts`（`from: "3.1.0"`），移除 `MASShortcu
   改动（菜单会多出一列快捷键文字），值得单独判断，不塞进换库里。
 - **不改这 10 个快捷键的默认值** —— 现在全部无默认值，保持不变。
   `Name(_:initial:)` 支持默认快捷键，但作者自己也提醒别用（抢用户已有的快捷键很讨厌）。
-- **不动 `Global.swift` 里那 10 个旧的 `Key<String>` 声明的存在** —— 见「数据与配置兼容」。
+- **不删 `Global.swift` 里那 10 个旧键的声明** —— 见「数据与配置兼容」。
 
 ## 改动地图
 
@@ -154,7 +154,8 @@ Xcode 项目里加 `KeyboardShortcuts`（`from: "3.1.0"`），移除 `MASShortcu
 | `LyricsX/Component/AppDelegate.swift` | `setupShortcuts()` 改用 `onKeyDown(for:)`；删 `extension MASShortcutBinder`；删 `import MASShortcut` | 触发换库 | 3、5 |
 | `LyricsX/Supporting Files/Base.lproj/Preferences.storyboard` | 10 个 `customView` 去掉 `customClass` 与 `associatedUserDefaultsKey`，连 outlet；高度约束改为设计期占位 | `RecorderCocoa` 进不了 storyboard | 4 |
 | `LyricsX/Preferences/PreferenceShortcutViewController.swift` | 10 个占位 outlet，`viewDidLoad` 里插入 `RecorderCocoa`；删 `import MASShortcut` | 同上 | 4、5 |
-| `LyricsX/Utility/Global.swift` | 10 个 `shortcut*` 旧键标注「仅供降级」，类型声明的错误随注释说明 | 旧键保留给降级 | 5 |
+| `LyricsX/Utility/Global.swift` | 10 个 `shortcut*` 旧键标注「仅供降级」，类型从 `Key<String>` 改成与实际存储相符的 `Key<Data?>` | 旧键保留给降级 | 5 |
+| `README.md` | 开源库列表里 MASShortcut 换成 KeyboardShortcuts | 致谢跟着依赖走 | 5 |
 | `ReleaseNotes/<version>_en.md`、`_zh.md` | 写明「快捷键需要重新设置」 | 升级后快捷键为空 | 6 |
 
 ## 架构图
@@ -292,8 +293,8 @@ MainActor.assumeIsolated { setupShortcuts() }
 - 新数据写在 `KeyboardShortcuts_*` 系列键上，两套互不干扰。
 - 之后设置存储即使改成 JSON 文件，快捷键也仍在 `UserDefaults.standard`：库写死了存储位置，不支持别的 suite 或自定义存储。
 - 无迁移，因此没有「迁移失败」这个状态；用户看到的就是一页空白的快捷键设置。
-- `Global.swift` 里那 10 个 `Key<String>` 声明保留但标注为「已弃用，仅供降级读取」——
-  顺带修正一个既有的错误：它们声明成 `String` 而实际存的是归档 `Data`。
+- `Global.swift` 里那 10 个旧键的声明保留并加注释说明「仅供降级」，类型从 `Key<String>`
+  改成 `Key<Data?>`，与 MASShortcut 实际存的归档数据一致。
 
 ### 平台与最低版本
 
@@ -317,7 +318,7 @@ LyricsXPackage 已经满足。
 4. （已完成）storyboard 去掉 10 处 `customClass="MASShortcutView"` 与 `associatedUserDefaultsKey`
    运行时属性，为占位视图拉 outlet；`PreferenceShortcutViewController` 插入 recorder。
    10 条高度约束改为设计期占位（`placeholder="YES"`），运行时高度跟随 recorder。
-5. 移除 `MASShortcut` 依赖与全部 `import MASShortcut`；`Global.swift` 的 10 个旧键加弃用注释。
+5. （已完成）移除 `MASShortcut` 依赖与全部 `import MASShortcut`；`Global.swift` 的 10 个旧键加注释、类型改为 `Key<Data?>`；README 的开源库列表换成 KeyboardShortcuts。
 6. 补发布说明的「快捷键需重新设置」提示（中英各一份）。
 7. 手工验证：10 个快捷键逐个录制 → 触发 → 重启 app 后仍在；录一个与系统冲突的组合，
    确认弹出提示而不是静默接受。
@@ -338,3 +339,4 @@ LyricsXPackage 已经满足。
 | 2026-12-14 | 用户批准，开始实现 | 状态改 Accepted，实现分支 `feature/keyboard-shortcuts-library-swap`。 |
 | 2026-12-14 | 触发直接调用 `AppDelegate` 的方法，`setupShortcuts()` 标 `@MainActor` | 原方案把「绑 Selector」的重载改写成辅助函数；实现时发现这些动作方法都不看 `sender`、也没有别的响应者实现同名 selector，直接调用更简单且有编译期检查。KeyboardShortcuts 的 API 是 main actor 隔离的，`AppDelegate` 不是，所以经 `MainActor.assumeIsolated` 调用。 |
 | 2026-12-14 | 占位视图的高度约束改为设计期占位，不按渲染结果调整行高与页高 | 原方案要在实际渲染后调整 10 条高度约束、行高与页高；搜索框的高度随系统版本变，写死任何一个值都会在下一版系统上不对。改为只在 Interface Builder 里保留高度约束，运行时由 recorder 的固有高度撑开；30pt 的行高放得下常规尺寸的搜索框。 |
+| 2026-12-14 | README 的开源库列表一并更新 | 改动地图原来没列 README；它的「Open Source Libraries」列着 MASShortcut，依赖换了致谢也要换。 |
