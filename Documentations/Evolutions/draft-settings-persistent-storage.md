@@ -500,9 +500,10 @@ SettingsAccess then assigns each branch that changed back to the live model, and
    - 证据：`swift test --filter LyricsXSettingsTests` → 退出码 0，`41 tests … passed`；桩实现下 12 条新测试里 11 条失败。另有 `NSObject.bind` 的双向测试
      （颜色走 `SecureColorUnarchiveTransformer`、布尔走 `NSNegateBoolean`）。app Debug 构建 → 退出码 0，`otool -ov` 里类名是纯名字 `SettingsBindingController`。
 
-C1. **检查点：模型、迁移、代理合起来能接住真实设置** —— 依赖：步骤 2、3、4
+C1. **检查点：模型、迁移、代理合起来能接住真实设置**（完成） —— 依赖：步骤 2、3、4
    - 验收：`RealDefaultsMigrationProbe` 迁移本机 Debug 域后，经 `SettingsBindingValues` 按旧键名逐个读回，与 `defaults read` 的值比对 → `mismatches: 0`
-   - 证据：
+   - 证据：新增 `realDefaultsBindingReadBackProbe`（经 `SettingsAccess.load` 从真实域迁移，再经代理按旧键名读回），Debug、Release 两个导出域各跑一次 → 退出码 0：
+     `migrated(copiedKeyCount: 10 / 18, skippedKeys: [])`，比了 6 / 11 个被绑定的键，`binding mismatches: 0`。
 
 5. **启动时加载、退出时保存** —— `AppDelegate.swift`（`load()`、`flushSynchronously()`）
    - 依赖：C1

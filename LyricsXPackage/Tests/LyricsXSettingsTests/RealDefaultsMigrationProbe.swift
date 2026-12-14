@@ -63,3 +63,37 @@ func realDefaultsMigrationProbe() throws {
     #expect(mismatches.isEmpty)
     #expect(outcome.skippedKeys.isEmpty)
 }
+
+// The same export, migrated the way the app does it — through SettingsAccess.load
+// from a defaults domain — and read back through the Cocoa Bindings proxy under
+// the old key names: every bound key the export holds must read back as the
+// value UserDefaults held, which is what the preferences window shows.
+@MainActor
+@Test(.enabled(if: exportedDomainPath != nil, "set LYRICSX_SETTINGS_MIGRATION_DOMAIN to a `defaults export` plist"))
+func realDefaultsBindingReadBackProbe() throws {
+    let exportURL = URL(filePath: try #require(exportedDomainPath))
+    let data = try Data(contentsOf: exportURL)
+    let domain = try #require(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+
+    let fixture = try MigrationFixture(domain: domain)
+    defer { fixture.cleanUp() }
+    let settings = fixture.makeSettings()
+    let result = fixture.load(into: settings)
+
+    var mismatches: [String] = []
+    var comparedKeyCount = 0
+    for bindingKey in SettingsBindingKey.allCases {
+        guard let storedValue = domain[bindingKey.rawValue] else { continue }
+        comparedKeyCount += 1
+        let boundValue = settings.bindingValues.value(forKey: bindingKey.rawValue)
+        if !isUnchanged(storedValue, migratedValue: boundValue) {
+            mismatches.append("\(bindingKey.rawValue): stored \(storedValue), bound \(boundValue.map { "\($0)" } ?? "nil")")
+        }
+    }
+    print("binding read-back: \(exportURL.lastPathComponent), load result \(result), \(comparedKeyCount) bound keys compared")
+    print("binding mismatches: \(mismatches.count)")
+    for mismatch in mismatches {
+        print("  \(mismatch)")
+    }
+    #expect(mismatches.isEmpty)
+}
