@@ -319,13 +319,26 @@ LyricsXPackage 已经满足。
    运行时属性，为占位视图拉 outlet；`PreferenceShortcutViewController` 插入 recorder。
    10 条高度约束改为设计期占位（`placeholder="YES"`），运行时高度跟随 recorder。
 5. （已完成）移除 `MASShortcut` 依赖与全部 `import MASShortcut`；`Global.swift` 的 10 个旧键加注释、类型改为 `Key<Data?>`；README 的开源库列表换成 KeyboardShortcuts。
-6. 补发布说明的「快捷键需重新设置」提示（中英各一份）。
+6. （推迟到发版时）补发布说明的「快捷键需重新设置」提示（中英各一份）。下一版的版本号未定、发布说明文件还不存在，见后续项。
 7. 手工验证：10 个快捷键逐个录制 → 触发 → 重启 app 后仍在；录一个与系统冲突的组合，
    确认弹出提示而不是静默接受。
 
 **收尾时必须判断两件事**（判断结果写进决策日志，不允许沉默跳过）：配套文章、新术语。
 目前预判：**大概率需要一篇实现说明** —— 「`RecorderCocoa` 进不了 storyboard，所以 IB 里是空占位」
 正是那种「下次维护会踩、代码本身看不出来」的决策。
+
+## 实测结果
+
+- **构建**：经 monorepo 的 workspace 做 Debug 构建通过（JH's Mac Studio Ultra，Xcode 27.2）。剩下 4 条警告都是 UIFoundation 资源目录的「Skipping duplicate build file」，不是本次引入的。
+- **产物**：`LyricsX-Debug.debug.dylib` 里 `MASShortcut` 符号 0 个、`KeyboardShortcuts` 符号 2880 个；库的本地化资源包 `KeyboardShortcuts_KeyboardShortcuts.bundle` 在 `Contents/Resources` 里（录制控件的占位文字靠它）。
+- **版本表**：项目与 workspace 两份 `Package.resolved` 都只是加了 `keyboardshortcuts` 3.1.0、去掉 `masshortcut`，没有别的依赖被带动。
+- **自动化测试**：无。改动全在 app target 里，app 的 scheme 没有测试；`LyricsXPackage` 的测试不涉及这次改动的代码。
+- **没做的**：第 7 步手工验证要用户操作界面和按键；Release 构建与签名留给发版前的 CI 试运行。
+
+## 后续项
+
+- 下一版的发布说明（`ReleaseNotes/<version>_en.md` 与 `_zh.md`）要在最前面写明「快捷键需要重新设置」。版本号还没定，发布说明文件随发版创建。
+- 第 7 步的手工验证：逐个录制、触发、重启后仍在，录一个与系统冲突的组合看提示；顺带看快捷键页的录制控件高度与对齐。
 
 ## 决策日志
 
