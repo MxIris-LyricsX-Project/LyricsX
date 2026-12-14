@@ -188,11 +188,11 @@ public final class SettingsAccess {
     /// Writes now instead of waiting out the store's auto-save delay, and
     /// cancels the pending write — without suspending.
     ///
-    /// For `applicationShouldTerminate(_:)`, before replying `.terminateNow`:
-    /// auto-save waits a second after the last edit, so a change made just
-    /// before quitting is otherwise lost, and deferring the write behind
-    /// `.terminateLater` deadlocks when `terminate(_:)` was itself called from
-    /// a main-queue block.
+    /// For quitting — the app calls it at the end of
+    /// `applicationWillTerminate(_:)`: auto-save waits a second after the
+    /// last edit, so a change made just before quitting is otherwise lost.
+    /// Call it synchronously; deferring the write behind `.terminateLater`
+    /// deadlocks when `terminate(_:)` was itself called from a main-queue block.
     public func flushSynchronously() {
         do {
             // Resolves to the store's synchronous save(): this method is not async.

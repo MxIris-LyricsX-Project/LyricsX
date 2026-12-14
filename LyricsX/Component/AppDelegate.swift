@@ -4,6 +4,7 @@ import Combine
 import GenericID
 import KeyboardShortcuts
 import LyricsXFoundation
+import LyricsXSettings
 import MusicKit
 import MusicPlayer
 import Sparkle
@@ -11,8 +12,11 @@ import Semver
 import FoundationToolbox
 
 @NSApplicationMain
+@Loggable(subsystem: "com.JH.LyricsX.diagnostics", category: "AppDelegate")
 class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenuDelegate {
     static var shared: AppDelegate { NSApplication.shared.delegate as! AppDelegate }
+
+    @Dependency(\.settings) private var settings
 
     /// The status menu's lyrics offset row, which lines its label up with the
     /// menu's titles by itself.
@@ -94,6 +98,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         // `register(defaults:)` puts fallbacks in front of them.
         UserDefaultsMigrator.shared.migrateSourceOrderingModeIfNeeded()
         registerUserDefaults()
+        // After both UserDefaults migrations, which the settings migration
+        // copies from, and before AppController, the first to read a setting.
+        // SettingsAccess is main-actor isolated, and this delegate method
+        // always runs on the main thread.
+        MainActor.assumeIsolated { loadSettings() }
 
         let controller = AppController.shared
 
@@ -217,6 +226,25 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
                 semaphore.signal()
             }
             _ = semaphore.wait(timeout: .now() + .milliseconds(500))
+        }
+        // Auto-save waits a second after the last edit; write now so a change
+        // made just before quitting is not lost. SettingsAccess is main-actor
+        // isolated, and this delegate method always runs on the main thread.
+        MainActor.assumeIsolated { settings.flushSynchronously() }
+    }
+
+    /// Reads `Settings.json`, or migrates the preferences from this app's
+    /// `UserDefaults` domain the first time, and logs which it was.
+    @MainActor
+    private func loadSettings() {
+        let result = settings.load(legacyDomainName: Settings.applicationDirectoryName)
+        switch result {
+        case .loaded:
+            #log(.info, "Settings loaded from Settings.json")
+        case .migrated(let copiedKeyCount, let skippedKeys):
+            #log(.info, "Settings migrated from UserDefaults (copied: \(copiedKeyCount, privacy: .public), skipped: \(skippedKeys, privacy: .public))")
+        case .recoveredFromUnreadableFile(let movedTo, let copiedKeyCount):
+            #log(.error, "Settings.json was unreadable; kept it at \(movedTo?.path ?? "nowhere", privacy: .public) and migrated from UserDefaults again (copied: \(copiedKeyCount, privacy: .public))")
         }
     }
 

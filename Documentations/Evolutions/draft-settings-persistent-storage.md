@@ -505,12 +505,14 @@ C1. **检查点：模型、迁移、代理合起来能接住真实设置**（完
    - 证据：新增 `realDefaultsBindingReadBackProbe`（经 `SettingsAccess.load` 从真实域迁移，再经代理按旧键名读回），Debug、Release 两个导出域各跑一次 → 退出码 0：
      `migrated(copiedKeyCount: 10 / 18, skippedKeys: [])`，比了 6 / 11 个被绑定的键，`binding mismatches: 0`。
 
-5. **启动时加载、退出时保存** —— `AppDelegate.swift`（`load()`、`flushSynchronously()`）
+5. **启动时加载、退出时保存**（完成，启动验收转为要你看） —— `AppDelegate.swift`（`load()`、`flushSynchronously()`）
    - 依赖：C1
    - 行为：settingsLoadBeforeAppControllerStarts；quittingWritesPendingChanges（这一步 app 其余代码仍读旧 `UserDefaults`）
    - 验收：Debug 构建退出码 0；在后台启动 Debug app、正常退出 → `~/Library/Application Support/dev.JH.LyricsX/Settings.json` 出现，
      脚本把它与 `defaults export dev.JH.LyricsX` 逐键比对 → `mismatches: 0`（会在本机 Debug 域生成这份文件，`UserDefaults` 不受影响）
-   - 证据：
+   - 证据：Debug 构建 → 退出码 0；`LyricsXSettingsTests` → 退出码 0（42 条，含 `flushSynchronouslyWritesBeforeItReturns`）。`applicationDidFinishLaunching` 里的顺序：
+     两段 `UserDefaultsMigrator` → `registerUserDefaults()` → `settings.load(legacyDomainName:)`（记日志）→ `AppController.shared`；`applicationWillTerminate` 末尾 `flushSynchronously()`。
+     启动验收没跑：用户从 Xcode 跑的同 bundle ID 的 Debug 版正开着，再起一个会抢同一份设置，退出时还可能关掉用户那个；改为要你看（见 C2）。
 6. **后台读者改读快照，后台写回主线程** —— 改动地图里步骤 6 的各行
    - 依赖：步骤 5
    - 行为：backgroundReadersNeverTouchSettingsAccess；bookmarkRenewalWritesOnTheMainThread
@@ -575,3 +577,4 @@ C2. **检查点：整个 app 跑在新存储上** —— 依赖：步骤 6、7�
 | 2026-12-14 | 翻译引擎的回退规则在设置模块里重写一份，测试与 `LyricsTranslationEnginePolicy` 逐例比对 | 设置模块依赖 `LyricsXFoundation` 会把 LyricsKit、MusicPlayer 整个带进来；只有测试 target 依赖它。 |
 | 2026-12-14 | `SettingsBindingKey` 用 `enum`（`String` 原始值、`CaseIterable`），storyboard 不写 `customModule` | 调用处写法不变，`allCases` 让测试核对覆盖；产物里类按纯名字注册，写了 `customModule` 反而可能找不到。 |
 | 2026-12-14 | 代理的 KVC 方法 `nonisolated`：读走快照，写经 `MainActor.assumeIsolated` | 读在哪个线程都安全；写不在主线程就 trap，守住「只在主线程写」。KVO 在改完之后紧挨着发 will/did，要旧值的观察者拿到的也是新值，Cocoa Bindings 不需要旧值。 |
+| 2026-12-14 | 第 5 步的启动验收改为要你看 | 本机正开着用户的 Debug 版（同 bundle ID），agent 再启动一个会抢同一份设置，用 AppleScript 退出还可能关掉用户那个。 |
