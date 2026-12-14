@@ -28,11 +28,4 @@ public enum LyricsTranslationEnginePolicy {
         }
         return engine
     }
-
-    /// The old switch's value for `engine`, kept in step so that a build from
-    /// before the engine choice, which reads only the switch, still runs AI
-    /// translation exactly when it was the chosen engine.
-    public static func legacyAITranslationEnabled(for engine: LyricsTranslationEngine) -> Bool {
-        engine == .ai
-    }
 }

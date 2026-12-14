@@ -101,55 +101,19 @@ extension NSStoryboard.SceneIdentifier {
 
 // MARK: - User Defaults
 
+// Only what stays in `UserDefaults`. The preferences the settings window, the
+// status menu and the Lab pane change live in `Settings` (LyricsXSettings),
+// stored in `Settings.json`; read them through `@Dependency(\.settings)` on
+// the main thread and `@Dependency(\.settingsSnapshot)` anywhere else. Their
+// old keys are not declared here, so nothing reads a value frozen at the
+// update or writes one nothing reads. `Documentations/Internal/SettingsStorage.md`
+// says what stays here and why.
 extension UserDefaults.DefaultsKeys {
-    static let notifiedUpdateVersion = Key<String?>("NotifiedUpdateVersion")
-    // Opt-in to Sparkle's "beta" channel. When true, the updater accepts
-    // appcast items tagged <sparkle:channel>beta</sparkle:channel> in addition
-    // to untagged (stable) items. When false, only untagged items are eligible.
-    static let receiveBetaUpdates = Key<Bool>("ReceiveBetaUpdates")
+    // Data tables. Not preferences anyone edits on a pane, and written on
+    // background queues and read straight back, which `UserDefaults` allows
+    // from any thread.
     static let noSearchingTrackIds = Key<[String]>("NoSearchingTrackIds")
     static let noSearchingAlbumNames = Key<[String]>("NoSearchingAlbumNames")
-
-    // Menu
-    static let desktopLyricsEnabled = Key<Bool>("DesktopLyricsEnabled")
-    static let menuBarLyricsEnabled = Key<Bool>("MenuBarLyricsEnabled")
-    static let touchBarLyricsEnabled = Key<Bool>("TouchBarLyricsEnabled")
-    static let menuBarPlaybackControlsEnabled = Key<Bool>("MenuBarPlaybackControlsEnabled")
-    /// While paused, the menu bar shows its placeholder instead of the line.
-    /// The menu bar's own switch: `disableLyricsWhenPaused` sits with the
-    /// desktop lyrics and is on by default, and following it showed the
-    /// placeholder on every pause for everyone who had never touched it.
-    static let menuBarHidesLyricsWhenPaused = Key<Bool>("MenuBarHidesLyricsWhenPaused")
-    /// The menu bar line draws its sung part in the accent colour as the line
-    /// is sung, for lines with inline time tags, on macOS 26 and later. Off
-    /// by default: every step of the progress costs a replicant snapshot of
-    /// the status item, as scrolling does.
-    static let menuBarKaraokeProgressEnabled = Key<Bool>("MenuBarKaraokeProgressEnabled")
-    /// The colour the menu bar's karaoke progress draws the sung part in.
-    /// Absent — the default, and what "Use Accent Color" goes back to — is
-    /// the system accent colour, which follows System Settings; so it has
-    /// no registered default.
-    static let menuBarKaraokeProgressColor = Key<NSColor>("MenuBarKaraokeProgressColor", transformer: .keyedArchive)
-    /// Hidden, for comparing scroll smoothness against CPU by eye: the most
-    /// frames a second a long menu bar lyric, or its karaoke progress, moves
-    /// at on macOS 26 and later.
-    /// Zero or absent means `MenuBarMarqueeLabel`'s default, 60; anything
-    /// above the display's refresh rate simply follows the display. Read at
-    /// runtime, so `defaults write` takes effect on the next frame.
-    static let menuBarLyricsScrollFramesPerSecond = Key<Int>("MenuBarLyricsScrollFramesPerSecond")
-
-    // General
-    static let preferredPlayerIndex = Key<Int>("PreferredPlayerIndex")
-    static let launchAndQuitWithPlayer = Key<Bool>("LaunchAndQuitWithPlayer")
-
-    static let lyricsSavingPathPopUpIndex = Key<Int>("LyricsSavingPathPopUpIndex")
-    static let lyricsCustomSavingPathBookmark = Key<Data?>("LyricsCustomSavingPathBookmark")
-    static let loadLyricsBesideTrack = Key<Bool>("LoadLyricsBesideTrack")
-    static let writeBackToLyricsBesideTrack = Key<Bool>("WriteBackToLyricsBesideTrack")
-    /// Skip the lyrics LyricsX saved for itself and search afresh every time.
-    /// Only that library is skipped — embedded lyrics, files sitting beside the
-    /// track and hand-picked selections are the user's, not a cache.
-    static let ignoreCachedLyricsLibrary = Key<Bool>("IgnoreCachedLyricsLibrary")
     /// Track id -> the lyrics file the user picked by hand, encoded by
     /// `LyricsSelectionOverrideTable`. Consulted before every automatic lookup
     /// so a manual pick is not undone by an embedded or beside-track file.
@@ -159,51 +123,34 @@ extension UserDefaults.DefaultsKeys {
     /// only replaces what this says LyricsX wrote, so the user's own lyrics in
     /// Music are left alone.
     static let lyricsWrittenToMusic = Key<[String: String]>("LyricsWrittenToMusic")
+    /// `PlaybackRouteLyricsOffsets.storedData`: the offsets set per player and
+    /// output device, added on top of the global offset.
+    static let playbackRouteLyricsOffsets = Key<Data?>("PlaybackRouteLyricsOffsets")
 
-    static let selectedLanguage = Key<String?>("SelectedLanguage")
-
-    static let strictSearchEnabled = Key<Bool>("StrictSearchEnabled")
-    static let stripSearchTitleBracketsEnabled = Key<Bool>("StripSearchTitleBracketsEnabled")
-    static let preferBilingualLyrics = Key<Bool>("PreferBilingualLyrics")
-    static let chineseConversionIndex = Key<Int>("ChineseConversionIndex")
-
-    static let combinedMenubarLyrics = Key<Bool>("CombinedMenubarLyrics")
-
-    static let hideLyricsWhenMousePassingBy = Key<Bool>("HideLyricsWhenMousePassingBy")
-    static let disableLyricsWhenPaused = Key<Bool>("DisableLyricsWhenPaused")
-    static let disableLyricsWhenSreenShot = Key<Bool>("DisableLyricsWhenSreenShot")
-
-    static let hideMenuBarItems = Key<Bool>("HideMenuBarItems")
-
-    // Display
-    static let desktopLyricsOneLineMode = Key<Bool>("DesktopLyricsOneLineMode")
-    static let desktopLyricsVerticalMode = Key<Bool>("DesktopLyricsVerticalMode")
-    static let desktopLyricsDraggable = Key<Bool>("DesktopLyricsDraggable")
-
+    // Running state: what the app remembers about itself between launches,
+    // not a choice made in the settings.
+    /// The Lab pane's line about the last translation, written from wherever
+    /// a translation ends. The stored name dates from when AI translation was
+    /// the only engine.
+    static let lyricsTranslationStatus = Key<String>("AILyricsTranslationStatus")
+    static let isShowLyricsHUD = Key<Bool>("isShowLyricsHUD")
+    static let appleMusicLyricsWindowPinned = Key<Bool>("AppleMusicLyricsWindowPinned")
+    /// Where the desktop lyrics were dragged to, as fractions of the screen.
     static let desktopLyricsXPositionFactor = Key<CGFloat>("DesktopLyricsXPositionFactor")
     static let desktopLyricsYPositionFactor = Key<CGFloat>("DesktopLyricsYPositionFactor")
+    static let isInMASReview = Key<Bool?>("isInMASReview")
 
-    static let desktopLyricsEnableFurigana = Key<Bool>("DesktopLyricsEnableFurigana")
-    static let desktopLyricsUseSourceKana = Key<Bool>("DesktopLyricsUseSourceKana")
-    static let desktopLyricsEnableRomajin = Key<Bool>("DesktopLyricsEnableRomajin")
+    // LyricsXHelper's channel, written only into `sharedDefaults`, which the
+    // helper reads under these names. The two preferences live in `Settings`;
+    // `AppDelegate` mirrors them here, so these declarations stand for the
+    // suite's copy and are not to be used with `UserDefaults.standard`.
+    static let helperLaunchAndQuitWithPlayer = Key<Bool>("LaunchAndQuitWithPlayer")
+    static let helperPreferredPlayerIndex = Key<Int>("PreferredPlayerIndex")
+    static let launchHelperTime = Key<Date?>("launchHelperTime")
 
-    static let desktopLyricsFontName = Key<String>("DesktopLyricsFontName")
-    static let desktopLyricsFontSize = Key<Int>("DesktopLyricsFontSize")
-    static let desktopLyricsFontNameFallback = Key<[String]>("DesktopLyricsFontNameFallback")
+    // Old keys, kept for a downgraded build to find. Nothing moves them into
+    // `Settings` again or deletes them.
 
-    static let desktopLyricsColor = Key<NSColor>("DesktopLyricsColor", transformer: .keyedArchive)
-    static let desktopLyricsProgressColor = Key<NSColor>("DesktopLyricsProgressColor", transformer: .keyedArchive)
-    static let desktopLyricsShadowColor = Key<NSColor>("DesktopLyricsShadowColor", transformer: .keyedArchive)
-    static let desktopLyricsBackgroundColor = Key<NSColor>("DesktopLyricsBackgroundColor", transformer: .keyedArchive)
-
-    static let lyricsWindowFontName = Key<String>("LyricsWindowFontName")
-    static let lyricsWindowFontSize = Key<Int>("LyricsWindowFontSize")
-    static let lyricsWindowFontNameFallback = Key<[String]>("LyricsWindowFontNameFallback")
-
-    static let lyricsWindowTextColor = Key<NSColor>("LyricsWindowTextColor", transformer: .keyedArchive)
-    static let lyricsWindowHighlightColor = Key<NSColor>("LyricsWindowHighlightColor", transformer: .keyedArchive)
-
-    // Shortcut
     // Where MASShortcut kept the global shortcuts, each an NSKeyedArchiver
     // archive of a `MASShortcut` (key code and Cocoa modifier flags). Nothing
     // reads or writes them since the move to KeyboardShortcuts, which keeps its
@@ -220,112 +167,44 @@ extension UserDefaults.DefaultsKeys {
     static let shortcutWrongLyrics = Key<Data?>("ShortcutWrongLyrics")
     static let shortcutNextLyricsCandidate = Key<Data?>("ShortcutNextLyricsCandidate")
     static let shortcutTogglePreferences = Key<Data?>("ShortcutTogglePreferences")
-
-    // Filter
-    static let lyricsFilterEnabled = Key<Bool>("LyricsFilterEnabled")
-    static let lyricsFilterKeys = Key<[String]>("LyricsFilterKeys")
-
-    // Lab
-    static let useSystemWideNowPlaying = Key<Bool>("UseSystemWideNowPlaying")
-    static let systemWideNowPlayingAppList = Key<[String]>("SystemWideNowPlayingAppList")
-
-    static let writeiTunesWithTranslation = Key<Bool>("WriteiTunesWithTranslation")
-    static let writeToiTunesAutomatically = Key<Bool>("WriteToiTunesAutomatically")
-    static let writeiTunesConvertToPlainLRC = Key<Bool>("WriteiTunesConvertToPlainLRC")
-    static let preferredLyricsTranslationLanguage = Key<String?>("PreferredLyricsTranslationLanguage")
-    /// A `LyricsTranslationEngine` raw value. Absent until an engine is
-    /// chosen; `LyricsTranslationEnginePolicy` falls back to the AI switch.
-    static let lyricsTranslationEngine = Key<String?>("LyricsTranslationEngine")
-    /// Superseded by `lyricsTranslationEngine`, and kept in step with it for
-    /// builds from before the engine choice.
+    /// The on/off switch for AI translation that the engine choice replaced.
+    /// Nothing in the app reads or writes it any more: the settings migration
+    /// reads it once, by name, to pick the engine of someone who never chose
+    /// one, and it stays as it was at the update for a downgraded build.
     static let aiLyricsTranslationEnabled = Key<Bool>("AILyricsTranslationEnabled")
-    static let aiLyricsTranslationEndpoint = Key<String>("AILyricsTranslationEndpoint")
-    static let aiLyricsTranslationModel = Key<String>("AILyricsTranslationModel")
-    static let aiLyricsTranslationPrompt = Key<String>("AILyricsTranslationPrompt")
-    // The two below are shared by both engines. Their stored names date from
-    // when AI translation was the only one, and are kept so no value is lost.
-    static let lyricsTranslationTargetLanguage = Key<String>("AILyricsTranslationTargetLanguage")
-    static let lyricsTranslationStatus = Key<String>("AILyricsTranslationStatus")
-
-    static let globalLyricsOffset = Key<Int>("GlobalLyricsOffset")
-    /// `PlaybackRouteLyricsOffsets.storedData`: the offsets set per player and
-    /// output device, added on top of the global offset.
-    static let playbackRouteLyricsOffsets = Key<Data?>("PlaybackRouteLyricsOffsets")
-
+    /// Superseded by the ordering mode in `Settings`, which `UserDefaultsMigrator`
+    /// seeds from it once. Unlike the other old keys it is still written,
+    /// kept in step with the mode by the Source pane, so a downgraded build
+    /// lands on the nearest equivalent.
+    static let lyricsSourcePriorityEnabled = Key<Bool>("LyricsSourcePriorityEnabled")
     /// Where the Musixmatch token sat in plain text before it moved to the
     /// Keychain. Only `LyricsSourceTokenStore` reads it, to move a token still here.
     static let musixmatchToken = Key<String?>("MusixmatchToken")
-
-    //
-    static let isInMASReview = Key<Bool?>("isInMASReview")
-
-    static let launchHelperTime = Key<Date?>("launchHelperTime")
-
-    static let appleLanguages = Key<[String]>("AppleLanguages")
-
-    static let isShowLyricsHUD = Key<Bool>("isShowLyricsHUD")
-
-    static let useAppleMusicLyricsWindow = Key<Bool>("UseAppleMusicLyricsWindow")
-    static let appleMusicLyricsBackgroundMode = Key<Int>("AppleMusicLyricsBackgroundMode")
-    static let appleMusicLyricsWindowPinned = Key<Bool>("AppleMusicLyricsWindowPinned")
-
-    /// A `LyricsSearchPanelLayout` raw value, read and written through that
-    /// type; picked in the Lab pane. The Search Lyrics panel follows a change
-    /// at once.
-    static let lyricsSearchPanelLayout = Key<String?>(LyricsSearchPanelLayout.userDefaultsKey)
-
-    // Source Priority
-    /// Superseded by `lyricsSourceOrderingMode`, which `UserDefaultsMigrator`
-    /// seeds from it once. Kept readable so downgrading to an older build still
-    /// finds the user's setting.
-    static let lyricsSourcePriorityEnabled = Key<Bool>("LyricsSourcePriorityEnabled")
-    /// A `LyricsSourceOrderingMode` raw value.
-    static let lyricsSourceOrderingMode = Key<Int>("LyricsSourceOrderingMode")
-    static let lyricsSourcePriorityOrder = Key<[String]>("LyricsSourcePriorityOrder")
-    /// The `LyricsProviders.ServiceID` raw values of the sources switched off
-    /// on the Source pane; read through `LyricsSourceSwitches`. Empty — the
-    /// default — means every source is on.
-    static let disabledLyricsSources = Key<[String]>("DisabledLyricsSources")
-    static let lyricsPriorityWindow = Key<Double>("LyricsPriorityWindow")
-
-    // Artwork-similarity reranking: when on, candidates whose cover art looks
-    // like the currently playing track's artwork get a quality bonus, so the
-    // right version surfaces above same-title peers from other artists.
-    static let artworkSimilarityBoostEnabled = Key<Bool>("ArtworkSimilarityBoostEnabled")
-
-    // Player-source reranking: when on, candidates from the lyrics source of
-    // the app the track plays in (QQ Music's lyrics while QQ Music plays) get
-    // `PlayerLyricsSourcePolicy.matchBonus`. On by default (UserDefaults.plist).
-    static let playerLyricsSourceBoostEnabled = Key<Bool>("PlayerLyricsSourceBoostEnabled")
-
-    // The Apple Music-style panel stretches the cover to roughly 1400 pixels in
-    // full screen, well past the thumbnail a player publishes. When on, a
-    // higher-resolution copy of the same cover is looked up on the network and
-    // swapped in — see `HighResolutionArtworkService`.
-    static let highResolutionPanelArtworkEnabled = Key<Bool>("HighResolutionPanelArtworkEnabled")
-
-    // Apple Music Route B — recover a track's native-script name via the
-    // Apple Music catalog so the third-party providers can match it.
-    static let appleMusicNameRecoveryEnabled = Key<Bool>("AppleMusicNameRecoveryEnabled")
-
-    // Apple Music Route A — official syllable-lyrics, fetched via the
-    // amp-api `music.api.music()` from a `WKWebView` signed in with the
-    // user's `media-user-token`. The token is pasted by the user (it
-    // cannot be obtained programmatically without MusicKit Capability +
-    // user consent, which Route A's endpoint does not honor).
-    //
-    // When empty, the Apple Music provider is not registered.
     /// Where the Apple Music token sat in plain text before it moved to the
     /// Keychain. Only `LyricsSourceTokenStore` reads it, to move a token still here.
     static let appleMusicMediaUserToken = Key<String?>("AppleMusicMediaUserToken")
 
-    // Storefront override (2-letter country code, e.g. "cn", "us", "jp").
-    // When empty, auto-detected via `/v1/me/storefront`.
-    static let appleMusicStorefront = Key<String?>("AppleMusicStorefront")
+    // The system's keys: the General pane's language choice sets the app's
+    // `AppleLanguages`, which AppKit reads at launch, and remembers the choice
+    // beside it.
+    static let appleLanguages = Key<[String]>("AppleLanguages")
+    static let selectedLanguage = Key<String?>("SelectedLanguage")
 
-    // Language override for TTML translations (e.g. "zh-Hans", "ja-JP").
-    // When empty, uses `Locale.preferredLanguages[0]`.
-    static let appleMusicLanguage = Key<String?>("AppleMusicLanguage")
+    // Hidden switches. `defaults write` is their only interface, or the one
+    // their documentation promises, and it takes effect at once.
+    /// The most frames a second a long menu bar lyric, or its karaoke
+    /// progress, moves at on macOS 26 and later, for comparing scroll
+    /// smoothness against CPU by eye.
+    /// Zero or absent means `MenuBarMarqueeLabel`'s default, 60; anything
+    /// above the display's refresh rate simply follows the display. Read at
+    /// runtime, so `defaults write` takes effect on the next frame.
+    static let menuBarLyricsScrollFramesPerSecond = Key<Int>("MenuBarLyricsScrollFramesPerSecond")
+    /// A `LyricsSearchPanelLayout` raw value, read and written through that
+    /// type; picked in the Lab pane, which writes it here rather than into
+    /// `Settings` because the panel follows a `defaults write` at once. A
+    /// switch for comparing the two layouts, removed with the layout that
+    /// loses.
+    static let lyricsSearchPanelLayout = Key<String?>(LyricsSearchPanelLayout.userDefaultsKey)
 }
 
 // MARK: - Lyrics Priority

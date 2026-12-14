@@ -42,7 +42,7 @@ Actions workflow runs on pull requests — `release.yml` is tag-triggered only, 
 the package tests below are the only automated gate and they have to be run by
 hand.
 
-`LyricsXPackage` has three suites. `LyricsXFoundationTests` covers the pure
+`LyricsXPackage` has five suites. `LyricsXFoundationTests` covers the pure
 policies — lyrics storage destinations and what rejecting lyrics may take
 with it (LyricsX's library file, and Music's lyrics only while they are
 still the text LyricsX wrote there), what automatic writing may replace in
@@ -390,6 +390,30 @@ supported families, name — on the desktop needs a temporarily higher
 caches widget descriptors by version, and a Debug build's never changes.
 `Documentations/Internal/DesktopWidget.md` has both.
 
+`LyricsXSettingsTests` covers `LyricsXSettings`: that every field's default is
+what `UserDefaults` gave the app before the move (against a frozen copy of the
+old `UserDefaults.plist` in `Tests/LyricsXSettingsTests/Fixtures/`), the table
+of old key names the migration and the bindings go through, the migration and
+what it does with a file it cannot read, the snapshot and its publishers, the
+Cocoa Bindings proxy (every `values.X` in the two storyboards has an entry),
+and that no moved key is declared or registered in the app again. Headless and
+under a second; run it on any change to the settings layer, to a storyboard
+binding, or to `Global.swift`'s keys. It needs the sibling checkouts, because
+the dependencies it brings are resolved against them:
+
+```bash
+cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsXSettingsTests
+
+# Migrate a real installation's preferences and compare every moved key with
+# what went in, then read them back through the bindings proxy: export a
+# domain first (the Debug build's here). Both probes skip themselves when the
+# variable is unset.
+defaults export dev.JH.LyricsX /tmp/settings-domain.plist
+cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 \
+    LYRICSX_SETTINGS_MIGRATION_DOMAIN=/tmp/settings-domain.plist \
+    swift test --filter "LyricsXSettingsTests.realDefaults"
+```
+
 `LyricsXWidgetShared`'s `WidgetDataStoreTests` has a pre-existing parallel-execution race (two tests share one store file), so a bare `swift test` may show its failures — they are unrelated to the panel probes.
 
 Standalone `swift build` / `swift test` in `LyricsXPackage/` resolves `LyricsKit`/`MusicPlayer` from their pinned remote tags by default; set `LYRICSX_USE_LOCAL_DEPENDENCY=1` to use the sibling checkouts instead. The `LyricsXPackage/Package.resolved` it writes is gitignored — the canonical pins live in the Xcode project.
@@ -618,7 +642,8 @@ Setting evaluation order (high overrides low): target xcconfig → project xccon
 - **mediaremote-adapter** (`MxIris-LyricsX-Project/mediaremote-adapter`) — transitive dependency of MusicPlayer; provides the `MediaRemoteAdapter` product used by `SystemMedia` to bridge the private MediaRemote APIs
 - **LyricsXFoundation** (local package in `LyricsXPackage/`) — re-export wrapper (`@_exported import LyricsKit`) plus small shared extensions (`PlaybackState.lyricsDisplayTime`, `MusicTrack.resolvedArtwork`), the pure policies, and a few AppKit views the app uses — including `MenuBarMarqueeLabel`, the menu bar lyric line on macOS 26+, and `TitleAlignedMenuItemView`, the status menu's lyrics offset row
 - **AppleMusicLyricsPanel** (local package target in `LyricsXPackage/`) — the Apple Music-style lyrics panel: CALayer karaoke engine, panel view controller, gradient background. Extracted from the app target so it builds and probe-tests standalone (`swift test --filter LineEmphasisProbes`). All app coupling flows through one injection seam, `AppleMusicLyrics.HostEnvironment` (player, translation policy, lyric time delay), installed by the app-side glue
-- **UIFoundation** (`Mx-Iris/UIFoundation`, `from: "0.42.0"`, the first release with `PlaybackSlider`) — AppKit widgets and helpers used by the app and by `AppleMusicLyricsPanel`, whose scrubber is UIFoundation's `PlaybackSlider`. Its `AppleInternal` trait is on, in both the Xcode project's package reference and `LyricsXPackage/Package.swift`: the trait compiles in the private plus-lighter filter that gives the bar Music's colours, and without it the bar silently blends normally, a little darker. Check for `-DAppleInternal` in the build log, and delete the DerivedData of any build made before a trait change — Xcode's incremental build keeps passing the old `-D` flags. The trait also makes AppKit's private headers, which UIFoundation re-exports, visible to the whole app module: a property named like a private AppKit one stops compiling, which is why `ScrollLyricsView` has a `lyricsViewDelegate` rather than a `delegate`. It also embeds FrameworkToolbox's `ObjCRuntimeToolbox.framework` (about 450 KB) in the app. AppKitPlus, which supplied the scrubber before, is no longer a dependency
+- **UIFoundation** (`Mx-Iris/UIFoundation`, `from: "0.53.1"`, the release the settings layer is written against) — AppKit widgets and helpers used by the app and by `AppleMusicLyricsPanel`, whose scrubber is UIFoundation's `PlaybackSlider`, and the settings store (`UIFoundationSettings`: `PersistentSettings`, `SettingsStore`) that `LyricsXSettings` is built on. 0.53.1 requires FrameworkToolbox 0.19.0 or later, so resolving it moves FrameworkToolbox past the `from: "0.14.0"` the package declares. Two traits are on, in both the Xcode project's package reference and `LyricsXPackage/Package.swift`: `Settings`, without which `UIFoundationSettings` is not compiled at all, and `AppleInternal`, which compiles in the private plus-lighter filter that gives the bar Music's colours, and without it the bar silently blends normally, a little darker. Check for `-DAppleInternal` in the build log, and delete the DerivedData of any build made before a trait change — Xcode's incremental build keeps passing the old `-D` flags. The trait also makes AppKit's private headers, which UIFoundation re-exports, visible to the whole app module: a property named like a private AppKit one stops compiling, which is why `ScrollLyricsView` has a `lyricsViewDelegate` rather than a `delegate`. It also embeds FrameworkToolbox's `ObjCRuntimeToolbox.framework` (about 450 KB) in the app. AppKitPlus, which supplied the scrubber before, is no longer a dependency
+- **LyricsXSettings** (local package target in `LyricsXPackage/`, Swift 6 language mode) — the preferences the settings window, the status menu and the Lab pane change: a `PersistentSettings` model, `Settings`, with one struct branch per settings page (`general`, `desktopLyrics`, `lyricsWindow`, `menuBar`, `filter`, `lyricsSources`, `translation`, `lab`), stored in `~/Library/Application Support/<bundle identifier>/Settings.json` (`com.JH.LyricsX` for Release, `dev.JH.LyricsX` for Debug). Main-thread code reaches it through `@Dependency(\.settings)` and is the only code that writes it; code on any other queue reads `@Dependency(\.settingsSnapshot)`, a locked copy refreshed before each write returns, and subscribes through its `publisher(for:)`. The first launch without the file migrates the user's values from `UserDefaults` once (`SettingsAccess.load`, called from `applicationDidFinishLaunching`). Until the settings window moves to SwiftUI (proposal 0006), its Cocoa Bindings go through `SettingsBindingController` / `SettingsBindingValues`, which present the model under the old `UserDefaults` key names, and code bindings use `bind(_:toSetting:)`. Data tables, running state, old keys kept for a downgrade, the system's language keys and the hidden switches stay in `UserDefaults`, declared in `Global.swift`. It re-exports `Dependencies`, so the app needs no package reference of its own for swift-dependencies; MetaCodable is the other dependency it alone brings. Why it is built this way, and what adding a setting takes, is in `Documentations/Internal/SettingsStorage.md`
 
 ### App Internal Structure (`LyricsX/`)
 
@@ -631,7 +656,7 @@ The app uses a **Combine-driven reactive architecture** with shared singletons:
 - **`Preferences/`** — Preference pane ViewControllers (General, Display, Filter, Shortcut, Source, Lab)
 - **`Search/`** — The Search Lyrics panel, built in code: `SearchLyricsViewController` holds the logic and one set of controls, which `SearchLyricsSplitLayout` (the default: the system sidebar with the search fields and results) or `SearchLyricsStackedLayout` arranges, as the Lab pane's Search Lyrics layout setting (the `LyricsSearchPanelLayout` key) picks; the panel follows a change at once, a `defaults write` included. Why it is built this way, and what to check by hand after changing it, is in `Documentations/Internal/SearchLyricsPanel.md`
 - **`View/`** — Custom views: `KaraokeLabel`, `KaraokeLyricsView`, `ScrollLyricsView` (from a storyboard, or in code through `init(frame:)`)
-- **`Utility/`** — Global constants (`Global.swift`), extensions, Combine utilities (`CXExtensions/`)
+- **`Utility/`** — Global constants (`Global.swift`, which also declares the GenericID keys that stay in `UserDefaults` — preferences are not among them, they live in `LyricsXSettings`), extensions, Combine utilities (`CXExtensions/`)
 
 ### Data Flow
 
@@ -645,6 +670,14 @@ a write from any other queue races one from there, so Debug builds trap on it.
 From the main thread, wrap the change and the write in
 `performOnLyricsDisplayQueue { … }`. Why it is an assertion and not a test is in
 `Documentations/ReviewDecisions.md`.
+
+Preferences are written on the main thread only, through `@Dependency(\.settings)`;
+off the main thread — `DispatchQueue.lyricsDisplay`, `musicScriptingQueue`, an
+actor, a plain `Task {}` — read `@Dependency(\.settingsSnapshot)` instead.
+`SettingsAccess` traps in Debug builds when reached from another queue, and a
+write to the live model from anywhere but the main thread traps in every build.
+Free functions that are not main-actor isolated read the snapshot too, even
+when they only ever run on the main thread.
 
 Ranking lyrics writes them: `Lyrics.quality` caches its score in `metadata`
 the first time it is read, and the lyrics on screen are read on

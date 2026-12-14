@@ -149,9 +149,9 @@ AppKit 为状态栏条目渲染的截图。macOS 26 起，系统菜单栏显示�
 
 实验室页「歌词翻译」组框里「翻译」下拉框选的东西，`LyricsTranslationEngine`：关、**系统翻译**（`system`，用系统的
 Translation 框架在本机翻译，要求 macOS 26，只用已下载的语言）、**AI 翻译**（`ai`，发给 OpenAI 兼容端点）。
-同一时刻只有一个引擎在跑。存在 `LyricsTranslationEngine` 里；还没选过时由旧的 AI 开关
-（`AILyricsTranslationEnabled`）决定，改引擎时也同步写回这个开关，降级回旧版本时 AI 翻译照旧。
-详见[系统翻译的提案](Evolutions/0021-system-lyrics-translation.md)。
+同一时刻只有一个引擎在跑。存在设置模型的 `translation.lyricsTranslationEngine` 里；从 `UserDefaults` 迁移设置时，
+还没选过引擎的人按旧的 AI 开关（`AILyricsTranslationEnabled`）定下引擎。此后不再写回这个开关，降级回旧版本时
+看到的是升级前的开关。详见[系统翻译的提案](Evolutions/0021-system-lyrics-translation.md)与[设置的存储](Internal/SettingsStorage.md)。
 
 ## 正则引擎（pattern engine）
 
@@ -177,3 +177,12 @@ LyricsKit 读歌词文本用哪一套正则（`LyricsPatternEngine`）：`regexB
 （AirPlay 设备的 UID 每次连接都换）。「通用」页全局偏移旁的按钮打开的表单，按播放路由各存一个歌词偏移，
 叠加在歌词自带的偏移和全局偏移之上。不是 AVFoundation 的 audio route，那里只有输出端口，不含播放器。
 详见[按播放器与输出设备的歌词偏移](Internal/PlaybackRouteLyricsOffset.md)。
+
+## 设置快照（settings snapshot）
+
+设置模型 `Settings` 的一份纯值拷贝，`SettingsSnapshot`，放在加锁的 `SettingsSnapshotReader` 里，经 `@Dependency(\.settingsSnapshot)` 取用。
+主线程以外读偏好只能读它；写偏好只能在主线程经 `@Dependency(\.settings)` 写模型，写入一返回快照就已是新值。
+
+- 不要和 `Settings` 本身混淆：模型隔离在主线程，快照任何队列都能读、但不能写。
+- 不要和桌面小组件的快照（`WidgetDataStore` 存进 App Group 的那份）混淆，那是给小组件看的当前歌词与播放状态。
+- 详见[设置的存储](Internal/SettingsStorage.md)。

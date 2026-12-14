@@ -161,6 +161,9 @@ let package = Package(
                 // does not depend on it.
                 "LyricsXFoundation",
             ],
+            resources: [
+                .copy("Fixtures"),
+            ],
             swiftSettings: [
                 .swiftLanguageMode(.v6),
             ]

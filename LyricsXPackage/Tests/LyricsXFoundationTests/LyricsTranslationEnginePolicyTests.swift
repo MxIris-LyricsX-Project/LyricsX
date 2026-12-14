@@ -67,13 +67,3 @@ func aTargetLanguageNeverSetIsSimplifiedChinese(stored: String) {
 func aTargetLanguageThatWasSetIsKept() {
     #expect(AILyricsTranslationPolicy.resolvedTargetLanguage(" ja ") == "ja")
 }
-
-@Test(arguments: [
-    (LyricsTranslationEngine.off, false),
-    (LyricsTranslationEngine.system, false),
-    (LyricsTranslationEngine.ai, true),
-])
-func theOldAISwitchFollowsTheChosenEngine(engine: LyricsTranslationEngine, expectedSwitchState: Bool) {
-    // What an older build, which only knows the switch, reads after a downgrade.
-    #expect(LyricsTranslationEnginePolicy.legacyAITranslationEnabled(for: engine) == expectedSwitchState)
-}

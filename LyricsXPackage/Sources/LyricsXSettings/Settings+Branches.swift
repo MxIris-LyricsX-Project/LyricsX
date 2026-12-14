@@ -7,7 +7,8 @@ import MetaCodable
 // moving a call site over is a mechanical replacement.
 //
 // Every default is the value the app read before the move: the one
-// `UserDefaults.plist` or `AppDelegate.registerUserDefaults()` registered, the
+// `UserDefaults.plist` or `AppDelegate.registerUserDefaults()` registered then
+// (neither registers these any more; the tests keep a copy of the plist), the
 // read site's own fallback where it had one, and otherwise the value GenericID
 // returned for a key nobody set (false, 0, "", [] or nil).
 // `defaultsMatchWhatUserDefaultsReturnedBefore` holds them to that.

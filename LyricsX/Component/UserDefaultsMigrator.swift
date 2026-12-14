@@ -20,6 +20,9 @@ final class UserDefaultsMigrator {
 
     private static let migrationCompletionKey = "Migration.SandboxToNonSandbox.v1"
     private static let sourceOrderingModeMigrationCompletionKey = "Migration.SourceOrderingMode.v1"
+    /// The `UserDefaults` key the ordering mode was stored under before it
+    /// moved into `Settings`.
+    private static let legacySourceOrderingModeKey = "LyricsSourceOrderingMode"
 
     private let bundleIdentifier: String
     private let userDefaults: UserDefaults
@@ -83,7 +86,11 @@ final class UserDefaultsMigrator {
         guard !userDefaults.bool(forKey: Self.sourceOrderingModeMigrationCompletionKey) else { return }
         defer { userDefaults.set(true, forKey: Self.sourceOrderingModeMigrationCompletionKey) }
 
-        let orderingModeKey = UserDefaults.DefaultsKeys.lyricsSourceOrderingMode.key
+        // The mode moved into `Settings` since, but this seeding still writes
+        // it to `UserDefaults`: it runs first, and the settings migration
+        // copies the mode from there on the first launch that has no
+        // `Settings.json`.
+        let orderingModeKey = Self.legacySourceOrderingModeKey
         guard userDefaults.object(forKey: orderingModeKey) == nil else {
             #log(.info, "Ordering mode already set; nothing to seed from the legacy checkbox")
             return

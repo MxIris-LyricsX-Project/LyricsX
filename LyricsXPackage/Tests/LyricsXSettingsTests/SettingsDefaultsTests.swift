@@ -10,15 +10,18 @@ import Testing
 // fallback, or — for a key nobody registered — what GenericID returned for it
 // (false, 0, "", [] or nil).
 
-/// `LyricsX/Supporting Files/UserDefaults.plist`, from this file's place in the repository.
-private let registeredDefaultsURL = URL(filePath: #filePath)
-    .deletingLastPathComponent() // SettingsDefaultsTests.swift
-    .deletingLastPathComponent() // LyricsXSettingsTests
-    .deletingLastPathComponent() // Tests
-    .deletingLastPathComponent() // LyricsXPackage
-    .appending(path: "LyricsX/Supporting Files/UserDefaults.plist")
+/// What `LyricsX/Supporting Files/UserDefaults.plist` registered before the
+/// move, copied from it as the feature branch left `develop`. Frozen: the
+/// plist no longer registers the moved keys, and these are the values the
+/// model's defaults have to match.
+private let registeredDefaultsURL = Bundle.module.url(
+    forResource: "RegisteredDefaultsBeforeSettingsMigration",
+    withExtension: "plist",
+    subdirectory: "Fixtures"
+)
 
-/// Keys in `UserDefaults.plist` that stay in `UserDefaults` and so have no field.
+/// Keys the plist registered that stay in `UserDefaults`, or that nothing
+/// read, and so have no field.
 private let registeredKeysWithoutAField: Set<String> = [
     "DesktopLyricsInsetBottom",
     "DesktopLyricsInsetBottomEnabled",
@@ -26,8 +29,9 @@ private let registeredKeysWithoutAField: Set<String> = [
     "NSApplicationCrashOnExceptions",
 ]
 
-/// The values `AppDelegate.registerUserDefaults()` registers in code, copied
-/// from it: GenericID archives a colour with `NSKeyedArchiver.archivedData(withRootObject:)`.
+/// The values `AppDelegate.registerUserDefaults()` registered in code before
+/// the move, copied from it: GenericID archives a colour with
+/// `NSKeyedArchiver.archivedData(withRootObject:)`.
 private func registerCodeDefaults(in defaults: UserDefaults, preferredLanguage: String) {
     func archived(_ color: NSColor) -> Data {
         try! NSKeyedArchiver.archivedData(withRootObject: color, requiringSecureCoding: false)
@@ -45,8 +49,8 @@ private func registerCodeDefaults(in defaults: UserDefaults, preferredLanguage: 
     ])
 }
 
-/// `registerUserDefaults()`'s rule for the two language-dependent values,
-/// copied from it (`isZh`, `isHant` there).
+/// The rule `registerUserDefaults()` registered the two language-dependent
+/// values by before the move, copied from it (`isZh`, `isHant` there).
 private func registeredLanguageDefaults(preferredLanguage: String) -> (preferBilingualLyrics: Bool, chineseConversionIndex: Int) {
     let isChinese = preferredLanguage.hasPrefix("zh") || preferredLanguage.hasPrefix("yue")
     let isTraditionalChinese = isChinese && (preferredLanguage.contains("-Hant") || preferredLanguage.contains("-HK"))
@@ -198,7 +202,7 @@ private var fieldDefaults: [FieldDefault] {
 }
 
 private func registeredPlistDefaults() throws -> [String: Any] {
-    let data = try Data(contentsOf: registeredDefaultsURL)
+    let data = try Data(contentsOf: try #require(registeredDefaultsURL))
     return try #require(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
 }
 
@@ -227,7 +231,7 @@ func defaultsMatchWhatUserDefaultsReturnedBefore() throws {
 }
 
 /// The table above covers the 66 fields once each, and every key the plist
-/// registers is either one of them or stays in `UserDefaults` on purpose.
+/// registered before the move is either one of them or stays in `UserDefaults` on purpose.
 @Test
 func everyRegisteredKeyHasAFieldDefault() throws {
     let legacyKeys = fieldDefaults.map(\.legacyKey)

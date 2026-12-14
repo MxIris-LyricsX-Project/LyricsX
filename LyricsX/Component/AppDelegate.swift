@@ -164,12 +164,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         // preference.
         settingsSnapshot.publisher(for: \.general.launchAndQuitWithPlayer)
             .sink { launchAndQuitWithPlayer in
-                sharedDefaults[.launchAndQuitWithPlayer] = launchAndQuitWithPlayer
+                sharedDefaults[.helperLaunchAndQuitWithPlayer] = launchAndQuitWithPlayer
             }
             .store(in: &settingsObservations)
         settingsSnapshot.publisher(for: \.general.preferredPlayerIndex)
             .sink { preferredPlayerIndex in
-                sharedDefaults[.preferredPlayerIndex] = preferredPlayerIndex
+                sharedDefaults[.helperPreferredPlayerIndex] = preferredPlayerIndex
             }
             .store(in: &settingsObservations)
 
@@ -224,8 +224,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             // Write everything the helper reads at launch right before spawning
             // it, then flush — don't rely on cfprefsd having the latest values
             // batched when this process dies.
-            sharedDefaults[.launchAndQuitWithPlayer] = generalSettings.launchAndQuitWithPlayer
-            sharedDefaults[.preferredPlayerIndex] = generalSettings.preferredPlayerIndex
+            sharedDefaults[.helperLaunchAndQuitWithPlayer] = generalSettings.launchAndQuitWithPlayer
+            sharedDefaults[.helperPreferredPlayerIndex] = generalSettings.preferredPlayerIndex
             sharedDefaults[.launchHelperTime] = Date()
             sharedDefaults.synchronize()
 
@@ -621,24 +621,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         try? FileManager.default.removeItem(at: fileURL)
     }
 
+    /// Registers the defaults of the keys that stay in `UserDefaults`. The
+    /// preferences in `Settings` carry their defaults on their fields.
     func registerUserDefaults() {
-        let currentLang = NSLocale.preferredLanguages.first!
-        let isZh = currentLang.hasPrefix("zh") || currentLang.hasPrefix("yue")
-        let isHant = isZh && (currentLang.contains("-Hant") || currentLang.contains("-HK"))
-
         let defaultsUrl = Bundle.main.url(forResource: "UserDefaults", withExtension: "plist")!
         if let dict = NSDictionary(contentsOf: defaultsUrl) as? [String: Any] {
             defaults.register(defaults: dict)
         }
         defaults.register(defaults: [
-            .desktopLyricsColor: #colorLiteral(red: 1, green: 1, blue: 1, alpha: 1),
-            .desktopLyricsProgressColor: #colorLiteral(red: 0.1985405816, green: 1, blue: 0.8664234302, alpha: 1),
-            .desktopLyricsShadowColor: #colorLiteral(red: 0, green: 1, blue: 0.8333333333, alpha: 1),
-            .desktopLyricsBackgroundColor: #colorLiteral(red: 0, green: 0, blue: 0, alpha: 0.6041579279),
-            .lyricsWindowTextColor: #colorLiteral(red: 0.7540688515, green: 0.7540867925, blue: 0.7540771365, alpha: 1),
-            .lyricsWindowHighlightColor: #colorLiteral(red: 0.8866666667, green: 1, blue: 0.8, alpha: 1),
-            .preferBilingualLyrics: isZh,
-            .chineseConversionIndex: isHant ? 2 : 0,
             .desktopLyricsXPositionFactor: 0.5,
             .desktopLyricsYPositionFactor: 0.9,
         ])

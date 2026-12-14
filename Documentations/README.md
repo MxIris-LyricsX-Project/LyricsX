@@ -172,6 +172,9 @@
 - [按播放器与输出设备的歌词偏移](Internal/PlaybackRouteLyricsOffset.md) —— 为什么按组合而不是按设备存（QQ 音乐对
   AirPlay 写死减 2.205 秒、网易云不补偿），播放器为什么按 bundle ID 认，AirPlay 设备为什么不能按 UID 认
   （每次连接都换一个，CoreAudio 里也没有接收端的名字）以及怎么复查，偏移为什么放在锁里，设置入口为什么不另起一行。
+- [设置的存储](Internal/SettingsStorage.md) —— 偏好存在 `Settings.json` 的哪里、哪些键为什么还留在 `UserDefaults`；
+  为什么只在主线程写、后台读加锁快照、快照为什么在 `didSet` 里同步刷新又只挂在 store 采用的模型上；首次启动怎么迁移、
+  降级会怎样、文件读不出时怎么办，默认值写进文件的后果，以后加一个设置要改哪几处，以及怎么用真实数据探针验证迁移。
 
 ## 术语
 

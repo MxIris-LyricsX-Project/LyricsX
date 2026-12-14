@@ -7,7 +7,7 @@
 - **所属愿景**: 无
 - **关联提案**: [0005 换快捷键库](0005-keyboard-shortcuts-library-swap.md)（设置迁移第一步，已落地）；[0006 设置界面迁移到 SwiftUI](0006-swiftui-settings.md)（第三步，依赖本提案的模型，正文待本提案定稿后修订）
 - **实现分支 / PR**: `feature/settings-persistent-storage`（父仓库功能树 `.worktrees/MxIris-LyricsX-Project-SettingsPersistentStorage`）
-- **配套文档**: 待定 —— 落地时登记实现说明的链接
+- **配套文档**: 实现说明 [SettingsStorage](../Internal/SettingsStorage.md)
 - **网页版**: 同目录同名的 `.html`
 
 ## 摘要
@@ -544,11 +544,12 @@ C2. **检查点：整个 app 跑在新存储上**（自动部分完成，启动�
      歌词窗口、播放一首歌都正常；`defaults write` 改一个隐藏开关仍然生效
    - 证据：不启动 app 能做的都过了——Debug、Release 构建退出码 0，`LyricsXSettingsTests` 46 条通过，C1 的真实域迁移与代理读回 `mismatches: 0`。
      启动比对与手工清单没跑：用户从 Xcode 跑的同 bundle ID 的 Debug 版一直开着。另要看：状态菜单里「菜单栏歌词」「桌面歌词」两个勾选（Main.storyboard 在 `load()` 之前加载，靠换模型时的 KVO 跟上）。
-9. **删旧声明与旧默认值，补文档** —— `Global.swift`、`UserDefaults.plist`、`registerUserDefaults()`、`CLAUDE.md`、`Documentations/Internal/SettingsStorage.md`、两份索引
+9. **删旧声明与旧默认值，补文档**（完成） —— `Global.swift`、`UserDefaults.plist`、`registerUserDefaults()`、`CLAUDE.md`、`Documentations/Internal/SettingsStorage.md`、两份索引
    - 依赖：C2
    - 行为：movedKeysAreDeclaredOnlyInLyricsXSettings；registeredDefaultsCoverOnlyKeptKeys
    - 验收：Debug 构建与 `LyricsXSettingsTests` 退出码都是 0；`plutil -p UserDefaults.plist` 只剩仍在 `UserDefaults` 的键
-   - 证据：
+   - 证据：Debug 构建 → 退出码 0；`LyricsXSettingsTests` → 退出码 0（48 条，两条新测试删之前分别失败 2、3 处）；翻译引擎策略的 7 条测试 → 退出码 0；
+     `plutil -p UserDefaults.plist` → `{ LyricsSourcePriorityEnabled => false, NSApplicationCrashOnExceptions => true }`。
 
 ## 实测结果
 
@@ -595,3 +596,6 @@ C2. **检查点：整个 app 跑在新存储上**（自动部分完成，启动�
 | 2026-12-14 | 删掉 `UserDefaults` 上包着迁走键的 5 个便利属性；字体属性挪到 `Settings.DesktopLyrics` / `Settings.LyricsWindow`；原来 `defaults.remove` 的地方改写回该字段的默认值 | 一个偏好只有一处读写入口。 |
 | 2026-12-14 | 翻译设置的订阅不再听 `aiLyricsTranslationEnabled` | 已经没有代码写它，引擎解析也不看它。 |
 | 2026-12-14 | 代码绑定合成一个 `bind(_:toSetting:options:)`，颜色键由 `SettingsBindingKey.holdsArchivedColor` 自动加值转换器；删掉没人用的 `observeDefaults` 与 `withDefaultName` 系列 | 新键不带值类型，不再区分类型匹配与否；颜色键由旧键表决定，测试守住只有 6 个。 |
+| 2026-12-14 | 写给 Helper 的两个键在 `Global.swift` 改名为 `helperLaunchAndQuitWithPlayer`、`helperPreferredPlayerIndex`，与 `launchHelperTime` 一组 | 它们仍要写进 `sharedDefaults`，键名字符串不变、Helper 不用改；改了 Swift 名字，再写 `defaults[.launchAndQuitWithPlayer]` 就编不过。 |
+| 2026-12-14 | 删掉 `LyricsTranslationEnginePolicy.legacyAITranslationEnabled(for:)` 及其测试；默认值对照与旧键名改对照冻结夹具 | 旧 AI 开关不再同步写；被删的声明与 plist 条目不能再当对照，改用分支切出时的冻结副本。 |
+| 2026-12-14 | 配套文档：新增实现说明 `Documentations/Internal/SettingsStorage.md`；术语表加「设置快照」并更正「翻译引擎」一条 | 只在主线程写、后台读快照是以后每次碰设置都要守的规矩；「设置快照」容易和模型、小组件快照混淆。 |

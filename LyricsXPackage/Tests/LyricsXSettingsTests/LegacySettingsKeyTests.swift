@@ -74,23 +74,16 @@ func theLegacyKeyTableCoversEveryFieldOnce() throws {
     #expect(Set(fieldsWithAKey) == allFields)
 }
 
-/// The names `LyricsX/Utility/Global.swift` declared: each field's name with
-/// its first letter capitalised, except the translation fields that kept
-/// their `AILyricsTranslation…` keys when AI translation stopped being the
-/// only engine.
+/// The names `LyricsX/Utility/Global.swift` declared before the move, kept
+/// in `movedKeyDeclarationsBeforeSettingsMigration`: each field kept the
+/// GenericID property's name, so the field's name finds the key it came from.
 @Test
 func eachLegacyKeyIsTheOneGlobalSwiftDeclared() throws {
-    let exceptions = [
-        "lyricsTranslationTargetLanguage": "AILyricsTranslationTargetLanguage",
-        "aiLyricsTranslationEndpoint": "AILyricsTranslationEndpoint",
-        "aiLyricsTranslationModel": "AILyricsTranslationModel",
-        "aiLyricsTranslationPrompt": "AILyricsTranslationPrompt",
-    ]
     for key in LegacySettingsKey.all {
         let fieldPath = try #require(try fieldsWritten(by: key).first)
         let fieldName = String(fieldPath.split(separator: ".").last ?? "")
-        let expectedName = exceptions[fieldName] ?? fieldName.prefix(1).uppercased() + fieldName.dropFirst()
-        #expect(key.name == expectedName, "\(fieldPath)")
+        let declaredName = try #require(movedKeyDeclarationsBeforeSettingsMigration[fieldName], "\(fieldPath)")
+        #expect(key.name == declaredName, "\(fieldPath)")
     }
 }
 
