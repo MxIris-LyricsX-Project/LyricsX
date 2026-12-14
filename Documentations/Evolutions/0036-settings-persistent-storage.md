@@ -1,9 +1,9 @@
-# Draft - 设置存储迁到 UIFoundation 的 PersistentSettings
+# 0036 - 设置存储迁到 UIFoundation 的 PersistentSettings
 
-- **状态**: In Progress
+- **状态**: Implemented
 - **作者**: JH
 - **创建日期**: 2026-12-14
-- **最后更新**: 2026-12-14
+- **最后更新**: 2026-12-15
 - **所属愿景**: 无
 - **关联提案**: [0005 换快捷键库](0005-keyboard-shortcuts-library-swap.md)（设置迁移第一步，已落地）；[0006 设置界面迁移到 SwiftUI](0006-swiftui-settings.md)（第三步，依赖本提案的模型，正文待本提案定稿后修订）
 - **实现分支 / PR**: `feature/settings-persistent-storage`（父仓库功能树 `.worktrees/MxIris-LyricsX-Project-SettingsPersistentStorage`）
@@ -631,3 +631,4 @@ C2. **检查点：整个 app 跑在新存储上**（自动部分完成，启动�
 | 2026-12-14 | 绑定写回照 `NSUserDefaultsController` 的语义：不能为空的字段收到 nil 回到默认值，模型没变时也给该键发一次 KVO | 自审发现清空全局偏移输入框后它一直空着、实际仍用旧值；以前删键会回到默认值 0 并刷新输入框。 |
 | 2026-12-14 | 第 6、7 步的行为改写成真实的测试名，只能一次性验证的写明；补常驻测试 `noMovedKeyIsReadThroughUserDefaults` | 自审发现行为清单里有四个名字并不是测试；app 源码以字符串读迁走的键能编过，原来没有防线。 |
 | 2026-12-14 | 实现完成，待用户看过后收尾 | 9 步与 C1 完成，C2 的启动部分转为要你看；整体自审三轮，发现都已处理。配套文档：实现说明 `Internal/SettingsStorage.md`，术语表加「设置快照」。 |
+| 2026-12-15 | Implemented，编号 0036 | 用户确认收尾；合进 develop 并推送。配套文档已在实现时写好：实现说明 `Internal/SettingsStorage.md`，术语表加「设置快照」；不需要使用指南（没有新的用户功能）。启动 app 的手工核对仍按「实测结果」的清单由用户看。 |

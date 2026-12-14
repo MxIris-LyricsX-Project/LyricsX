@@ -5,7 +5,7 @@
 - **创建日期**: 2026-08-11
 - **最后更新**: 2026-12-14
 - **所属愿景**: 无
-- **关联提案**: [0005 换快捷键库](0005-keyboard-shortcuts-library-swap.md)（两者在「快捷键」页正面重叠，先后顺序见「与 0005 的关系」一节）；[Draft 设置存储迁到 PersistentSettings](draft-settings-persistent-storage.md)（设置迁移第二步，本提案依赖它的模型）
+- **关联提案**: [0005 换快捷键库](0005-keyboard-shortcuts-library-swap.md)（两者在「快捷键」页正面重叠，先后顺序见「与 0005 的关系」一节）；[0036 设置存储迁到 PersistentSettings](0036-settings-persistent-storage.md)（设置迁移第二步，本提案依赖它的模型）
 - **实现分支 / PR**: 待定
 - **配套文档**: 待定 —— 落地时登记实现说明 / 使用指南的链接
 

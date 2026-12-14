@@ -1,6 +1,6 @@
 # 设置的存储
 
-> 配套提案见 [设置存储迁到 UIFoundation 的 PersistentSettings](../Evolutions/draft-settings-persistent-storage.md)。
+> 配套提案见 [设置存储迁到 UIFoundation 的 PersistentSettings](../Evolutions/0036-settings-persistent-storage.md)。
 > 本文记录**实际落地的实现**、与提案的差异，以及已知降级。面向维护者。
 
 ## 背景与目标
@@ -180,7 +180,7 @@ UIFoundation 0.53.1 读不出时不暂停保存，所以这里不调 `resumeSavi
 
 ## 延伸阅读
 
-- [设置存储迁到 UIFoundation 的 PersistentSettings](../Evolutions/draft-settings-persistent-storage.md)（配套提案）
+- [设置存储迁到 UIFoundation 的 PersistentSettings](../Evolutions/0036-settings-persistent-storage.md)（配套提案）
 - [0005 换快捷键库](../Evolutions/0005-keyboard-shortcuts-library-swap.md)（设置迁移第一步）、
   [0006 设置界面迁移到 SwiftUI](../Evolutions/0006-swiftui-settings.md)（第三步）
 - [歌词候选的排序](LyricsSourceOrdering.md)：排序模式那段更早的迁移

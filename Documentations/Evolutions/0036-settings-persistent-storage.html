@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Draft - 设置存储迁到 UIFoundation 的 PersistentSettings</title>
+<title>0036 - 设置存储迁到 UIFoundation 的 PersistentSettings</title>
 <style>
 /* Evolution proposal page, shared style (style A, "Apple documentation").
    Copy this whole <style> block verbatim. Page-specific rules, if any, go only
@@ -163,13 +163,13 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <div class="page">
 
 <header class="doc-header">
-  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">Draft</span></p>
-  <h1><span class="proposal-number">Draft</span> 设置存储迁到 UIFoundation 的 PersistentSettings</h1>
+  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">0036</span></p>
+  <h1><span class="proposal-number">0036</span> 设置存储迁到 UIFoundation 的 PersistentSettings</h1>
   <dl class="meta">
-    <div><dt>状态</dt><dd><span class="status status-in-progress">In Progress</span></dd></div>
-    <div><dt>最后更新</dt><dd>2026-12-14</dd></div>
+    <div><dt>状态</dt><dd><span class="status status-implemented">Implemented</span></dd></div>
+    <div><dt>最后更新</dt><dd>2026-12-15</dd></div>
     <div><dt>项目类型</dt><dd>App（macOS 菜单栏应用）</dd></div>
-    <div><dt>原文</dt><dd><code>draft-settings-persistent-storage.md</code></dd></div>
+    <div><dt>原文</dt><dd><code>0036-settings-persistent-storage.md</code></dd></div>
   </dl>
 </header>
 
@@ -724,7 +724,7 @@ SettingsAccess then assigns each branch that changed back to the live model, and
 <section id="log">
   <h2>决策日志</h2>
   <details>
-    <summary>34 条，最近一条：实现完成，待用户看过后收尾</summary>
+    <summary>35 条，最近一条：Implemented，编号 0036</summary>
     <div class="details-body">
 <div class="table-wrap"><table><thead><tr><th>日期</th><th>变更</th><th>说明</th></tr></thead><tbody>
 <tr><td>2026-12-14</td><td>Created as Draft</td><td>设置迁移第二步：0006 的 SwiftUI 页面需要 <code>PersistentSettings</code> 模型，存储先于界面单独落地，每一步都能单独发版。按完整档走：两轮澄清提问，问完才写提案。</td></tr>
@@ -761,6 +761,7 @@ SettingsAccess then assigns each branch that changed back to the live model, and
 <tr><td>2026-12-14</td><td>绑定写回照 <code>NSUserDefaultsController</code> 的语义：不能为空的字段收到 nil 回到默认值，模型没变时也给该键发一次 KVO</td><td>自审发现清空全局偏移输入框后它一直空着、实际仍用旧值；以前删键会回到默认值 0 并刷新输入框。</td></tr>
 <tr><td>2026-12-14</td><td>第 6、7 步的行为改写成真实的测试名，只能一次性验证的写明；补常驻测试 <code>noMovedKeyIsReadThroughUserDefaults</code></td><td>自审发现行为清单里有四个名字并不是测试；app 源码以字符串读迁走的键能编过，原来没有防线。</td></tr>
 <tr><td>2026-12-14</td><td>实现完成，待用户看过后收尾</td><td>9 步与 C1 完成，C2 的启动部分转为要你看；整体自审三轮，发现都已处理。配套文档：实现说明 <code>Internal/SettingsStorage.md</code>，术语表加「设置快照」。</td></tr>
+<tr><td>2026-12-15</td><td>Implemented，编号 0036</td><td>用户确认收尾；合进 develop 并推送。配套文档已在实现时写好：实现说明 <code>Internal/SettingsStorage.md</code>，术语表加「设置快照」；不需要使用指南（没有新的用户功能）。启动 app 的手工核对仍按「实测结果」的清单由用户看。</td></tr>
 </tbody></table></div>
     </div>
   </details>

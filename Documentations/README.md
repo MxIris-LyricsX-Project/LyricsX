@@ -100,12 +100,12 @@
   - [0035 搜索歌词面板改版：双栏与精修两种布局，可切换比较](Evolutions/0035-search-panel-redesign.md)
     —— 面板从 storyboard 搬到代码，做成双栏（系统侧栏放搜索框与结果，右侧详情加预览，默认）与精修（保持上下结构换外观）
     两种布局，在实验室页选择、马上生效；顺带把拖出导出与颜色偏好绑定换掉弃用的 API。
+  - [0036 设置存储迁到 UIFoundation 的 PersistentSettings](Evolutions/0036-settings-persistent-storage.md)
+    —— 设置迁移第二步：66 个偏好从 `UserDefaults` 搬进新模块 `LyricsXSettings` 的模型、存成 `Settings.json`，升级后自动迁移；
+    后台线程只读加锁快照，旧设置窗口经桥接对象过渡到 0006；数据表、运行状态、隐藏开关留在 `UserDefaults`。
   - [Draft 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头](Evolutions/draft-split-lyricsx-foundation.md)
     —— 拆出 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`，总入口改名 `LyricsFoundation`、只做转发；
     面板改名 `LyricsAppleMusicUI`、只依赖策略层，`LyricsXWidgetShared` 改名 `LyricsWidgetShared`。
-  - [Draft 设置存储迁到 UIFoundation 的 PersistentSettings](Evolutions/draft-settings-persistent-storage.md)
-    —— 设置迁移第二步：66 个偏好从 `UserDefaults` 搬进新模块 `LyricsXSettings` 的模型、存成 `Settings.json`，升级后自动迁移；
-    后台线程只读加锁快照，旧设置窗口经桥接对象过渡到 0006；数据表、运行状态、隐藏开关留在 `UserDefaults`。
 
 ## 使用说明
 
