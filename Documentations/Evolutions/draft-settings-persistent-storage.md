@@ -157,6 +157,8 @@
 - `Preferences.storyboard` 的 4 个、`Main.storyboard` 的 1 个 `<userDefaultsController>` 换成
   `customObject customClass="SettingsBindingController"`（不写 `customModule`：带显式 `@objc` 名字的 Swift 类按纯名字注册），43 条绑定的 keyPath 一字不改。
 - 代码里的绑定改用新的 `bind(_:toSetting:)`，目标换成 `SettingsBindingValues`，键名用 `SettingsBindingKey` 的常量。
+- 写回的语义照 `NSUserDefaultsController`：控件清空一个不能为空的字段时，回到该字段的默认值（以前是删键、回到注册的默认值）；
+  每次写入后控件都会重新读到模型里的值，写入被拒或值没变时也一样。
 - 这一层只为过渡：0006 换成 SwiftUI 页面时整层删掉。一条测试保证两份 storyboard 里的每个 `values.X` 都有对应条目。
 
 ### 迁移
@@ -406,7 +408,9 @@ struct LegacySettingsKey: Sendable {
 @MainActor
 public final class SettingsBindingValues: NSObject {
     public nonisolated override func value(forKey key: String) -> Any?             // reads the snapshot; unknown keys raise as plain KVC does
-    public nonisolated override func setValue(_ value: Any?, forKey key: String)   // MainActor.assumeIsolated; nil clears optionals, else ignored and logged
+    public nonisolated override func setValue(_ value: Any?, forKey key: String)   // MainActor.assumeIsolated; nil empties an optional field and puts a
+                                                                                   // non-optional one back to its default; a wrong type is logged and ignored;
+                                                                                   // when the model did not change, KVO still tells the control to read the field again
     public nonisolated override class func automaticallyNotifiesObservers(forKey key: String) -> Bool { false }
     func snapshotDidChange(from old: SettingsSnapshot, to new: SettingsSnapshot)   // will/did back to back, after the change, only for changed keys
 }
@@ -602,3 +606,4 @@ C2. **检查点：整个 app 跑在新存储上**（自动部分完成，启动�
 | 2026-12-14 | 删掉 `LyricsTranslationEnginePolicy.legacyAITranslationEnabled(for:)` 及其测试；默认值对照与旧键名改对照冻结夹具 | 旧 AI 开关不再同步写；被删的声明与 plist 条目不能再当对照，改用分支切出时的冻结副本。 |
 | 2026-12-14 | 配套文档：新增实现说明 `Documentations/Internal/SettingsStorage.md`；术语表加「设置快照」并更正「翻译引擎」一条 | 只在主线程写、后台读快照是以后每次碰设置都要守的规矩；「设置快照」容易和模型、小组件快照混淆。 |
 | 2026-12-14 | 自审后补了三条缺测试的行为：书签回写的判断挪进 `SettingsAccess.replaceCustomSavingPathBookmark` 并加测试，启动加载与退出保存的顺序由读 `AppDelegate.swift` 的守卫测试守住；macOS 14 打开 Apple Music 风格窗口的办法改为编辑 `Settings.json` | 这三条原来只有读代码的证据，没有能变红的回路；那个窗口在 macOS 14 上本来只能靠 `defaults write` 打开。 |
+| 2026-12-14 | 绑定写回照 `NSUserDefaultsController` 的语义：不能为空的字段收到 nil 回到默认值，模型没变时也给该键发一次 KVO | 自审发现清空全局偏移输入框后它一直空着、实际仍用旧值；以前删键会回到默认值 0 并刷新输入框。 |

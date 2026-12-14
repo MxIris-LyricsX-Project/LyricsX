@@ -80,16 +80,33 @@ public final class SettingsBindingValues: NSObject {
             #log(.error, "Ignored a binding's write to \(legacyKey.name, privacy: .public): the settings it belongs to are gone.")
             return
         }
-        var snapshot = SettingsSnapshot(settingsAccess.current)
+        let snapshotBeforeWrite = SettingsSnapshot(settingsAccess.current)
+        var snapshot = snapshotBeforeWrite
         switch legacyKey.assignBindingValue(bindingValue, &snapshot) {
         case .assigned:
             // Writes the branch only when the value changed, so writing back
-            // what a control already shows neither saves nor posts anything.
+            // what a control already shows does not save.
             settingsAccess.apply(snapshot)
         case .refusedAsEmpty:
-            #log(.error, "Ignored nil for \(legacyKey.name, privacy: .public), which cannot be empty.")
+            // NSUserDefaultsController removed the key for nil, which put the
+            // registered default back: a cleared field goes back to the
+            // field's default the same way.
+            var resetSnapshot = snapshotBeforeWrite
+            let defaultValue = legacyKey.legacyValue(SettingsSnapshot())
+            if legacyKey.assignBindingValue(defaultValue, &resetSnapshot) == .assigned {
+                settingsAccess.apply(resetSnapshot)
+            }
         case .refusedForItsType:
             #log(.error, "Ignored a \(valueTypeName, privacy: .public) for \(legacyKey.name, privacy: .public), which cannot take one.")
+        }
+        // When the model did not change — a refused value, a cleared field
+        // already at its default, a value the control already showed — no
+        // change notification went out, and the control would keep showing
+        // what it handed over. Tell it to read the field again, as
+        // NSUserDefaultsController did after every write.
+        if !legacyKey.valueDiffers(snapshotBeforeWrite, SettingsSnapshot(settingsAccess.current)) {
+            willChangeValue(forKey: legacyKey.name)
+            didChangeValue(forKey: legacyKey.name)
         }
     }
 

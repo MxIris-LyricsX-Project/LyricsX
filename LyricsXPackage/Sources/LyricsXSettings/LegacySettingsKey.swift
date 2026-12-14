@@ -153,7 +153,8 @@ struct LegacySettingsKey: Sendable {
 /// What became of a value a Cocoa binding handed to ``LegacySettingsKey/assignBindingValue``.
 enum BindingValueAssignment: Sendable, Equatable {
     case assigned
-    /// `nil` for a field that cannot be empty; the field is left alone.
+    /// `nil` for a field that cannot be empty; ``SettingsBindingValues`` puts
+    /// the field's default back, as `NSUserDefaultsController` did by removing the key.
     case refusedAsEmpty
     /// A value of a type the field cannot take; the field is left alone.
     case refusedForItsType

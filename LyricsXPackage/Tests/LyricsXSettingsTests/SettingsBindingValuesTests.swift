@@ -165,15 +165,17 @@ func aBindingWriteUpdatesTheModel() {
     values.setValue(NSNull(), forKey: "PreferredLyricsTranslationLanguage")
     #expect(settings.translation.preferredLyricsTranslationLanguage == nil)
 
-    // ...but leaves a field that cannot be empty as it was.
+    // ...and puts a field that cannot be empty back to its default, as
+    // NSUserDefaultsController did by removing the key.
     values.setValue(nil, forKey: "MenuBarLyricsEnabled")
-    #expect(settings.menuBar.menuBarLyricsEnabled == true)
+    #expect(settings.menuBar.menuBarLyricsEnabled == Settings.MenuBar.default.menuBarLyricsEnabled)
     values.setValue(nil, forKey: "LyricsWindowFontName")
-    #expect(settings.lyricsWindow.lyricsWindowFontName == "Menlo")
+    #expect(settings.lyricsWindow.lyricsWindowFontName == Settings.LyricsWindow.default.lyricsWindowFontName)
 
-    // A value of the wrong type is ignored too.
+    // A value of the wrong type is ignored.
     values.setValue("not a number", forKey: "ChineseConversionIndex")
     #expect(settings.general.chineseConversionIndex == 2)
+    values.setValue("Menlo", forKey: "LyricsWindowFontName")
     values.setValue(NSNumber(value: 3), forKey: "LyricsWindowFontName")
     #expect(settings.lyricsWindow.lyricsWindowFontName == "Menlo")
     values.setValue("word", forKey: "LyricsFilterKeys")
@@ -193,14 +195,24 @@ func aBindingWritePostsKVOForThatKey() {
         #expect(recorder.notifiedKeys == ["LoadLyricsBesideTrack"])
         recorder.removeNotifiedKeys()
 
-        // The same value again changes nothing, so tells nobody.
+        // The same value again changes nothing in the model, but the controls
+        // bound to the key are told to read it again, once, as
+        // NSUserDefaultsController told them after every write.
         values.setValue(flippedValue, forKey: "LoadLyricsBesideTrack")
-        #expect(recorder.notifiedKeys.isEmpty)
+        #expect(recorder.notifiedKeys == ["LoadLyricsBesideTrack"])
+        recorder.removeNotifiedKeys()
 
-        // A refused value changes nothing either.
-        values.setValue(nil, forKey: "LoadLyricsBesideTrack")
+        // A refused value leaves the model alone and has the control read it again.
+        let valueBeforeRefusal = settings.general.loadLyricsBesideTrack
         values.setValue("yes", forKey: "LoadLyricsBesideTrack")
-        #expect(recorder.notifiedKeys.isEmpty)
+        #expect(settings.general.loadLyricsBesideTrack == valueBeforeRefusal)
+        #expect(recorder.notifiedKeys == ["LoadLyricsBesideTrack"])
+        recorder.removeNotifiedKeys()
+
+        // nil puts the default back and notifies once.
+        values.setValue(nil, forKey: "LoadLyricsBesideTrack")
+        #expect(settings.general.loadLyricsBesideTrack == Settings.General.default.loadLyricsBesideTrack)
+        #expect(recorder.notifiedKeys == ["LoadLyricsBesideTrack"])
     }
 }
 

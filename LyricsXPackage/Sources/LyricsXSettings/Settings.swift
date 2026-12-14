@@ -83,7 +83,15 @@ public final class Settings {
     /// build (`com.JH.LyricsX`) keep their settings apart, as their two
     /// `UserDefaults` domains did.
     public static var applicationDirectoryName: String {
-        Bundle.main.bundleIdentifier ?? "com.JH.LyricsX"
+        applicationDirectoryName(bundleIdentifier: Bundle.main.bundleIdentifier)
+    }
+
+    /// The directory for a process with `bundleIdentifier`. A process without
+    /// one — a test runner — gets a directory of its own, never one of the
+    /// app's: a write through the live settings there must not land in a
+    /// user's real settings.
+    static func applicationDirectoryName(bundleIdentifier: String?) -> String {
+        bundleIdentifier ?? "LyricsXSettings.Unbundled"
     }
 
     /// `~/Library/Application Support/<applicationDirectoryName>/Settings.json`,

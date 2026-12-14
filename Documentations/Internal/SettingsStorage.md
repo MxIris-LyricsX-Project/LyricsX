@@ -81,7 +81,9 @@
 storyboard 里的 `values.<键名>` 绑定一条没改：5 个 `<userDefaultsController>` 换成了 `SettingsBindingController`
 （`customObject`，不写 `customModule`，靠 `@objc(SettingsBindingController)` 按纯名字注册），它的 `values` 是
 `SettingsBindingValues`，按旧键名经 `LegacySettingsKey` 读写模型、在模型变了时给变了的键发 KVO；颜色键交出归档 `Data`，
-值转换器原样保留。代码里的绑定用 `bind(_:toSetting:)`，键名取 `SettingsBindingKey`。0006 换成 SwiftUI 页面时整层删掉。
+值转换器原样保留。写回照 `NSUserDefaultsController` 的语义：不能为空的字段收到 nil（例如清空数字输入框）回到字段默认值，
+值类型不对就忽略并记日志；模型没变时也给该键发一次 KVO，控件才会重新显示模型里的值（`SettingsBindingWriteBackTests`）。
+代码里的绑定用 `bind(_:toSetting:)`，键名取 `SettingsBindingKey`。0006 换成 SwiftUI 页面时整层删掉。
 
 ## 迁移与降级
 
