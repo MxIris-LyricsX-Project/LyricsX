@@ -80,32 +80,46 @@ public final class SettingsSnapshotReader: Sendable {
 
     /// Stores `snapshot`, then tells the publishers: a subscriber reading
     /// ``current`` from its handler sees the value it was sent.
-    func replace(with snapshot: SettingsSnapshot) {
+    ///
+    /// - Returns: the snapshot it replaced.
+    @discardableResult
+    func replace(with snapshot: SettingsSnapshot) -> SettingsSnapshot {
         let previousSnapshot = state.withLock { storedSnapshot in
             let previousSnapshot = storedSnapshot
             storedSnapshot = snapshot
             return previousSnapshot
         }
-        guard previousSnapshot != snapshot else { return }
-        subject.send(snapshot)
+        if previousSnapshot != snapshot {
+            subject.send(snapshot)
+        }
+        return previousSnapshot
     }
 }
 
-/// Carries each change of the live model to the snapshot reader — and to
-/// anything else that has to hear of it at once, such as the Cocoa Bindings
-/// proxy the old settings window will bind to.
+/// Carries each change of the live model to the snapshot reader, and then to
+/// the Cocoa Bindings proxy the old settings window binds to.
 ///
 /// Attached only to the model the store adopted; see `Settings.changeRelay`.
 @MainActor
 final class SettingsChangeRelay {
     let snapshotReader: SettingsSnapshotReader
 
-    init(snapshotReader: SettingsSnapshotReader) {
+    let bindingValues: SettingsBindingValues
+
+    init(snapshotReader: SettingsSnapshotReader, bindingValues: SettingsBindingValues) {
         self.snapshotReader = snapshotReader
+        self.bindingValues = bindingValues
     }
 
     /// `snapshot` is the live model as it is after the write.
+    ///
+    /// In this order: the snapshot reader stores it, its publishers send it,
+    /// and only then do the bindings hear of it — so a binding, or a
+    /// subscriber a control's change sets off, reads the new value wherever it
+    /// looks.
     func settingsDidChange(_ snapshot: SettingsSnapshot) {
-        snapshotReader.replace(with: snapshot)
+        let previousSnapshot = snapshotReader.replace(with: snapshot)
+        guard previousSnapshot != snapshot else { return }
+        bindingValues.snapshotDidChange(from: previousSnapshot, to: snapshot)
     }
 }

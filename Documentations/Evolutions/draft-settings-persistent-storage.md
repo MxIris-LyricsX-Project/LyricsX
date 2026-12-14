@@ -155,7 +155,7 @@
 - 新增 `SettingsBindingValues`：`NSObject` 子类，按**旧键名**（`DesktopLyricsColor`）读写模型，模型变了就给变了的键发
   `willChangeValue` / `didChangeValue`；颜色键交出归档 `Data`。`SettingsBindingController` 是 storyboard 里能实例化的壳，`values` 指向它。
 - `Preferences.storyboard` 的 4 个、`Main.storyboard` 的 1 个 `<userDefaultsController>` 换成
-  `customObject customClass="SettingsBindingController" customModule="LyricsXSettings"`，43 条绑定的 keyPath 一字不改。
+  `customObject customClass="SettingsBindingController"`（不写 `customModule`：带显式 `@objc` 名字的 Swift 类按纯名字注册），43 条绑定的 keyPath 一字不改。
 - 代码里的绑定改用新的 `bind(_:toSetting:)`，目标换成 `SettingsBindingValues`，键名用 `SettingsBindingKey` 的常量。
 - 这一层只为过渡：0006 换成 SwiftUI 页面时整层删掉。一条测试保证两份 storyboard 里的每个 `values.X` 都有对应条目。
 
@@ -403,10 +403,10 @@ struct LegacySettingsKey: Sendable {
 // LyricsXSettings/SettingsBindingValues.swift
 @MainActor
 public final class SettingsBindingValues: NSObject {
-    public override func value(forKey key: String) -> Any?
-    public override func setValue(_ value: Any?, forKey key: String)
-    public override class func automaticallyNotifiesObservers(forKey key: String) -> Bool { false }
-    func snapshotDidChange(from old: SettingsSnapshot, to new: SettingsSnapshot)   // will/did only for keys whose value changed
+    public nonisolated override func value(forKey key: String) -> Any?             // reads the snapshot; unknown keys raise as plain KVC does
+    public nonisolated override func setValue(_ value: Any?, forKey key: String)   // MainActor.assumeIsolated; nil clears optionals, else ignored and logged
+    public nonisolated override class func automaticallyNotifiesObservers(forKey key: String) -> Bool { false }
+    func snapshotDidChange(from old: SettingsSnapshot, to new: SettingsSnapshot)   // will/did back to back, after the change, only for changed keys
 }
 
 @objc(SettingsBindingController)
@@ -414,7 +414,7 @@ public final class SettingsBindingController: NSObject {
     @objc public var values: SettingsBindingValues { MainActor.assumeIsolated { SettingsAccess.shared.bindingValues } }
 }
 
-public struct SettingsBindingKey: RawRepresentable, Sendable { public let rawValue: String }  // .desktopLyricsColor, … one per bound key
+public enum SettingsBindingKey: String, CaseIterable, Sendable { case desktopLyricsColor = "DesktopLyricsColor", … }  // 45: 40 in storyboards, 5 more bound in code
 ```
 
 ### 迁移细节
@@ -492,12 +492,13 @@ SettingsAccess then assigns each branch that changed back to the live model, and
    - 证据：`swift test --filter LyricsXSettingsTests` → 退出码 0，`29 tests … passed`；桩实现下 9 条迁移测试失败。
      `RealDefaultsMigrationProbe` 用 `defaults export` 出的两个域各跑一次 → 退出码 0：Debug 域 `copied: 10`、Release 域 `copied: 18`，都是 `skipped: []`、`mismatches: 0`
      （真实数据里没有颜色键，颜色由单元测试覆盖）。app Debug 构建 → 退出码 0。
-4. **Cocoa Bindings 代理** —— `LegacySettingsKey.swift`（绑定部分）、`SettingsBindingValues.swift`
+4. **Cocoa Bindings 代理**（完成） —— `LegacySettingsKey.swift`（绑定部分）、`SettingsBindingValues.swift`
    - 依赖：步骤 2
    - 行为：bindingValuesReadTheModelUnderOldKeyNames；aBindingWriteUpdatesTheModel；aModelWritePostsKVOOnlyForChangedKeys；colourKeysVendArchivedData；
      everyStoryboardBindingKeyHasAnEntry（解析两份 storyboard 的 `values.X`）
    - 验收：包测试退出码 0（代理只用 KVC/KVO，不开窗口）
-   - 证据：
+   - 证据：`swift test --filter LyricsXSettingsTests` → 退出码 0，`41 tests … passed`；桩实现下 12 条新测试里 11 条失败。另有 `NSObject.bind` 的双向测试
+     （颜色走 `SecureColorUnarchiveTransformer`、布尔走 `NSNegateBoolean`）。app Debug 构建 → 退出码 0，`otool -ov` 里类名是纯名字 `SettingsBindingController`。
 
 C1. **检查点：模型、迁移、代理合起来能接住真实设置** —— 依赖：步骤 2、3、4
    - 验收：`RealDefaultsMigrationProbe` 迁移本机 Debug 域后，经 `SettingsBindingValues` 按旧键名逐个读回，与 `defaults read` 的值比对 → `mismatches: 0`
@@ -571,3 +572,5 @@ C2. **检查点：整个 app 跑在新存储上** —— 依赖：步骤 6、7�
 | 2026-12-14 | 更正调研：0.53.1 读不出时不暂停保存，也没有 `resumeSaving()` | 调研读的是本地 UIFoundation 检出的 main，不是 0.53.1；文件先改名挪开再迁移，行为不受影响；升级后补调用记进后续项。 |
 | 2026-12-14 | 迁移改为纯函数：写进 `SettingsSnapshot`，再由 `SettingsAccess` 把变了的分支赋回模型 | 迁移不依赖主 actor，好测；表项多带 `legacyValue`（字段按 `UserDefaults` 的形式读回），探针比对与第 4 步的代理都用它。 |
 | 2026-12-14 | 翻译引擎的回退规则在设置模块里重写一份，测试与 `LyricsTranslationEnginePolicy` 逐例比对 | 设置模块依赖 `LyricsXFoundation` 会把 LyricsKit、MusicPlayer 整个带进来；只有测试 target 依赖它。 |
+| 2026-12-14 | `SettingsBindingKey` 用 `enum`（`String` 原始值、`CaseIterable`），storyboard 不写 `customModule` | 调用处写法不变，`allCases` 让测试核对覆盖；产物里类按纯名字注册，写了 `customModule` 反而可能找不到。 |
+| 2026-12-14 | 代理的 KVC 方法 `nonisolated`：读走快照，写经 `MainActor.assumeIsolated` | 读在哪个线程都安全；写不在主线程就 trap，守住「只在主线程写」。KVO 在改完之后紧挨着发 will/did，要旧值的观察者拿到的也是新值，Cocoa Bindings 不需要旧值。 |

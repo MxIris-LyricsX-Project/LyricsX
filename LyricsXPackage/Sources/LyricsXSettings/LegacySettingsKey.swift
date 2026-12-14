@@ -3,9 +3,10 @@ import Foundation
 /// One preference that moved from `UserDefaults` into ``Settings``: the key it
 /// was stored under there, and how a value stored under it becomes the field's.
 ///
-/// ``all`` lists every moved key once. The migration copies through it now;
-/// the Cocoa Bindings proxy the old settings window binds to will read and
-/// write through the same table, under the same names.
+/// ``all`` lists every moved key once. The migration copies through it, and
+/// the Cocoa Bindings proxy the old settings window binds to,
+/// ``SettingsBindingValues``, reads and writes through it under the same
+/// names.
 struct LegacySettingsKey: Sendable {
     /// The `UserDefaults` key, such as `DesktopLyricsColor`.
     let name: String
@@ -20,7 +21,15 @@ struct LegacySettingsKey: Sendable {
     /// optional.
     let legacyValue: @Sendable (_ snapshot: SettingsSnapshot) -> Any?
 
-    private init<Value>(
+    /// Puts a value a Cocoa binding hands over into the field: what
+    /// ``migrate`` takes, or `nil` (also `NSNull`) — the null placeholder —
+    /// which empties an optional field and is refused by any other.
+    let assignBindingValue: @Sendable (_ bindingValue: Any?, _ snapshot: inout SettingsSnapshot) -> BindingValueAssignment
+
+    /// Whether the field holds different values in the two snapshots.
+    let valueDiffers: @Sendable (_ firstSnapshot: SettingsSnapshot, _ secondSnapshot: SettingsSnapshot) -> Bool
+
+    private init<Value: Equatable & Sendable>(
         _ name: String,
         _ keyPath: WritableKeyPath<SettingsSnapshot, Value> & Sendable,
         _ conversion: LegacyValueConversion<Value>
@@ -33,6 +42,21 @@ struct LegacySettingsKey: Sendable {
         }
         legacyValue = { snapshot in
             conversion.encode(snapshot[keyPath: keyPath])
+        }
+        assignBindingValue = { bindingValue, snapshot in
+            let value: Value
+            if let bindingValue, !(bindingValue is NSNull) {
+                guard let decodedValue = conversion.decode(bindingValue) else { return .refusedForItsType }
+                value = decodedValue
+            } else {
+                guard let emptyValue = conversion.emptyValue else { return .refusedAsEmpty }
+                value = emptyValue
+            }
+            snapshot[keyPath: keyPath] = value
+            return .assigned
+        }
+        valueDiffers = { firstSnapshot, secondSnapshot in
+            firstSnapshot[keyPath: keyPath] != secondSnapshot[keyPath: keyPath]
         }
     }
 
@@ -116,15 +140,36 @@ struct LegacySettingsKey: Sendable {
         LegacySettingsKey("WriteiTunesWithTranslation", \.lab.writeiTunesWithTranslation, .bool),
         LegacySettingsKey("WriteiTunesConvertToPlainLRC", \.lab.writeiTunesConvertToPlainLRC, .bool),
     ]
+
+    /// ``all`` by ``name``.
+    static let named: [String: LegacySettingsKey] = Dictionary(uniqueKeysWithValues: all.map { ($0.name, $0) })
+}
+
+/// What became of a value a Cocoa binding handed to ``LegacySettingsKey/assignBindingValue``.
+enum BindingValueAssignment: Sendable, Equatable {
+    case assigned
+    /// `nil` for a field that cannot be empty; the field is left alone.
+    case refusedAsEmpty
+    /// A value of a type the field cannot take; the field is left alone.
+    case refusedForItsType
 }
 
 /// How a value `UserDefaults` held becomes a field's value, and back.
 ///
 /// `decode` takes what `persistentDomain(forName:)` returns — property-list
 /// objects — and answers `nil` for a value of the wrong type.
-struct LegacyValueConversion<Value>: Sendable {
+struct LegacyValueConversion<Value: Sendable>: Sendable {
     let decode: @Sendable (Any) -> Value?
     let encode: @Sendable (Value) -> Any?
+    /// The value `nil` stands for, for a field that can be empty; `nil` for
+    /// one that cannot.
+    let emptyValue: Value?
+
+    init(decode: @escaping @Sendable (Any) -> Value?, encode: @escaping @Sendable (Value) -> Any?, emptyValue: Value? = nil) {
+        self.decode = decode
+        self.encode = encode
+        self.emptyValue = emptyValue
+    }
 }
 
 extension LegacyValueConversion where Value == Bool {
@@ -180,7 +225,8 @@ extension LegacyValueConversion where Value == String? {
     static var optionalString: Self {
         Self(
             decode: { storedValue in (storedValue as? String).map { .some($0) } },
-            encode: { $0 }
+            encode: { $0 },
+            emptyValue: .some(nil)
         )
     }
 }
@@ -198,7 +244,8 @@ extension LegacyValueConversion where Value == Data? {
     static var optionalData: Self {
         Self(
             decode: { storedValue in (storedValue as? Data).map { .some($0) } },
-            encode: { $0 }
+            encode: { $0 },
+            emptyValue: .some(nil)
         )
     }
 }
@@ -222,7 +269,8 @@ extension LegacyValueConversion where Value == ArchivedColor? {
     static var optionalColour: Self {
         Self(
             decode: { storedValue in LegacyValueConversion<ArchivedColor>.colour.decode(storedValue).map { .some($0) } },
-            encode: { $0?.archivedData }
+            encode: { $0?.archivedData },
+            emptyValue: .some(nil)
         )
     }
 }
