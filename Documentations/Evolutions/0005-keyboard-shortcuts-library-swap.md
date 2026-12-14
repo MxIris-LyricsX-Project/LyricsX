@@ -297,7 +297,7 @@ LyricsXPackage 已经满足。
 
 1. （已完成）Xcode 项目加 `KeyboardShortcuts`（`from: "3.1.0"`）依赖，**先不删 MASShortcut** ——
    这一步应能独立构建通过。
-2. 新增 `KeyboardShortcutNames.swift`，声明 10 个 `Name`。此时无人使用，仍能独立构建。
+2. （已完成）新增 `KeyboardShortcutNames.swift`，声明 10 个 `Name`。此时无人使用，仍能独立构建。
 3. `setupShortcuts()` 改用 `KeyboardShortcuts.onKeyDown`，删掉 `extension MASShortcutBinder`。
    此时快捷键可触发但还没有 UI 能设置它们 —— 可构建、可运行。
 4. storyboard 去掉 10 处 `customClass="MASShortcutView"` 与 `associatedUserDefaultsKey`
