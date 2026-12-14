@@ -38,8 +38,8 @@ class PreferenceShortcutViewController: PreferenceViewController {
     /// Pins the recorder to all four edges of its container. The container's
     /// height constraint exists only in Interface Builder (it is removed at
     /// build time), so at run time the container takes the recorder's own
-    /// height, whatever the system draws a search field at. Without these
-    /// constraints the recorder renders at zero size and reads as missing.
+    /// height, whatever the system draws a search field at; these constraints
+    /// are what give the container that height and the recorder its place.
     private func install(_ recorder: KeyboardShortcuts.RecorderCocoa, in container: NSView) {
         recorder.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(recorder)

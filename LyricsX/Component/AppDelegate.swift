@@ -222,16 +222,31 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
 
     @MainActor
     private func setupShortcuts() {
-        KeyboardShortcuts.onKeyDown(for: .toggleMenuBarLyrics) { defaults[.menuBarLyricsEnabled].toggle() }
-        KeyboardShortcuts.onKeyDown(for: .toggleKaraokeLyrics) { defaults[.desktopLyricsEnabled].toggle() }
-        KeyboardShortcuts.onKeyDown(for: .showLyricsWindow) { [unowned self] in showLyricsHUD(nil) }
-        KeyboardShortcuts.onKeyDown(for: .increaseOffset) { [unowned self] in increaseOffset(nil) }
-        KeyboardShortcuts.onKeyDown(for: .decreaseOffset) { [unowned self] in decreaseOffset(nil) }
-        KeyboardShortcuts.onKeyDown(for: .writeToiTunes) { [unowned self] in writeToiTunes(nil) }
-        KeyboardShortcuts.onKeyDown(for: .wrongLyrics) { [unowned self] in wrongLyrics(nil) }
-        KeyboardShortcuts.onKeyDown(for: .nextLyricsCandidate) { [unowned self] in nextLyricsCandidate(nil) }
-        KeyboardShortcuts.onKeyDown(for: .searchLyrics) { [unowned self] in searchLyrics(nil) }
-        KeyboardShortcuts.onKeyDown(for: .togglePreferences) { [unowned self] in togglePreferences(nil) }
+        performOnKeyDown(of: .toggleMenuBarLyrics) { defaults[.menuBarLyricsEnabled].toggle() }
+        performOnKeyDown(of: .toggleKaraokeLyrics) { defaults[.desktopLyricsEnabled].toggle() }
+        performOnKeyDown(of: .showLyricsWindow) { [unowned self] in showLyricsHUD(nil) }
+        performOnKeyDown(of: .increaseOffset) { [unowned self] in increaseOffset(nil) }
+        performOnKeyDown(of: .decreaseOffset) { [unowned self] in decreaseOffset(nil) }
+        performOnKeyDown(of: .writeToiTunes) { [unowned self] in writeToiTunes(nil) }
+        performOnKeyDown(of: .wrongLyrics) { [unowned self] in wrongLyrics(nil) }
+        performOnKeyDown(of: .nextLyricsCandidate) { [unowned self] in nextLyricsCandidate(nil) }
+        performOnKeyDown(of: .searchLyrics) { [unowned self] in searchLyrics(nil) }
+        performOnKeyDown(of: .togglePreferences) { [unowned self] in togglePreferences(nil) }
+    }
+
+    /// Runs `action` every time the shortcut named `shortcutName` is pressed,
+    /// for as long as the app runs. The listener follows whatever shortcut the
+    /// user records under that name, and stays idle while none is set.
+    ///
+    /// Built on `KeyboardShortcuts.events(_:for:)` rather than `onKeyDown(for:)`,
+    /// which the library documents as due to be deprecated.
+    @MainActor
+    private func performOnKeyDown(of shortcutName: KeyboardShortcuts.Name, action: @escaping @MainActor () -> Void) {
+        Task {
+            for await _ in KeyboardShortcuts.events(.keyDown, for: shortcutName) {
+                action()
+            }
+        }
     }
 
     // MARK: - NSMenuDelegate

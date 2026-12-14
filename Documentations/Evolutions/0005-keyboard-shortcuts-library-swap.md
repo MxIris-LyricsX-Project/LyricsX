@@ -14,7 +14,7 @@
 把全局快捷键的录制与触发从 [MASShortcut](https://github.com/shpakovski/MASShortcut) 换成
 [sindresorhus/KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts)。
 偏好设置「快捷键」页的 10 个录制控件由 `MASShortcutView` 换成 `KeyboardShortcuts.RecorderCocoa`，
-全局触发由 `MASShortcutBinder` 换成 `KeyboardShortcuts.onKeyDown(for:)`。
+全局触发由 `MASShortcutBinder` 换成监听 `KeyboardShortcuts.events(_:for:)` 的按下事件。
 
 **不迁移已存的快捷键设置**：升级后用户设过的快捷键全部为空，需要重新设置一次。
 
@@ -72,13 +72,17 @@
   同一条 issue 里他给出了替代做法：**在 Interface Builder 里放一个自定义视图占位，拉 outlet，
   在代码里 `addSubview` 一个 `RecorderCocoa`**。issue
   [#173](https://github.com/sindresorhus/KeyboardShortcuts/issues/173) 补了一个坑：
-  不给 frame 或约束的话它会以零尺寸渲染，看起来像没加上。
+  不给 frame 或约束的话它会以零尺寸渲染，看起来像没加上。3.1.0 起 `init(for:)` 先给了
+  130 × 24 的默认 frame（`RecorderCocoa.swift:187`），这个坑已经没有；但这里的占位视图运行时
+  没有高度约束，仍要靠四边约束让 recorder 撑开它、并确定 recorder 的位置。
 - **存储与 API** ——
   - 键名 `KeyboardShortcuts_<Name.rawValue>`，值是 `Shortcut` 的 JSON
     （`{"carbonKeyCode":…,"carbonModifiers":…}`），写死用 `UserDefaults.standard`
     （`KeyboardShortcuts.swift:589-612`）。LyricsX 这 10 个键本来就在 `.standard`，不冲突。
   - `Name` 的 `rawValue` 有合法性检查（`KeyboardShortcuts.isValidShortcutName`，`Name.swift:35`），不能含 `.`。
-  - 触发用 `KeyboardShortcuts.onKeyDown(for:action:)` / `onKeyUp(for:action:)`
+  - 触发可以用 `KeyboardShortcuts.onKeyDown(for:action:)` / `onKeyUp(for:action:)`，但库文档写明
+    它们「将来会废弃，新代码请用 `events(for:)`」；`events(for:)` / `events(_:for:)`
+    （`KeyboardShortcuts.swift:739`、`:840`）返回 `AsyncStream`，按名字监听，用户改了组合也跟着变
     （`KeyboardShortcuts.swift:556`、`:584`）。
   - 另有 `NSMenuItem.setShortcut(for:)`（`NSMenuItem++.swift:103`），能让菜单项自动显示并跟随
     用户设置的快捷键 —— 本提案不用，见非目标。
@@ -110,14 +114,15 @@ Interface Builder 里生效（`placeholder="YES"`，即「Remove at build time�
 这样做而不是「删掉占位、让 view controller 自己造整个 grid」，是因为前者的差异只有
 一行 `customClass` 与一段插入代码，布局、行标签、本地化全部不动。
 
-### 三、触发改用 `onKeyDown`
+### 三、触发改用 `events(_:for:)`
 
-`setupShortcuts()` 保留同样的形状（一个方法、10 行、一眼看完），只把 binder 换掉：
+`setupShortcuts()` 保留同样的形状（一个方法、10 行、一眼看完），只把 binder 换掉。每行交给一个
+私有辅助方法 `performOnKeyDown(of:action:)`，它开一个随 app 存活的 `Task`，在里面
+`for await` 库的 `events(.keyDown, for:)`，每次按下就执行动作。不用 `onKeyDown(for:action:)`，
+因为库文档写明它将来会废弃、新代码应该用 `events(for:)`：
 
 ```swift
-KeyboardShortcuts.onKeyDown(for: .toggleMenuBarLyrics) {
-    defaults[.menuBarLyricsEnabled].toggle()
-}
+performOnKeyDown(of: .toggleMenuBarLyrics) { defaults[.menuBarLyricsEnabled].toggle() }
 ```
 
 `extension MASShortcutBinder` 里那三个重载随之删除。其余 8 个快捷键直接调用 `AppDelegate`
@@ -151,7 +156,7 @@ Xcode 项目里加 `KeyboardShortcuts`（`from: "3.1.0"`），移除 `MASShortcu
 |---|---|---|---|
 | `LyricsX.xcodeproj/project.pbxproj`、`…/swiftpm/Package.resolved` | 加 `KeyboardShortcuts`（`from: "3.1.0"`）；最后删 `MASShortcut` | 换库 | 1、5 |
 | `LyricsX/Utility/KeyboardShortcutNames.swift`（新） | 声明 10 个 `KeyboardShortcuts.Name` | 名字集中在一处，`rawValue` 与旧键错开 | 2 |
-| `LyricsX/Component/AppDelegate.swift` | `setupShortcuts()` 改用 `onKeyDown(for:)`；删 `extension MASShortcutBinder`；删 `import MASShortcut` | 触发换库 | 3、5 |
+| `LyricsX/Component/AppDelegate.swift` | `setupShortcuts()` 改为经 `performOnKeyDown(of:action:)` 监听 `events(.keyDown, for:)`；删 `extension MASShortcutBinder`；删 `import MASShortcut` | 触发换库 | 3、5 |
 | `LyricsX/Supporting Files/Base.lproj/Preferences.storyboard` | 10 个 `customView` 去掉 `customClass` 与 `associatedUserDefaultsKey`，连 outlet；高度约束改为设计期占位 | `RecorderCocoa` 进不了 storyboard | 4 |
 | `LyricsX/Preferences/PreferenceShortcutViewController.swift` | 10 个占位 outlet，`viewDidLoad` 里插入 `RecorderCocoa`；删 `import MASShortcut` | 同上 | 4、5 |
 | `LyricsX/Utility/Global.swift` | 10 个 `shortcut*` 旧键标注「仅供降级」，类型从 `Key<String>` 改成与实际存储相符的 `Key<Data?>` | 旧键保留给降级 | 5 |
@@ -167,7 +172,8 @@ LyricsX (app target) dependencies
 
 AppDelegate.setupShortcuts()
 - MASShortcutBinder.shared().bindShortcut(withDefaultsKey: "Shortcut…")      ×10
-+ KeyboardShortcuts.onKeyDown(for: .toggleMenuBarLyrics) { … }              ×10
++ performOnKeyDown(of: .toggleMenuBarLyrics) { … }                          ×10
++   Task { for await _ in KeyboardShortcuts.events(.keyDown, for: name) { action() } }
 
   PreferenceShortcutViewController : PreferenceViewController
     NSGridView                       (Preferences.storyboard, layout unchanged)
@@ -216,8 +222,10 @@ class PreferenceShortcutViewController: PreferenceViewController {
         }
     }
 
-    /// Pins the recorder to all four edges. Without constraints (or an explicit
-    /// frame) it renders at zero size and reads as simply missing.
+    /// Pins the recorder to all four edges of its container. The container's
+    /// height constraint exists only in Interface Builder (it is removed at
+    /// build time), so these constraints give the container the recorder's
+    /// height and the recorder its place.
     private func install(_ recorder: KeyboardShortcuts.RecorderCocoa, in container: NSView) {
         recorder.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(recorder)
@@ -235,10 +243,19 @@ class PreferenceShortcutViewController: PreferenceViewController {
 // LyricsX/Component/AppDelegate.swift
 @MainActor
 private func setupShortcuts() {
-    KeyboardShortcuts.onKeyDown(for: .toggleMenuBarLyrics) { defaults[.menuBarLyricsEnabled].toggle() }
-    KeyboardShortcuts.onKeyDown(for: .toggleKaraokeLyrics) { defaults[.desktopLyricsEnabled].toggle() }
-    KeyboardShortcuts.onKeyDown(for: .showLyricsWindow) { [unowned self] in showLyricsHUD(nil) }
+    performOnKeyDown(of: .toggleMenuBarLyrics) { defaults[.menuBarLyricsEnabled].toggle() }
+    performOnKeyDown(of: .toggleKaraokeLyrics) { defaults[.desktopLyricsEnabled].toggle() }
+    performOnKeyDown(of: .showLyricsWindow) { [unowned self] in showLyricsHUD(nil) }
     // …
+}
+
+@MainActor
+private func performOnKeyDown(of shortcutName: KeyboardShortcuts.Name, action: @escaping @MainActor () -> Void) {
+    Task {
+        for await _ in KeyboardShortcuts.events(.keyDown, for: shortcutName) {
+            action()
+        }
+    }
 }
 
 // applicationDidFinishLaunching(_:)
@@ -313,7 +330,7 @@ LyricsXPackage 已经满足。
 1. （已完成）Xcode 项目加 `KeyboardShortcuts`（`from: "3.1.0"`）依赖，**先不删 MASShortcut** ——
    这一步应能独立构建通过。
 2. （已完成）新增 `KeyboardShortcutNames.swift`，声明 10 个 `Name`。此时无人使用，仍能独立构建。
-3. （已完成）`setupShortcuts()` 改用 `KeyboardShortcuts.onKeyDown`，删掉 `extension MASShortcutBinder`。
+3. （已完成）`setupShortcuts()` 改为监听 `KeyboardShortcuts.events(.keyDown, for:)`，删掉 `extension MASShortcutBinder`。
    此时快捷键可触发但还没有 UI 能设置它们 —— 可构建、可运行。
 4. （已完成）storyboard 去掉 10 处 `customClass="MASShortcutView"` 与 `associatedUserDefaultsKey`
    运行时属性，为占位视图拉 outlet；`PreferenceShortcutViewController` 插入 recorder。
@@ -338,6 +355,7 @@ LyricsXPackage 已经满足。
 ## 后续项
 
 - 下一版的发布说明（`ReleaseNotes/<version>_en.md` 与 `_zh.md`）要在最前面写明「快捷键需要重新设置」。版本号还没定，发布说明文件随发版创建。
+- 同一个组合录给两项时不拦截（两个动作都会执行）。拦截要加一条新的本地化提示，放到 0006 的 SwiftUI 快捷键页用 `validateShortcut` 一起做。
 - 第 7 步的手工验证：逐个录制、触发、重启后仍在，录一个与系统冲突的组合看提示；顺带看快捷键页的录制控件高度与对齐。
 
 ## 决策日志
@@ -353,3 +371,5 @@ LyricsXPackage 已经满足。
 | 2026-12-14 | 触发直接调用 `AppDelegate` 的方法，`setupShortcuts()` 标 `@MainActor` | 原方案把「绑 Selector」的重载改写成辅助函数；实现时发现这些动作方法都不看 `sender`、也没有别的响应者实现同名 selector，直接调用更简单且有编译期检查。KeyboardShortcuts 的 API 是 main actor 隔离的，`AppDelegate` 不是，所以经 `MainActor.assumeIsolated` 调用。 |
 | 2026-12-14 | 占位视图的高度约束改为设计期占位，不按渲染结果调整行高与页高 | 原方案要在实际渲染后调整 10 条高度约束、行高与页高；搜索框的高度随系统版本变，写死任何一个值都会在下一版系统上不对。改为只在 Interface Builder 里保留高度约束，运行时由 recorder 的固有高度撑开；30pt 的行高放得下常规尺寸的搜索框。 |
 | 2026-12-14 | README 的开源库列表一并更新 | 改动地图原来没列 README；它的「Open Source Libraries」列着 MASShortcut，依赖换了致谢也要换。 |
+| 2026-12-14 | 触发从 `onKeyDown(for:action:)` 换成 `events(.keyDown, for:)` | 自审发现库文档写明 `onKeyDown` 将来会废弃、新代码应该用 `events(for:)`；项目规则也要求优先用新的并发模型。两者都按名字监听，行为相同。 |
+| 2026-12-14 | 同一组合录给两项时不拦截，留给 0006 | 自审指出用户把同一个组合录给两项时，按一次两个动作都会执行，录制时也不提示。很少有人这样录，结果用户自己看得见；要拦截就得加一条新的提示文案，放到 0006 的 SwiftUI 快捷键页一起做。已记入 `Documentations/ReviewDecisions.md`。 |
