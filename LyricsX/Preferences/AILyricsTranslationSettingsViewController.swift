@@ -1,5 +1,6 @@
 import AppKit
 import LyricsXFoundation
+import LyricsXSettings
 
 /// The AI translation settings form, presented as a sheet.
 ///
@@ -19,6 +20,8 @@ final class AILyricsTranslationSettingsViewController: NSViewController {
     /// Called once the fields validate, the key is stored and the preferences
     /// are written. `shouldTest` is true for the Save and Test button.
     var onSave: ((AILyricsTranslationConfiguration, Bool) -> Void)?
+
+    @Dependency(\.settings) private var settings
 
     private let endpointField = NSTextField()
     private let modelField = NSTextField()
@@ -72,16 +75,17 @@ final class AILyricsTranslationSettingsViewController: NSViewController {
     // MARK: - Presentation
 
     override func loadView() {
-        endpointField.stringValue = defaults[.aiLyricsTranslationEndpoint].isEmpty
+        let translationSettings = settings.translation
+        endpointField.stringValue = translationSettings.aiLyricsTranslationEndpoint.isEmpty
             ? AILyricsTranslationPolicy.defaultEndpoint
-            : defaults[.aiLyricsTranslationEndpoint]
+            : translationSettings.aiLyricsTranslationEndpoint
 
-        modelField.stringValue = defaults[.aiLyricsTranslationModel].isEmpty
+        modelField.stringValue = translationSettings.aiLyricsTranslationModel.isEmpty
             ? AILyricsTranslationPolicy.defaultModel
-            : defaults[.aiLyricsTranslationModel]
+            : translationSettings.aiLyricsTranslationModel
 
         promptTextView.string = AILyricsTranslationPolicy.resolvedPrompt(
-            defaults[.aiLyricsTranslationPrompt]
+            translationSettings.aiLyricsTranslationPrompt
         )
         promptTextView.isRichText = false
         promptTextView.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
@@ -497,7 +501,7 @@ final class AILyricsTranslationSettingsViewController: NSViewController {
                     ? AILyricsTranslationPolicy.defaultModel
                     : modelField.stringValue,
                 // Set in the Lab pane, where it is shared with system translation.
-                targetLanguage: defaults.resolvedLyricsTranslationTargetLanguage,
+                targetLanguage: settings.translation.resolvedLyricsTranslationTargetLanguage,
                 prompt: promptTextView.string
             )
         } catch {
@@ -518,13 +522,13 @@ final class AILyricsTranslationSettingsViewController: NSViewController {
             }
         }
 
-        defaults[.aiLyricsTranslationEndpoint] = configuration.endpoint.absoluteString
-        defaults[.aiLyricsTranslationModel] = configuration.model
+        settings.translation.aiLyricsTranslationEndpoint = configuration.endpoint.absoluteString
+        settings.translation.aiLyricsTranslationModel = configuration.model
         // Stored empty while it is still the default. Writing the default text
         // verbatim would freeze today's wording in the database, and a later
         // improvement to it would then reach only users who had never opened
         // this sheet.
-        defaults[.aiLyricsTranslationPrompt] = AILyricsTranslationPolicy.resolvedPrompt(promptTextView.string)
+        settings.translation.aiLyricsTranslationPrompt = AILyricsTranslationPolicy.resolvedPrompt(promptTextView.string)
             == AILyricsTranslationPolicy.defaultPrompt
             ? ""
             : promptTextView.string

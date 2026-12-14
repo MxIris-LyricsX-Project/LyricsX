@@ -1,7 +1,10 @@
 import AppKit
+import LyricsXSettings
 
 class PreferenceFilterViewController: PreferenceViewController {
     @objc dynamic var directFilter = [FilterKey]()
+
+    @Dependency(\.settings) private var settings
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -14,17 +17,17 @@ class PreferenceFilterViewController: PreferenceViewController {
     }
 
     func loadFilter() {
-        directFilter = defaults[.lyricsFilterKeys].map {
+        directFilter = settings.filter.lyricsFilterKeys.map {
             FilterKey(keyword: $0)
         }
     }
 
     func saveFilter() {
-        defaults[.lyricsFilterKeys] = directFilter.map { $0.keyword }
+        settings.filter.lyricsFilterKeys = directFilter.map { $0.keyword }
     }
 
     @IBAction func resetFilterKey(_ sender: Any) {
-        defaults.remove(.lyricsFilterKeys)
+        settings.filter.lyricsFilterKeys = Settings.Filter.default.lyricsFilterKeys
         loadFilter()
     }
 }

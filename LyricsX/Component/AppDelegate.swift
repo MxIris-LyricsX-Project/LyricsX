@@ -4,6 +4,7 @@ import Combine
 import GenericID
 import KeyboardShortcuts
 import LyricsXFoundation
+import LyricsXSettings
 import MusicKit
 import MusicPlayer
 import Sparkle
@@ -11,8 +12,18 @@ import Semver
 import FoundationToolbox
 
 @NSApplicationMain
+@Loggable(subsystem: "com.JH.LyricsX.diagnostics", category: "AppDelegate")
 class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenuDelegate {
     static var shared: AppDelegate { NSApplication.shared.delegate as! AppDelegate }
+
+    @Dependency(\.settings) private var settings
+
+    /// For the lyrics storage paths, read on `DispatchQueue.lyricsDisplay`
+    /// as well as here, and for the reads and subscriptions of delegate
+    /// methods that are not isolated to the main actor.
+    @Dependency(\.settingsSnapshot) private var settingsSnapshot
+
+    private var settingsObservations = Set<AnyCancellable>()
 
     /// The status menu's lyrics offset row, which lines its label up with the
     /// menu's titles by itself.
@@ -45,7 +56,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         // timer alive in the background. `lyricsHUD` stays a cached lazy
         // property (lightweight) and is reused across opens.
         let hud: NSWindowController
-        if defaults[.useAppleMusicLyricsWindow] {
+        if settingsSnapshot.current.lyricsWindow.useAppleMusicLyricsWindow {
             hud = AppleMusicLyrics.WindowController()
         } else {
             hud = lyricsHUD
@@ -87,13 +98,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         // Before any binding names it: the colour wells in Preferences.storyboard
-        // and the colour bindings `bind(_:to:withDefaultName:)` makes.
+        // and the colour bindings `bind(_:toSetting:)` makes.
         SecureColorUnarchiveTransformer.register()
         UserDefaultsMigrator.shared.migrateFromSandboxIfNeeded()
         // Both migrations read raw persisted values, so they have to run before
         // `register(defaults:)` puts fallbacks in front of them.
         UserDefaultsMigrator.shared.migrateSourceOrderingModeIfNeeded()
         registerUserDefaults()
+        // After both UserDefaults migrations, which the settings migration
+        // copies from, and before AppController, the first to read a setting.
+        // SettingsAccess is main-actor isolated, and this delegate method
+        // always runs on the main thread.
+        MainActor.assumeIsolated { loadSettings() }
 
         let controller = AppController.shared
 
@@ -140,35 +156,43 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             StaleWidgetExtensionTerminator().terminateStaleProcesses()
         }
 
-        // Mirror the keys LyricsXHelper reads from the shared suite. KVO on the
-        // standard defaults is reliable; Cocoa Bindings to a bare UserDefaults
-        // instance was not — it never actually pushed values into the suite, so
-        // the helper read a stale/absent value and exited. `.initial` writes the
-        // current value at launch; `.new` keeps the suite in sync as the user
-        // toggles the preference.
-        observeDefaults(key: .launchAndQuitWithPlayer, options: [.new, .initial]) { _, change in
-            sharedDefaults[.launchAndQuitWithPlayer] = change.newValue
-        }
-        observeDefaults(key: .preferredPlayerIndex, options: [.new, .initial]) { _, change in
-            sharedDefaults[.preferredPlayerIndex] = change.newValue
-        }
+        // Mirror the keys LyricsXHelper reads from the shared suite. Cocoa
+        // Bindings to a bare UserDefaults instance was not reliable — it never
+        // actually pushed values into the suite, so the helper read a
+        // stale/absent value and exited. The publishers send the current value
+        // at launch and keep the suite in sync as the user toggles the
+        // preference.
+        settingsSnapshot.publisher(for: \.general.launchAndQuitWithPlayer)
+            .sink { launchAndQuitWithPlayer in
+                sharedDefaults[.helperLaunchAndQuitWithPlayer] = launchAndQuitWithPlayer
+            }
+            .store(in: &settingsObservations)
+        settingsSnapshot.publisher(for: \.general.preferredPlayerIndex)
+            .sink { preferredPlayerIndex in
+                sharedDefaults[.helperPreferredPlayerIndex] = preferredPlayerIndex
+            }
+            .store(in: &settingsObservations)
 
         updateController.updater.checkForUpdatesInBackground()
 
         // Flipping the beta toggle should take effect immediately. Sparkle
         // re-evaluates allowedChannels(for:) on every feed parse, so kicking
         // a background check is enough — no feed-URL swap required.
-        observeDefaults(key: .receiveBetaUpdates, options: [.new]) { [weak self] _, _ in
-            self?.updateController.updater.checkForUpdatesInBackground()
-        }
-
-        observeDefaults(key: .touchBarLyricsEnabled, options: [.new, .initial]) { _, change in
-            if change.newValue, TouchBarLyricsController.shared == nil {
-                TouchBarLyricsController.shared = TouchBarLyricsController()
-            } else if !change.newValue, TouchBarLyricsController.shared != nil {
-                TouchBarLyricsController.shared = nil
+        settingsSnapshot.changes(of: \.general.receiveBetaUpdates)
+            .sink { [weak self] in
+                self?.updateController.updater.checkForUpdatesInBackground()
             }
-        }
+            .store(in: &settingsObservations)
+
+        settingsSnapshot.publisher(for: \.menuBar.touchBarLyricsEnabled)
+            .sink { touchBarLyricsEnabled in
+                if touchBarLyricsEnabled, TouchBarLyricsController.shared == nil {
+                    TouchBarLyricsController.shared = TouchBarLyricsController()
+                } else if !touchBarLyricsEnabled, TouchBarLyricsController.shared != nil {
+                    TouchBarLyricsController.shared = nil
+                }
+            }
+            .store(in: &settingsObservations)
 
         DispatchQueue.main.async { [self] in
             if defaults[.isShowLyricsHUD] {
@@ -193,14 +217,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             }
             AppController.shared.retireWidgetSnapshot()
         }
-        if defaults[.launchAndQuitWithPlayer] {
+        let generalSettings = settingsSnapshot.current.general
+        if generalSettings.launchAndQuitWithPlayer {
             let url = Bundle.main.bundleURL
                 .appendingPathComponent("Contents/Library/LoginItems/LyricsXHelper.app")
             // Write everything the helper reads at launch right before spawning
             // it, then flush — don't rely on cfprefsd having the latest values
             // batched when this process dies.
-            sharedDefaults[.launchAndQuitWithPlayer] = defaults[.launchAndQuitWithPlayer]
-            sharedDefaults[.preferredPlayerIndex] = defaults[.preferredPlayerIndex]
+            sharedDefaults[.helperLaunchAndQuitWithPlayer] = generalSettings.launchAndQuitWithPlayer
+            sharedDefaults[.helperPreferredPlayerIndex] = generalSettings.preferredPlayerIndex
             sharedDefaults[.launchHelperTime] = Date()
             sharedDefaults.synchronize()
 
@@ -218,12 +243,31 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             }
             _ = semaphore.wait(timeout: .now() + .milliseconds(500))
         }
+        // Auto-save waits a second after the last edit; write now so a change
+        // made just before quitting is not lost. SettingsAccess is main-actor
+        // isolated, and this delegate method always runs on the main thread.
+        MainActor.assumeIsolated { settings.flushSynchronously() }
+    }
+
+    /// Reads `Settings.json`, or migrates the preferences from this app's
+    /// `UserDefaults` domain the first time, and logs which it was.
+    @MainActor
+    private func loadSettings() {
+        let result = settings.load(legacyDomainName: Settings.applicationDirectoryName)
+        switch result {
+        case .loaded:
+            #log(.info, "Settings loaded from Settings.json")
+        case .migrated(let copiedKeyCount, let skippedKeys):
+            #log(.info, "Settings migrated from UserDefaults (copied: \(copiedKeyCount, privacy: .public), skipped: \(skippedKeys, privacy: .public))")
+        case .recoveredFromUnreadableFile(let movedTo, let copiedKeyCount):
+            #log(.error, "Settings.json was unreadable; kept it at \(movedTo?.path ?? "nowhere", privacy: .public) and migrated from UserDefaults again (copied: \(copiedKeyCount, privacy: .public))")
+        }
     }
 
     @MainActor
     private func setupShortcuts() {
-        performOnKeyDown(of: .toggleMenuBarLyrics) { defaults[.menuBarLyricsEnabled].toggle() }
-        performOnKeyDown(of: .toggleKaraokeLyrics) { defaults[.desktopLyricsEnabled].toggle() }
+        performOnKeyDown(of: .toggleMenuBarLyrics) { [settings] in settings.menuBar.menuBarLyricsEnabled.toggle() }
+        performOnKeyDown(of: .toggleKaraokeLyrics) { [settings] in settings.desktopLyrics.desktopLyricsEnabled.toggle() }
         performOnKeyDown(of: .showLyricsWindow) { [unowned self] in showLyricsHUD(nil) }
         performOnKeyDown(of: .increaseOffset) { [unowned self] in increaseOffset(nil) }
         performOnKeyDown(of: .decreaseOffset) { [unowned self] in decreaseOffset(nil) }
@@ -380,7 +424,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         let lyrics = AppController.shared.currentLyrics
         let track = selectedPlayer.currentTrack
         let canCreateBlankFile = track.flatMap {
-            defaults.lyricsSavingDestination(
+            settingsSnapshot.lyricsSavingDestination(
                 title: $0.title,
                 artist: $0.artist
             )
@@ -423,7 +467,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             // beside-track original still wins. Those files are not the switch's
             // business anyway, so leaving them unmarked costs nothing.
             if let localURL = lyrics.metadata.localURL {
-                if defaults.lyricsPersistRewritesFileInPlace(localURL) {
+                if settingsSnapshot.lyricsPersistRewritesFileInPlace(localURL) {
                     lyrics.markAsUserPicked(origin: .edit)
                     lyrics.metadata.needsPersist = true
                     lyrics.persist()
@@ -441,7 +485,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             // beside-track files. Only the custom lyrics library needs a security scope.
             return .file(
                 localURL,
-                defaults.lyricsSecurityScopedDirectory(containing: localURL)
+                settingsSnapshot.lyricsSecurityScopedDirectory(containing: localURL)
             )
         }
 
@@ -454,7 +498,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         case .unavailable:
             return
         case .noLyrics:
-            guard let destination = defaults.lyricsSavingDestination(
+            guard let destination = settingsSnapshot.lyricsSavingDestination(
                 title: track.title,
                 artist: track.artist
             ) else {
@@ -541,7 +585,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             return
         }
         defaults[.noSearchingTrackIds].append(track.id)
-        if defaults[.writeToiTunesAutomatically] {
+        if settingsSnapshot.current.lab.writeToiTunesAutomatically {
             AppController.shared.removeRejectedLyricsFromMusic(of: track)
         }
         removeRejectedLyricsFile()
@@ -555,7 +599,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             return
         }
         defaults[.noSearchingAlbumNames].append(album)
-        if defaults[.writeToiTunesAutomatically] {
+        if settingsSnapshot.current.lab.writeToiTunesAutomatically {
             AppController.shared.removeRejectedLyricsFromMusic(of: track)
         }
         removeRejectedLyricsFile()
@@ -569,32 +613,22 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
     private func removeRejectedLyricsFile() {
         guard let fileURL = LyricsStoragePolicy.fileToRemoveWhenRejected(
             localURL: AppController.shared.currentLyrics?.metadata.localURL,
-            defaultDirectoryURL: defaults.lyricsDefaultSavingDirectory,
-            customDirectoryURL: defaults.lyricsCustomSavingPath
+            defaultDirectoryURL: settingsSnapshot.lyricsDefaultSavingDirectory,
+            customDirectoryURL: settingsSnapshot.lyricsCustomSavingPath
         ) else {
             return
         }
         try? FileManager.default.removeItem(at: fileURL)
     }
 
+    /// Registers the defaults of the keys that stay in `UserDefaults`. The
+    /// preferences in `Settings` carry their defaults on their fields.
     func registerUserDefaults() {
-        let currentLang = NSLocale.preferredLanguages.first!
-        let isZh = currentLang.hasPrefix("zh") || currentLang.hasPrefix("yue")
-        let isHant = isZh && (currentLang.contains("-Hant") || currentLang.contains("-HK"))
-
         let defaultsUrl = Bundle.main.url(forResource: "UserDefaults", withExtension: "plist")!
         if let dict = NSDictionary(contentsOf: defaultsUrl) as? [String: Any] {
             defaults.register(defaults: dict)
         }
         defaults.register(defaults: [
-            .desktopLyricsColor: #colorLiteral(red: 1, green: 1, blue: 1, alpha: 1),
-            .desktopLyricsProgressColor: #colorLiteral(red: 0.1985405816, green: 1, blue: 0.8664234302, alpha: 1),
-            .desktopLyricsShadowColor: #colorLiteral(red: 0, green: 1, blue: 0.8333333333, alpha: 1),
-            .desktopLyricsBackgroundColor: #colorLiteral(red: 0, green: 0, blue: 0, alpha: 0.6041579279),
-            .lyricsWindowTextColor: #colorLiteral(red: 0.7540688515, green: 0.7540867925, blue: 0.7540771365, alpha: 1),
-            .lyricsWindowHighlightColor: #colorLiteral(red: 0.8866666667, green: 1, blue: 0.8, alpha: 1),
-            .preferBilingualLyrics: isZh,
-            .chineseConversionIndex: isHant ? 2 : 0,
             .desktopLyricsXPositionFactor: 0.5,
             .desktopLyricsYPositionFactor: 0.9,
         ])
@@ -612,6 +646,6 @@ extension AppDelegate: SPUUpdaterDelegate {
     // eligible; items WITH a channel are only eligible if the channel name is
     // in the returned set. So {} = "stable only", {"beta"} = "stable + beta".
     func allowedChannels(for updater: SPUUpdater) -> Set<String> {
-        return defaults[.receiveBetaUpdates] ? ["beta"] : []
+        return settingsSnapshot.current.general.receiveBetaUpdates ? ["beta"] : []
     }
 }

@@ -3,6 +3,7 @@ import SnapKit
 import Combine
 import GenericID
 import LyricsXFoundation
+import LyricsXSettings
 import MusicPlayer
 import OpenCC
 import SwiftCF
@@ -84,9 +85,10 @@ final class MenuBarLyricsController {
     )
 
     private var controlsVisible: Bool {
-        !defaults[.hideMenuBarItems]
-            && defaults[.menuBarLyricsEnabled]
-            && defaults[.menuBarPlaybackControlsEnabled]
+        let currentSettings = settingsSnapshot.current
+        return !currentSettings.general.hideMenuBarItems
+            && currentSettings.menuBar.menuBarLyricsEnabled
+            && currentSettings.menuBar.menuBarPlaybackControlsEnabled
     }
 
     private var lastDisplayMode: DisplayMode?
@@ -135,11 +137,16 @@ final class MenuBarLyricsController {
 
     private var cancelBag = Set<AnyCancellable>()
 
+    /// What `showLyricsLine` reads on `DispatchQueue.lyricsDisplay`, and the
+    /// main-thread code reads too: this type is not isolated to the main
+    /// actor, so the settings model is out of its reach.
+    @Dependency(\.settingsSnapshot) private var settingsSnapshot
+
     private init() {
         setupControlButtons()
         updatePlayPauseIcon()
         updateButtonsEnabledState()
-        if !defaults[.hideMenuBarItems] {
+        if !settingsSnapshot.current.general.hideMenuBarItems {
             updateStatusItems()
         }
         AppController.shared.$currentLyrics
@@ -152,12 +159,12 @@ final class MenuBarLyricsController {
             .signal()
             .invoke(MenuBarLyricsController.updateStatusItems, weaklyOn: self)
             .store(in: &cancelBag)
-        defaults.publisher(for: [
-            .menuBarLyricsEnabled,
-            .combinedMenubarLyrics,
-            .hideMenuBarItems,
-            .menuBarPlaybackControlsEnabled,
-        ])
+        settingsSnapshot.changes(
+            of: \.menuBar.menuBarLyricsEnabled,
+            \.menuBar.combinedMenubarLyrics,
+            \.general.hideMenuBarItems,
+            \.menuBar.menuBarPlaybackControlsEnabled
+        )
             .prepend()
             .invoke(MenuBarLyricsController.updateStatusItems, weaklyOn: self)
             .store(in: &cancelBag)
@@ -171,7 +178,7 @@ final class MenuBarLyricsController {
             .receive(on: DispatchQueue.main)
             .invoke(MenuBarLyricsController.updateScrollFrameRate, weaklyOn: self)
             .store(in: &cancelBag)
-        defaults.publisher(for: [.menuBarKaraokeProgressColor])
+        settingsSnapshot.changes(of: \.menuBar.menuBarKaraokeProgressColor)
             .prepend()
             .receive(on: DispatchQueue.main)
             .invoke(MenuBarLyricsController.updateKaraokeProgressColor, weaklyOn: self)
@@ -194,7 +201,11 @@ final class MenuBarLyricsController {
                 self?.showLyricsLine(isPlaying: playbackState.isPlaying)
             }
             .store(in: &cancelBag)
-        defaults.publisher(for: [.menuBarHidesLyricsWhenPaused, .menuBarKaraokeProgressEnabled, .globalLyricsOffset])
+        settingsSnapshot.changes(
+            of: \.menuBar.menuBarHidesLyricsWhenPaused,
+            \.menuBar.menuBarKaraokeProgressEnabled,
+            \.general.globalLyricsOffset
+        )
             .receive(on: DispatchQueue.lyricsDisplay)
             .sink { [weak self] _ in
                 self?.showLyricsLine(isPlaying: selectedPlayer.playbackState.isPlaying)
@@ -314,7 +325,7 @@ final class MenuBarLyricsController {
             lineCount: lyrics?.lines.count,
             currentLineIndex: index,
             isPlaying: isPlaying,
-            hidesLyricsWhenPaused: defaults[.menuBarHidesLyricsWhenPaused]
+            hidesLyricsWhenPaused: settingsSnapshot.current.menuBar.menuBarHidesLyricsWhenPaused
         )
         switch display {
         case .unchanged:
@@ -336,7 +347,7 @@ final class MenuBarLyricsController {
         if let converter = ChineseConverter.shared, lyrics.metadata.language?.hasPrefix("zh") == true {
             newScreenLyrics = converter.convert(newScreenLyrics)
         }
-        let karaokeProgress = defaults[.menuBarKaraokeProgressEnabled]
+        let karaokeProgress = settingsSnapshot.current.menuBar.menuBarKaraokeProgressEnabled
             ? KaraokeLineTiming(line: currentLine).map { KaraokeProgress(timing: $0, timeDelay: lyrics.adjustedTimeDelay) }
             : nil
         // The same text again is the same line on screen, unless it is sung
@@ -356,7 +367,8 @@ final class MenuBarLyricsController {
     }
 
     @objc private func updateStatusItems() {
-        guard !defaults[.hideMenuBarItems] else {
+        let currentSettings = settingsSnapshot.current
+        guard !currentSettings.general.hideMenuBarItems else {
             contentStackView.removeFromSuperview()
             iconStatusItem = nil
             lyricStatusItem = nil
@@ -364,7 +376,7 @@ final class MenuBarLyricsController {
             return
         }
 
-        guard defaults[.menuBarLyricsEnabled] else {
+        guard currentSettings.menuBar.menuBarLyricsEnabled else {
             contentStackView.removeFromSuperview()
             if iconStatusItem == nil {
                 setupIconStatusItem()
@@ -374,7 +386,7 @@ final class MenuBarLyricsController {
             return
         }
 
-        if defaults[.combinedMenubarLyrics] {
+        if currentSettings.menuBar.combinedMenubarLyrics {
             updateCombinedStatusLyrics()
             lastDisplayMode = .combine
         } else {
@@ -402,7 +414,7 @@ final class MenuBarLyricsController {
     }
 
     private func updateKaraokeProgressColor() {
-        marqueeLabel.sungTextColor = defaults[.menuBarKaraokeProgressColor]
+        marqueeLabel.sungTextColor = settingsSnapshot.current.menuBar.menuBarKaraokeProgressColor?.color
     }
 
     private func updateScrollFrameRate() {
@@ -443,8 +455,9 @@ final class MenuBarLyricsController {
     }
 
     private func setupStatusItemMenu() {
-        if defaults[.combinedMenubarLyrics] {
-            if defaults[.menuBarLyricsEnabled] {
+        let menuBarSettings = settingsSnapshot.current.menuBar
+        if menuBarSettings.combinedMenubarLyrics {
+            if menuBarSettings.menuBarLyricsEnabled {
                 lyricStatusItem?.menu = statusBarMenu
             } else {
                 iconStatusItem?.menu = statusBarMenu

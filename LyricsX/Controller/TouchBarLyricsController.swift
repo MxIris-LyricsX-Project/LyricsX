@@ -1,5 +1,6 @@
 import AppKit
 import LyricsXFoundation
+import LyricsXSettings
 import TouchBarHelper
 import OpenCC
 
@@ -16,7 +17,7 @@ class TouchBarLyricsController: TouchBarSystemModalController {
         systemTrayItem = NSCustomTouchBarItem(identifier: .systemTrayItem)
         systemTrayItem?.view = NSButton(image: #imageLiteral(resourceName: "status_bar_icon"), target: self, action: #selector(present))
 
-        lyricsItem.bind(\.progressColor, withUnmatchedDefaultName: .desktopLyricsProgressColor)
+        lyricsItem.bind(\.progressColor, toSetting: .desktopLyricsProgressColor)
 
         observeNotification(name: NSApplication.willBecomeActiveNotification) { [weak self] _ in
             guard let self = self else { return }

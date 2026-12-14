@@ -132,7 +132,7 @@ return a > b
 歌在 QQ 音乐、网易云音乐、酷狗音乐或「音乐」里播放时，同一家歌词源（QQMusic、NetEase、Kugou、Apple Music）
 的结果在 `effectiveQuality` 里加 `PlayerLyricsSourcePolicy.matchBonus`（0.1）。理由是那个 App 的歌词按它正在放的
 这一版录音对的时间轴，别家同名的歌词可能来自另一个版本。开关是歌词源页的 `PlayerLyricsSourceBoostEnabled`，
-默认开（`UserDefaults.plist`）。
+默认开（`Settings.LyricsSources` 的字段默认值）。
 
 几处容易改错的地方：
 

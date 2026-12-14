@@ -1,5 +1,6 @@
 import AppKit
 import LyricsXFoundation
+import LyricsXSettings
 
 class PreferenceSourceViewController: PreferenceViewController {
     /// The three buttons are wired as one radio group through their shared
@@ -11,6 +12,8 @@ class PreferenceSourceViewController: PreferenceViewController {
     /// Bound to `PlayerLyricsSourceBoostEnabled`: lyrics from the lyrics
     /// source of the app the track plays in score higher.
     @IBOutlet var playerLyricsSourceBoostButton: NSButton!
+
+    @Dependency(\.settings) private var settings
 
     private var availableSources: [String] = []
     private var sourcePriorityOrder: [String] = []
@@ -39,27 +42,27 @@ class PreferenceSourceViewController: PreferenceViewController {
 
         availableSources = LyricsProviders.ServiceID.allCases.map(\.displayName)
 
-        sourcePriorityOrder = defaults[.lyricsSourcePriorityOrder] ?? availableSources
+        sourcePriorityOrder = settings.lyricsSources.lyricsSourcePriorityOrder
         for source in availableSources {
             if !sourcePriorityOrder.contains(source) {
                 sourcePriorityOrder.append(source)
             }
         }
         sourcePriorityOrder = sourcePriorityOrder.filter { availableSources.contains($0) }
-        sourceSwitches = LyricsSourceSwitches(disabledSourceIdentifiers: defaults[.disabledLyricsSources])
+        sourceSwitches = LyricsSourceSwitches(disabledSourceIdentifiers: settings.lyricsSources.disabledLyricsSources)
 
         sourceTableView.delegate = self
         sourceTableView.dataSource = self
         sourceTableView.registerForDraggedTypes([Self.sourceRowPasteboardType])
 
-        playerLyricsSourceBoostButton.bind(.value, withDefaultName: .playerLyricsSourceBoostEnabled)
+        playerLyricsSourceBoostButton.bind(.value, toSetting: .playerLyricsSourceBoostEnabled)
 
         updateUI()
     }
 
     @IBAction func chooseSourceOrderingMode(_ sender: NSButton) {
         let mode = LyricsSourceOrderingMode(storedRawValue: sender.tag)
-        defaults[.lyricsSourceOrderingMode] = mode.rawValue
+        settings.lyricsSources.lyricsSourceOrderingMode = mode.rawValue
         // Keep the superseded checkbox key in step so downgrading to a build
         // that still reads it lands on the nearest equivalent. The new
         // tie-break mode has no legacy spelling; mapping it to "off" is the
@@ -85,7 +88,7 @@ class PreferenceSourceViewController: PreferenceViewController {
     }
 
     private func savePriorityOrder() {
-        defaults[.lyricsSourcePriorityOrder] = sourcePriorityOrder
+        settings.lyricsSources.lyricsSourcePriorityOrder = sourcePriorityOrder
     }
 
     @objc private func toggleSource(_ sender: NSButton) {
@@ -96,7 +99,7 @@ class PreferenceSourceViewController: PreferenceViewController {
             return
         }
         sourceSwitches.setEnabled(sender.state == .on, for: service)
-        defaults[.disabledLyricsSources] = sourceSwitches.disabledSourceIdentifiers
+        settings.lyricsSources.disabledLyricsSources = sourceSwitches.disabledSourceIdentifiers
         // Takes effect from the next search; lyrics on screen stay.
         Task { @MainActor in await AppController.shared.updateLyricsManager() }
     }

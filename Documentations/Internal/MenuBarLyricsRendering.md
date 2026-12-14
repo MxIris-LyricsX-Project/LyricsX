@@ -163,8 +163,9 @@ ad-hoc 签名，再用 `open -n -W` 启动；宿主把测量结果写成 JSON �
 实验室页的「Show karaoke progress in menu bar lyrics」（键 `MenuBarKaraokeProgressEnabled`，默认关）打开后，
 有逐字时间标签的行把已唱的部分画成系统强调色，未唱的部分照旧。只有行时间的歌词没有进度，和桌面歌词一样。
 
-- **颜色**：勾选框下面那一行可以另选颜色（键 `MenuBarKaraokeProgressColor`，keyed archive 存的 `NSColor`），
-  「Use Accent Color」删掉这个键、回到强调色。键不存在就是强调色，所以不注册默认值：注册一个固定颜色就跟不上系统设置了。
+- **颜色**：勾选框下面那一行可以另选颜色（`Settings.json` 的 `menuBar.menuBarKaraokeProgressColor`，`ArchivedColor?`，
+  包着 keyed archive 的 `NSColor`），「Use Accent Color」把它写成 `nil`、回到强调色。`nil` 就是强调色，所以这个字段默认是 `nil`：
+  给一个固定颜色就跟不上系统设置了。
   这一行由代码插进实验室页的网格，缩进到勾选框文字的位置；缩进用一个占位视图而不是 stack view 的 edge insets，
   因为从右到左的语言里 stack view 会镜像子视图，却不镜像 insets。颜色选择框正被颜色面板驱动时，偏好变化的回调不去改它的颜色，
   否则会把面板刚发来的颜色再推回面板。

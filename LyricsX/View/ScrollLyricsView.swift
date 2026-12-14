@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import CoreText
 import LyricsXFoundation
+import LyricsXSettings
 import OpenCC
 
 protocol ScrollLyricsViewDelegate: AnyObject {
@@ -139,6 +140,8 @@ class ScrollLyricsView: NSScrollView {
     private var displayedLyrics: Lyrics?
     private var preferenceObservers: Set<AnyCancellable> = []
 
+    @Dependency(\.settingsSnapshot) private var settingsSnapshot
+
     /// A view built in code, its text view set up the way the lyrics window's
     /// storyboard sets its own up: TextKit 1 — everything here works through
     /// `layoutManager` — not editable or selectable, no background, growing
@@ -210,11 +213,11 @@ class ScrollLyricsView: NSScrollView {
             }
             return menu
         }
-        defaults.publisher(for: [
-            .preferredLyricsTranslationLanguage,
-            .preferBilingualLyrics,
-            .chineseConversionIndex,
-        ])
+        settingsSnapshot.changes(
+            of: \.translation.preferredLyricsTranslationLanguage,
+            \.general.preferBilingualLyrics,
+            \.general.chineseConversionIndex
+        )
         .receive(on: DispatchQueue.main)
         .sink { [weak self] in
             guard let self else { return }
@@ -240,15 +243,16 @@ class ScrollLyricsView: NSScrollView {
         var newKaraokeLines: [KaraokeLineLayout?] = []
         let enabledLrc = lyrics.lines.filter { $0.enabled && !$0.content.isEmpty }
         let languageCode = lyrics.displayTranslationLanguage
+        let prefersBilingualLyrics = settingsSnapshot.current.general.preferBilingualLyrics
 
         for line in enabledLrc {
             var lineStr = line.content
-            if var trans = lyrics.displayTranslation(for: line), defaults[.preferBilingualLyrics],
+            if var translation = lyrics.displayTranslation(for: line), prefersBilingualLyrics,
                languageCode?.hasPrefix("zh") == true {
                 if let converter = ChineseConverter.shared {
-                    trans = converter.convert(trans)
+                    translation = converter.convert(translation)
                 }
-                lineStr += "\n" + trans
+                lineStr += "\n" + translation
             }
             let range = NSRange(location: lrcContent.utf16.count, length: lineStr.utf16.count)
             newRanges.append((line.position, range))

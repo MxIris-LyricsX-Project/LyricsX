@@ -734,7 +734,7 @@
                     </connections>
                 </viewController>
                 <customObject id="QwD-01-xGk" userLabel="First Responder" customClass="NSResponder" sceneMemberID="firstResponder"/>
-                <userDefaultsController id="968-l4-9l5"/>
+                <customObject id="968-l4-9l5" customClass="SettingsBindingController"/>
             </objects>
             <point key="canvasLocation" x="1975" y="-450"/>
         </scene>
@@ -1140,7 +1140,7 @@
                     </connections>
                 </viewController>
                 <customObject id="mRF-Ay-vJP" userLabel="First Responder" customClass="NSResponder" sceneMemberID="firstResponder"/>
-                <userDefaultsController representsSharedInstance="YES" id="Nm6-oq-wpY"/>
+                <customObject id="Nm6-oq-wpY" customClass="SettingsBindingController"/>
             </objects>
             <point key="canvasLocation" x="1969" y="100.5"/>
         </scene>
@@ -1306,7 +1306,7 @@
                         <binding destination="lN1-gG-AVq" name="contentArray" keyPath="self.directFilter" id="CcN-gz-8cd"/>
                     </connections>
                 </arrayController>
-                <userDefaultsController id="QTW-Rd-aiV"/>
+                <customObject id="QTW-Rd-aiV" customClass="SettingsBindingController"/>
             </objects>
             <point key="canvasLocation" x="1969" y="967"/>
         </scene>
@@ -1999,7 +1999,7 @@
                     </connections>
                 </viewController>
                 <customObject id="WFr-RK-Q1o" userLabel="First Responder" customClass="NSResponder" sceneMemberID="firstResponder"/>
-                <userDefaultsController id="DdU-cn-wN1"/>
+                <customObject id="DdU-cn-wN1" customClass="SettingsBindingController"/>
             </objects>
             <point key="canvasLocation" x="1962" y="1615"/>
         </scene>

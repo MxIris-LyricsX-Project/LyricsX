@@ -1,4 +1,5 @@
 import AppKit
+import LyricsXSettings
 
 class PreferenceDisplayViewController: PreferenceViewController, FontSelectTextFieldDelegate {
     @IBOutlet var karaokeFontSelectField: FontSelectTextField!
@@ -7,17 +8,19 @@ class PreferenceDisplayViewController: PreferenceViewController, FontSelectTextF
     @IBOutlet var fontFallbackLabel: NSTextField!
     @IBOutlet var removeFontFallbackButton: NSButton!
 
+    @Dependency(\.settings) private var settings
+
     override func viewDidLoad() {
-        karaokeFontSelectField.selectedFont = defaults.desktopLyricsFont
+        karaokeFontSelectField.selectedFont = settings.desktopLyrics.desktopLyricsFont
         karaokeFontSelectField.fontChangeDelegate = self
-        hudFontSelectField.selectedFont = defaults.lyricsWindowFont
+        hudFontSelectField.selectedFont = settings.lyricsWindow.lyricsWindowFont
         hudFontSelectField.fontChangeDelegate = self
         updateScreenFontFallback()
         super.viewDidLoad()
     }
 
     func updateScreenFontFallback() {
-        guard let fallback = defaults[.desktopLyricsFontNameFallback].first else {
+        guard let fallback = settings.desktopLyrics.desktopLyricsFontNameFallback.first else {
             fontFallbackLabel.isHidden = true
             removeFontFallbackButton.isHidden = true
             return
@@ -29,28 +32,28 @@ class PreferenceDisplayViewController: PreferenceViewController, FontSelectTextF
     }
 
     @IBAction func removeFontFallbackAction(_ sender: Any) {
-        defaults[.desktopLyricsFontNameFallback].removeAll()
+        settings.desktopLyrics.desktopLyricsFontNameFallback.removeAll()
         updateScreenFontFallback()
     }
 
     func fontChanged(from oldFont: NSFont, to newFont: NSFont, sender: FontSelectTextField) {
         if sender === karaokeFontSelectField {
-            defaults[.desktopLyricsFontName] = newFont.fontName
-            defaults[.desktopLyricsFontSize] = Int(newFont.pointSize)
+            settings.desktopLyrics.desktopLyricsFontName = newFont.fontName
+            settings.desktopLyrics.desktopLyricsFontSize = Int(newFont.pointSize)
             if (oldFont.familyName != nil && oldFont.familyName != newFont.familyName)
                 || oldFont.fontName != newFont.fontName {
                 // guarantee different font family of font fallback
-                var fallback = defaults[.desktopLyricsFontNameFallback]
+                var fallback = settings.desktopLyrics.desktopLyricsFontNameFallback
                 if let index = fallback.firstIndex(of: newFont.fontName) {
                     fallback.remove(at: index)
                 }
                 fallback.insert(oldFont.fontName, at: 0)
-                defaults[.desktopLyricsFontNameFallback] = Array(fallback.prefix(fontNameFallbackCountMax))
+                settings.desktopLyrics.desktopLyricsFontNameFallback = Array(fallback.prefix(fontNameFallbackCountMax))
                 updateScreenFontFallback()
             }
         } else if sender === hudFontSelectField {
-            defaults[.lyricsWindowFontName] = newFont.fontName
-            defaults[.lyricsWindowFontSize] = Int(newFont.pointSize)
+            settings.lyricsWindow.lyricsWindowFontName = newFont.fontName
+            settings.lyricsWindow.lyricsWindowFontSize = Int(newFont.pointSize)
         }
     }
 }

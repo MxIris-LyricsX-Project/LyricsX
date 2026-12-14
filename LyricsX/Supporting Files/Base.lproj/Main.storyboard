@@ -465,7 +465,7 @@
                     </connections>
                 </customView>
                 <customObject id="Ady-hI-5gd" userLabel="First Responder" customClass="NSResponder" sceneMemberID="firstResponder"/>
-                <userDefaultsController id="YC0-xP-lPo"/>
+                <customObject id="YC0-xP-lPo" customClass="SettingsBindingController"/>
             </objects>
             <point key="canvasLocation" x="75" y="655"/>
         </scene>

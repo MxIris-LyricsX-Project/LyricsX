@@ -151,13 +151,8 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 }
 
 /* ===== Page-specific styles (only for elements the shared style lacks, e.g. UI mockups) ===== */
-.step-list { list-style: none; padding: 0; }
-.step-list > li { border: 1px solid var(--separator); border-radius: 12px; padding: 10px 14px; margin: 10px 0; }
-.step-list > li.checkpoint { border-style: dashed; background: var(--panel); }
-.step-title { font-weight: 600; margin: 0 0 4px; }
-.step-list dl { margin: 4px 0 0; display: grid; grid-template-columns: 4.5em 1fr; gap: 2px 10px; font-size: 14px; }
-.step-list dt { color: var(--secondary); }
-.step-list dd { margin: 0; }
+.step-list > li { margin: 10px 0; }
+.content table code { white-space: nowrap; }
 
 </style>
 </head>
@@ -171,7 +166,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
   <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">Draft</span></p>
   <h1><span class="proposal-number">Draft</span> 设置存储迁到 UIFoundation 的 PersistentSettings</h1>
   <dl class="meta">
-    <div><dt>状态</dt><dd><span class="status status-accepted">Accepted</span></dd></div>
+    <div><dt>状态</dt><dd><span class="status status-in-progress">In Progress</span></dd></div>
     <div><dt>最后更新</dt><dd>2026-12-14</dd></div>
     <div><dt>项目类型</dt><dd>App（macOS 菜单栏应用）</dd></div>
     <div><dt>原文</dt><dd><code>draft-settings-persistent-storage.md</code></dd></div>
@@ -181,7 +176,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <nav class="toc" aria-label="目录">
   <ol>
     <li><a href="#summary">摘要</a></li>
-    <li><a href="#assumptions">没问就定的</a></li>
+    <li><a href="#look">要你看</a></li>
     <li><a href="#architecture">架构图</a></li>
     <li><a href="#interface">界面原型图</a></li>
     <li><a href="#map">改动地图</a></li>
@@ -200,22 +195,15 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 
 <section id="summary">
   <h2>摘要</h2>
-  <p>把设置窗口和菜单开关能改的约 65 个偏好（准确地说 66 个），从 <code>UserDefaults</code> 搬进 UIFoundation 的 <code>PersistentSettings</code> 模型，存成 <code>~/Library/Application Support/&lt;包 ID&gt;/Settings.json</code>。升级后第一次启动自动迁移，用户看不到任何变化；旧的 AppKit 设置窗口照常可用，直到 0006 把它换成 SwiftUI。数据表、运行状态、隐藏开关和系统的键留在 <code>UserDefaults</code>。</p>
-  <p>代价：迁过去的项不能再用 <code>defaults write</code> 改；降级回旧版只能看到升级前的设置。</p>
-  <p>这是设置迁移三步里的第二步：<a href="0005-keyboard-shortcuts-library-swap.md">0005 换快捷键库</a>（已落地）→ 本提案换存储 → <a href="0006-swiftui-settings.md">0006 换界面</a>。</p>
+<p>把设置窗口和菜单开关能改的约 65 个偏好，从 <code>UserDefaults</code> 搬进 UIFoundation 的 <code>PersistentSettings</code> 模型，存成 <code>~/Library/Application Support/&lt;包 ID&gt;/Settings.json</code>。升级后第一次启动自动迁移，用户看不到任何变化； 旧的 AppKit 设置窗口照常可用，直到 0006 把它换成 SwiftUI。数据表、运行状态、隐藏开关和系统的键留在 <code>UserDefaults</code>。 代价：迁过去的项不能再用 <code>defaults write</code> 改；降级回旧版只能看到升级前的设置。</p>
 </section>
 
-<section id="assumptions">
-  <h2>没问就定的</h2>
-  <div class="callout callout-note">
-    <p class="callout-title">这些是写提案时自己定的，可以推翻</p>
-    <ul>
-      <li>文件读不出时，改名留存后<strong>从 <code>UserDefaults</code> 重新迁移</strong>（升级前的值），而不是直接用默认值。</li>
-      <li>属性名沿用现在的 GenericID 键名（<code>desktopLyricsColor</code>），旧键与属性一一对应，替换可以机械地做。</li>
-      <li>新模块叫 <code>LyricsXSettings</code>，沿用现有命名（模块改名草案还没批准）。</li>
-      <li><code>LyricsSearchPanelLayout</code> 留在 <code>UserDefaults</code>：它是比较两种布局的临时开关。</li>
-      <li>没人读写的 3 个键（<code>lyricsWindowFontNameFallback</code>、<code>appleMusicLyricsBackgroundMode</code>、<code>notifiedUpdateVersion</code>）删掉声明，不迁。</li>
-    </ul>
+<section id="look">
+  <h2>要你看</h2>
+  <div class="callout">
+    <p class="callout-title">需要启动 app 才能验的，agent 没跑</p>
+<ul><li><strong>启动 app 的验收</strong>（第 5 步、C2）：本机一直开着用户从 Xcode 跑的同 bundle ID（<code>dev.JH.LyricsX</code>）的 Debug 版，agent 再起一个会抢同一份设置， 用 AppleScript 退出还可能关掉用户那个。改为要你看：启动后 <code>~/Library/Application Support/dev.JH.LyricsX/Settings.json</code> 出现、与 <code>defaults export dev.JH.LyricsX</code> 一致；偏好设置各页显示与升级前一致，改一项重开仍在；状态菜单两个勾选、桌面歌词、菜单栏歌词、歌词窗口、 播放一首歌都正常；<code>defaults write</code> 改一个隐藏开关仍生效；Apple Music 风格歌词面板的进度条拖动、点击跳转正常。
+</li></ul>
   </div>
 </section>
 
@@ -295,7 +283,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
     <rect class="box-kept" x="770" y="20" width="210" height="50" rx="6"/><text x="780" y="40">AppController.shared …</text><text class="caption" x="780" y="58">relay attached, full refresh</text>
     <rect class="box-kept" x="460" y="100" width="150" height="40" rx="6"/><text x="470" y="125">.loaded ─▶ adopt</text>
     <rect class="box-added" x="460" y="150" width="262" height="40" rx="6"/><text x="470" y="175">.noStoredData ─▶ migrate ─▶ save()</text>
-    <rect class="box-added" x="732" y="100" width="263" height="90" rx="6"/><text x="742" y="120">.failed</text><text class="caption" x="742" y="140">rename Settings.unreadable-&lt;date&gt;</text><text class="caption" x="742" y="156">resumeSaving()</text><text class="caption" x="742" y="172">migrate ─▶ save()</text>
+    <rect class="box-added" x="732" y="100" width="263" height="90" rx="6"/><text x="742" y="120">.failed</text><text class="caption" x="742" y="140">rename Settings.unreadable-&lt;date&gt;</text><text class="caption" x="742" y="156">migrate ─▶ save()</text>
     <path class="arrow" d="M 230 45 L 250 45"/>
     <path class="arrow" d="M 440 45 L 460 45"/>
     <path class="arrow" d="M 660 45 L 770 45"/>
@@ -313,125 +301,112 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 
 <section id="map">
   <h2>改动地图</h2>
-  <div class="table-wrap">
-  <table>
-    <thead><tr><th>文件 / 类型</th><th>动作</th><th>改什么</th><th>为什么</th><th>步骤</th></tr></thead>
-    <tbody>
-      <tr><td><code>LyricsX.xcodeproj/project.pbxproj · UIFoundation 包引用</code></td><td><span class="tag tag-changed">修改</span></td><td>最低版本 0.53.1，traits 加 Settings；app target 加 LyricsXSettings 产品</td><td>用上设置层</td><td class="numeric">1、2</td></tr>
-      <tr><td><code>LyricsX.xcodeproj/…/Package.resolved、父仓库 workspace 的 Package.resolved</code></td><td><span class="tag tag-changed">修改</span></td><td>UIFoundation 0.53.1，新增 swift-dependencies 一族与 MetaCodable</td><td>版本表随依赖走</td><td class="numeric">1</td></tr>
-      <tr><td><code>LyricsXPackage/Package.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>UIFoundation trait 加 Settings；新增 LyricsXSettings 与 LyricsXSettingsTests target、产品；新增两个依赖</td><td>模型放包里才能测</td><td class="numeric">1、2</td></tr>
-      <tr><td><code>LyricsXSettings/Settings.swift · Settings</code></td><td><span class="tag tag-added">新增</span></td><td>根模型、accessPersistedValues()、store、分支 didSet 转发</td><td>规范形状的根</td><td class="numeric">2</td></tr>
-      <tr><td><code>LyricsXSettings/Settings+Branches.swift · General 等 8 个</code></td><td><span class="tag tag-added">新增</span></td><td>8 个分支 struct 与默认值</td><td>偏好按页分组</td><td class="numeric">2</td></tr>
-      <tr><td><code>LyricsXSettings/ArchivedColor.swift · ArchivedColor</code></td><td><span class="tag tag-added">新增</span></td><td>归档颜色的 Codable 包装</td><td>迁移按字节拷贝、转换器不动</td><td class="numeric">2</td></tr>
-      <tr><td><code>LyricsXSettings/SettingsSnapshot.swift · SettingsSnapshot、SettingsSnapshotReader、SettingsChangeRelay</code></td><td><span class="tag tag-added">新增</span></td><td>加锁快照、publisher(for:)、转发</td><td>后台读与订阅</td><td class="numeric">2</td></tr>
-      <tr><td><code>LyricsXSettings/SettingsAccess.swift · SettingsAccess</code></td><td><span class="tag tag-added">新增</span></td><td>包 store、load()、flushSynchronously()、preview</td><td>规范形状的访问层</td><td class="numeric">2、3</td></tr>
-      <tr><td><code>LyricsXSettings/SettingsAccess+DependencyValues.swift</code></td><td><span class="tag tag-added">新增</span></td><td>\.settings、\.settingsSnapshot 两个依赖入口</td><td>经依赖取用</td><td class="numeric">2</td></tr>
-      <tr><td><code>LyricsXSettings/InMemorySettingsStorage.swift</code></td><td><span class="tag tag-added">新增</span></td><td>只在内存里的存储</td><td>测试与预览</td><td class="numeric">2</td></tr>
-      <tr><td><code>LyricsXSettings/LegacySettingsKey.swift · LegacySettingsKey</code></td><td><span class="tag tag-added">新增</span></td><td>旧键名 → 读、写、迁移转换的一张表</td><td>迁移与绑定共用</td><td class="numeric">3</td></tr>
-      <tr><td><code>LyricsXSettings/SettingsMigration.swift</code></td><td><span class="tag tag-added">新增</span></td><td>从 persistentDomain 迁移、读不出时改名留存</td><td>升级不丢设置</td><td class="numeric">3</td></tr>
-      <tr><td><code>LyricsXSettings/SettingsBindingValues.swift · SettingsBindingValues、SettingsBindingController、SettingsBindingKey</code></td><td><span class="tag tag-added">新增</span></td><td>Cocoa Bindings 的 KVC/KVO 代理</td><td>过渡期旧窗口</td><td class="numeric">4</td></tr>
-      <tr><td><code>LyricsXPackage/Tests/LyricsXSettingsTests/*</code></td><td><span class="tag tag-added">新增</span></td><td>见各步行为清单</td><td>包测试是唯一自动化关口</td><td class="numeric">2–4</td></tr>
-      <tr><td><code>LyricsX/Component/AppDelegate.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>启动时 load()、退出 flush、Helper 同步改订阅、代码绑定、其余读写</td><td>接入新存储</td><td class="numeric">5、7、8</td></tr>
-      <tr><td><code>LyricsX/Component/AppController.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>55 处：后台读改快照，主线程读写改 settings，订阅改 publisher</td><td>主要使用方</td><td class="numeric">6、7</td></tr>
-      <tr><td><code>KaraokeLyricsController.swift、MenuBarLyricsController.swift、TouchBarLyricsItem.swift、TouchBarLyricsController.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>后台读改快照，订阅改 publisher，代码绑定改绑代理</td><td>后台读者</td><td class="numeric">6、7、8</td></tr>
-      <tr><td><code>LyricsX/Utility/Extension.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>存储路径、过滤、偏移的读改快照；书签续期回主线程</td><td>后台读写</td><td class="numeric">6</td></tr>
-      <tr><td><code>LyricsMetadata+Extension.swift、HighResolutionArtworkService.swift、ChineseConverter+Singleton.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>读改快照、订阅改 publisher</td><td>后台读者</td><td class="numeric">6、7</td></tr>
-      <tr><td><code>Preferences/*ViewController.swift、Search/*、AppleMusicLyricsWindowController.swift、LyricsHUDViewController.swift、ScrollLyricsView.swift、SelectedPlayer.swift、PlaybackRouteLyricsOffsetController.swift、IBInspection.swift、Global.swift（排序函数）</code></td><td><span class="tag tag-changed">修改</span></td><td>主线程读写改 settings，订阅改 publisher</td><td>主线程使用方</td><td class="numeric">7</td></tr>
-      <tr><td><code>LyricsX/Utility/Observation.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>新增 bind(_:toSetting:)；迁走的键不再经 bind(_:withDefaultName:)</td><td>代码绑定</td><td class="numeric">8</td></tr>
-      <tr><td><code>Preferences.storyboard、Main.storyboard</code></td><td><span class="tag tag-changed">修改</span></td><td>5 个 &lt;userDefaultsController&gt; 换成 SettingsBindingController</td><td>过渡期旧窗口</td><td class="numeric">8</td></tr>
-      <tr><td><code>LyricsX/Utility/Global.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>删 66 个迁走的键与 3 个死键，留下的键注明为何留在 UserDefaults</td><td>一个偏好只有一处声明</td><td class="numeric">9</td></tr>
-      <tr><td><code>UserDefaults.plist、AppDelegate.registerUserDefaults()</code></td><td><span class="tag tag-changed">修改</span></td><td>删迁走键与两个死键的默认值，只留仍在 UserDefaults 的</td><td>默认值只有一处</td><td class="numeric">9</td></tr>
-      <tr><td><code>CLAUDE.md</code></td><td><span class="tag tag-changed">修改</span></td><td>UIFoundation 版本与 trait、LyricsXSettingsTests 命令、设置存在哪、后台只读快照的规则</td><td>指令随改动同步</td><td class="numeric">9</td></tr>
-      <tr><td><code>Documentations/Internal/SettingsStorage.md</code></td><td><span class="tag tag-added">新增</span></td><td>实现说明：文件位置、什么留在 UserDefaults、快照规则、迁移与降级</td><td>维护者要知道的规矩</td><td class="numeric">9</td></tr>
-      <tr><td><code>Documentations/README.md、Documentations/Evolutions/README.md</code></td><td><span class="tag tag-changed">修改</span></td><td>登记提案与实现说明</td><td>索引</td><td class="numeric">9</td></tr>
-    </tbody>
-  </table>
-  </div>
+<div class="table-wrap"><table><thead><tr><th>文件 / 类型</th><th>动作</th><th>改什么</th><th>为什么</th><th>步骤</th></tr></thead><tbody>
+<tr><td><code>LyricsX.xcodeproj/project.pbxproj</code> · UIFoundation 包引用</td><td>修改</td><td>最低版本 0.53.1，traits 加 <code>Settings</code>；app target 加 <code>LyricsXSettings</code> 产品</td><td>用上设置层</td><td>1、2</td></tr>
+<tr><td><code>LyricsX.xcodeproj/…/Package.resolved</code>、父仓库 workspace 的 <code>Package.resolved</code></td><td>修改</td><td>UIFoundation 0.53.1，新增 swift-dependencies 一族与 MetaCodable</td><td>版本表随依赖走</td><td>1</td></tr>
+<tr><td><code>LyricsXPackage/Package.swift</code></td><td>修改</td><td>UIFoundation trait 加 <code>Settings</code>；新增 <code>LyricsXSettings</code> 与 <code>LyricsXSettingsTests</code> target、产品；新增两个依赖</td><td>模型放包里才能测</td><td>1、2</td></tr>
+<tr><td><code>LyricsXPackage/Sources/LyricsXSettings/Settings.swift</code> · <code>Settings</code></td><td>新增</td><td>根模型、<code>accessPersistedValues()</code>、<code>store</code>、分支 <code>didSet</code> 转发</td><td>规范形状的根</td><td>2</td></tr>
+<tr><td><code>…/LyricsXSettings/Settings+Branches.swift</code> · <code>General</code> 等 8 个</td><td>新增</td><td>8 个分支 struct 与默认值</td><td>偏好按页分组</td><td>2</td></tr>
+<tr><td><code>…/LyricsXSettings/ArchivedColor.swift</code> · <code>ArchivedColor</code></td><td>新增</td><td>归档颜色的 Codable 包装</td><td>迁移按字节拷贝、转换器不动</td><td>2</td></tr>
+<tr><td><code>…/LyricsXSettings/SettingsSnapshot.swift</code> · <code>SettingsSnapshot</code>、<code>SettingsSnapshotReader</code>、<code>SettingsChangeRelay</code></td><td>新增</td><td>加锁快照、<code>publisher(for:)</code>、转发</td><td>后台读与订阅</td><td>2</td></tr>
+<tr><td><code>…/LyricsXSettings/SettingsAccess.swift</code> · <code>SettingsAccess</code></td><td>新增</td><td>包 store、<code>load()</code>、<code>flushSynchronously()</code>、<code>preview</code></td><td>规范形状的访问层</td><td>2、3</td></tr>
+<tr><td><code>…/LyricsXSettings/SettingsAccess+DependencyValues.swift</code></td><td>新增</td><td><code>\.settings</code>、<code>\.settingsSnapshot</code> 两个依赖入口</td><td>经依赖取用</td><td>2</td></tr>
+<tr><td><code>…/LyricsXSettings/InMemorySettingsStorage.swift</code></td><td>新增</td><td>只在内存里的存储</td><td>测试与预览</td><td>2</td></tr>
+<tr><td><code>…/LyricsXSettings/LegacySettingsKey.swift</code> · <code>LegacySettingsKey</code></td><td>新增</td><td>旧键名 → 读、写、迁移转换的一张表</td><td>迁移与绑定共用</td><td>3</td></tr>
+<tr><td><code>…/LyricsXSettings/SettingsMigration.swift</code></td><td>新增</td><td>从 <code>persistentDomain</code> 迁移、读不出时改名留存</td><td>升级不丢设置</td><td>3</td></tr>
+<tr><td><code>…/LyricsXSettings/SettingsBindingValues.swift</code> · <code>SettingsBindingValues</code>、<code>SettingsBindingController</code>、<code>SettingsBindingKey</code></td><td>新增</td><td>Cocoa Bindings 的 KVC/KVO 代理</td><td>过渡期旧窗口</td><td>4</td></tr>
+<tr><td><code>LyricsXPackage/Tests/LyricsXSettingsTests/*</code></td><td>新增</td><td>见各步行为清单</td><td>包测试是唯一自动化关口</td><td>2–4</td></tr>
+<tr><td><code>LyricsX/Component/AppDelegate.swift</code></td><td>修改</td><td>启动时 <code>load()</code>、退出 flush、Helper 同步改订阅、代码绑定、其余读写</td><td>接入新存储</td><td>5、7、8</td></tr>
+<tr><td><code>LyricsX/Component/AppController.swift</code></td><td>修改</td><td>55 处：后台读改快照，主线程读写改 <code>settings</code>，订阅改 publisher</td><td>主要使用方</td><td>6、7</td></tr>
+<tr><td><code>LyricsX/Controller/KaraokeLyricsController.swift</code>、<code>MenuBarLyricsController.swift</code>、<code>TouchBar/TouchBarLyricsItem.swift</code>、<code>TouchBarLyricsController.swift</code></td><td>修改</td><td>后台读改快照，订阅改 publisher，代码绑定改绑代理</td><td>后台读者</td><td>6、7、8</td></tr>
+<tr><td><code>LyricsX/Utility/Extension.swift</code></td><td>修改</td><td>存储路径、过滤、偏移的读改快照；书签续期回主线程</td><td>后台读写</td><td>6</td></tr>
+<tr><td><code>LyricsX/Component/LyricsMetadata+Extension.swift</code>、<code>HighResolutionArtworkService.swift</code>、<code>ChineseConverter+Singleton.swift</code></td><td>修改</td><td>读改快照、订阅改 publisher</td><td>后台读者</td><td>6、7</td></tr>
+<tr><td><code>LyricsX/Preferences/*ViewController.swift</code>、<code>Search/*</code>、<code>AppleMusicLyrics/AppleMusicLyricsWindowController.swift</code>、<code>LyricsHUD/LyricsHUDViewController.swift</code>、<code>View/ScrollLyricsView.swift</code>、<code>Component/SelectedPlayer.swift</code>、<code>Component/PlaybackRouteLyricsOffsetController.swift</code>、<code>Utility/IBInspection.swift</code>、<code>Utility/Global.swift</code>（排序函数）</td><td>修改</td><td>主线程读写改 <code>settings</code>，订阅改 publisher</td><td>主线程使用方</td><td>7</td></tr>
+<tr><td><code>LyricsX/Utility/Observation.swift</code></td><td>修改</td><td>新增 <code>bind(_:toSetting:)</code>；迁走的键不再经 <code>bind(_:withDefaultName:)</code></td><td>代码绑定</td><td>8</td></tr>
+<tr><td><code>LyricsX/Supporting Files/Base.lproj/Preferences.storyboard</code>、<code>Main.storyboard</code></td><td>修改</td><td>5 个 <code>&lt;userDefaultsController&gt;</code> 换成 <code>SettingsBindingController</code></td><td>过渡期旧窗口</td><td>8</td></tr>
+<tr><td><code>LyricsX/Utility/Global.swift</code></td><td>修改</td><td>删 66 个迁走的键与 3 个死键，留下的键注明为何留在 <code>UserDefaults</code></td><td>一个偏好只有一处声明</td><td>9</td></tr>
+<tr><td><code>LyricsX/Supporting Files/UserDefaults.plist</code>、<code>AppDelegate.registerUserDefaults()</code></td><td>修改</td><td>删迁走键与两个死键的默认值，只留仍在 <code>UserDefaults</code> 的</td><td>默认值只有一处</td><td>9</td></tr>
+<tr><td><code>CLAUDE.md</code></td><td>修改</td><td>UIFoundation 版本与 trait、<code>LyricsXSettingsTests</code> 命令、设置存在哪、后台只读快照的规则</td><td>指令随改动同步</td><td>9</td></tr>
+<tr><td><code>Documentations/Internal/SettingsStorage.md</code></td><td>新增</td><td>实现说明：文件位置、什么留在 <code>UserDefaults</code>、快照规则、迁移与降级</td><td>维护者要知道的规矩</td><td>9</td></tr>
+<tr><td><code>Documentations/README.md</code>、<code>Documentations/Evolutions/README.md</code></td><td>修改</td><td>登记提案与实现说明</td><td>索引</td><td>9</td></tr>
+</tbody></table></div>
 </section>
 
 <section id="proposal">
   <h2>提议方案</h2>
-  <h3>存什么、存在哪</h3>
-  <ul>
-    <li><strong>搬进 <code>Settings.json</code> 的</strong>只有偏好：66 个，按设置页分成 8 个分支（清单见详细设计）。</li>
-    <li><strong>留在 <code>UserDefaults</code> 的</strong>：数据表、运行状态、旧键、系统的键、全部隐藏开关、库自己的键。它们大多在后台队列读写，<code>UserDefaults</code> 本身线程安全、写完即可读。</li>
-    <li>文件位置：<code>FileSystemSettingsStorage(applicationDirectoryName: &lt;包 ID&gt;)</code>，Release 是 <code>…/com.JH.LyricsX/Settings.json</code>，Debug 是 <code>…/dev.JH.LyricsX/Settings.json</code>，两者互不干扰。</li>
-  </ul>
-  <h3>模型与访问</h3>
-  <ul>
-    <li>新建包模块 <code>LyricsXSettings</code>（Swift 6 语言模式），照 UIFoundation 规范：<code>@Observable @Codable final class Settings: PersistentSettings</code>，8 个 struct 分支，字段带 <code>@Default</code>。</li>
-    <li>主线程代码经 <code>@Dependency(\.settings)</code> 拿到 <code>@MainActor</code> 的 <code>SettingsAccess</code>；不写静态便捷访问器，测试经 <code>withDependencies</code> 注入隔离实例。</li>
-    <li>默认值等于现在的有效默认值：plist 或代码注册的值，没注册的取零值，读取点另有兜底的取兜底（<code>lyricsPriorityWindow</code> 取 5）；跟系统语言走的两项照原逻辑算。由一条对照测试守住。</li>
-    <li>颜色存成 <code>ArchivedColor</code>（原归档 <code>Data</code>，JSON 里是 base64），迁移按字节拷贝，值转换器原样保留。</li>
-  </ul>
-  <h3>后台线程只读快照</h3>
-  <ul>
-    <li><code>SettingsSnapshot</code> 是 8 个分支值组成的 <code>Sendable</code> struct，放在 <code>OSAllocatedUnfairLock</code> 里；后台代码经 <code>@Dependency(\.settingsSnapshot)</code> 读，不碰 <code>SettingsAccess</code>。</li>
-    <li>刷新靠分支属性的 <code>didSet</code>，写入一返回快照即是新值。转发对象只挂在 store 采用的模型上，解码出的其他模型不会动到快照。</li>
-    <li>规则：偏好只在主线程写。唯一的后台写（存储路径书签续期）改回主线程。</li>
-    <li>漏网的后台读用两道关找：临时打开 <code>SWIFT_STRICT_CONCURRENCY=complete</code> 编一次；Debug 下 <code>SettingsAccess</code> 断言在主线程。</li>
-  </ul>
-  <h3>变更订阅</h3>
-  <ul>
-    <li><code>publisher(for:)</code> 先发当前值，之后每次变化去重后在写入线程（主线程）同步发出；24 个 GenericID 订阅换成它，原来不要初始值的加 <code>dropFirst()</code>。</li>
-    <li>Helper 照旧由 <code>AppDelegate</code> 订阅两个值写进 <code>sharedDefaults</code>。</li>
-  </ul>
-  <h3>过渡期的旧设置窗口</h3>
-  <ul>
-    <li><code>SettingsBindingValues</code> 按旧键名读写模型、发 KVO；<code>SettingsBindingController</code> 是 storyboard 能实例化的壳。</li>
-    <li>两份 storyboard 的 5 个 <code>&lt;userDefaultsController&gt;</code> 换成它，43 条绑定的 keyPath 不改；代码里的绑定改用 <code>bind(_:toSetting:)</code>。</li>
-    <li>0006 换成 SwiftUI 时整层删掉。</li>
-  </ul>
-  <h3>迁移</h3>
-  <ul>
-    <li><code>load()</code> 在 <code>applicationDidFinishLaunching</code> 里同步调用：两段旧迁移与 <code>registerUserDefaults()</code> 之后、<code>AppController.shared</code> 之前。</li>
-    <li>没有文件：只从 <code>persistentDomain(forName: 包 ID)</code> 拷用户设过的值，拷完立刻保存，文件存在即代表迁移过。</li>
-    <li>文件读不出：改名成 <code>Settings.unreadable-&lt;时间&gt;.json</code> 留存，<code>resumeSaving()</code>，再从 <code>UserDefaults</code> 迁移。</li>
-    <li>类型对不上的值跳过并记日志；翻译引擎没选过时按 <code>LyricsTranslationEnginePolicy</code> 用旧 AI 开关算出。旧键只读不删、此后不再写。</li>
-    <li>退出时在 <code>applicationWillTerminate</code> 里 <code>flushSynchronously()</code>。</li>
-  </ul>
-  <h3>依赖与版本</h3>
-  <ul>
-    <li>UIFoundation 升到 0.53.1，两处 trait 加 <code>Settings</code>；新增 swift-dependencies（from 1.17.0）、MetaCodable（from 1.6.0），只由 <code>LyricsXSettings</code> 依赖，它 <code>@_exported import Dependencies</code>。</li>
-    <li>根模型上 MetaCodable 与 <code>didSet</code> 若冲突，根模型改手写 <code>Codable</code>，分支照旧用 MetaCodable。</li>
-  </ul>
-  <h3>非目标</h3>
-  <ul>
-    <li><strong>不改设置界面</strong>：这是 0006 的事。</li>
-    <li><strong>不搬数据表与运行状态</strong>：不是界面上改的偏好，大多在后台先写后读（用户已定）。</li>
-    <li><strong>不改隐藏开关</strong>：<code>defaults write</code> 是它们唯一的界面。</li>
-    <li><strong>不删旧的 <code>UserDefaults</code> 值</strong>：留给降级，过几个版本再清理。</li>
-    <li><strong>不改属性名</strong>：沿用 GenericID 键名。</li>
-    <li><strong>不接入设置窗口与 <code>@AppSettings</code></strong>：<code>UIFoundationSettingsUI</code> 归 0006。</li>
-  </ul>
+<h3>存什么、存在哪</h3>
+<ul><li><strong>搬进 <code>Settings.json</code> 的</strong>只有偏好：前期调研里那 66 个，按设置页分成 8 个分支（清单见详细设计）。
+</li><li><strong>留在 <code>UserDefaults</code> 的</strong>：数据表、运行状态、旧键、系统的键、全部隐藏开关、库自己的键。它们大多在后台队列读写， <code>UserDefaults</code> 本身线程安全、写完即可读，不需要改。没人读写的 3 个键（<code>lyricsWindowFontNameFallback</code>、 <code>appleMusicLyricsBackgroundMode</code>、<code>notifiedUpdateVersion</code>）删掉声明，不迁。
+</li><li>文件位置：<code>FileSystemSettingsStorage(applicationDirectoryName: &lt;包 ID&gt;)</code>，即 Release 的 <code>~/Library/Application Support/com.JH.LyricsX/Settings.json</code>、 Debug 的 <code>…/dev.JH.LyricsX/Settings.json</code>。目录名取 <code>Bundle.main.bundleIdentifier</code>，Debug 与 Release 像现在两个 defaults 域一样互不干扰。
+</li></ul>
+<h3>模型与访问</h3>
+<ul><li>新建包模块 <code>LyricsXSettings</code>（在 <code>LyricsXPackage</code> 里，包内测试能覆盖它；模块名沿用现有的 <code>LyricsX*</code> 命名，模块改名草案还没批准）。 语言模式 Swift 6。
+</li><li>照 UIFoundation 规范：<code>@Observable @Codable final class Settings: PersistentSettings</code>，8 个 struct 分支，每个分支 <code>@Codable @MemberInit</code>、 字段带 <code>@Default</code>、有 <code>static let default</code>。属性名沿用现在的 GenericID 键名（<code>desktopLyricsColor</code>、<code>globalLyricsOffset</code>）， 让旧键 → 属性一一对应，180 处替换可以机械地做。
+</li><li>主线程代码经 <code>@Dependency(\.settings) var settings</code> 拿到 <code>@MainActor</code> 的 <code>SettingsAccess</code>，读写 <code>settings.desktopLyrics.desktopLyricsEnabled</code>。 <code>SettingsAccess</code> 不写静态便捷访问器；包内测试经 <code>withDependencies</code> 注入隔离实例。
+</li><li>默认值规则：每个字段的默认值等于它<strong>现在的有效默认值</strong>——plist 或代码注册的值，没注册的取零值，读取点另有兜底的取兜底 （<code>lyricsPriorityWindow</code> 取 5）。跟系统语言走的两项在 <code>General.default</code> 里照原逻辑按当前语言算。由一条对照测试守住。
+</li><li>颜色存成 <code>ArchivedColor</code>：包着原来的归档 <code>Data</code>（JSON 里是 base64），提供 <code>color: NSColor</code> 解档。迁移按字节原样拷贝， 颜色绑定的值转换器原样保留，色彩空间与 catalog 颜色都不丢。
+</li></ul>
+<h3>后台线程只读快照</h3>
+<ul><li><code>SettingsSnapshot</code> 是 8 个分支值组成的 <code>Sendable</code> struct，放在 <code>SettingsSnapshotReader</code> 的 <code>OSAllocatedUnfairLock</code> 里 （<code>Synchronization.Mutex</code> 要 macOS 15）。后台代码经 <code>@Dependency(\.settingsSnapshot)</code> 读 <code>current</code>，不碰 <code>SettingsAccess</code>。
+</li><li>刷新靠根模型每个分支属性的 <code>didSet</code>：写入一返回，快照已是新值，和 <code>UserDefaults</code>「写后立即可读」一致。 因为解码也会触发 <code>didSet</code>，转发对象 <code>SettingsChangeRelay</code> 只挂在 store 采用的那个模型上（<code>@ObservationIgnored</code>、不参与编码）， 测试里解码出的模型不会动到正在用的快照。<code>load()</code> 换掉模型后重新挂上，并整份刷新一次。
+</li><li>规则：<strong>偏好只在主线程写</strong>。唯一的后台写——存储路径书签续期——改为本次读用已解析出的 URL，续期后的书签回主线程写。
+</li><li>漏改的后台读，实现时用两道关找：临时给 app target 打开 <code>SWIFT_STRICT_CONCURRENCY=complete</code> 编一次，看隔离错误； <code>SettingsAccess</code> 的访问器在 Debug 下 <code>dispatchPrecondition(condition: .onQueue(.main))</code>。
+</li></ul>
+<h3>变更订阅</h3>
+<ul><li><code>SettingsSnapshotReader.publisher(for: KeyPath&lt;SettingsSnapshot, Value&gt;)</code> 返回 <code>AnyPublisher&lt;Value, Never&gt;</code>：先发当前值，之后每次 变化去重后发出，在写入线程（主线程）同步发出。24 个 GenericID 订阅换成它；原来不要初始值的加 <code>dropFirst()</code>，原来有 <code>.receive(on:)</code> 的照留。没有 <code>.receive(on:)</code> 的那些，处理器从此稳定跑在主线程。
+</li><li><code>PreferenceLabViewController</code> 监听 <code>UserDefaults.didChangeNotification</code> 的那处，按它实际关心的键改成对应的 publisher； 它关心的键若留在 <code>UserDefaults</code>（如 <code>lyricsTranslationStatus</code>），保留原监听。
+</li><li>Helper：<code>AppDelegate</code> 订阅 <code>launchAndQuitWithPlayer</code>、<code>preferredPlayerIndex</code> 两个 publisher，照旧写进 <code>sharedDefaults</code>。
+</li></ul>
+<h3>过渡期的旧设置窗口</h3>
+<ul><li>新增 <code>SettingsBindingValues</code>：<code>NSObject</code> 子类，按<strong>旧键名</strong>（<code>DesktopLyricsColor</code>）读写模型，模型变了就给变了的键发 <code>willChangeValue</code> / <code>didChangeValue</code>；颜色键交出归档 <code>Data</code>。<code>SettingsBindingController</code> 是 storyboard 里能实例化的壳，<code>values</code> 指向它。
+</li><li><code>Preferences.storyboard</code> 的 4 个、<code>Main.storyboard</code> 的 1 个 <code>&lt;userDefaultsController&gt;</code> 换成 <code>customObject customClass=&quot;SettingsBindingController&quot;</code>（不写 <code>customModule</code>：带显式 <code>@objc</code> 名字的 Swift 类按纯名字注册），43 条绑定的 keyPath 一字不改。
+</li><li>代码里的绑定改用新的 <code>bind(_:toSetting:)</code>，目标换成 <code>SettingsBindingValues</code>，键名用 <code>SettingsBindingKey</code> 的常量。
+</li><li>写回的语义照 <code>NSUserDefaultsController</code>：控件清空一个不能为空的字段时，回到该字段的默认值（以前是删键、回到注册的默认值）； 每次写入后控件都会重新读到模型里的值，写入被拒或值没变时也一样。
+</li><li>这一层只为过渡：0006 换成 SwiftUI 页面时整层删掉。一条测试保证两份 storyboard 里的每个 <code>values.X</code> 都有对应条目。
+</li></ul>
+<h3>迁移</h3>
+<ul><li><code>SettingsAccess.load()</code> 在 <code>applicationDidFinishLaunching</code> 里同步调用：在 <code>UserDefaultsMigrator</code> 的两段迁移与 <code>registerUserDefaults()</code> 之后、创建 <code>AppController.shared</code> 之前。
+</li><li><code>store.load()</code> 的三种结果：
+<ul><li><code>.loaded</code>：用文件里的值，不迁移。
+</li><li><code>.noStoredData</code>（升级后第一次启动）：从 <code>UserDefaults.standard.persistentDomain(forName: 包 ID)</code> 逐个旧键拷贝。只读这个域， 所以注册的默认值不会被当成用户值固化进文件。没设过的项保持模型默认值。拷完立刻 <code>save()</code>，文件存在即代表迁移过，不另设旗标。
+</li><li><code>.failed</code>（文件读不出）：把它改名成同目录的 <code>Settings.unreadable-&lt;UTC 时间&gt;.json</code> 留存（重名加 <code>-2</code>、<code>-3</code>），再照第二种情况从 <code>UserDefaults</code> 迁移并保存—— <code>UserDefaults</code> 里是升级前的值，比默认值更接近用户的设置。改名失败只记日志，照样迁移保存。0.53.1 读不出时本就不暂停保存，所以不调 <code>resumeSaving()</code>（见后续项）。
+</li></ul>
+</li><li>类型转换：数值、布尔、字符串、数组照拷；颜色拷归档字节；<code>LyricsWindowFontSize</code> 兼容存成字符串的旧值；翻译引擎没选过时， 照 <code>LyricsTranslationEnginePolicy.engine(storedValue:legacyAITranslationEnabled:isSystemTranslationAvailable:)</code> 用旧的 AI 开关算出引擎再存。 某个值类型对不上就跳过它、保留默认值，并记一条日志（<code>@Loggable</code> + <code>#log</code>）。
+</li><li>旧键只读不删、此后也不再写。<code>aiLyricsTranslationEnabled</code> 原本随引擎同步写给更旧的版本读，这个同步一并停掉。
+</li><li>退出时在现有的 <code>applicationWillTerminate</code> 里 <code>flushSynchronously()</code>，免得退出前一秒内的改动丢掉。
+</li></ul>
+<h3>依赖与版本</h3>
+<ul><li>UIFoundation 升到 0.53.1，Xcode 工程与 <code>LyricsXPackage/Package.swift</code> 两处 trait 都加上 <code>Settings</code>（<code>AppleInternal</code> 保留）； 改 trait 后删掉 agent 的 DerivedData 重编。新增 swift-dependencies（from 1.17.0）、MetaCodable（from 1.6.0），只由 <code>LyricsXSettings</code> 依赖； app target 只链接 <code>LyricsXSettings</code>，后者 <code>@_exported import Dependencies</code>，app 不必另加包引用。
+</li><li>根模型上 MetaCodable 与 <code>didSet</code> 若有冲突，根模型改为手写 <code>Codable</code>（8 个字段），分支照旧用 MetaCodable。
+</li></ul>
+<h3>非目标</h3>
+<ul><li><strong>不改设置界面</strong>：storyboard 页面、布局、文案都不动，这是 0006 的事。
+</li><li><strong>不搬数据表与运行状态</strong>：它们不是用户在界面上改的偏好，大多在后台队列先写后读，留在 <code>UserDefaults</code> 最稳（用户已定）。
+</li><li><strong>不改隐藏开关</strong>：<code>defaults write</code> 是它们唯一的界面，搬进 JSON 反而没法改。
+</li><li><strong>不删旧的 <code>UserDefaults</code> 值</strong>：留给降级用，过几个版本再另行清理。
+</li><li><strong>不改属性名</strong>：沿用 GenericID 键名，改得更顺口留给 0006 写页面时按需加 <code>CodingKeys</code>。
+</li><li><strong>不接入 UIFoundation 的设置窗口与 <code>@AppSettings</code></strong>：本步只用 <code>UIFoundationSettings</code>，<code>UIFoundationSettingsUI</code> 归 0006。
+</li></ul>
 </section>
 
 <section id="design">
   <h2>详细设计</h2>
-  <details open>
-    <summary>分支与字段（66 个）</summary>
-    <div class="details-body">
-      <p>属性名与旧键名一一对应（旧键名是属性名首字母大写，例外在括号里注明）。</p>
-      <div class="table-wrap">
-      <table>
-        <thead><tr><th>分支</th><th>字段</th></tr></thead>
-        <tbody>
-        <tr><td><code>General（14）</code></td><td>preferredPlayerIndex、launchAndQuitWithPlayer、lyricsSavingPathPopUpIndex、lyricsCustomSavingPathBookmark: Data?、loadLyricsBesideTrack、writeBackToLyricsBesideTrack、ignoreCachedLyricsLibrary、strictSearchEnabled、stripSearchTitleBracketsEnabled、preferBilingualLyrics、chineseConversionIndex、hideMenuBarItems、receiveBetaUpdates、globalLyricsOffset</td></tr>
-        <tr><td><code>DesktopLyrics（17）</code></td><td>desktopLyricsEnabled、desktopLyricsOneLineMode、desktopLyricsVerticalMode、desktopLyricsDraggable、desktopLyricsEnableFurigana、desktopLyricsUseSourceKana、desktopLyricsEnableRomajin、desktopLyricsFontName、desktopLyricsFontSize、desktopLyricsFontNameFallback、desktopLyricsColor、desktopLyricsProgressColor、desktopLyricsShadowColor、desktopLyricsBackgroundColor（四个都是 ArchivedColor）、hideLyricsWhenMousePassingBy、disableLyricsWhenPaused、disableLyricsWhenSreenShot</td></tr>
-        <tr><td><code>LyricsWindow（5）</code></td><td>lyricsWindowFontName、lyricsWindowFontSize、lyricsWindowTextColor、lyricsWindowHighlightColor、useAppleMusicLyricsWindow</td></tr>
-        <tr><td><code>MenuBar（7）</code></td><td>menuBarLyricsEnabled、combinedMenubarLyrics、menuBarPlaybackControlsEnabled、menuBarHidesLyricsWhenPaused、menuBarKaraokeProgressEnabled、menuBarKaraokeProgressColor: ArchivedColor?（空表示跟随系统强调色）、touchBarLyricsEnabled</td></tr>
-        <tr><td><code>Filter（2）</code></td><td>lyricsFilterEnabled、lyricsFilterKeys</td></tr>
-        <tr><td><code>LyricsSources（10）</code></td><td>lyricsSourceOrderingMode、lyricsSourcePriorityOrder、disabledLyricsSources、lyricsPriorityWindow、artworkSimilarityBoostEnabled、playerLyricsSourceBoostEnabled、highResolutionPanelArtworkEnabled、appleMusicNameRecoveryEnabled、appleMusicStorefront: String?、appleMusicLanguage: String?</td></tr>
-        <tr><td><code>Translation（6）</code></td><td>lyricsTranslationEngine: String?、preferredLyricsTranslationLanguage: String?、lyricsTranslationTargetLanguage（旧键 AILyricsTranslationTargetLanguage）、aiLyricsTranslationEndpoint（旧键 AILyricsTranslationEndpoint，Model、Prompt 同理）</td></tr>
-        <tr><td><code>Lab（5）</code></td><td>useSystemWideNowPlaying、systemWideNowPlayingAppList、writeToiTunesAutomatically、writeiTunesWithTranslation、writeiTunesConvertToPlainLRC</td></tr>
-        </tbody>
-      </table>
-      </div>
-    </div>
-  </details>
   <details>
-    <summary>主要类型</summary>
+    <summary>分支与字段、主要类型、旧键表与绑定代理、迁移细节</summary>
     <div class="details-body">
+<h3>分支与字段</h3>
+<p>属性名与旧键名一一对应（旧键名是属性名首字母大写，例外在括号里注明）。默认值按「模型与访问」一节的规则取。</p>
+<div class="table-wrap"><table><thead><tr><th>分支</th><th>字段</th></tr></thead><tbody>
+<tr><td><code>General</code>（14）</td><td><code>preferredPlayerIndex</code>、<code>launchAndQuitWithPlayer</code>、<code>lyricsSavingPathPopUpIndex</code>、<code>lyricsCustomSavingPathBookmark: Data?</code>、<code>loadLyricsBesideTrack</code>、<code>writeBackToLyricsBesideTrack</code>、<code>ignoreCachedLyricsLibrary</code>、<code>strictSearchEnabled</code>、<code>stripSearchTitleBracketsEnabled</code>、<code>preferBilingualLyrics</code>、<code>chineseConversionIndex</code>、<code>hideMenuBarItems</code>、<code>receiveBetaUpdates</code>、<code>globalLyricsOffset</code></td></tr>
+<tr><td><code>DesktopLyrics</code>（17）</td><td><code>desktopLyricsEnabled</code>、<code>desktopLyricsOneLineMode</code>、<code>desktopLyricsVerticalMode</code>、<code>desktopLyricsDraggable</code>、<code>desktopLyricsEnableFurigana</code>、<code>desktopLyricsUseSourceKana</code>、<code>desktopLyricsEnableRomajin</code>、<code>desktopLyricsFontName</code>、<code>desktopLyricsFontSize</code>、<code>desktopLyricsFontNameFallback</code>、<code>desktopLyricsColor</code>、<code>desktopLyricsProgressColor</code>、<code>desktopLyricsShadowColor</code>、<code>desktopLyricsBackgroundColor</code>（四个都是 <code>ArchivedColor</code>）、<code>hideLyricsWhenMousePassingBy</code>、<code>disableLyricsWhenPaused</code>、<code>disableLyricsWhenSreenShot</code></td></tr>
+<tr><td><code>LyricsWindow</code>（5）</td><td><code>lyricsWindowFontName</code>、<code>lyricsWindowFontSize</code>、<code>lyricsWindowTextColor</code>、<code>lyricsWindowHighlightColor</code>、<code>useAppleMusicLyricsWindow</code></td></tr>
+<tr><td><code>MenuBar</code>（7）</td><td><code>menuBarLyricsEnabled</code>、<code>combinedMenubarLyrics</code>、<code>menuBarPlaybackControlsEnabled</code>、<code>menuBarHidesLyricsWhenPaused</code>、<code>menuBarKaraokeProgressEnabled</code>、<code>menuBarKaraokeProgressColor: ArchivedColor?</code>（空表示跟随系统强调色）、<code>touchBarLyricsEnabled</code></td></tr>
+<tr><td><code>Filter</code>（2）</td><td><code>lyricsFilterEnabled</code>、<code>lyricsFilterKeys</code></td></tr>
+<tr><td><code>LyricsSources</code>（10）</td><td><code>lyricsSourceOrderingMode</code>、<code>lyricsSourcePriorityOrder</code>、<code>disabledLyricsSources</code>、<code>lyricsPriorityWindow</code>、<code>artworkSimilarityBoostEnabled</code>、<code>playerLyricsSourceBoostEnabled</code>、<code>highResolutionPanelArtworkEnabled</code>、<code>appleMusicNameRecoveryEnabled</code>、<code>appleMusicStorefront: String?</code>、<code>appleMusicLanguage: String?</code></td></tr>
+<tr><td><code>Translation</code>（6）</td><td><code>lyricsTranslationEngine: String?</code>、<code>preferredLyricsTranslationLanguage: String?</code>、<code>lyricsTranslationTargetLanguage</code>（旧键 <code>AILyricsTranslationTargetLanguage</code>）、<code>aiLyricsTranslationEndpoint</code>（旧键 <code>AILyricsTranslationEndpoint</code>，<code>Model</code>、<code>Prompt</code> 同理）</td></tr>
+<tr><td><code>Lab</code>（5）</td><td><code>useSystemWideNowPlaying</code>、<code>systemWideNowPlayingAppList</code>、<code>writeToiTunesAutomatically</code>、<code>writeiTunesWithTranslation</code>、<code>writeiTunesConvertToPlainLRC</code></td></tr>
+</tbody></table></div>
+<h3>主要类型</h3>
 <pre><code>// LyricsXSettings/Settings.swift
 @Observable
 @Codable
@@ -455,14 +430,21 @@ public final class Settings: PersistentSettings {
     )
 }
 
-// LyricsXSettings/Settings+Branches.swift
-@Codable @MemberInit
-public struct DesktopLyrics: Sendable, Equatable {
-    @Default(true) public var desktopLyricsEnabled: Bool
-    @Default(ArchivedColor(NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))) public var desktopLyricsColor: ArchivedColor
-    // …
-    public static let `default` = Self()
+// LyricsXSettings/Settings+Branches.swift — branches nest in Settings so General, Filter, Lab stay out of the app&#x27;s namespace
+extension Settings {
+    @Codable @MemberInit
+    public struct DesktopLyrics: Sendable, Equatable {
+        @Default(true) public var desktopLyricsEnabled: Bool
+        @Default(SettingsDefaultValues.desktopLyricsColor) public var desktopLyricsColor: ArchivedColor
+        // …
+        public static let `default` = Self()
+    }
 }
+
+/// Defaults that are not literals (colours, the language rule, filter words, source order).
+/// A branch&#x27;s @Default cannot refer to its own type, and the public memberwise initializer
+/// needs defaults reachable from outside.
+@usableFromInline enum SettingsDefaultValues { … }
 
 // LyricsXSettings/ArchivedColor.swift
 public struct ArchivedColor: Codable, Sendable, Equatable {
@@ -483,11 +465,16 @@ public final class SettingsSnapshotReader: Sendable {
     public var current: SettingsSnapshot { get }       // OSAllocatedUnfairLock
     /// Current value first, then every change, de-duplicated, sent on the writing (main) thread.
     public func publisher&lt;Value: Equatable &amp; Sendable&gt;(for keyPath: KeyPath&lt;SettingsSnapshot, Value&gt;) -&gt; AnyPublisher&lt;Value, Never&gt;
+    /// Nothing at first, then once per write that changes any of the watched values — for subscriptions that watched several keys.
+    public func changes&lt;each Value: Equatable&gt;(of keyPath: repeat KeyPath&lt;SettingsSnapshot, each Value&gt;) -&gt; AnyPublisher&lt;Void, Never&gt;
 }
 
 @MainActor
 final class SettingsChangeRelay {
-    func settingsDidChange(_ settings: Settings)       // snapshot, subject, binding KVO — in that order
+    /// Takes the Sendable snapshot rather than the model: Swift 6 region checking will not hand the
+    /// non-Sendable model to the main actor. didSet calls it through MainActor.assumeIsolated, so a
+    /// write to the live model off the main thread traps.
+    func settingsDidChange(_ snapshot: SettingsSnapshot)  // snapshot reader, subject, binding KVO — in that order
 }
 
 // LyricsXSettings/SettingsAccess.swift
@@ -508,7 +495,7 @@ public final class SettingsAccess {
 public enum SettingsLoadResult: Sendable {
     case loaded
     case migrated(copiedKeyCount: Int, skippedKeys: [String])
-    case recoveredFromUnreadableFile(movedTo: URL, copiedKeyCount: Int)
+    case recoveredFromUnreadableFile(movedTo: URL?, copiedKeyCount: Int)   // nil: rename failed, logged
 }
 
 // LyricsXSettings/SettingsAccess+DependencyValues.swift
@@ -520,29 +507,26 @@ extension DependencyValues {
     @DependencyEntry(liveValue: SettingsSnapshotReader.live, previewValue: SettingsSnapshotReader())
     public var settingsSnapshot: SettingsSnapshotReader
 }</code></pre>
-      <p>两个依赖入口都不给 <code>testValue</code>：测试漏了注入就直接报错。<code>SettingsSnapshotReader.live</code> 是不依赖主 actor 的静态实例，后台第一次解析 <code>\.settingsSnapshot</code> 不会碰到 <code>MainActor.assumeIsolated</code>。</p>
-    </div>
-  </details>
-  <details>
-    <summary>旧键表与绑定代理</summary>
-    <div class="details-body">
+<p>两个依赖入口都不给 <code>testValue</code>：测试漏了注入就直接报错，而不是悄悄共用一个实例（UIFoundation 规范的规则 2）。 <code>SettingsSnapshotReader.live</code> 是不依赖主 actor 的静态实例，<code>SettingsAccess.shared</code> 用它构造，所以后台第一次解析 <code>\.settingsSnapshot</code> 也不会碰到 <code>MainActor.assumeIsolated</code>。</p>
+<h3>旧键表与绑定代理</h3>
 <pre><code>// LyricsXSettings/LegacySettingsKey.swift
 struct LegacySettingsKey: Sendable {
-    let name: String                                            // &quot;DesktopLyricsColor&quot;
-    let branch: PartialKeyPath&lt;SettingsSnapshot&gt;                // for change notification
-    let migrate: @MainActor @Sendable (_ storedValue: Any, _ settings: Settings) -&gt; Bool  // false: type mismatch, default kept
-    let bindingValue: @Sendable (SettingsSnapshot) -&gt; Any?     // what Cocoa Bindings see (archived Data for colours)
-    let setBindingValue: (@MainActor @Sendable (Any?, Settings) -&gt; Void)?  // nil for keys nothing binds
-    static let all: [LegacySettingsKey]                         // the 66 moved keys
+    let name: String                                                        // &quot;DesktopLyricsColor&quot;
+    let migrate: @Sendable (_ storedValue: Any, _ snapshot: inout SettingsSnapshot) -&gt; Bool  // pure; false: type mismatch, default kept
+    let legacyValue: @Sendable (_ snapshot: SettingsSnapshot) -&gt; Any?      // the field as UserDefaults held it (archived Data for colours)
+    // step 4 adds what the binding proxy needs to write a value back
+    static let all: [LegacySettingsKey]                                     // the 66 moved keys
 }
 
 // LyricsXSettings/SettingsBindingValues.swift
 @MainActor
 public final class SettingsBindingValues: NSObject {
-    public override func value(forKey key: String) -&gt; Any?
-    public override func setValue(_ value: Any?, forKey key: String)
-    public override class func automaticallyNotifiesObservers(forKey key: String) -&gt; Bool { false }
-    func snapshotDidChange(from old: SettingsSnapshot, to new: SettingsSnapshot)   // will/did only for keys whose value changed
+    public nonisolated override func value(forKey key: String) -&gt; Any?             // reads the snapshot; unknown keys raise as plain KVC does
+    public nonisolated override func setValue(_ value: Any?, forKey key: String)   // MainActor.assumeIsolated; nil empties an optional field and puts a
+                                                                                   // non-optional one back to its default; a wrong type is logged and ignored;
+                                                                                   // when the model did not change, KVO still tells the control to read the field again
+    public nonisolated override class func automaticallyNotifiesObservers(forKey key: String) -&gt; Bool { false }
+    func snapshotDidChange(from old: SettingsSnapshot, to new: SettingsSnapshot)   // will/did back to back, after the change, only for changed keys
 }
 
 @objc(SettingsBindingController)
@@ -550,20 +534,15 @@ public final class SettingsBindingController: NSObject {
     @objc public var values: SettingsBindingValues { MainActor.assumeIsolated { SettingsAccess.shared.bindingValues } }
 }
 
-public struct SettingsBindingKey: RawRepresentable, Sendable { public let rawValue: String }  // .desktopLyricsColor, … one per bound key</code></pre>
-    </div>
-  </details>
-  <details>
-    <summary>迁移细节</summary>
-    <div class="details-body">
-<pre><code>SettingsMigration.run(domain: [String: Any], into settings: Settings) -&gt; (copied: Int, skipped: [String])
+public enum SettingsBindingKey: String, CaseIterable, Sendable { case desktopLyricsColor = &quot;DesktopLyricsColor&quot;, … }  // 45: 40 in storyboards, 5 more bound in code</code></pre>
+<h3>迁移细节</h3>
+<pre><code>SettingsMigration.run(domain: [String: Any], onto snapshot: SettingsSnapshot) -&gt; (snapshot, copied: Int, skipped: [String])
   for key in LegacySettingsKey.all where domain[key.name] != nil:
-      key.migrate(domain[key.name]!, settings) ? copied += 1 : skipped.append(key.name)
-  if domain[&quot;LyricsTranslationEngine&quot;] == nil, let legacy = domain[&quot;AILyricsTranslationEnabled&quot;] as? Bool:
-      settings.translation.lyricsTranslationEngine =
-          LyricsTranslationEnginePolicy.engine(storedValue: nil, legacyAITranslationEnabled: legacy,
-                                               isSystemTranslationAvailable: true).rawValue</code></pre>
-      <p><code>Int</code> 字段接受 <code>NSNumber</code> 与能解析成整数的 <code>String</code>（<code>LyricsWindowFontSize</code> 曾注册成 <code>"13"</code>）；<code>[String]</code>、<code>Data</code>、<code>String</code> 只接受同类型。</p>
+      key.migrate(domain[key.name]!, &amp;snapshot) ? copied += 1 : (skipped.append(key.name); log it)
+  if domain[&quot;LyricsTranslationEngine&quot;] == nil, let legacy = domain[&quot;AILyricsTranslationEnabled&quot;] as NSNumber:
+      snapshot.translation.lyricsTranslationEngine = legacy ? &quot;ai&quot; : &quot;off&quot;   // same rule as LyricsTranslationEnginePolicy, pinned by a test
+SettingsAccess then assigns each branch that changed back to the live model, and saves.</code></pre>
+<p><code>Int</code> 字段接受 <code>NSNumber</code> 与能解析成整数的 <code>String</code>（<code>LyricsWindowFontSize</code> 曾注册成 <code>&quot;13&quot;</code>）；<code>Bool</code> 接受任何 <code>NSNumber</code>（真实数据里有存成整数的布尔）； 颜色只在归档能解出 <code>NSColor</code> 时才拷；<code>[String]</code>、<code>Data</code>、<code>String</code> 只接受同类型。翻译引擎的回退规则在设置模块里重写了一份， 不让设置模块依赖 <code>LyricsXFoundation</code>；测试 target 依赖它，逐种输入与 <code>LyricsTranslationEnginePolicy</code> 比对。</p>
     </div>
   </details>
 </section>
@@ -573,125 +552,216 @@ public struct SettingsBindingKey: RawRepresentable, Sendable { public let rawVal
   <details>
     <summary>动机</summary>
     <div class="details-body">
-      <ul>
-        <li><strong>0006 的页面需要带类型的可观察模型</strong>：<code>AppSettings&lt;Root: PersistentSettings, Value&gt;</code> 只接受 <code>PersistentSettings</code> 根模型。</li>
-        <li><strong>一个偏好散在四处、靠字符串对齐</strong>：键在 <code>Global.swift</code>，默认值一半在 <code>UserDefaults.plist</code>、一半在 <code>registerUserDefaults()</code>，界面在 storyboard 用 <code>values.&lt;键名&gt;</code> 再绑一遍。已有的错：<code>LyricsWindowFontSize</code> 注册成字符串 <code>"13"</code>；两个 <code>DesktopLyricsInsetBottom*</code> 默认值没人读；3 个键声明了没人用。</li>
-        <li><strong>变更通知的线程没有规矩</strong>：约 10 个订阅没有 <code>.receive(on:)</code>，跑在写入方线程。</li>
-        <li><strong>每一步都要能单独发版</strong>：存储换掉而界面不动，回归面最清楚。</li>
-      </ul>
+<p>这是设置迁移三步里的第二步（0005 换快捷键库 → 本提案换存储 → 0006 换界面）。方向已在 0006 的决策日志 （2026-12-14）里定下：接入 UIFoundation 的设置层，设置页用 SwiftUI。这一步单独存在的理由：</p>
+<ul><li><strong>0006 的页面需要一个带类型的可观察模型。</strong> UIFoundation 的 <code>AppSettings&lt;Root: PersistentSettings, Value&gt;</code> 只接受 <code>PersistentSettings</code> 根模型；<code>SettingsWindowController</code> 的页面也按它的分支组织。不先有模型，0006 只能对着 <code>UserDefaults</code> 的字符串键写 <code>Binding</code>，正是它要摆脱的东西。
+</li><li><strong>一个偏好散在四处，靠字符串对齐，没有编译期检查。</strong> 键名声明在 <code>LyricsX/Utility/Global.swift</code>；默认值一半在 <code>LyricsX/Supporting Files/UserDefaults.plist</code>、一半在 <code>AppDelegate.registerUserDefaults()</code>（<code>LyricsX/Component/AppDelegate.swift:580</code>）； 界面又在 storyboard 里用 <code>values.&lt;键名&gt;</code> 字符串绑一遍。已经积下的错：<code>LyricsWindowFontSize</code> 在 plist 里注册成字符串 <code>&quot;13&quot;</code>； <code>DesktopLyricsInsetBottom</code>、<code>DesktopLyricsInsetBottomEnabled</code> 还注册着默认值，代码里早已没人读；<code>lyricsWindowFontNameFallback</code>、 <code>appleMusicLyricsBackgroundMode</code>、<code>notifiedUpdateVersion</code> 三个键声明着，没有任何读写。
+</li><li><strong>设置变更通知跑在哪个线程没有规矩。</strong> 24 个订阅里，约 10 个没有 <code>.receive(on:)</code>（见前期调研），处理器跑在写入方的线程上。 进程内写入恰好都在主线程，所以现在没出事；<code>defaults write</code> 从别的进程改时线程不确定。
+</li><li><strong>每一步都要能单独发版</strong>（拆成三份提案时用户定的）。存储换掉而界面不动，是风险最小的切法：出问题只可能出在 数据迁移和读写路径上，界面一点没变，回归面清楚。
+</li></ul>
     </div>
   </details>
   <details>
-    <summary>键的盘点与线程</summary>
+    <summary>前期调研（含两个小实验）</summary>
     <div class="details-body">
-      <ul>
-        <li>99 个键：偏好 66、数据表 5、运行状态 7、旧键 14、系统的键 2、隐藏开关 2、没人读写 3。Global.swift 之外还有 <code>AppleMusicLyrics*</code>、<code>DesktopLyricsIgnoreSafeArea</code>、<code>KeyboardShortcuts_*</code>、<code>SU*</code>。</li>
-        <li>默认值：plist 注册 26 个；代码再注册 6 个颜色、2 个桌面歌词位置、2 个跟系统语言走的值。</li>
-        <li>绑定：<code>Preferences.storyboard</code> 41 条（4 个控制器，6 条颜色走值转换器），<code>Main.storyboard</code> 2 条；代码里经 <code>bind(_:withDefaultName:)</code> 的约 18 条。</li>
-        <li>线程：约 150 处在主线程，约 55 处在后台（<code>lyricsDisplay</code>、<code>musicScriptingQueue</code>、readQueue、非隔离 <code>Task</code>、<code>actor HighResolutionArtworkService</code>）。后台写的偏好只有 <code>lyricsCustomSavingPathBookmark</code>。</li>
-        <li>跨进程：Helper 只读 app 写进 <code>sharedDefaults</code> 的 3 个值；小组件不读用户设置；app 不沙盒。</li>
-      </ul>
-    </div>
-  </details>
-  <details>
-    <summary>UIFoundation 与依赖</summary>
-    <div class="details-body">
-      <ul>
-        <li><code>SettingsStore</code> 是 <code>@MainActor</code>，防抖 1 秒整份写盘；<code>load()</code> 读不出时返回 <code>.failed</code> 并暂停保存，<code>resumeSaving()</code> 解除。</li>
-        <li>设置层在 <code>Settings</code> trait 之后，最低 macOS 14；LyricsX 现钉 0.42.0，到 0.53.1 共 79 个提交，标题里没有标注破坏性改动。</li>
-        <li>swift-syntax 范围：swift-dependencies <code>509..&lt;605</code>、MetaCodable <code>509.1..&lt;605</code>、FrameworkToolbox <code>600..&lt;604</code>，现钉 603.0.2，都满足。</li>
-        <li>参考实现：RuntimeViewer 的 <code>RuntimeViewerSettings</code>。</li>
-      </ul>
-    </div>
-  </details>
-  <details open>
-    <summary>两个小实验</summary>
-    <div class="details-body">
-      <ul>
-        <li><strong>storyboard 的 <code>values.X</code> 绑定能否改指自定义代理</strong>：复选框 <code>value</code>、<code>enabled</code>、弹出菜单 <code>selectedIndex</code>、颜色井（带值转换器）四种绑定，加载、模型改、控件改、写回后重新挂观察，13 项全过；<code>run.sh</code> → <code>EXIT 0</code>。</li>
-        <li><strong><code>@Observable</code> 属性的 <code>didSet</code> 能否同步刷新快照</strong>：Swift 5 与 6 都可行，写完即可读，<code>onChange</code> 先于 <code>didSet</code>；解码也会触发 <code>didSet</code>，所以快照挂在被采用的模型上。两种模式都 <code>EXIT 0</code>。</li>
-      </ul>
+<ul><li><strong>键的盘点</strong>（<code>LyricsX/Utility/Global.swift:96–300</code>）：99 个 <code>UserDefaults.DefaultsKeys</code>。按去处分：
+<ul><li>偏好 66 个：设置窗口各页、状态菜单的开关、Lab 页能改的项。
+</li><li>数据表 5 个：<code>noSearchingTrackIds</code>、<code>noSearchingAlbumNames</code>、<code>lyricsSelectionOverrides</code>、<code>lyricsWrittenToMusic</code>、<code>playbackRouteLyricsOffsets</code>。
+</li><li>运行状态 7 个：<code>lyricsTranslationStatus</code>、<code>isShowLyricsHUD</code>、<code>appleMusicLyricsWindowPinned</code>、<code>desktopLyricsXPositionFactor</code>、 <code>desktopLyricsYPositionFactor</code>、<code>launchHelperTime</code>、<code>isInMASReview</code>。
+</li><li>为降级保留的旧键 14 个：10 个 <code>shortcut*</code>（0005 留下）、<code>musixmatchToken</code>、<code>appleMusicMediaUserToken</code>、<code>lyricsSourcePriorityEnabled</code>、 <code>aiLyricsTranslationEnabled</code>。
+</li><li>系统的键 2 个：<code>appleLanguages</code>、与它配对的 <code>selectedLanguage</code>（<code>PreferenceGeneralViewController.swift:73,152</code>）。
+</li><li>隐藏开关 1 个：<code>menuBarLyricsScrollFramesPerSecond</code>。<code>lyricsSearchPanelLayout</code> 也算这一类：Lab 页能改，但它是比较两种 布局用的临时开关，比较完要删落选的那个，而且文档承诺 <code>defaults write</code> 立即生效（<code>LyricsXPackage/Sources/LyricsXFoundation/LyricsSearchPanelLayout.swift:5</code>）。
+</li><li>没人读写的 3 个：<code>lyricsWindowFontNameFallback</code>、<code>appleMusicLyricsBackgroundMode</code>、<code>notifiedUpdateVersion</code>。
+</li><li>Global.swift 之外还有只靠 <code>defaults write</code> 打开的隐藏开关：<code>AppleMusicLyrics{Cascade,DeselectedLineOpacity,Sweep}Variant</code>、 <code>AppleMusicLyricsStructuredEmphasisPolicy</code>（<code>AnimationVariants.swift</code>）、<code>AppleMusicLyricsBackdropVariant</code>、 <code>AppleMusicLyricsDiagnosticsEnabled</code>、<code>DesktopLyricsIgnoreSafeArea</code>（<code>KaraokeLyricsController.swift:112</code>），以及库自己的 <code>KeyboardShortcuts_*</code>、Sparkle 的 <code>SU*</code>。
+</li></ul>
+</li><li><strong>默认值有两处来源</strong>：<code>UserDefaults.plist</code> 注册 26 个；<code>AppDelegate.registerUserDefaults()</code> 再注册 6 个颜色、两个桌面歌词位置， 以及两个跟系统语言走的值（<code>preferBilingualLyrics</code> 在中文系统为真，<code>chineseConversionIndex</code> 在繁体系统为 2）。没注册的键读出 GenericID 的零值；个别读取点另有兜底，如 <code>defaults[.lyricsPriorityWindow] ?? 5</code>（<code>AppController.swift:709</code>）。
+</li><li><strong>界面绑定</strong>：<code>Preferences.storyboard</code> 41 条 <code>values.&lt;键名&gt;</code> 绑定，分属 4 个 <code>&lt;userDefaultsController&gt;</code>（<code>Preferences.storyboard:737,1143,1309</code> 等）， 涉及通用页 12 个键、显示页 12 个、Lab 页 13 个、过滤页 1 个（3 个键各绑了两处）；6 条颜色绑定用值转换器 <code>LyricsXSecureColorUnarchiveTransformer</code>。 <code>Main.storyboard</code> 1 个控制器、2 条绑定。代码里经 <code>LyricsX/Utility/Observation.swift:105–160</code> 的 <code>bind(_:withDefaultName:)</code> 直接绑到 <code>UserDefaults.standard</code> 的有：<code>KaraokeLyricsController.swift:72–83</code>（10 条）、<code>LyricsHUDViewController.swift:51–54</code>（4 条）、 <code>PreferenceLabViewController.swift:87–91</code>（4 条）、<code>PreferenceSourceViewController.swift:55</code>、<code>TouchBarLyricsController.swift:19</code>、 <code>AppDelegate.swift:124</code>。
+</li><li><strong>读写在哪个线程</strong>（只读排查全部约 180 处）：约 150 处在主线程。约 55 处在后台：
+<ul><li><code>DispatchQueue.lyricsDisplay</code>：桌面歌词（<code>KaraokeLyricsController.swift:193–249</code>）、菜单栏（<code>MenuBarLyricsController.swift:317,339</code>）、 Touch Bar、小组件快照（<code>AppController.swift:1986–2051</code>）、<code>currentTrackChanged</code> 里的本地查找与搜索请求、AI 翻译请求的构造。 <code>performOnLyricsDisplayQueue</code> 会 <code>sync</code> 到这个队列，从主线程调用时闭包也在队列上下文里。
+</li><li><code>musicScriptingQueue</code>（写进 Music、记手选）、本地歌词菜单的 readQueue、非隔离 <code>Task {}</code> 的全局执行器、 <code>actor HighResolutionArtworkService</code>。
+</li><li>后台读到的偏好：<code>globalLyricsOffset</code>、<code>preferredLyricsTranslationLanguage</code>、<code>preferBilingualLyrics</code>、<code>desktopLyricsEnabled</code>、 <code>disableLyricsWhenPaused</code>、<code>desktopLyricsOneLineMode</code>、<code>menuBarHidesLyricsWhenPaused</code>、<code>menuBarKaraokeProgressEnabled</code>、 <code>lyricsFilterEnabled</code>/<code>lyricsFilterKeys</code>、存储路径三键、<code>loadLyricsBesideTrack</code>、<code>ignoreCachedLyricsLibrary</code>、 <code>stripSearchTitleBracketsEnabled</code>、翻译引擎与 AI 的四个参数、<code>highResolutionPanelArtworkEnabled</code>、<code>appleMusicStorefront</code>。
+</li><li>后台写的偏好只有一个：<code>lyricsCustomSavingPathBookmark</code>，读到过期书签时在读线程上续期重写（<code>Utility/Extension.swift:190</code>）。 另外几处后台写都是留在 <code>UserDefaults</code> 的键（<code>lyricsTranslationStatus</code>、两张数据表）。
+</li><li><code>Global.swift</code> 的 <code>lyricsHasHigherPriority</code>、<code>effectiveQuality</code> 及加分函数只在主线程调用。
+</li></ul>
+</li><li><strong>订阅</strong>：24 个，用 GenericID 的 <code>publisher(for:)</code> / <code>observeDefaults</code>，底层是 KVO（GenericID <code>DefaultsPublisher.swift:100</code>），处理器跑在写入方线程。 没有 <code>.receive(on:)</code> 的：<code>AppController.swift:262</code>、<code>MenuBarLyricsController.swift:155</code>、<code>KaraokeLyricsController.swift:85,88,94</code>、 <code>AppDelegate.swift:149–165</code>、<code>SelectedPlayer.swift:24</code>、<code>ChineseConverter+Singleton.swift:11</code>、<code>Utility/Extension.swift:278</code>、 <code>LyricsHUDViewController.swift:56</code>。<code>PreferenceLabViewController.swift:146</code> 还监听 <code>UserDefaults.didChangeNotification</code>。
+</li><li><strong>跨进程</strong>：LyricsXHelper 只从 <code>sharedDefaults</code>（suite <code>com.JH.LyricsX.shared</code>）读 3 个值，由 <code>AppDelegate.swift:149–205</code> 主动写入； 小组件扩展只从 App Group 读 <code>WidgetDataStore</code> 快照，不读用户设置。app 不沙盒（两份 entitlements 都关了 app-sandbox）。
+</li><li><strong>UIFoundation 的设置层</strong>（本地检出 <code>/Volumes/Repositories/Private/Personal/Library/Multi/UIFoundation</code>，0.53.1）：
+<ul><li><code>Sources/UIFoundationSettings</code>：<code>PersistentSettings</code> 要求 <code>static var store</code>；<code>SettingsStore</code> 是 <code>@MainActor @Observable</code>， 观察 <code>accessPersistedValues()</code> 读到的属性，变化后防抖 1 秒整份写盘；<code>load()</code> 有同步与异步两个重载，读不出时返回 <code>.failed</code>。 0.53.1 读不出时<strong>不会</strong>暂停保存；暂停保存与 <code>resumeSaving()</code> 只在 UIFoundation 还没发版的 main 上。
+</li><li><code>FileSystemSettingsStorage(applicationDirectoryName:fileName:searchPathDirectory:)</code> 写 <code>&lt;Application Support&gt;/&lt;目录&gt;/Settings.json</code>。
+</li><li>两个模块都在包的 <code>Settings</code> trait 之后，最低 macOS 14。LyricsX 现在钉 0.42.0，trait 只开了 <code>AppleInternal</code> （Xcode 工程的包引用与 <code>LyricsXPackage/Package.swift:102–108</code> 两处）。0.42.0 到 0.53.1 共 79 个提交，提交标题里没有标注破坏性改动。
+</li><li>使用规范是 UIFoundation 插件的 <code>uifoundation-settings-layer</code> skill：分支必须是 struct（否则嵌套写入不触发保存）； 经 swift-dependencies 的 <code>\.settings</code> 取 <code>SettingsAccess</code>，不写静态便捷访问器；用 MetaCodable 让缺键的旧文件也能解码。
+</li><li>参考实现：RuntimeViewer 的 <code>RuntimeViewerPackages/Sources/RuntimeViewerSettings/Settings.swift</code>（<code>@Observable @Codable</code> 根模型、 <code>@Default</code> 分支、<code>load()</code> 里一次性迁移旧 <code>UserDefaults</code>）。
+</li></ul>
+</li><li><strong>依赖兼容</strong>：swift-dependencies 要求 swift-syntax <code>509.0.0..&lt;605.0.0</code>，MetaCodable 要求 <code>509.1.0..&lt;605.0.0</code>， FrameworkToolbox 要求 <code>600.0.0..&lt;604.0.0</code>；LyricsX 现钉 603.0.2，三者都满足。swift-dependencies 会带进 combine-schedulers、 swift-clocks、swift-concurrency-extras、xctest-dynamic-overlay。
+</li><li><strong>小实验：storyboard 的 <code>values.X</code> 绑定能否改指一个自定义对象</strong> —— 做法：一个最小 storyboard，把 <code>&lt;userDefaultsController&gt;</code> 换成 <code>customObject</code>，它的 <code>values</code> 是重写 <code>value(forKey:)</code> / <code>setValue(_:forKey:)</code>、手动发 KVO 的代理，背后是 <code>@Observable</code> 模型； 复选框 <code>value</code>、<code>enabled</code>、弹出菜单 <code>selectedIndex</code>、颜色井 <code>value</code>（带归档 Data ↔ NSColor 的值转换器）四种绑定，经 LaunchServices 启动的 <code>.app</code> 里逐项检查；结论：13 项全过——加载时显示模型值、模型改后控件跟着变、点控件写回模型、写回后观察照常重新挂上， <code>ibtool</code> 编译无告警；证据：<code>/tmp/spikes/SettingsBindingBridge/run.sh</code> → <code>EXIT 0</code>，<code>KVO notifications posted = 9</code>；不建分支（与项目代码无关，放 <code>/tmp/spikes</code>）。
+</li><li><strong>小实验：<code>@Observable</code> 属性上的 <code>didSet</code> 能否同步刷新给后台读的快照</strong> —— 做法：<code>@Observable</code> 类的分支属性挂 <code>didSet</code>，把值写进 <code>OSAllocatedUnfairLock</code> 保护的快照，Swift 5 与 6 两种语言模式各编一次；结论：嵌套写入、按 key path 写入都会触发，写入一返回快照 就是新值，后台队列可读；Observation 的 <code>onChange</code> 先于 <code>didSet</code> 运行；<strong>解码（<code>init(from:)</code>）也会触发 <code>didSet</code></strong>，所以快照不能是全局的， 只能挂在 store 采用的那个实例上；证据：<code>/tmp/spikes/ObservableDidSetMirror/main.swift</code> → 两种模式都 <code>EXIT 0</code>， <code>snapshot count after decoding a payload with count 5 = 5</code>。
+</li></ul>
     </div>
   </details>
 </section>
 
 <section id="impact">
   <h2>影响</h2>
-  <h3>用户可见变化</h3>
-  <ul>
-    <li>正常使用看不出变化，升级后的设置原样保留。</li>
-    <li>迁过去的 66 项不能再用 <code>defaults write</code> 改，要改得退出 app 后编辑 <code>Settings.json</code>；隐藏开关照旧用 <code>defaults write</code>。</li>
-  </ul>
-  <h3>可发现性</h3>
-  <p>不涉及：没有新功能，也没有新设置项。</p>
-  <h3>数据与配置兼容</h3>
-  <ul>
-    <li>升级后第一次启动迁移用户设过的值；没设过的取模型默认值，与升级前看到的一样。</li>
-    <li><strong>默认值会被写进文件</strong>：「偏好双语歌词」「简繁转换」不再跟着之后的系统语言变；以后改某项默认值，老用户不会自动拿到，要另写迁移。</li>
-    <li><strong>降级</strong>：旧键保留、不再写，降级回旧版看到的是升级前的设置（用户已接受）。</li>
-    <li><strong>文件读不出</strong>：改名留存，从 <code>UserDefaults</code> 重新迁移，之后照常保存；不弹窗，只记日志。</li>
-  </ul>
-  <h3>发布</h3>
-  <ul>
-    <li>不新增权限、entitlement 或隐私清单条目；新增的包都静态链接。发版前照常手动跑一次 CI 试运行。</li>
-    <li>发布说明写一句「降级回旧版时，设置会回到升级前的样子」，和 0005 的「快捷键需要重新设置」一起放在前面。</li>
-  </ul>
+<h3>用户可见变化</h3>
+<ul><li>正常使用看不出任何变化：设置窗口、菜单、快捷键、默认值都和以前一样，升级后的设置原样保留。
+</li><li>迁过去的 66 项不能再用 <code>defaults write com.JH.LyricsX &lt;键&gt; …</code> 改；要改得改 <code>Settings.json</code>（退出 app 后编辑）。 隐藏开关（<code>AppleMusicLyrics*</code>、<code>DesktopLyricsIgnoreSafeArea</code>、<code>MenuBarLyricsScrollFramesPerSecond</code>、<code>LyricsSearchPanelLayout</code>）照旧用 <code>defaults write</code>。
+</li><li>macOS 14 上「Apple Music 风格歌词窗口」的开关是灰的（要 macOS 15），以前只能靠 <code>defaults write</code> 打开；迁走后改为退出 app 编辑 <code>Settings.json</code> 的 <code>lyricsWindow.useAppleMusicLyricsWindow</code>，已裁决清单里那条已补记。
+</li></ul>
+<h3>可发现性</h3>
+<p>不涉及：没有新功能，也没有新设置项。</p>
+<h3>数据与配置兼容</h3>
+<ul><li>升级后第一次启动，从 <code>UserDefaults</code> 迁移用户设过的值；没设过的项取模型默认值，与升级前看到的一样。
+</li><li><strong>默认值会被写进文件。</strong> <code>SettingsStore</code> 每次整份保存，没设过的项也带上当时的默认值，所以：
+<ul><li>「偏好双语歌词」「简繁转换」不再跟着之后的系统语言变化；
+</li><li>以后的版本改某项默认值，老用户不会自动拿到，要改得另写迁移。
+</li></ul>
+</li><li><strong>降级</strong>：旧键原样保留、此后不再写，所以降级回旧版看到的是升级前的设置，升级后的改动不会带过去（用户已接受）。 反方向同理：降级后在旧版里改的设置写在 <code>UserDefaults</code>，再升级时 <code>Settings.json</code> 已经存在，不会再迁移，这些改动也带不回来。 <code>aiLyricsTranslationEnabled</code> 也不再随引擎同步。
+</li><li><strong>文件读不出</strong>：改名成 <code>Settings.unreadable-&lt;时间&gt;.json</code> 留着，从 <code>UserDefaults</code> 重新迁移（升级前的值），之后照常保存；不弹窗，只记日志。
+</li><li>迁移里个别值类型对不上：跳过那一项、保留默认值，记日志，不影响其余项。
+</li></ul>
+<h3>发布</h3>
+<ul><li>不新增权限、entitlement 或隐私清单条目；app 不沙盒，写 Application Support 不需要授权。
+</li><li>发版用的项目版本表里 FrameworkToolbox 从 0.15.0 升到 0.21.0（UIFoundation 0.53.1 要求至少 0.19.0）。日常的 workspace 构建本来就用 0.21.0； 它的 0.14.0 修过 macOS 26.4 以下的启动崩溃，发版前在 macOS 15 虚拟机上确认 Release 能启动。
+</li><li>新增的 Swift 包都静态链接进 app，不新增 framework；UIFoundation 只多编进 <code>UIFoundationSettings</code>。发版前照常手动跑一次 CI 试运行， 确认签名与公证不受影响。
+</li><li>这一版的发布说明要写一句「从这一版降级回旧版时，设置会回到升级前的样子」（与 0005 的「快捷键需要重新设置」同一版的话一起写在前面）。
+</li></ul>
 </section>
 
 <section id="steps">
   <h2>落地步骤</h2>
-  <p>每步带验收，证据在实现时填进原文。</p>
-  <ol class="step-list">
-    <li><p class="step-title">1 只升 UIFoundation、加依赖，不动任何设置</p><dl><dt>依赖</dt><dd>无</dd><dt>行为</dt><dd>appBuildsAgainstUIFoundation0531WithSettingsTrait；packageResolvesSwiftDependenciesAndMetaCodable；noOtherDependencyMoves</dd><dt>验收</dt><dd>删 agent DerivedData 后经 workspace 做 Debug 与 Release 构建 → 退出码 0，日志含 -DSettings，Package.resolved 只动 UIFoundation 与新包；要你看：面板进度条拖动、点击跳转正常</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
-    <li><p class="step-title">2 建 LyricsXSettings：模型、分支、快照、访问层、依赖入口</p><dl><dt>依赖</dt><dd>步骤 1</dd><dt>行为</dt><dd>aNestedWriteReachesStorage；snapshotHasTheNewValueWhenTheWriteReturns；snapshotIsReadableFromABackgroundQueue；decodingAModelLeavesTheLiveSnapshotAlone；loadReattachesTheRelayAndRefreshesTheWholeSnapshot；publisherSendsTheCurrentValueThenEachDistinctChange；aFileMissingKeysDecodesWithDefaults；defaultsMatchWhatUserDefaultsReturnedBefore</dd><dt>验收</dt><dd>swift test --filter LyricsXSettingsTests → 退出码 0，测试名都在通过列表里</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
-    <li><p class="step-title">3 一次性迁移</p><dl><dt>依赖</dt><dd>步骤 2</dd><dt>行为</dt><dd>migrationCopiesOnlyValuesTheUserSet；colourBytesAreCopiedUnchanged；anIntegerStoredAsAStringIsMigrated；anEngineNeverChosenFollowsTheOldAISwitch；aMismatchedTypeIsSkippedAndLogged；noMigrationWhenTheFileExists；userDefaultsAreLeftUntouched；anUnreadableFileIsMovedAsideAndTheOldValuesMigrated；theFileIsWrittenRightAfterMigrating</dd><dt>验收</dt><dd>包测试退出码 0；RealDefaultsMigrationProbe 用 defaults export 出的本机 Debug 域逐键比对 → mismatches: 0</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
-    <li><p class="step-title">4 Cocoa Bindings 代理</p><dl><dt>依赖</dt><dd>步骤 2</dd><dt>行为</dt><dd>bindingValuesReadTheModelUnderOldKeyNames；aBindingWriteUpdatesTheModel；aModelWritePostsKVOOnlyForChangedKeys；colourKeysVendArchivedData；everyStoryboardBindingKeyHasAnEntry</dd><dt>验收</dt><dd>包测试退出码 0（只用 KVC/KVO，不开窗口）</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
-    <li class="checkpoint"><p class="step-title">C1 检查点：模型、迁移、代理合起来能接住真实设置</p><dl><dt>依赖</dt><dd>步骤 2、3、4</dd><dt>验收</dt><dd>迁移本机 Debug 域后经代理按旧键名逐个读回，与 defaults read 比对 → mismatches: 0</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
-    <li><p class="step-title">5 启动时加载、退出时保存</p><dl><dt>依赖</dt><dd>C1</dd><dt>行为</dt><dd>settingsLoadBeforeAppControllerStarts；quittingWritesPendingChanges</dd><dt>验收</dt><dd>Debug 构建退出码 0；后台启动 Debug app 后正常退出，Settings.json 与 defaults export 逐键比对 → mismatches: 0</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
-    <li><p class="step-title">6 后台读者改读快照，后台写回主线程</p><dl><dt>依赖</dt><dd>步骤 5</dd><dt>行为</dt><dd>backgroundReadersNeverTouchSettingsAccess；bookmarkRenewalWritesOnTheMainThread</dd><dt>验收</dt><dd>临时严格并发构建里涉及 SettingsAccess 的隔离诊断 → 0 条，关回去构建退出码 0；要你看：播放一首有歌词的歌，桌面歌词、菜单栏、Touch Bar 正常，没有主线程断言</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
-    <li><p class="step-title">7 主线程读写与订阅换成 settings</p><dl><dt>依赖</dt><dd>步骤 5</dd><dt>行为</dt><dd>noMovedKeyIsReadThroughUserDefaults；subscribersFireOnTheMainThread</dd><dt>验收</dt><dd>构建退出码 0；脚本搜 66 个迁走键的旧用法 → 0 处</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
-    <li><p class="step-title">8 界面绑定改指代理</p><dl><dt>依赖</dt><dd>步骤 4、7</dd><dt>行为</dt><dd>storyboardsHaveNoUserDefaultsController；codeBindingsTargetSettingsBindingValues</dd><dt>验收</dt><dd>确认 Xcode 没开着这两份 storyboard 再改；&lt;userDefaultsController → 0 处，xmllint 通过，构建退出码 0 且无 storyboard 告警</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
-    <li class="checkpoint"><p class="step-title">C2 检查点：整个 app 跑在新存储上</p><dl><dt>依赖</dt><dd>步骤 6、7、8</dd><dt>验收</dt><dd>Settings.json 与迁移前 defaults export 逐键一致 → mismatches: 0；要你看：偏好各页、改一项重开仍在、菜单开关、桌面歌词、菜单栏、歌词窗口、播放、隐藏开关仍生效</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
-    <li><p class="step-title">9 删旧声明与旧默认值，补文档</p><dl><dt>依赖</dt><dd>C2</dd><dt>行为</dt><dd>movedKeysAreDeclaredOnlyInLyricsXSettings；registeredDefaultsCoverOnlyKeptKeys</dd><dt>验收</dt><dd>构建与 LyricsXSettingsTests 退出码 0；UserDefaults.plist 只剩仍在 UserDefaults 的键</dd><dt>证据</dt><dd>实现时填</dd></dl></li>
-  </ol>
+<ol class="step-list"><li><strong>只升 UIFoundation、加依赖，不动任何设置</strong>（完成） —— 改动地图里 pbxproj、两份 <code>Package.resolved</code>、<code>LyricsXPackage/Package.swift</code> 的依赖部分
+<ul><li>依赖：无
+</li><li>行为：appBuildsAgainstUIFoundation0531WithSettingsTrait；packageResolvesSwiftDependenciesAndMetaCodable；noOtherDependencyMoves
+</li><li>验收：删 agent DerivedData 后经 workspace 做 Debug 与 Release 构建 → 两次退出码 0，构建日志含 <code>-DSettings</code>，<code>Package.resolved</code> 的 diff 只有 UIFoundation 与新增的包； 要你看：Apple Music 风格歌词面板的进度条拖动、点击跳转正常（<code>PlaybackScrubberProbes</code> 会在进程内开窗口，按约定不从终端跑）
+</li><li>证据：删产物目录后 <code>swift-xcode-build build --workspace … --configuration Debug</code> → 退出码 0（42 s），<code>Release</code> → 退出码 0（1 m 29 s，Developer ID 签名 <code>codesign --verify</code> 通过）； UIFoundation 各 target 的编译命令含 <code>-DAppleInternal -DSettings</code>、<code>-user-module-version 0.53.1</code>；版本表只新增 swift-dependencies 1.17.2 一族、MetaCodable 1.6.2（带 swift-argument-parser 1.8.2）， UIFoundation → 0.53.1，项目那份另有 FrameworkToolbox 0.15.0 → 0.21.0（见决策日志）。要你看：面板进度条。
+</li></ul>
+</li><li><strong>建 <code>LyricsXSettings</code>：模型、分支、快照、访问层、依赖入口</strong>（完成） —— <code>Settings.swift</code>、<code>Settings+Branches.swift</code>、<code>ArchivedColor.swift</code>、<code>SettingsSnapshot.swift</code>、<code>SettingsAccess.swift</code>（不含迁移）、<code>SettingsAccess+DependencyValues.swift</code>、<code>InMemorySettingsStorage.swift</code>、测试 target
+<ul><li>依赖：步骤 1
+</li><li>行为：aNestedWriteReachesStorage；snapshotHasTheNewValueWhenTheWriteReturns；snapshotIsReadableFromABackgroundQueue；decodingAModelLeavesTheLiveSnapshotAlone； loadReattachesTheRelayAndRefreshesTheWholeSnapshot；publisherSendsTheCurrentValueThenEachDistinctChange；aFileMissingKeysDecodesWithDefaults； defaultsMatchWhatUserDefaultsReturnedBefore（对照 <code>UserDefaults.plist</code> 与 <code>registerUserDefaults()</code> 的值、读取点兜底）
+</li><li>验收：<code>cd LyricsXPackage &amp;&amp; swift test --scratch-path &lt;agent 目录&gt; --filter LyricsXSettingsTests</code> → 退出码 0，上述测试名都在通过列表里
+</li><li>证据：<code>LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsXSettingsTests</code> → 退出码 0，<code>Test run with 14 tests … passed</code>（8 条行为测试另加 6 条）； 空实现时 9 条快照、加载、订阅测试失败；把 <code>lyricsWindowFontSize</code> 默认值改成 12，对照测试变红并指出该键。app Debug 构建（链接 <code>LyricsXSettings</code>）→ 退出码 0。
+</li></ul>
+</li><li><strong>一次性迁移</strong>（完成） —— <code>LegacySettingsKey.swift</code>（迁移部分）、<code>SettingsMigration.swift</code>、<code>SettingsAccess.load()</code>
+<ul><li>依赖：步骤 2
+</li><li>行为：migrationCopiesOnlyValuesTheUserSet；colourBytesAreCopiedUnchanged；anIntegerStoredAsAStringIsMigrated；anEngineNeverChosenFollowsTheOldAISwitch； aMismatchedTypeIsSkippedAndLogged；noMigrationWhenTheFileExists；userDefaultsAreLeftUntouched；anUnreadableFileIsMovedAsideAndTheOldValuesMigrated； theFileIsWrittenRightAfterMigrating
+</li><li>验收：包测试退出码 0；再用真实数据跑一次：<code>defaults export dev.JH.LyricsX</code> 导出本机 Debug 域给探针 <code>RealDefaultsMigrationProbe</code> （设 <code>LYRICSX_SETTINGS_MIGRATION_DOMAIN</code> 才跑），逐键比对迁移结果与原值 → 打印 <code>mismatches: 0</code>
+</li><li>证据：<code>swift test --filter LyricsXSettingsTests</code> → 退出码 0，<code>29 tests … passed</code>；桩实现下 9 条迁移测试失败。 <code>RealDefaultsMigrationProbe</code> 用 <code>defaults export</code> 出的两个域各跑一次 → 退出码 0：Debug 域 <code>copied: 10</code>、Release 域 <code>copied: 18</code>，都是 <code>skipped: []</code>、<code>mismatches: 0</code> （真实数据里没有颜色键，颜色由单元测试覆盖）。app Debug 构建 → 退出码 0。
+</li></ul>
+</li><li><strong>Cocoa Bindings 代理</strong>（完成） —— <code>LegacySettingsKey.swift</code>（绑定部分）、<code>SettingsBindingValues.swift</code>
+<ul><li>依赖：步骤 2
+</li><li>行为：bindingValuesReadTheModelUnderOldKeyNames；aBindingWriteUpdatesTheModel；aModelWritePostsKVOOnlyForChangedKeys；colourKeysVendArchivedData； everyStoryboardBindingKeyHasAnEntry（解析两份 storyboard 的 <code>values.X</code>）
+</li><li>验收：包测试退出码 0（代理只用 KVC/KVO，不开窗口）
+</li><li>证据：<code>swift test --filter LyricsXSettingsTests</code> → 退出码 0，<code>41 tests … passed</code>；桩实现下 12 条新测试里 11 条失败。另有 <code>NSObject.bind</code> 的双向测试 （颜色走 <code>SecureColorUnarchiveTransformer</code>、布尔走 <code>NSNegateBoolean</code>）。app Debug 构建 → 退出码 0，<code>otool -ov</code> 里类名是纯名字 <code>SettingsBindingController</code>。
+</li></ul>
+</li><li>C1. <strong>检查点：模型、迁移、代理合起来能接住真实设置</strong>（完成） —— 依赖：步骤 2、3、4
+<ul><li>验收：<code>RealDefaultsMigrationProbe</code> 迁移本机 Debug 域后，经 <code>SettingsBindingValues</code> 按旧键名逐个读回，与 <code>defaults read</code> 的值比对 → <code>mismatches: 0</code>
+</li><li>证据：新增 <code>realDefaultsBindingReadBackProbe</code>（经 <code>SettingsAccess.load</code> 从真实域迁移，再经代理按旧键名读回），Debug、Release 两个导出域各跑一次 → 退出码 0： <code>migrated(copiedKeyCount: 10 / 18, skippedKeys: [])</code>，比了 6 / 11 个被绑定的键，<code>binding mismatches: 0</code>。
+</li></ul>
+</li><li><strong>启动时加载、退出时保存</strong>（完成，启动验收转为要你看） —— <code>AppDelegate.swift</code>（<code>load()</code>、<code>flushSynchronously()</code>）
+<ul><li>依赖：C1
+</li><li>行为：settingsLoadBeforeAppControllerStarts；quittingWritesPendingChanges（这一步 app 其余代码仍读旧 <code>UserDefaults</code>；两条由读 <code>AppDelegate.swift</code> 源码的守卫测试守住）
+</li><li>验收：Debug 构建退出码 0；在后台启动 Debug app、正常退出 → <code>~/Library/Application Support/dev.JH.LyricsX/Settings.json</code> 出现， 脚本把它与 <code>defaults export dev.JH.LyricsX</code> 逐键比对 → <code>mismatches: 0</code>（会在本机 Debug 域生成这份文件，<code>UserDefaults</code> 不受影响）
+</li><li>证据：Debug 构建 → 退出码 0；<code>LyricsXSettingsTests</code> → 退出码 0（42 条，含 <code>flushSynchronouslyWritesBeforeItReturns</code>）。<code>applicationDidFinishLaunching</code> 里的顺序： 两段 <code>UserDefaultsMigrator</code> → <code>registerUserDefaults()</code> → <code>settings.load(legacyDomainName:)</code>（记日志）→ <code>AppController.shared</code>；<code>applicationWillTerminate</code> 末尾 <code>flushSynchronously()</code>。 启动验收没跑：用户从 Xcode 跑的同 bundle ID 的 Debug 版正开着，再起一个会抢同一份设置，退出时还可能关掉用户那个；改为要你看（见 C2）。
+</li></ul>
+</li><li><strong>后台读者改读快照，后台写回主线程</strong>（完成） —— 改动地图里步骤 6 的各行
+<ul><li>依赖：步骤 5
+</li><li>行为：后台读者不碰 <code>SettingsAccess</code>（一次性验证：严格并发构建；常驻防线是 Debug 下 <code>SettingsAccess</code> 的 <code>dispatchPrecondition</code>，以及后台写正在用的模型时的 trap）； 书签续期回主线程、只盖旧书签 → <code>aRenewedBookmarkReplacesTheStaleOneItWasMadeFrom</code>、<code>aRenewedBookmarkLeavesAFolderChosenSinceAlone</code>、<code>aRenewedBookmarkLeavesAClearedFolderAlone</code> （写回方法是 <code>@MainActor</code> 的 <code>SettingsAccess.replaceCustomSavingPathBookmark</code>，由编译器挡住后台调用）
+</li><li>验收：临时 <code>SWIFT_STRICT_CONCURRENCY=complete</code> 构建，<code>grep</code> 构建日志里涉及 <code>SettingsAccess</code> 的隔离诊断 → 0 条，关回去后 Debug 构建退出码 0； 要你看：播放一首有歌词的歌，桌面歌词、菜单栏歌词、Touch Bar 正常，Console 里没有 <code>dispatchPrecondition</code> 断言
+</li><li>证据：<code>-- SWIFT_STRICT_CONCURRENCY=complete</code> 的 Debug 构建 → 退出码 0，app 代码 158 条隔离诊断里涉及 <code>settings</code> / <code>SettingsAccess</code> / <code>SettingsSnapshot</code> 的 0 条； 反向验证（把 <code>adjustedOffset</code> 临时改成经 <code>\.settings</code> 读）→ 退出码 65，<code>Main actor-isolated subscript … from a nonisolated context</code>。正常 Debug 构建 → 退出码 0， <code>LyricsXSettingsTests</code> → 退出码 0。播放验收转为要你看（见 C2）。
+</li></ul>
+</li><li><strong>主线程读写与订阅换成 <code>settings</code></strong>（完成） —— 改动地图里步骤 7 的各行
+<ul><li>依赖：步骤 5
+</li><li>行为：noMovedKeyIsReadThroughUserDefaults（app 源码里不再以字符串出现迁走的键名，除了列明的例外）； 订阅在主线程触发 → <code>changesSendNothingAtFirstThenOnceForEachWriteThatChangesAWatchedValue</code>
+</li><li>验收：Debug 构建退出码 0；脚本在 <code>LyricsX/</code> 里搜 66 个迁走键的 <code>defaults[.键]</code>、<code>publisher(for:</code>、<code>observeDefaults</code> 用法 → 0 处
+</li><li>证据：Debug 构建 → 退出码 0；搜索脚本（6 类写法加 5 个 <code>UserDefaults</code> 便利属性，对改动前的 HEAD 报 144 处）→ <code>swift files scanned: 72</code>、<code>findings: 0</code>； <code>LyricsXSettingsTests</code> → 退出码 0（43 条，新增的 <code>changesSendNothingAtFirstThenOnceForEachWriteThatChangesAWatchedValue</code> 断言处理器跑在主线程）； 严格并发构建里设置相关隔离诊断 0 条（第一次查出 <code>LyricsHUDViewController</code> 的 <code>awakeFromNib</code> 一处，已改）。
+</li></ul>
+</li><li><strong>界面绑定改指代理</strong>（完成） —— 两份 storyboard、<code>Observation.swift</code>、代码绑定所在的 6 个文件
+<ul><li>依赖：步骤 4、7
+</li><li>行为：storyboardsHaveNoUserDefaultsController；codeBindingsTargetSettingsBindingValues
+</li><li>验收：先确认 Xcode 没开着这两份 storyboard，再改；两份 storyboard 里 <code>&lt;userDefaultsController</code> → 0 处，<code>xmllint</code> 通过，Debug 构建退出码 0 且没有 storyboard 告警
+</li><li>证据：两份 storyboard 的 diff 只有 5 个 <code>&lt;userDefaultsController&gt;</code> → <code>&lt;customObject … customClass=&quot;SettingsBindingController&quot;/&gt;</code>；<code>&lt;userDefaultsController</code> 0 / 0 处，<code>xmllint</code> 通过； Debug、Release 构建 → 退出码 0，Release 主可执行文件 <code>nm</code> 有 <code>_OBJC_CLASS_$_SettingsBindingController</code>；ibtool 诊断改前改后逐行相同（Main 1 条、Preferences 24 条都是原有的）； <code>LyricsXSettingsTests</code> → 退出码 0（46 条，3 条新测试改前失败）。
+</li></ul>
+</li><li>C2. <strong>检查点：整个 app 跑在新存储上</strong>（自动部分完成，启动与手工核对要你看） —— 依赖：步骤 6、7、8
+<ul><li>验收：后台启动 Debug app、正常退出，<code>Settings.json</code> 与迁移前的 <code>defaults export</code> 逐键一致 → <code>mismatches: 0</code>； 要你看（清单）：偏好设置各页的勾选、颜色、弹出菜单与升级前一致；改一项、退出重开仍在；状态菜单的开关、桌面歌词、菜单栏歌词、 歌词窗口、播放一首歌都正常；<code>defaults write</code> 改一个隐藏开关仍然生效
+</li><li>证据：不启动 app 能做的都过了——Debug、Release 构建退出码 0，<code>LyricsXSettingsTests</code> 46 条通过，C1 的真实域迁移与代理读回 <code>mismatches: 0</code>。 启动比对与手工清单没跑：用户从 Xcode 跑的同 bundle ID 的 Debug 版一直开着。另要看：状态菜单里「菜单栏歌词」「桌面歌词」两个勾选（Main.storyboard 在 <code>load()</code> 之前加载，靠换模型时的 KVO 跟上）。
+</li></ul>
+</li><li><strong>删旧声明与旧默认值，补文档</strong>（完成） —— <code>Global.swift</code>、<code>UserDefaults.plist</code>、<code>registerUserDefaults()</code>、<code>CLAUDE.md</code>、<code>Documentations/Internal/SettingsStorage.md</code>、两份索引
+<ul><li>依赖：C2
+</li><li>行为：movedKeysAreDeclaredOnlyInLyricsXSettings；registeredDefaultsCoverOnlyKeptKeys
+</li><li>验收：Debug 构建与 <code>LyricsXSettingsTests</code> 退出码都是 0；<code>plutil -p UserDefaults.plist</code> 只剩仍在 <code>UserDefaults</code> 的键
+</li><li>证据：Debug 构建 → 退出码 0；<code>LyricsXSettingsTests</code> → 退出码 0（48 条，两条新测试删之前分别失败 2、3 处）；翻译引擎策略的 7 条测试 → 退出码 0； <code>plutil -p UserDefaults.plist</code> → <code>{ LyricsSourcePriorityEnabled =&gt; false, NSApplicationCrashOnExceptions =&gt; true }</code>。
+</li></ul>
+</li></ol>
 </section>
 
 <section id="results">
   <h2>实测结果</h2>
-  <p>实现后填写。</p>
+<p>最终验证（Ultra，Xcode 27.2，功能树的 workspace）：</p>
+<div class="table-wrap"><table><thead><tr><th>验证</th><th>命令</th><th>结果</th></tr></thead><tbody>
+<tr><td>Debug 构建</td><td><code>swift-xcode-build build --workspace … --configuration Debug</code></td><td>退出码 0，app 代码无警告</td></tr>
+<tr><td>Release 构建</td><td>同上，<code>--configuration Release</code></td><td>退出码 0，Developer ID 签名；产物里有 <code>SettingsBindingController</code> 类</td></tr>
+<tr><td>设置测试</td><td><code>LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsXSettingsTests</code></td><td>退出码 0，59 条通过，约 0.2 s，不开窗口</td></tr>
+<tr><td>翻译引擎策略测试</td><td>同上，筛到 <code>LyricsTranslationEnginePolicyTests</code> 的 7 条</td><td>退出码 0</td></tr>
+<tr><td>真实数据迁移</td><td><code>RealDefaultsMigrationProbe</code> + <code>realDefaultsBindingReadBackProbe</code>，本机 Debug 与 Release 两个导出域</td><td>各拷 10 / 18 个键，<code>skipped: []</code>，迁移与经代理读回都是 <code>mismatches: 0</code></td></tr>
+<tr><td>后台读者</td><td>临时 <code>SWIFT_STRICT_CONCURRENCY=complete</code> 构建</td><td>设置相关的隔离诊断 0 条；反向验证时构建失败</td></tr>
+</tbody></table></div>
+<p>没做的验证：</p>
+<ul><li><strong>启动 app 的验收</strong>（第 5 步、C2）：本机一直开着用户从 Xcode 跑的同 bundle ID（<code>dev.JH.LyricsX</code>）的 Debug 版，agent 再起一个会抢同一份设置， 用 AppleScript 退出还可能关掉用户那个。改为要你看：启动后 <code>~/Library/Application Support/dev.JH.LyricsX/Settings.json</code> 出现、与 <code>defaults export dev.JH.LyricsX</code> 一致；偏好设置各页显示与升级前一致，改一项重开仍在；状态菜单两个勾选、桌面歌词、菜单栏歌词、歌词窗口、 播放一首歌都正常；<code>defaults write</code> 改一个隐藏开关仍生效；Apple Music 风格歌词面板的进度条拖动、点击跳转正常。
+</li><li><strong>整个 <code>LyricsXFoundationTests</code> 与面板的探针</strong>：其中有在测试进程里开 AppKit 窗口的套件，项目约定不从终端跑；只跑了受影响的翻译引擎策略测试。
+</li><li><strong>macOS 15 上的 Release 启动</strong>：FrameworkToolbox 升到 0.21.0，发版前在 macOS 15 虚拟机上确认（见「影响 › 发布」）。
+</li></ul>
 </section>
 
 <section id="follow-ups">
   <h2>后续项</h2>
-  <ul>
-    <li><strong>删掉 Cocoa Bindings 代理</strong>：0006 换成 SwiftUI 时整层删除。</li>
-    <li><strong>清理旧的 <code>UserDefaults</code> 值</strong>：留给降级，过几个版本再删。</li>
-    <li><strong>数据表的存储</strong>：这次留在 <code>UserDefaults</code>；若继续变大，再单独考虑。</li>
-  </ul>
+<ul><li><strong>两个静态观察者的初始值线程</strong>：<code>ChineseConverter.shared</code> 与过滤谓词的初始值在第一次访问它们的线程上发出，之后的变化在主线程，期间读写不同步。 改存储之前就是这样（原来带 <code>.initial</code> 的 KVO 也一样），与本提案无关，没在这条分支上改。
+</li><li><strong>读不出时调 <code>resumeSaving()</code></strong>：UIFoundation 发版带上「读不出就暂停保存」后升级，<code>.failed</code> 分支要补调 <code>resumeSaving()</code>； 代码里有注释，<code>anUnreadableFileIsMovedAsideAndTheOldValuesMigrated</code> 断言之后还能保存，漏加时会变红。
+</li><li><strong>删掉 Cocoa Bindings 代理</strong>：0006 把设置窗口换成 SwiftUI 时整层删除（<code>SettingsBindingValues</code>、<code>SettingsBindingController</code>、<code>SettingsBindingKey</code>、<code>bind(_:toSetting:)</code>）。
+</li><li><strong>清理旧的 <code>UserDefaults</code> 值</strong>：迁走的 66 个键留给降级用，过几个版本再另行删除。
+</li><li><strong>数据表的存储</strong>：留在 <code>UserDefaults</code> 是这次的决定；它们若继续变大，再单独考虑搬去自己的文件。
+</li></ul>
 </section>
 
 <section id="log">
   <h2>决策日志</h2>
   <details>
-    <summary>10 条，最近一条：文件读不出时从 UserDefaults 重新迁移</summary>
+    <summary>34 条，最近一条：实现完成，待用户看过后收尾</summary>
     <div class="details-body">
-      <div class="table-wrap">
-      <table>
-        <thead><tr><th>日期</th><th>变更</th><th>说明</th></tr></thead>
-        <tbody>
-          <tr><td class="numeric">2026-12-14</td><td>Created as Draft</td><td>设置迁移第二步：0006 的 SwiftUI 页面需要 <code>PersistentSettings</code> 模型，存储先于界面单独落地，每一步都能单独发版。按完整档走：两轮澄清提问，问完才写提案。</td></tr>
-          <tr><td class="numeric">2026-12-14</td><td>可选工序：用了带验收、独立方案对比、做小实验</td><td>步骤多、跨模块，迁移结果能用测试与真实数据实测；完整档推荐独立方案对比；Cocoa Bindings 能否改指自定义对象答案不同步骤就不同，先做实验。</td></tr>
-          <tr><td class="numeric">2026-12-14</td><td>小实验：storyboard 绑定可以改指自定义代理</td><td>4 种绑定双向都通，过渡期只换 5 个控制器对象，43 条绑定不改；否掉了逐条改写绑定或改成 target/action。</td></tr>
-          <tr><td class="numeric">2026-12-14</td><td>独立方案对比：差异 11 处，问用户 2 处、查证吸收 6 处、转小实验 1 处、主会话自定 2 处</td><td>问用户的是非偏好键放哪、要不要 swift-dependencies；吸收的是颜色按归档 Data 存、读不出时改名留存、临时开严格并发检查、第一步单独升 UIFoundation、MetaCodable 兼容性（查证可用）、<code>LyricsSearchPanelLayout</code> 是临时开关（独立版漏了这一事实）；转小实验的是快照怎么刷新。</td></tr>
-          <tr><td class="numeric">2026-12-14</td><td>数据表与运行状态留在 <code>UserDefaults</code></td><td>用户定的。否掉了独立方案的「数据表各存一个文件、状态只放内存」：多一层文件存储和一次数据迁移，换来的只是离开 <code>UserDefaults</code>；也否掉了全放进 <code>Settings.json</code>：后台写要回主线程、写完读不到，数据表随每次设置变化整份重写。</td></tr>
-          <tr><td class="numeric">2026-12-14</td><td>引入 swift-dependencies，按 UIFoundation 规范取 <code>SettingsAccess</code></td><td>用户定的，和其他 app 的设置层同一形状。否掉了「用 <code>SettingsAccess.shared</code> 加初始化器注入」：它省 5 个包，但偏离规范第 2 条。</td></tr>
-          <tr><td class="numeric">2026-12-14</td><td>小实验：快照由分支属性的 <code>didSet</code> 同步刷新</td><td>Swift 5 与 6 都可行，写完即可读；否掉了主会话原先的「观察到变化后异步刷新」（差一拍）。解码也会触发 <code>didSet</code>，所以转发对象只挂在 store 采用的模型上。</td></tr>
-          <tr><td class="numeric">2026-12-14</td><td>颜色存归档 Data</td><td>否掉了存 sRGB 分量：会丢色彩空间与 catalog 颜色，迁移也做不到按字节一致。</td></tr>
-          <tr><td class="numeric">2026-12-14</td><td><code>LyricsSearchPanelLayout</code> 留在 <code>UserDefaults</code>，新模块叫 <code>LyricsXSettings</code>，属性名沿用旧键名</td><td>布局开关比较完就要删；模块改名草案还没批准；旧键 → 属性一一对应，替换可以机械地做。</td></tr>
-          <tr><td class="numeric">2026-12-14</td><td>文件读不出时从 <code>UserDefaults</code> 重新迁移，不是直接用默认值</td><td>用户确认的是「改名留存、用默认值」；<code>UserDefaults</code> 里是升级前的值，比默认值更接近用户设置，写进简报请用户确认。</td></tr>
-        </tbody>
-      </table>
-      </div>
+<div class="table-wrap"><table><thead><tr><th>日期</th><th>变更</th><th>说明</th></tr></thead><tbody>
+<tr><td>2026-12-14</td><td>Created as Draft</td><td>设置迁移第二步：0006 的 SwiftUI 页面需要 <code>PersistentSettings</code> 模型，存储先于界面单独落地，每一步都能单独发版。按完整档走：两轮澄清提问，问完才写提案。</td></tr>
+<tr><td>2026-12-14</td><td>可选工序：用了带验收、独立方案对比、做小实验</td><td>步骤多、跨模块，迁移结果能用测试与真实数据实测；完整档推荐独立方案对比；Cocoa Bindings 能否改指自定义对象答案不同步骤就不同，先做实验。</td></tr>
+<tr><td>2026-12-14</td><td>小实验：storyboard 绑定可以改指自定义代理</td><td>4 种绑定双向都通，过渡期只换 5 个控制器对象，43 条绑定不改；否掉了逐条改写绑定或改成 target/action。</td></tr>
+<tr><td>2026-12-14</td><td>独立方案对比：差异 11 处，问用户 2 处、查证吸收 6 处、转小实验 1 处、主会话自定 2 处</td><td>问用户的是非偏好键放哪、要不要 swift-dependencies；吸收的是颜色按归档 Data 存、读不出时改名留存、临时开严格并发检查、第一步单独升 UIFoundation、MetaCodable 兼容性（查证可用）、<code>LyricsSearchPanelLayout</code> 是临时开关（独立版漏了这一事实）；转小实验的是快照怎么刷新。</td></tr>
+<tr><td>2026-12-14</td><td>数据表与运行状态留在 <code>UserDefaults</code></td><td>用户定的。否掉了独立方案的「数据表各存一个文件、状态只放内存」：多一层文件存储和一次数据迁移，换来的只是离开 <code>UserDefaults</code>；也否掉了全放进 <code>Settings.json</code>：后台写要回主线程、写完读不到，数据表随每次设置变化整份重写。</td></tr>
+<tr><td>2026-12-14</td><td>引入 swift-dependencies，按 UIFoundation 规范取 <code>SettingsAccess</code></td><td>用户定的，和其他 app 的设置层同一形状。否掉了「用 <code>SettingsAccess.shared</code> 加初始化器注入」：它省 5 个包，但偏离规范第 2 条。</td></tr>
+<tr><td>2026-12-14</td><td>小实验：快照由分支属性的 <code>didSet</code> 同步刷新</td><td>Swift 5 与 6 都可行，写完即可读；否掉了主会话原先的「观察到变化后异步刷新」（差一拍）。解码也会触发 <code>didSet</code>，所以转发对象只挂在 store 采用的模型上。</td></tr>
+<tr><td>2026-12-14</td><td>颜色存归档 Data</td><td>否掉了存 sRGB 分量：会丢色彩空间与 catalog 颜色，迁移也做不到按字节一致。</td></tr>
+<tr><td>2026-12-14</td><td><code>LyricsSearchPanelLayout</code> 留在 <code>UserDefaults</code>，新模块叫 <code>LyricsXSettings</code>，属性名沿用旧键名</td><td>布局开关比较完就要删；模块改名草案还没批准；旧键 → 属性一一对应，替换可以机械地做。</td></tr>
+<tr><td>2026-12-14</td><td>文件读不出时从 <code>UserDefaults</code> 重新迁移，不是直接用默认值</td><td>用户确认的是「改名留存、用默认值」；<code>UserDefaults</code> 里是升级前的值，比默认值更接近用户设置，写进简报请用户确认。</td></tr>
+<tr><td>2026-12-14</td><td>用户批准，开始实现</td><td>状态改为 Accepted。</td></tr>
+<tr><td>2026-12-14</td><td>实现方式：每步交给新开的 subagent，照提案跑验收、写证据</td><td>改动约 180 处，一个会话装不下；写提案时已选带验收。</td></tr>
+<tr><td>2026-12-14</td><td>项目版本表里 FrameworkToolbox 随 UIFoundation 升到 0.21.0</td><td>UIFoundation 0.53.1 要求 FrameworkToolbox 至少 0.19.0，改不回 0.15.0；取 0.21.0 与 workspace 版本表一致，日常构建已在用。</td></tr>
+<tr><td>2026-12-14</td><td>分支嵌在 <code>Settings</code> 里（<code>Settings.General</code> 等），非字面量默认值放进 <code>SettingsDefaultValues</code></td><td>免得 <code>General</code>、<code>Filter</code>、<code>Lab</code> 进 app 的命名空间；MetaCodable 的 <code>@Default</code> 不能引用分支自身类型。根模型的 MetaCodable 与 <code>didSet</code> 没有冲突，不用手写 <code>Codable</code>。</td></tr>
+<tr><td>2026-12-14</td><td>转发对象收 <code>SettingsSnapshot</code>，不收模型</td><td>Swift 6 不让把非 Sendable 的模型交给主 actor；<code>didSet</code> 经 <code>MainActor.assumeIsolated</code> 调它，后台写正在用的模型直接 trap，守住「只在主线程写」。</td></tr>
+<tr><td>2026-12-14</td><td>更正调研：0.53.1 读不出时不暂停保存，也没有 <code>resumeSaving()</code></td><td>调研读的是本地 UIFoundation 检出的 main，不是 0.53.1；文件先改名挪开再迁移，行为不受影响；升级后补调用记进后续项。</td></tr>
+<tr><td>2026-12-14</td><td>迁移改为纯函数：写进 <code>SettingsSnapshot</code>，再由 <code>SettingsAccess</code> 把变了的分支赋回模型</td><td>迁移不依赖主 actor，好测；表项多带 <code>legacyValue</code>（字段按 <code>UserDefaults</code> 的形式读回），探针比对与第 4 步的代理都用它。</td></tr>
+<tr><td>2026-12-14</td><td>翻译引擎的回退规则在设置模块里重写一份，测试与 <code>LyricsTranslationEnginePolicy</code> 逐例比对</td><td>设置模块依赖 <code>LyricsXFoundation</code> 会把 LyricsKit、MusicPlayer 整个带进来；只有测试 target 依赖它。</td></tr>
+<tr><td>2026-12-14</td><td><code>SettingsBindingKey</code> 用 <code>enum</code>（<code>String</code> 原始值、<code>CaseIterable</code>），storyboard 不写 <code>customModule</code></td><td>调用处写法不变，<code>allCases</code> 让测试核对覆盖；产物里类按纯名字注册，写了 <code>customModule</code> 反而可能找不到。</td></tr>
+<tr><td>2026-12-14</td><td>代理的 KVC 方法 <code>nonisolated</code>：读走快照，写经 <code>MainActor.assumeIsolated</code></td><td>读在哪个线程都安全；写不在主线程就 trap，守住「只在主线程写」。KVO 在改完之后紧挨着发 will/did，要旧值的观察者拿到的也是新值，Cocoa Bindings 不需要旧值。</td></tr>
+<tr><td>2026-12-14</td><td>第 5 步的启动验收改为要你看</td><td>本机正开着用户的 Debug 版（同 bundle ID），agent 再启动一个会抢同一份设置，用 AppleScript 退出还可能关掉用户那个。</td></tr>
+<tr><td>2026-12-14</td><td>存储路径 helpers 搬到 app 侧的 <code>extension SettingsSnapshotReader</code>；书签续期只在模型里还是那份旧书签时才写回</td><td>后台调用方直接拿快照读；用户期间换了文件夹、或另一次读已续期时不会被旧值覆盖。</td></tr>
+<tr><td>2026-12-14</td><td>新增 <code>Settings.Translation.resolvedLyricsTranslationEngine</code>，引擎没选过按 off</td><td>迁移已把旧 AI 开关折算进引擎，模型里不再需要回退到旧开关。</td></tr>
+<tr><td>2026-12-14</td><td>订一组键的订阅改用新增的 <code>changes(of:)</code>，每次写入最多触发一次</td><td>原来 GenericID 按键各发一次 KVO；现在更窄但不漏。</td></tr>
+<tr><td>2026-12-14</td><td>删掉 <code>UserDefaults</code> 上包着迁走键的 5 个便利属性；字体属性挪到 <code>Settings.DesktopLyrics</code> / <code>Settings.LyricsWindow</code>；原来 <code>defaults.remove</code> 的地方改写回该字段的默认值</td><td>一个偏好只有一处读写入口。</td></tr>
+<tr><td>2026-12-14</td><td>翻译设置的订阅不再听 <code>aiLyricsTranslationEnabled</code></td><td>已经没有代码写它，引擎解析也不看它。</td></tr>
+<tr><td>2026-12-14</td><td>代码绑定合成一个 <code>bind(_:toSetting:options:)</code>，颜色键由 <code>SettingsBindingKey.holdsArchivedColor</code> 自动加值转换器；删掉没人用的 <code>observeDefaults</code> 与 <code>withDefaultName</code> 系列</td><td>新键不带值类型，不再区分类型匹配与否；颜色键由旧键表决定，测试守住只有 6 个。</td></tr>
+<tr><td>2026-12-14</td><td>写给 Helper 的两个键在 <code>Global.swift</code> 改名为 <code>helperLaunchAndQuitWithPlayer</code>、<code>helperPreferredPlayerIndex</code>，与 <code>launchHelperTime</code> 一组</td><td>它们仍要写进 <code>sharedDefaults</code>，键名字符串不变、Helper 不用改；改了 Swift 名字，再写 <code>defaults[.launchAndQuitWithPlayer]</code> 就编不过。</td></tr>
+<tr><td>2026-12-14</td><td>删掉 <code>LyricsTranslationEnginePolicy.legacyAITranslationEnabled(for:)</code> 及其测试；默认值对照与旧键名改对照冻结夹具</td><td>旧 AI 开关不再同步写；被删的声明与 plist 条目不能再当对照，改用分支切出时的冻结副本。</td></tr>
+<tr><td>2026-12-14</td><td>配套文档：新增实现说明 <code>Documentations/Internal/SettingsStorage.md</code>；术语表加「设置快照」并更正「翻译引擎」一条</td><td>只在主线程写、后台读快照是以后每次碰设置都要守的规矩；「设置快照」容易和模型、小组件快照混淆。</td></tr>
+<tr><td>2026-12-14</td><td>自审后补了三条缺测试的行为：书签回写的判断挪进 <code>SettingsAccess.replaceCustomSavingPathBookmark</code> 并加测试，启动加载与退出保存的顺序由读 <code>AppDelegate.swift</code> 的守卫测试守住；macOS 14 打开 Apple Music 风格窗口的办法改为编辑 <code>Settings.json</code></td><td>这三条原来只有读代码的证据，没有能变红的回路；那个窗口在 macOS 14 上本来只能靠 <code>defaults write</code> 打开。</td></tr>
+<tr><td>2026-12-14</td><td>绑定写回照 <code>NSUserDefaultsController</code> 的语义：不能为空的字段收到 nil 回到默认值，模型没变时也给该键发一次 KVO</td><td>自审发现清空全局偏移输入框后它一直空着、实际仍用旧值；以前删键会回到默认值 0 并刷新输入框。</td></tr>
+<tr><td>2026-12-14</td><td>第 6、7 步的行为改写成真实的测试名，只能一次性验证的写明；补常驻测试 <code>noMovedKeyIsReadThroughUserDefaults</code></td><td>自审发现行为清单里有四个名字并不是测试；app 源码以字符串读迁走的键能编过，原来没有防线。</td></tr>
+<tr><td>2026-12-14</td><td>实现完成，待用户看过后收尾</td><td>9 步与 C1 完成，C2 的启动部分转为要你看；整体自审三轮，发现都已处理。配套文档：实现说明 <code>Internal/SettingsStorage.md</code>，术语表加「设置快照」。</td></tr>
+</tbody></table></div>
     </div>
   </details>
 </section>

@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import LyricsXFoundation
+import LyricsXSettings
 import MSDisplayLink
 import MusicPlayer
 import UIFoundation
@@ -56,6 +57,9 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
     /// Held while the window is on screen: a closed panel neither follows
     /// the playing track nor wakes up for playback.
     private var visibleWindowObservations: Set<AnyCancellable> = []
+
+    @Dependency(\.settings) private var settings
+
     private var previewScrollObservation: AnyCancellable?
 
     init(layout: LyricsSearchPanelLayout) {
@@ -316,7 +320,7 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
         // here instead of walking a pool built by the automatic search.
         AppController.shared.adoptLyricsCandidates(searchResult, selecting: lrc, for: track)
         rememberSelection(of: lrc, for: track, ifPersisted: didPersist)
-        if defaults[.writeToiTunesAutomatically] {
+        if settings.lab.writeToiTunesAutomatically {
             AppController.shared.writeLyricsToMusic(for: track, automatically: true)
         }
     }
@@ -343,8 +347,7 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
             .store(in: &visibleWindowObservations)
         // The preview shows the lyrics as applying them would, so it moves
         // with every offset `adjustedTimeDelay` adds up.
-        defaults.publisher(for: [.globalLyricsOffset])
-            .signal()
+        settings.snapshot.changes(of: \.general.globalLyricsOffset)
             .merge(with: PlaybackRouteLyricsOffsetController.shared.currentRouteOffsetDidChange)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in
@@ -614,7 +617,7 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
     }
 
     private func scheduleArtworkScoring(for lyrics: Lyrics) {
-        guard defaults[.artworkSimilarityBoostEnabled],
+        guard settings.lyricsSources.artworkSimilarityBoostEnabled,
               let url = lyrics.metadata.artworkURL else { return }
         let task = Task.detached {
             let matched = await ArtworkSimilarityScorer.shared.matches(artworkURL: url)

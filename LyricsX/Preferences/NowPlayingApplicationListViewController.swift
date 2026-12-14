@@ -1,5 +1,6 @@
 import AppKit
 import CoreServices
+import LyricsXSettings
 import MediaRemoteAdapter
 import SnapKit
 #if canImport(UniformTypeIdentifiers)
@@ -107,6 +108,8 @@ final class NowPlayingApplicationListViewController: NSViewController {
 
     let borderView = NSBox()
 
+    @Dependency(\.settings) private var settings
+
     lazy var addButton = NSButton(image: .init(named: NSImage.addTemplateName)!, target: self, action: #selector(addButtonAction(_:)))
 
     lazy var removeButton = NSButton(image: .init(named: NSImage.removeTemplateName)!, target: self, action: #selector(removeButtonAction(_:)))
@@ -204,7 +207,7 @@ final class NowPlayingApplicationListViewController: NSViewController {
         }
 
         var seenBundleIdentifiers = Set<String>()
-        applications = defaults[.systemWideNowPlayingAppList]
+        applications = settings.lab.systemWideNowPlayingAppList
             .filter { seenBundleIdentifiers.insert($0).inserted }
             .map { .init(bundleIdentifier: $0) }
     }
@@ -279,7 +282,7 @@ final class NowPlayingApplicationListViewController: NSViewController {
     }
 
     @objc func closeButtonAction(_ sender: NSButton) {
-        defaults[.systemWideNowPlayingAppList] = applications.map(\.bundleIdentifier)
+        settings.lab.systemWideNowPlayingAppList = applications.map(\.bundleIdentifier)
         dismiss(nil)
     }
 }

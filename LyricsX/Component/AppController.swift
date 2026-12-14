@@ -4,6 +4,7 @@ import Regex
 import OpenCC
 import MusicPlayer
 import LyricsXFoundation
+import LyricsXSettings
 import WidgetKit
 import LyricsXWidgetShared
 
@@ -25,6 +26,11 @@ enum LyricsCandidateSwitchOutcome {
 @Loggable(subsystem: "com.JH.LyricsX.AppController", category: "AppController")
 final class AppController: NSObject {
     static let shared = AppController()
+
+    /// The preferences as plain values: most of this type runs on
+    /// `DispatchQueue.lyricsDisplay` and other queues, where the settings
+    /// model is out of reach.
+    @Dependency(\.settingsSnapshot) private var settingsSnapshot
 
     var lyricsManager: LyricsProvider
 
@@ -178,8 +184,7 @@ final class AppController: NSObject {
         // current playback route's offset dynamically, so a change to either
         // must reschedule `currentLineIndex`. Per-track offset is handled by
         // the `lyricsOffset` setter; neither of these has a setter path here.
-        defaults.publisher(for: [.globalLyricsOffset])
-            .signal()
+        settingsSnapshot.changes(of: \.general.globalLyricsOffset)
             .merge(with: PlaybackRouteLyricsOffsetController.shared.currentRouteOffsetDidChange)
             .receive(on: DispatchQueue.lyricsDisplay)
             .sink { [weak self] in
@@ -198,12 +203,12 @@ final class AppController: NSObject {
         //   (e.g. user starts playing in Apple Music while another player
         //   was previously the active source).
         Publishers.MergeMany(
-            defaults.publisher(for: [.appleMusicNameRecoveryEnabled]).signal().eraseToAnyPublisher(),
-            defaults.publisher(for: [.preferredPlayerIndex, .useSystemWideNowPlaying, .systemWideNowPlayingAppList]).signal().eraseToAnyPublisher(),
+            settingsSnapshot.changes(of: \.lyricsSources.appleMusicNameRecoveryEnabled),
+            settingsSnapshot.changes(of: \.general.preferredPlayerIndex, \.lab.useSystemWideNowPlaying, \.lab.systemWideNowPlayingAppList),
             selectedPlayer.currentTrackWillChange.signal().eraseToAnyPublisher()
         )
         .receive(on: DispatchQueue.main)
-        .map { (defaults[.appleMusicNameRecoveryEnabled], selectedPlayer.name) }
+        .map { [settingsSnapshot] in (settingsSnapshot.current.lyricsSources.appleMusicNameRecoveryEnabled, selectedPlayer.name) }
         .removeDuplicates(by: ==)
         .sink { [weak self] _ in
             Task { @MainActor in await self?.updateLyricsManager() }
@@ -211,10 +216,10 @@ final class AppController: NSObject {
         .store(in: &cancelBag)
 
         workspaceNC.publisher(for: NSWorkspace.didTerminateApplicationNotification, object: nil)
-            .sink { notification in
+            .sink { [settingsSnapshot] notification in
                 guard let application = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
                 let bundleID = application.bundleIdentifier
-                if defaults[.launchAndQuitWithPlayer], (selectedPlayer.designatedPlayer as? MusicPlayers.Scriptable)?.playerBundleID == bundleID {
+                if settingsSnapshot.current.general.launchAndQuitWithPlayer, (selectedPlayer.designatedPlayer as? MusicPlayers.Scriptable)?.playerBundleID == bundleID {
                     NSApplication.shared.terminate(self)
                 }
             }.store(in: &cancelBag)
@@ -259,8 +264,7 @@ final class AppController: NSObject {
         // when the app does, in the language the app shows them in, so they
         // all share one configuration and every reload reaches all of them at
         // once.
-        defaults.publisher(for: [.preferBilingualLyrics, .preferredLyricsTranslationLanguage])
-            .signal()
+        settingsSnapshot.changes(of: \.general.preferBilingualLyrics, \.translation.preferredLyricsTranslationLanguage)
             .sink { [weak self] in
                 self?.widgetReloadCoordinator.note(.displaySettingsChanged)
             }
@@ -275,15 +279,13 @@ final class AppController: NSObject {
             }
             .store(in: &cancelBag)
 
-        defaults.publisher(for: [
-            .lyricsTranslationEngine,
-            .aiLyricsTranslationEnabled,
-            .aiLyricsTranslationEndpoint,
-            .aiLyricsTranslationModel,
-            .lyricsTranslationTargetLanguage,
-            .aiLyricsTranslationPrompt,
-        ])
-        .signal()
+        settingsSnapshot.changes(
+            of: \.translation.lyricsTranslationEngine,
+            \.translation.aiLyricsTranslationEndpoint,
+            \.translation.aiLyricsTranslationModel,
+            \.translation.lyricsTranslationTargetLanguage,
+            \.translation.aiLyricsTranslationPrompt
+        )
         .receive(on: DispatchQueue.lyricsDisplay)
         .sink { [weak self] in
             guard let self = self else { return }
@@ -305,7 +307,7 @@ final class AppController: NSObject {
         // A source the user switched off on the Source pane is never created,
         // so no search — automatic, the search panel's or the next-candidate
         // refill — sends it a request.
-        let sourceSwitches = LyricsSourceSwitches(disabledSourceIdentifiers: defaults[.disabledLyricsSources])
+        let sourceSwitches = LyricsSourceSwitches(disabledSourceIdentifiers: settingsSnapshot.current.lyricsSources.disabledLyricsSources)
         let musixmatchToken = LyricsSourceTokenStore.token(.musixmatch)
         var tokenFreeProviders: [LyricsProvider] = [
             LyricsProviders.Service.netease,
@@ -323,7 +325,7 @@ final class AppController: NSObject {
         // can match it. The plugin runs upstream of the providers — it
         // widens the search, it is not a lyrics source itself.
         var plugins: [LyricsSearchRequestPlugin] = []
-        if #available(macOS 12.0, *), defaults[.appleMusicNameRecoveryEnabled], selectedPlayer.name == .appleMusic {
+        if #available(macOS 12.0, *), settingsSnapshot.current.lyricsSources.appleMusicNameRecoveryEnabled, selectedPlayer.name == .appleMusic {
             plugins.append(AppleMusicNameRecoveryPlugin())
         }
         // Installed before the token check below, which waits on the
@@ -344,8 +346,8 @@ final class AppController: NSObject {
         appleMusicTokenCheck = .checking
         let options = LyricsProviders.AppleMusicOptions(
             mediaUserToken: token,
-            storefrontOverride: defaults[.appleMusicStorefront].flatMap { $0.isEmpty ? nil : $0 },
-            languageOverride: defaults[.appleMusicLanguage].flatMap { $0.isEmpty ? nil : $0 }
+            storefrontOverride: settingsSnapshot.current.lyricsSources.appleMusicStorefront.flatMap { $0.isEmpty ? nil : $0 },
+            languageOverride: settingsSnapshot.current.lyricsSources.appleMusicLanguage.flatMap { $0.isEmpty ? nil : $0 }
         )
         let status = await LyricsProviders.Service.appleMusic.authorizationStatus(for: options)
         // A newer call has installed its own sources and started its own
@@ -602,8 +604,9 @@ final class AppController: NSObject {
     /// The text `writeLyricsToMusic` puts into Music for `lyrics` under the current
     /// preferences.
     private func musicLyricsContent(for lyrics: Lyrics) -> String {
+        let labSettings = settingsSnapshot.current.lab
         let content: String
-        if defaults[.writeiTunesConvertToPlainLRC] {
+        if labSettings.writeiTunesConvertToPlainLRC {
             // For plain LRC export, preserve the legacy LRC formatting but still respect
             // the Chinese conversion setting for consistency with the non-plain branch.
             var legacy = lyrics.legacyDescription
@@ -620,7 +623,7 @@ final class AppController: NSObject {
                 if let converter = ChineseConverter.shared {
                     content = converter.convert(content)
                 }
-                if defaults[.writeiTunesWithTranslation] {
+                if labSettings.writeiTunesWithTranslation {
                     // TODO: tagged translation
                     if var translation = lyrics.displayTranslation(for: line) {
                         if let converter = ChineseConverter.shared {
@@ -706,7 +709,7 @@ final class AppController: NSObject {
                 // Accept the first arrived lyrics immediately,
                 // but keep collecting for a short window to allow higher-priority providers,
                 // which might be slower, to replace it.
-                let window = defaults[.lyricsPriorityWindow] ?? 5 // seconds
+                let window = settingsSnapshot.current.lyricsSources.lyricsPriorityWindow // seconds
                 var firstReceived = false
                 var collectionStart: Date?
 
@@ -748,7 +751,7 @@ final class AppController: NSObject {
                 guard completion == .finished else { return }
                 loadLibraryLyricsIfSearchFoundNothing(for: track, title: title, artist: artist)
 
-                if defaults[.writeToiTunesAutomatically] {
+                if settingsSnapshot.current.lab.writeToiTunesAutomatically {
                     writeLyricsToMusic(for: track, automatically: true)
                 }
             } catch {
@@ -831,18 +834,19 @@ final class AppController: NSObject {
     /// The run the preferences ask for: nil while translation is off, and an
     /// error when the chosen engine's settings cannot be used.
     private func lyricsTranslationRequest() throws -> LyricsTranslationRequest? {
-        let targetLanguage = defaults.resolvedLyricsTranslationTargetLanguage
-        switch defaults.lyricsTranslationEngine {
+        let translationSettings = settingsSnapshot.current.translation
+        let targetLanguage = translationSettings.resolvedLyricsTranslationTargetLanguage
+        switch translationSettings.resolvedLyricsTranslationEngine {
         case .off:
             return nil
         case .ai:
             return .ai(try AILyricsTranslationPolicy.configuration(
-                endpoint: defaults[.aiLyricsTranslationEndpoint],
-                model: defaults[.aiLyricsTranslationModel],
+                endpoint: translationSettings.aiLyricsTranslationEndpoint,
+                model: translationSettings.aiLyricsTranslationModel,
                 targetLanguage: targetLanguage,
                 // Passed raw: `configuration(...)` resolves it, so an untouched
                 // prompt still reaches the endpoint as the current default.
-                prompt: defaults[.aiLyricsTranslationPrompt]
+                prompt: translationSettings.aiLyricsTranslationPrompt
             ))
         case .system:
             guard let targetLanguage = AILyricsTranslationPolicy.normalizedLanguageIdentifier(targetLanguage) else {
@@ -1032,7 +1036,7 @@ final class AppController: NSObject {
     }
 
     private func startLyricsTranslation(for lyrics: Lyrics?) {
-        guard defaults.lyricsTranslationEngine != .off else {
+        guard settingsSnapshot.current.translation.resolvedLyricsTranslationEngine != .off else {
             // The Lab pane owns the wording while translation is off, so the
             // task is cancelled without rewriting the status.
             cancelLyricsTranslation()
@@ -1058,7 +1062,7 @@ final class AppController: NSObject {
             request = preferredRequest
         } catch {
             cancelLyricsTranslation()
-            defaults[.lyricsTranslationStatus] = defaults.lyricsTranslationEngine == .ai
+            defaults[.lyricsTranslationStatus] = settingsSnapshot.current.translation.resolvedLyricsTranslationEngine == .ai
                 ? NSLocalizedString(
                     "AI translation settings are incomplete or invalid.",
                     comment: "Status for AI lyric translation when its configuration is invalid."
@@ -1280,7 +1284,7 @@ final class AppController: NSObject {
     /// without surrounding whitespace the two spellings coincide and this
     /// returns exactly the two files it always did.
     private func librarySearchFiles(title: String, artist: String) -> [LyricsLookupCandidateFile] {
-        let (directoryURL, isSecurityScoped) = defaults.lyricsSavingPath()
+        let (directoryURL, isSecurityScoped) = settingsSnapshot.lyricsSavingPath()
         let baseURLs = LyricsStoragePolicy
             .libraryFileBaseNameCandidates(title: title, artist: artist)
             .map { directoryURL.appendingPathComponent($0) }
@@ -1306,7 +1310,7 @@ final class AppController: NSObject {
     /// "always fetch fresh" would degrade into "no lyrics at all" whenever the
     /// network is down, which is plainly worse than a possibly stale file.
     private func loadLibraryLyricsIfSearchFoundNothing(for track: MusicTrack, title: String, artist: String) {
-        guard defaults[.ignoreCachedLyricsLibrary],
+        guard settingsSnapshot.current.general.ignoreCachedLyricsLibrary,
               currentLyrics == nil,
               // The search may well have outlived the track it was started for.
               selectedPlayer.currentTrack?.id == track.id else {
@@ -1337,7 +1341,7 @@ final class AppController: NSObject {
               let track = selectedPlayer.currentTrack else {
             return
         }
-        if defaults[.strictSearchEnabled], !lyrics.isMatched() {
+        if settingsSnapshot.current.general.strictSearchEnabled, !lyrics.isMatched() {
             return
         }
 
@@ -1561,7 +1565,7 @@ final class AppController: NSObject {
         if didPersist, let persistedURL = lyrics.metadata.localURL {
             rememberLyricsSelection(.file(persistedURL), for: track)
         }
-        if defaults[.writeToiTunesAutomatically] {
+        if settingsSnapshot.current.lab.writeToiTunesAutomatically {
             writeLyricsToMusic(for: track, automatically: true)
         }
     }
@@ -1583,7 +1587,7 @@ final class AppController: NSObject {
         case .file(let fileURL):
             return loadLyrics(
                 at: fileURL,
-                securityScopedURL: defaults.lyricsSecurityScopedDirectory(containing: fileURL),
+                securityScopedURL: settingsSnapshot.lyricsSecurityScopedDirectory(containing: fileURL),
                 title: title,
                 artist: artist
             )
@@ -1609,9 +1613,10 @@ final class AppController: NSObject {
     /// beside the track — both layers only with "load lyrics beside the
     /// track" on — then the library.
     private func automaticLocalLookup(for track: MusicTrack, title: String, artist: String) -> AutomaticLocalLookupResult? {
+        let generalSettings = settingsSnapshot.current.general
         var candidateLyricsFiles: [LyricsLookupCandidateFile] = []
 
-        if defaults[.loadLyricsBesideTrack] {
+        if generalSettings.loadLyricsBesideTrack {
             if let embeddedLyrics = track.lyrics,
                let lyrics = loadEmbeddedLyrics(embeddedLyrics, title: title, artist: artist) {
                 return AutomaticLocalLookupResult(source: .embedded, lyrics: lyrics, endsLookup: true)
@@ -1654,7 +1659,7 @@ final class AppController: NSObject {
             // Lyrics the user applied by hand were never LyricsX's own
             // decision, so they stay in play.
             if candidateFile.isLibraryFile,
-               defaults[.ignoreCachedLyricsLibrary],
+               generalSettings.ignoreCachedLyricsLibrary,
                !lyrics.isUserPicked {
                 continue
             }
@@ -1751,7 +1756,7 @@ final class AppController: NSObject {
         // from the search title when the preference is on; providers usually return
         // zero matches for the bracketed form. The full title still drives local
         // cache lookup and the lyrics metadata association.
-        let searchTitle = defaults[.stripSearchTitleBracketsEnabled] ? title.strippingBrackets : title
+        let searchTitle = settingsSnapshot.current.general.stripSearchTitleBracketsEnabled ? title.strippingBrackets : title
         return LyricsSearchRequest(
             searchTerm: .info(title: searchTitle, artist: artist),
             duration: track.duration ?? 0,
@@ -1761,7 +1766,7 @@ final class AppController: NSObject {
     }
 
     private func scheduleArtworkScoring(for lyrics: Lyrics, against track: MusicTrack) {
-        guard defaults[.artworkSimilarityBoostEnabled],
+        guard settingsSnapshot.current.lyricsSources.artworkSimilarityBoostEnabled,
               let url = lyrics.metadata.artworkURL else { return }
         let scoredTrackId = track.id
         Task { [weak self] in
@@ -2048,7 +2053,7 @@ final class AppController: NSObject {
             isPlaying: playbackState.isPlaying,
             timestamp: Date(),
             playbackPosition: playbackTime + lyricsTimeDelay,
-            showsTranslation: defaults[.preferBilingualLyrics]
+            showsTranslation: settingsSnapshot.current.general.preferBilingualLyrics
         )
 
         do {
