@@ -26,6 +26,10 @@ struct LegacySettingsKey: Sendable {
     /// which empties an optional field and is refused by any other.
     let assignBindingValue: @Sendable (_ bindingValue: Any?, _ snapshot: inout SettingsSnapshot) -> BindingValueAssignment
 
+    /// Whether the field holds a colour, which `UserDefaults` held — and a
+    /// binding reads and writes — as a keyed archive.
+    let holdsArchivedColor: Bool
+
     /// Whether the field holds different values in the two snapshots.
     let valueDiffers: @Sendable (_ firstSnapshot: SettingsSnapshot, _ secondSnapshot: SettingsSnapshot) -> Bool
 
@@ -35,6 +39,7 @@ struct LegacySettingsKey: Sendable {
         _ conversion: LegacyValueConversion<Value>
     ) {
         self.name = name
+        holdsArchivedColor = conversion.holdsArchivedColor
         migrate = { storedValue, snapshot in
             guard let value = conversion.decode(storedValue) else { return false }
             snapshot[keyPath: keyPath] = value
@@ -164,11 +169,19 @@ struct LegacyValueConversion<Value: Sendable>: Sendable {
     /// The value `nil` stands for, for a field that can be empty; `nil` for
     /// one that cannot.
     let emptyValue: Value?
+    /// Whether the value is a colour, kept as a keyed archive.
+    let holdsArchivedColor: Bool
 
-    init(decode: @escaping @Sendable (Any) -> Value?, encode: @escaping @Sendable (Value) -> Any?, emptyValue: Value? = nil) {
+    init(
+        decode: @escaping @Sendable (Any) -> Value?,
+        encode: @escaping @Sendable (Value) -> Any?,
+        emptyValue: Value? = nil,
+        holdsArchivedColor: Bool = false
+    ) {
         self.decode = decode
         self.encode = encode
         self.emptyValue = emptyValue
+        self.holdsArchivedColor = holdsArchivedColor
     }
 }
 
@@ -260,7 +273,8 @@ extension LegacyValueConversion where Value == ArchivedColor {
                 let archivedColor = ArchivedColor(archivedData: data)
                 return archivedColor.color == nil ? nil : archivedColor
             },
-            encode: { $0.archivedData }
+            encode: { $0.archivedData },
+            holdsArchivedColor: true
         )
     }
 }
@@ -270,7 +284,8 @@ extension LegacyValueConversion where Value == ArchivedColor? {
         Self(
             decode: { storedValue in LegacyValueConversion<ArchivedColor>.colour.decode(storedValue).map { .some($0) } },
             encode: { $0?.archivedData },
-            emptyValue: .some(nil)
+            emptyValue: .some(nil),
+            holdsArchivedColor: true
         )
     }
 }

@@ -49,10 +49,10 @@ class LyricsHUDViewController: NSViewController, NSWindowDelegate, ScrollLyricsV
         }
         lyricsScrollView.setupTextContents(lyrics: AppController.shared.currentLyrics)
 
-        lyricsScrollView.bind(\.fontName, withDefaultName: .lyricsWindowFontName)
-        lyricsScrollView.bind(\.fontSize, withUnmatchedDefaultName: .lyricsWindowFontSize)
-        lyricsScrollView.bind(\.textColor, withDefaultName: .lyricsWindowTextColor)
-        lyricsScrollView.bind(\.highlightColor, withDefaultName: .lyricsWindowHighlightColor)
+        lyricsScrollView.bind(\.fontName, toSetting: .lyricsWindowFontName)
+        lyricsScrollView.bind(\.fontSize, toSetting: .lyricsWindowFontSize)
+        lyricsScrollView.bind(\.textColor, toSetting: .lyricsWindowTextColor)
+        lyricsScrollView.bind(\.highlightColor, toSetting: .lyricsWindowHighlightColor)
 
         // A local: `awakeFromNib` is not isolated to the main actor, and a
         // stored property of this view controller is.

@@ -88,11 +88,11 @@ class PreferenceLabViewController: PreferenceViewController {
             systemTranslationLanguageDownloaderStorage = downloader
         }
 
-        enableTouchBarLyricsButton.bind(.value, withDefaultName: .touchBarLyricsEnabled)
-        artworkSimilarityBoostButton.bind(.value, withDefaultName: .artworkSimilarityBoostEnabled)
-        highResolutionArtworkButton.bind(.value, withDefaultName: .highResolutionPanelArtworkEnabled)
+        enableTouchBarLyricsButton.bind(.value, toSetting: .touchBarLyricsEnabled)
+        artworkSimilarityBoostButton.bind(.value, toSetting: .artworkSimilarityBoostEnabled)
+        highResolutionArtworkButton.bind(.value, toSetting: .highResolutionPanelArtworkEnabled)
 
-        useAppleMusicLyricsWindowButton.bind(.value, withDefaultName: .useAppleMusicLyricsWindow)
+        useAppleMusicLyricsWindowButton.bind(.value, toSetting: .useAppleMusicLyricsWindow)
         if #available(macOS 15, *) {
             // Available — leave the checkbox interactive.
         } else {

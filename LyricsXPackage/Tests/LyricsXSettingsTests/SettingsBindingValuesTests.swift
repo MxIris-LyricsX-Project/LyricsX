@@ -367,11 +367,13 @@ private let applicationRepositoryURL = URL(filePath: #filePath)
     .deletingLastPathComponent() // Tests
     .deletingLastPathComponent() // LyricsXPackage
 
+/// The two storyboards whose controls bind to `values.<Key>`.
+private let storyboardURLs = ["Preferences.storyboard", "Main.storyboard"].map {
+    applicationRepositoryURL.appending(path: "LyricsX/Supporting Files/Base.lproj/\($0)")
+}
+
 /// Every `X` in a `keyPath="values.X"` binding of the two storyboards.
 private func storyboardBindingKeys() throws -> Set<String> {
-    let storyboardURLs = ["Preferences.storyboard", "Main.storyboard"].map {
-        applicationRepositoryURL.appending(path: "LyricsX/Supporting Files/Base.lproj/\($0)")
-    }
     var keys: Set<String> = []
     for storyboardURL in storyboardURLs {
         let text = try String(contentsOf: storyboardURL, encoding: .utf8)
@@ -382,8 +384,9 @@ private func storyboardBindingKeys() throws -> Set<String> {
     return keys
 }
 
-/// The keys the app's code binds by name: `bind(_:withDefaultName:)` and its
-/// variants now, `bind(_:toSetting:)` once the code bindings move over.
+/// The keys the app's code binds by name: through `bind(_:toSetting:)`, or
+/// through the `bind(_:withDefaultName:)` family that bound to
+/// `UserDefaults` before it.
 private func codeBindingKeys() throws -> Set<String> {
     let sourceDirectoryURL = applicationRepositoryURL.appending(path: "LyricsX", directoryHint: .isDirectory)
     let enumerator = try #require(FileManager.default.enumerator(at: sourceDirectoryURL, includingPropertiesForKeys: nil))
@@ -435,5 +438,92 @@ func everySettingsBindingKeyIsBoundAndHasAnEntry() throws {
         #expect(LegacySettingsKey.named[key.rawValue] != nil, "\(constantName)")
         #expect(constantName.prefix(1).uppercased() + constantName.dropFirst() == key.rawValue, "\(constantName)")
         #expect(boundKeys.contains(key.rawValue) || codeKeys.contains(constantName), "\(constantName) is bound nowhere")
+    }
+}
+
+// MARK: - What the bindings bind to
+
+/// Every `values.X` binding in both storyboards goes to a
+/// `SettingsBindingController`, and no `NSUserDefaultsController` is left to
+/// bind to: a binding left on one would show, and write, the `UserDefaults`
+/// value nothing reads any more.
+@Test
+func storyboardsHaveNoUserDefaultsController() throws {
+    for storyboardURL in storyboardURLs {
+        let storyboardName = storyboardURL.lastPathComponent
+        let document = try XMLDocument(contentsOf: storyboardURL)
+        let root = try #require(document.rootElement())
+
+        #expect(try root.nodes(forXPath: "//userDefaultsController").isEmpty, "\(storyboardName) still has a userDefaultsController")
+
+        let bindings = try root.nodes(forXPath: "//binding").compactMap { $0 as? XMLElement }.filter {
+            $0.attribute(forName: "keyPath")?.stringValue?.hasPrefix("values.") == true
+        }
+        #expect(!bindings.isEmpty, "\(storyboardName) has no values.X binding")
+        for binding in bindings {
+            let keyPath = binding.attribute(forName: "keyPath")?.stringValue ?? ""
+            let destinationIdentifier = try #require(binding.attribute(forName: "destination")?.stringValue, "\(storyboardName): \(keyPath)")
+            let destinations = try root.nodes(forXPath: "//*[@id='\(destinationIdentifier)']").compactMap { $0 as? XMLElement }
+            #expect(destinations.count == 1, "\(storyboardName): \(keyPath) binds to \(destinationIdentifier), found \(destinations.count) times")
+            guard let destination = destinations.first else { continue }
+            #expect(destination.name == "customObject", "\(storyboardName): \(keyPath) binds to a \(destination.name ?? "?")")
+            #expect(
+                destination.attribute(forName: "customClass")?.stringValue == "SettingsBindingController",
+                "\(storyboardName): \(keyPath) binds to \(destination.attribute(forName: "customClass")?.stringValue ?? "no custom class")"
+            )
+            // The class is registered under its plain name; a module would
+            // make the storyboard look for `<Module>.SettingsBindingController`.
+            #expect(destination.attribute(forName: "customModule") == nil, "\(storyboardName): \(destinationIdentifier) names a module")
+        }
+    }
+}
+
+/// The app's code binds every moved preference through `bind(_:toSetting:)`,
+/// which binds to the live ``SettingsBindingValues``, and none through the
+/// `bind(_:withDefaultName:)` family, which bound to `UserDefaults.standard`.
+@Test
+func codeBindingsTargetSettingsBindingValues() throws {
+    let movedKeyConstantNames = Set(LegacySettingsKey.all.map { $0.name.prefix(1).lowercased() + $0.name.dropFirst() })
+    let sourceDirectoryURL = applicationRepositoryURL.appending(path: "LyricsX", directoryHint: .isDirectory)
+    let enumerator = try #require(FileManager.default.enumerator(at: sourceDirectoryURL, includingPropertiesForKeys: nil))
+    var settingBindingKeys: Set<String> = []
+    var defaultsBindings: [String] = []
+    for case let fileURL as URL in enumerator where fileURL.pathExtension == "swift" {
+        let text = try String(contentsOf: fileURL, encoding: .utf8)
+        for match in text.matches(of: /(?:withDefaultName|withUnmatchedDefaultName): \.(\w+)/)
+            where movedKeyConstantNames.contains(String(match.output.1)) {
+            defaultsBindings.append("\(fileURL.lastPathComponent): \(match.output.0)")
+        }
+        for match in text.matches(of: /toSetting: \.(\w+)/) {
+            settingBindingKeys.insert(String(match.output.1))
+        }
+    }
+
+    #expect(defaultsBindings.isEmpty, "still bound to UserDefaults: \(defaultsBindings)")
+    // The desktop lyrics (10), the lyrics window (4), the Lab pane (4), the
+    // Sources pane (1) and the Touch Bar (1).
+    #expect(settingBindingKeys.count >= 19, "\(settingBindingKeys.sorted())")
+}
+
+/// `bind(_:toSetting:)` puts the colour transformer on exactly the keys whose
+/// values are colour archives: without it a colour binds as `Data`, with it
+/// any other value binds as nil.
+@Test
+func holdsArchivedColorMarksExactlyTheColourKeys() throws {
+    let colourKeys: Set<SettingsBindingKey> = [
+        .desktopLyricsColor, .desktopLyricsProgressColor, .desktopLyricsShadowColor, .desktopLyricsBackgroundColor,
+        .lyricsWindowTextColor, .lyricsWindowHighlightColor,
+    ]
+    #expect(Set(SettingsBindingKey.allCases.filter(\.holdsArchivedColor)) == colourKeys)
+
+    // Across the whole table: a key holds a colour archive when it takes an
+    // archived colour and refuses other data, unlike the bookmark.
+    let colourArchive = try legacyArchive(of: .systemPink)
+    let otherData = Data([0x01, 0x02, 0x03])
+    for key in LegacySettingsKey.all {
+        var snapshot = SettingsSnapshot()
+        let takesColourArchive = key.migrate(colourArchive, &snapshot)
+        let takesOtherData = key.migrate(otherData, &snapshot)
+        #expect(key.holdsArchivedColor == (takesColourArchive && !takesOtherData), "\(key.name)")
     }
 }

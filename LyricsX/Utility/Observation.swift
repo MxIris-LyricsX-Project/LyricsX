@@ -1,6 +1,6 @@
 import AppKit
-import GenericID
 import LyricsXFoundation
+import LyricsXSettings
 
 private class NotificationObservationToken {
     var center: NotificationCenter?
@@ -65,36 +65,6 @@ extension NSObject {
         let token = object.observe(keyPath, options: options, changeHandler: changeHandler)
         autoDestruction.add(token)
     }
-
-    func observeDefaults<T>(
-        _ defaults: UserDefaults = .standard,
-        key: UserDefaults.DefaultsKeys.Key<T>,
-        options: NSKeyValueObservingOptions = [],
-        changeHandler: @escaping (UserDefaults, UserDefaults.DefaultsObservedChange<T>) -> Void
-    ) {
-        let token = defaults.observe(key, options: options, changeHandler: changeHandler)
-        autoDestruction.add(token)
-    }
-
-    func observeDefaults<T: DefaultConstructible>(
-        _ defaults: UserDefaults = .standard,
-        key: UserDefaults.DefaultsKeys.Key<T>,
-        options: NSKeyValueObservingOptions = [],
-        changeHandler: @escaping (UserDefaults, UserDefaults.ConstructedDefaultsObservedChange<T>) -> Void
-    ) {
-        let token = defaults.observe(key, options: options, changeHandler: changeHandler)
-        autoDestruction.add(token)
-    }
-
-    func observeDefaults(
-        _ defaults: UserDefaults = .standard,
-        keys: [UserDefaults.DefaultsKeys],
-        options: NSKeyValueObservingOptions = [],
-        changeHandler: @escaping () -> Void
-    ) {
-        let token = defaults.observe(keys: keys, options: options, changeHandler: changeHandler)
-        autoDestruction.add(token)
-    }
 }
 
 /// MARK: Binding
@@ -102,25 +72,30 @@ extension NSObject {
 protocol KeyPathBinding {}
 
 extension NSObject {
+    /// Binds `binding` to the preference `key`, through the live
+    /// `SettingsBindingValues`: the binding shows the setting, follows every
+    /// change to it, and writes back what the control changes.
+    ///
+    /// A colour preference is bound through `SecureColorUnarchiveTransformer`,
+    /// so the bound property gets an `NSColor` rather than the archive. Main
+    /// thread only, as every binding to the settings is.
     func bind(
         _ binding: NSBindingName,
-        to observable: UserDefaults = .standard,
-        withDefaultName defaultName: UserDefaults.DefaultsKeys,
+        toSetting key: SettingsBindingKey,
         options: [NSBindingOption: Any] = [:]
     ) {
         var options = options
-        // Every key with a transformer is a colour archived through GenericID's
-        // `.keyedArchive`, the one thing this transformer reads. A key of
-        // another kind would bind as nil, so a new one has to bring its own.
-        if let valueTransformer = defaultName.valueTransformer {
-            assert(
-                valueTransformer === UserDefaults.ValueTransformer.keyedArchive && defaultName is UserDefaults.DefaultsKey<NSColor>,
-                "\(defaultName.key) is bound through the colour transformer, but is not a colour kept as a keyed archive"
-            )
+        if key.holdsArchivedColor {
             SecureColorUnarchiveTransformer.register()
             options[.valueTransformerName] = SecureColorUnarchiveTransformer.name
         }
-        bind(binding, to: observable, withKeyPath: defaultName.key, options: options)
+        // `awakeFromNib`, where most bindings are made, is not isolated to the
+        // main actor, though it runs on the main thread.
+        let bindingValues = MainActor.assumeIsolated {
+            @Dependency(\.settings) var settings
+            return settings.bindingValues
+        }
+        bind(binding, to: bindingValues, withKeyPath: key.rawValue, options: options)
     }
 }
 
@@ -143,22 +118,14 @@ extension KeyPathBinding where Self: NSObject {
         bind(NSBindingName(binding._kvcKeyPathString!), to: observable, withKeyPath: keyPath._kvcKeyPathString!, options: options)
     }
 
+    /// Binds the property at `binding` to the preference `key`; see
+    /// `bind(_:toSetting:options:)`.
     func bind<Value>(
         _ binding: KeyPath<Self, Value>,
-        to defaults: UserDefaults = .standard,
-        withDefaultName defaultName: UserDefaults.DefaultsKey<Value>,
+        toSetting key: SettingsBindingKey,
         options: [NSBindingOption: Any] = [:]
     ) {
-        bind(NSBindingName(binding._kvcKeyPathString!), to: defaults, withDefaultName: defaultName, options: options)
-    }
-
-    func bind<Value>(
-        _ binding: KeyPath<Self, Value>,
-        to defaults: UserDefaults = .standard,
-        withUnmatchedDefaultName defaultName: UserDefaults.DefaultsKeys,
-        options: [NSBindingOption: Any] = [:]
-    ) {
-        bind(NSBindingName(binding._kvcKeyPathString!), to: defaults, withDefaultName: defaultName, options: options)
+        bind(NSBindingName(binding._kvcKeyPathString!), toSetting: key, options: options)
     }
 }
 

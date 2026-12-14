@@ -178,3 +178,12 @@ public enum SettingsBindingKey: String, CaseIterable, Sendable {
     case writeiTunesWithTranslation = "WriteiTunesWithTranslation"
     case writeiTunesConvertToPlainLRC = "WriteiTunesConvertToPlainLRC"
 }
+
+extension SettingsBindingKey {
+    /// Whether the preference is a colour, which a binding reads and writes
+    /// as a keyed archive: bind it through `SecureColorUnarchiveTransformer`
+    /// to get an `NSColor`.
+    public var holdsArchivedColor: Bool {
+        LegacySettingsKey.named[rawValue]?.holdsArchivedColor ?? false
+    }
+}

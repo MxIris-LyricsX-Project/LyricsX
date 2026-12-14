@@ -530,17 +530,20 @@ C1. **检查点：模型、迁移、代理合起来能接住真实设置**（完
    - 证据：Debug 构建 → 退出码 0；搜索脚本（6 类写法加 5 个 `UserDefaults` 便利属性，对改动前的 HEAD 报 144 处）→ `swift files scanned: 72`、`findings: 0`；
      `LyricsXSettingsTests` → 退出码 0（43 条，新增的 `changesSendNothingAtFirstThenOnceForEachWriteThatChangesAWatchedValue` 断言处理器跑在主线程）；
      严格并发构建里设置相关隔离诊断 0 条（第一次查出 `LyricsHUDViewController` 的 `awakeFromNib` 一处，已改）。
-8. **界面绑定改指代理** —— 两份 storyboard、`Observation.swift`、代码绑定所在的 6 个文件
+8. **界面绑定改指代理**（完成） —— 两份 storyboard、`Observation.swift`、代码绑定所在的 6 个文件
    - 依赖：步骤 4、7
    - 行为：storyboardsHaveNoUserDefaultsController；codeBindingsTargetSettingsBindingValues
    - 验收：先确认 Xcode 没开着这两份 storyboard，再改；两份 storyboard 里 `<userDefaultsController` → 0 处，`xmllint` 通过，Debug 构建退出码 0 且没有 storyboard 告警
-   - 证据：
+   - 证据：两份 storyboard 的 diff 只有 5 个 `<userDefaultsController>` → `<customObject … customClass="SettingsBindingController"/>`；`<userDefaultsController` 0 / 0 处，`xmllint` 通过；
+     Debug、Release 构建 → 退出码 0，Release 主可执行文件 `nm` 有 `_OBJC_CLASS_$_SettingsBindingController`；ibtool 诊断改前改后逐行相同（Main 1 条、Preferences 24 条都是原有的）；
+     `LyricsXSettingsTests` → 退出码 0（46 条，3 条新测试改前失败）。
 
-C2. **检查点：整个 app 跑在新存储上** —— 依赖：步骤 6、7、8
+C2. **检查点：整个 app 跑在新存储上**（自动部分完成，启动与手工核对要你看） —— 依赖：步骤 6、7、8
    - 验收：后台启动 Debug app、正常退出，`Settings.json` 与迁移前的 `defaults export` 逐键一致 → `mismatches: 0`；
      要你看（清单）：偏好设置各页的勾选、颜色、弹出菜单与升级前一致；改一项、退出重开仍在；状态菜单的开关、桌面歌词、菜单栏歌词、
      歌词窗口、播放一首歌都正常；`defaults write` 改一个隐藏开关仍然生效
-   - 证据：
+   - 证据：不启动 app 能做的都过了——Debug、Release 构建退出码 0，`LyricsXSettingsTests` 46 条通过，C1 的真实域迁移与代理读回 `mismatches: 0`。
+     启动比对与手工清单没跑：用户从 Xcode 跑的同 bundle ID 的 Debug 版一直开着。另要看：状态菜单里「菜单栏歌词」「桌面歌词」两个勾选（Main.storyboard 在 `load()` 之前加载，靠换模型时的 KVO 跟上）。
 9. **删旧声明与旧默认值，补文档** —— `Global.swift`、`UserDefaults.plist`、`registerUserDefaults()`、`CLAUDE.md`、`Documentations/Internal/SettingsStorage.md`、两份索引
    - 依赖：C2
    - 行为：movedKeysAreDeclaredOnlyInLyricsXSettings；registeredDefaultsCoverOnlyKeptKeys
@@ -591,3 +594,4 @@ C2. **检查点：整个 app 跑在新存储上** —— 依赖：步骤 6、7�
 | 2026-12-14 | 订一组键的订阅改用新增的 `changes(of:)`，每次写入最多触发一次 | 原来 GenericID 按键各发一次 KVO；现在更窄但不漏。 |
 | 2026-12-14 | 删掉 `UserDefaults` 上包着迁走键的 5 个便利属性；字体属性挪到 `Settings.DesktopLyrics` / `Settings.LyricsWindow`；原来 `defaults.remove` 的地方改写回该字段的默认值 | 一个偏好只有一处读写入口。 |
 | 2026-12-14 | 翻译设置的订阅不再听 `aiLyricsTranslationEnabled` | 已经没有代码写它，引擎解析也不看它。 |
+| 2026-12-14 | 代码绑定合成一个 `bind(_:toSetting:options:)`，颜色键由 `SettingsBindingKey.holdsArchivedColor` 自动加值转换器；删掉没人用的 `observeDefaults` 与 `withDefaultName` 系列 | 新键不带值类型，不再区分类型匹配与否；颜色键由旧键表决定，测试守住只有 6 个。 |

@@ -55,7 +55,7 @@ class PreferenceSourceViewController: PreferenceViewController {
         sourceTableView.dataSource = self
         sourceTableView.registerForDraggedTypes([Self.sourceRowPasteboardType])
 
-        playerLyricsSourceBoostButton.bind(.value, withDefaultName: .playerLyricsSourceBoostEnabled)
+        playerLyricsSourceBoostButton.bind(.value, toSetting: .playerLyricsSourceBoostEnabled)
 
         updateUI()
     }

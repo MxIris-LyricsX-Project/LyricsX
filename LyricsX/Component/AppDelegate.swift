@@ -98,7 +98,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         // Before any binding names it: the colour wells in Preferences.storyboard
-        // and the colour bindings `bind(_:to:withDefaultName:)` makes.
+        // and the colour bindings `bind(_:toSetting:)` makes.
         SecureColorUnarchiveTransformer.register()
         UserDefaultsMigrator.shared.migrateFromSandboxIfNeeded()
         // Both migrations read raw persisted values, so they have to run before

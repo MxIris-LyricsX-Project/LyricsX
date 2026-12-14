@@ -74,18 +74,18 @@ class KaraokeLyricsWindowController: NSWindowController {
     }
 
     private func addObserver() {
-        lyricsView.bind(\.textColor, withDefaultName: .desktopLyricsColor)
-        lyricsView.bind(\.progressColor, withDefaultName: .desktopLyricsProgressColor)
-        lyricsView.bind(\.shadowColor, withDefaultName: .desktopLyricsShadowColor)
-        lyricsView.bind(\.backgroundColor, withDefaultName: .desktopLyricsBackgroundColor)
-        lyricsView.bind(\.isVertical, withDefaultName: .desktopLyricsVerticalMode, options: [.nullPlaceholder: false])
-        lyricsView.bind(\.drawFurigana, withDefaultName: .desktopLyricsEnableFurigana, options: [.nullPlaceholder: false])
-        lyricsView.bind(\.useSourceFurigana, withDefaultName: .desktopLyricsUseSourceKana, options: [.nullPlaceholder: true])
-        lyricsView.bind(\.drawRomajin, withDefaultName: .desktopLyricsEnableRomajin, options: [.nullPlaceholder: false])
-        lyricsView.bind(\.isDraggable, withDefaultName: .desktopLyricsDraggable, options: [.nullPlaceholder: false])
+        lyricsView.bind(\.textColor, toSetting: .desktopLyricsColor)
+        lyricsView.bind(\.progressColor, toSetting: .desktopLyricsProgressColor)
+        lyricsView.bind(\.shadowColor, toSetting: .desktopLyricsShadowColor)
+        lyricsView.bind(\.backgroundColor, toSetting: .desktopLyricsBackgroundColor)
+        lyricsView.bind(\.isVertical, toSetting: .desktopLyricsVerticalMode, options: [.nullPlaceholder: false])
+        lyricsView.bind(\.drawFurigana, toSetting: .desktopLyricsEnableFurigana, options: [.nullPlaceholder: false])
+        lyricsView.bind(\.useSourceFurigana, toSetting: .desktopLyricsUseSourceKana, options: [.nullPlaceholder: true])
+        lyricsView.bind(\.drawRomajin, toSetting: .desktopLyricsEnableRomajin, options: [.nullPlaceholder: false])
+        lyricsView.bind(\.isDraggable, toSetting: .desktopLyricsDraggable, options: [.nullPlaceholder: false])
 
         let negateOption = [NSBindingOption.valueTransformerName: NSValueTransformerName.negateBooleanTransformerName]
-        window?.contentView?.bind(.hidden, withDefaultName: .desktopLyricsEnabled, options: negateOption)
+        window?.contentView?.bind(.hidden, toSetting: .desktopLyricsEnabled, options: negateOption)
 
         settingsSnapshot.publisher(for: \.desktopLyrics.disableLyricsWhenSreenShot)
             .sink { [unowned self] disableLyricsWhenSreenShot in
