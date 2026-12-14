@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import Foundation
 import LyricsXFoundation
+import LyricsXSettings
 import MusicPlayer
 
 /// A cover found on the network for a track that is playing now.
@@ -96,6 +97,8 @@ actor HighResolutionArtworkService {
     private var downloadedCandidates: [DownloadedCandidate] = []
     private var hasPrunedCacheDirectory = false
 
+    @Dependency(\.settingsSnapshot) private var settingsSnapshot
+
     private init() {
         cacheDirectoryURL = Self.makeCacheDirectory()
     }
@@ -103,7 +106,7 @@ actor HighResolutionArtworkService {
     // MARK: - Resolution
 
     func resolve(_ request: HighResolutionArtworkRequest) async {
-        guard defaults[.highResolutionPanelArtworkEnabled] else { return }
+        guard settingsSnapshot.current.lyricsSources.highResolutionPanelArtworkEnabled else { return }
 
         if request.trackIdentifier != currentTrackIdentifier {
             currentTrackIdentifier = request.trackIdentifier
@@ -262,7 +265,7 @@ actor HighResolutionArtworkService {
         guard let searchURL = HighResolutionArtworkPolicy.iTunesSearchURL(
             title: title,
             artist: artist,
-            countryCode: defaults[.appleMusicStorefront]
+            countryCode: settingsSnapshot.current.lyricsSources.appleMusicStorefront
         ) else {
             return []
         }

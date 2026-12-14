@@ -18,6 +18,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
 
     @Dependency(\.settings) private var settings
 
+    /// For the lyrics storage paths, read on `DispatchQueue.lyricsDisplay`
+    /// as well as here.
+    @Dependency(\.settingsSnapshot) private var settingsSnapshot
+
     /// The status menu's lyrics offset row, which lines its label up with the
     /// menu's titles by itself.
     @IBOutlet var lyricsOffsetView: TitleAlignedMenuItemView!
@@ -408,7 +412,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         let lyrics = AppController.shared.currentLyrics
         let track = selectedPlayer.currentTrack
         let canCreateBlankFile = track.flatMap {
-            defaults.lyricsSavingDestination(
+            settingsSnapshot.lyricsSavingDestination(
                 title: $0.title,
                 artist: $0.artist
             )
@@ -451,7 +455,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             // beside-track original still wins. Those files are not the switch's
             // business anyway, so leaving them unmarked costs nothing.
             if let localURL = lyrics.metadata.localURL {
-                if defaults.lyricsPersistRewritesFileInPlace(localURL) {
+                if settingsSnapshot.lyricsPersistRewritesFileInPlace(localURL) {
                     lyrics.markAsUserPicked(origin: .edit)
                     lyrics.metadata.needsPersist = true
                     lyrics.persist()
@@ -469,7 +473,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             // beside-track files. Only the custom lyrics library needs a security scope.
             return .file(
                 localURL,
-                defaults.lyricsSecurityScopedDirectory(containing: localURL)
+                settingsSnapshot.lyricsSecurityScopedDirectory(containing: localURL)
             )
         }
 
@@ -482,7 +486,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         case .unavailable:
             return
         case .noLyrics:
-            guard let destination = defaults.lyricsSavingDestination(
+            guard let destination = settingsSnapshot.lyricsSavingDestination(
                 title: track.title,
                 artist: track.artist
             ) else {
@@ -597,8 +601,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
     private func removeRejectedLyricsFile() {
         guard let fileURL = LyricsStoragePolicy.fileToRemoveWhenRejected(
             localURL: AppController.shared.currentLyrics?.metadata.localURL,
-            defaultDirectoryURL: defaults.lyricsDefaultSavingDirectory,
-            customDirectoryURL: defaults.lyricsCustomSavingPath
+            defaultDirectoryURL: settingsSnapshot.lyricsDefaultSavingDirectory,
+            customDirectoryURL: settingsSnapshot.lyricsCustomSavingPath
         ) else {
             return
         }

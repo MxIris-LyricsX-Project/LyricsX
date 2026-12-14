@@ -1,5 +1,6 @@
 import Foundation
 import LyricsXFoundation
+import LyricsXSettings
 
 extension Lyrics.Metadata.Key {
     static var localURL = Lyrics.Metadata.Key("localURL")
@@ -47,7 +48,8 @@ extension Lyrics {
     /// Which translation language to show when the user has not named one, or
     /// nil when the file carries none.
     var displayTranslationLanguage: String? {
-        guard let preferredLanguage = defaults[.preferredLyricsTranslationLanguage] else {
+        @Dependency(\.settingsSnapshot) var settingsSnapshot
+        guard let preferredLanguage = settingsSnapshot.current.translation.preferredLyricsTranslationLanguage else {
             return bestCoveringTranslationLanguage()
         }
         return metadata.translationLanguages.first {
@@ -56,7 +58,8 @@ extension Lyrics {
     }
 
     func displayTranslation(for line: LyricsLine) -> String? {
-        let preferredLanguage = defaults[.preferredLyricsTranslationLanguage]
+        @Dependency(\.settingsSnapshot) var settingsSnapshot
+        let preferredLanguage = settingsSnapshot.current.translation.preferredLyricsTranslationLanguage
         let language: String?
         if let preferredLanguage {
             guard let matchingLanguage = metadata.translationLanguages.first(where: {

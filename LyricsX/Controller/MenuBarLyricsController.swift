@@ -3,6 +3,7 @@ import SnapKit
 import Combine
 import GenericID
 import LyricsXFoundation
+import LyricsXSettings
 import MusicPlayer
 import OpenCC
 import SwiftCF
@@ -134,6 +135,9 @@ final class MenuBarLyricsController {
     private var latestLyricsEvent: (lyrics: Lyrics?, index: Int?) = (nil, nil)
 
     private var cancelBag = Set<AnyCancellable>()
+
+    /// What `showLyricsLine` reads on `DispatchQueue.lyricsDisplay`.
+    @Dependency(\.settingsSnapshot) private var settingsSnapshot
 
     private init() {
         setupControlButtons()
@@ -314,7 +318,7 @@ final class MenuBarLyricsController {
             lineCount: lyrics?.lines.count,
             currentLineIndex: index,
             isPlaying: isPlaying,
-            hidesLyricsWhenPaused: defaults[.menuBarHidesLyricsWhenPaused]
+            hidesLyricsWhenPaused: settingsSnapshot.current.menuBar.menuBarHidesLyricsWhenPaused
         )
         switch display {
         case .unchanged:
@@ -336,7 +340,7 @@ final class MenuBarLyricsController {
         if let converter = ChineseConverter.shared, lyrics.metadata.language?.hasPrefix("zh") == true {
             newScreenLyrics = converter.convert(newScreenLyrics)
         }
-        let karaokeProgress = defaults[.menuBarKaraokeProgressEnabled]
+        let karaokeProgress = settingsSnapshot.current.menuBar.menuBarKaraokeProgressEnabled
             ? KaraokeLineTiming(line: currentLine).map { KaraokeProgress(timing: $0, timeDelay: lyrics.adjustedTimeDelay) }
             : nil
         // The same text again is the same line on screen, unless it is sung

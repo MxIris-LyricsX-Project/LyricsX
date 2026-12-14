@@ -2,6 +2,7 @@ import AppKit
 import MusicPlayer
 import ServiceManagement
 import LaunchAtLogin
+import LyricsXSettings
 
 class PreferenceGeneralViewController: PreferenceViewController {
     @objc dynamic var launchAtLogin = LaunchAtLogin.kvo
@@ -120,7 +121,8 @@ class PreferenceGeneralViewController: PreferenceViewController {
     }
 
     @IBAction func showInFinderAction(_ sender: Any) {
-        let url = defaults.lyricsSavingPath().0
+        @Dependency(\.settingsSnapshot) var settingsSnapshot
+        let url = settingsSnapshot.lyricsSavingPath().0
         NSWorkspace.shared.open(url)
     }
 

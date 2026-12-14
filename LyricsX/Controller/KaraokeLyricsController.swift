@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import GenericID
 import LyricsXFoundation
+import LyricsXSettings
 import MusicPlayer
 import OpenCC
 import SnapKit
@@ -12,6 +13,9 @@ class KaraokeLyricsWindowController: NSWindowController {
     private static let windowFrame = NSWindow.FrameAutosaveName("KaraokeWindow")
 
     private var lyricsView = KaraokeLyricsView(frame: .zero)
+
+    /// What `handleLyricsDisplay` reads on `DispatchQueue.lyricsDisplay`.
+    @Dependency(\.settingsSnapshot) private var settingsSnapshot
 
     private var cancelBag = Set<AnyCancellable>()
 
@@ -190,8 +194,9 @@ class KaraokeLyricsWindowController: NSWindowController {
     // with the wider gate that is no longer load-bearing.
     private func handleLyricsDisplay(playbackState: PlaybackState) {
         let isPlaying = playbackState.isPlaying
-        guard defaults[.desktopLyricsEnabled],
-              !defaults[.disableLyricsWhenPaused] || isPlaying,
+        let currentSettings = settingsSnapshot.current
+        guard currentSettings.desktopLyrics.desktopLyricsEnabled,
+              !currentSettings.desktopLyrics.disableLyricsWhenPaused || isPlaying,
               let lyrics = AppController.shared.currentLyrics,
               let index = AppController.shared.currentLineIndex else {
             clearDisplayedLyricsIfNeeded()
@@ -218,9 +223,9 @@ class KaraokeLyricsWindowController: NSWindowController {
         var secondLine: String
         var secondLineFurigana: LyricsLine.Attachments.RangeAttribute?
         var secondLineIsTranslation = false
-        if defaults[.desktopLyricsOneLineMode] {
+        if currentSettings.desktopLyrics.desktopLyricsOneLineMode {
             secondLine = ""
-        } else if defaults[.preferBilingualLyrics],
+        } else if currentSettings.general.preferBilingualLyrics,
                   let translation = lyrics.displayTranslation(for: lrc) {
             secondLine = translation
             secondLineIsTranslation = true

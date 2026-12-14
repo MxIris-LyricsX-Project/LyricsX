@@ -513,12 +513,14 @@ C1. **检查点：模型、迁移、代理合起来能接住真实设置**（完
    - 证据：Debug 构建 → 退出码 0；`LyricsXSettingsTests` → 退出码 0（42 条，含 `flushSynchronouslyWritesBeforeItReturns`）。`applicationDidFinishLaunching` 里的顺序：
      两段 `UserDefaultsMigrator` → `registerUserDefaults()` → `settings.load(legacyDomainName:)`（记日志）→ `AppController.shared`；`applicationWillTerminate` 末尾 `flushSynchronously()`。
      启动验收没跑：用户从 Xcode 跑的同 bundle ID 的 Debug 版正开着，再起一个会抢同一份设置，退出时还可能关掉用户那个；改为要你看（见 C2）。
-6. **后台读者改读快照，后台写回主线程** —— 改动地图里步骤 6 的各行
+6. **后台读者改读快照，后台写回主线程**（完成） —— 改动地图里步骤 6 的各行
    - 依赖：步骤 5
    - 行为：backgroundReadersNeverTouchSettingsAccess；bookmarkRenewalWritesOnTheMainThread
    - 验收：临时 `SWIFT_STRICT_CONCURRENCY=complete` 构建，`grep` 构建日志里涉及 `SettingsAccess` 的隔离诊断 → 0 条，关回去后 Debug 构建退出码 0；
      要你看：播放一首有歌词的歌，桌面歌词、菜单栏歌词、Touch Bar 正常，Console 里没有 `dispatchPrecondition` 断言
-   - 证据：
+   - 证据：`-- SWIFT_STRICT_CONCURRENCY=complete` 的 Debug 构建 → 退出码 0，app 代码 158 条隔离诊断里涉及 `settings` / `SettingsAccess` / `SettingsSnapshot` 的 0 条；
+     反向验证（把 `adjustedOffset` 临时改成经 `\.settings` 读）→ 退出码 65，`Main actor-isolated subscript … from a nonisolated context`。正常 Debug 构建 → 退出码 0，
+     `LyricsXSettingsTests` → 退出码 0。播放验收转为要你看（见 C2）。
 7. **主线程读写与订阅换成 `settings`** —— 改动地图里步骤 7 的各行
    - 依赖：步骤 5
    - 行为：noMovedKeyIsReadThroughUserDefaults；subscribersFireOnTheMainThread
@@ -578,3 +580,5 @@ C2. **检查点：整个 app 跑在新存储上** —— 依赖：步骤 6、7�
 | 2026-12-14 | `SettingsBindingKey` 用 `enum`（`String` 原始值、`CaseIterable`），storyboard 不写 `customModule` | 调用处写法不变，`allCases` 让测试核对覆盖；产物里类按纯名字注册，写了 `customModule` 反而可能找不到。 |
 | 2026-12-14 | 代理的 KVC 方法 `nonisolated`：读走快照，写经 `MainActor.assumeIsolated` | 读在哪个线程都安全；写不在主线程就 trap，守住「只在主线程写」。KVO 在改完之后紧挨着发 will/did，要旧值的观察者拿到的也是新值，Cocoa Bindings 不需要旧值。 |
 | 2026-12-14 | 第 5 步的启动验收改为要你看 | 本机正开着用户的 Debug 版（同 bundle ID），agent 再启动一个会抢同一份设置，用 AppleScript 退出还可能关掉用户那个。 |
+| 2026-12-14 | 存储路径 helpers 搬到 app 侧的 `extension SettingsSnapshotReader`；书签续期只在模型里还是那份旧书签时才写回 | 后台调用方直接拿快照读；用户期间换了文件夹、或另一次读已续期时不会被旧值覆盖。 |
+| 2026-12-14 | 新增 `Settings.Translation.resolvedLyricsTranslationEngine`，引擎没选过按 off | 迁移已把旧 AI 开关折算进引擎，模型里不再需要回退到旧开关。 |

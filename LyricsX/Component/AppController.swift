@@ -4,6 +4,7 @@ import Regex
 import OpenCC
 import MusicPlayer
 import LyricsXFoundation
+import LyricsXSettings
 import WidgetKit
 import LyricsXWidgetShared
 
@@ -25,6 +26,11 @@ enum LyricsCandidateSwitchOutcome {
 @Loggable(subsystem: "com.JH.LyricsX.AppController", category: "AppController")
 final class AppController: NSObject {
     static let shared = AppController()
+
+    /// The preferences as plain values: most of this type runs on
+    /// `DispatchQueue.lyricsDisplay` and other queues, where the settings
+    /// model is out of reach.
+    @Dependency(\.settingsSnapshot) private var settingsSnapshot
 
     var lyricsManager: LyricsProvider
 
@@ -602,8 +608,9 @@ final class AppController: NSObject {
     /// The text `writeLyricsToMusic` puts into Music for `lyrics` under the current
     /// preferences.
     private func musicLyricsContent(for lyrics: Lyrics) -> String {
+        let labSettings = settingsSnapshot.current.lab
         let content: String
-        if defaults[.writeiTunesConvertToPlainLRC] {
+        if labSettings.writeiTunesConvertToPlainLRC {
             // For plain LRC export, preserve the legacy LRC formatting but still respect
             // the Chinese conversion setting for consistency with the non-plain branch.
             var legacy = lyrics.legacyDescription
@@ -620,7 +627,7 @@ final class AppController: NSObject {
                 if let converter = ChineseConverter.shared {
                     content = converter.convert(content)
                 }
-                if defaults[.writeiTunesWithTranslation] {
+                if labSettings.writeiTunesWithTranslation {
                     // TODO: tagged translation
                     if var translation = lyrics.displayTranslation(for: line) {
                         if let converter = ChineseConverter.shared {
@@ -831,18 +838,19 @@ final class AppController: NSObject {
     /// The run the preferences ask for: nil while translation is off, and an
     /// error when the chosen engine's settings cannot be used.
     private func lyricsTranslationRequest() throws -> LyricsTranslationRequest? {
-        let targetLanguage = defaults.resolvedLyricsTranslationTargetLanguage
-        switch defaults.lyricsTranslationEngine {
+        let translationSettings = settingsSnapshot.current.translation
+        let targetLanguage = translationSettings.resolvedLyricsTranslationTargetLanguage
+        switch translationSettings.resolvedLyricsTranslationEngine {
         case .off:
             return nil
         case .ai:
             return .ai(try AILyricsTranslationPolicy.configuration(
-                endpoint: defaults[.aiLyricsTranslationEndpoint],
-                model: defaults[.aiLyricsTranslationModel],
+                endpoint: translationSettings.aiLyricsTranslationEndpoint,
+                model: translationSettings.aiLyricsTranslationModel,
                 targetLanguage: targetLanguage,
                 // Passed raw: `configuration(...)` resolves it, so an untouched
                 // prompt still reaches the endpoint as the current default.
-                prompt: defaults[.aiLyricsTranslationPrompt]
+                prompt: translationSettings.aiLyricsTranslationPrompt
             ))
         case .system:
             guard let targetLanguage = AILyricsTranslationPolicy.normalizedLanguageIdentifier(targetLanguage) else {
@@ -1032,7 +1040,7 @@ final class AppController: NSObject {
     }
 
     private func startLyricsTranslation(for lyrics: Lyrics?) {
-        guard defaults.lyricsTranslationEngine != .off else {
+        guard settingsSnapshot.current.translation.resolvedLyricsTranslationEngine != .off else {
             // The Lab pane owns the wording while translation is off, so the
             // task is cancelled without rewriting the status.
             cancelLyricsTranslation()
@@ -1058,7 +1066,7 @@ final class AppController: NSObject {
             request = preferredRequest
         } catch {
             cancelLyricsTranslation()
-            defaults[.lyricsTranslationStatus] = defaults.lyricsTranslationEngine == .ai
+            defaults[.lyricsTranslationStatus] = settingsSnapshot.current.translation.resolvedLyricsTranslationEngine == .ai
                 ? NSLocalizedString(
                     "AI translation settings are incomplete or invalid.",
                     comment: "Status for AI lyric translation when its configuration is invalid."
@@ -1280,7 +1288,7 @@ final class AppController: NSObject {
     /// without surrounding whitespace the two spellings coincide and this
     /// returns exactly the two files it always did.
     private func librarySearchFiles(title: String, artist: String) -> [LyricsLookupCandidateFile] {
-        let (directoryURL, isSecurityScoped) = defaults.lyricsSavingPath()
+        let (directoryURL, isSecurityScoped) = settingsSnapshot.lyricsSavingPath()
         let baseURLs = LyricsStoragePolicy
             .libraryFileBaseNameCandidates(title: title, artist: artist)
             .map { directoryURL.appendingPathComponent($0) }
@@ -1561,7 +1569,7 @@ final class AppController: NSObject {
         if didPersist, let persistedURL = lyrics.metadata.localURL {
             rememberLyricsSelection(.file(persistedURL), for: track)
         }
-        if defaults[.writeToiTunesAutomatically] {
+        if settingsSnapshot.current.lab.writeToiTunesAutomatically {
             writeLyricsToMusic(for: track, automatically: true)
         }
     }
@@ -1583,7 +1591,7 @@ final class AppController: NSObject {
         case .file(let fileURL):
             return loadLyrics(
                 at: fileURL,
-                securityScopedURL: defaults.lyricsSecurityScopedDirectory(containing: fileURL),
+                securityScopedURL: settingsSnapshot.lyricsSecurityScopedDirectory(containing: fileURL),
                 title: title,
                 artist: artist
             )
@@ -1609,9 +1617,10 @@ final class AppController: NSObject {
     /// beside the track — both layers only with "load lyrics beside the
     /// track" on — then the library.
     private func automaticLocalLookup(for track: MusicTrack, title: String, artist: String) -> AutomaticLocalLookupResult? {
+        let generalSettings = settingsSnapshot.current.general
         var candidateLyricsFiles: [LyricsLookupCandidateFile] = []
 
-        if defaults[.loadLyricsBesideTrack] {
+        if generalSettings.loadLyricsBesideTrack {
             if let embeddedLyrics = track.lyrics,
                let lyrics = loadEmbeddedLyrics(embeddedLyrics, title: title, artist: artist) {
                 return AutomaticLocalLookupResult(source: .embedded, lyrics: lyrics, endsLookup: true)
@@ -1654,7 +1663,7 @@ final class AppController: NSObject {
             // Lyrics the user applied by hand were never LyricsX's own
             // decision, so they stay in play.
             if candidateFile.isLibraryFile,
-               defaults[.ignoreCachedLyricsLibrary],
+               generalSettings.ignoreCachedLyricsLibrary,
                !lyrics.isUserPicked {
                 continue
             }
@@ -1751,7 +1760,7 @@ final class AppController: NSObject {
         // from the search title when the preference is on; providers usually return
         // zero matches for the bracketed form. The full title still drives local
         // cache lookup and the lyrics metadata association.
-        let searchTitle = defaults[.stripSearchTitleBracketsEnabled] ? title.strippingBrackets : title
+        let searchTitle = settingsSnapshot.current.general.stripSearchTitleBracketsEnabled ? title.strippingBrackets : title
         return LyricsSearchRequest(
             searchTerm: .info(title: searchTitle, artist: artist),
             duration: track.duration ?? 0,
@@ -2048,7 +2057,7 @@ final class AppController: NSObject {
             isPlaying: playbackState.isPlaying,
             timestamp: Date(),
             playbackPosition: playbackTime + lyricsTimeDelay,
-            showsTranslation: defaults[.preferBilingualLyrics]
+            showsTranslation: settingsSnapshot.current.general.preferBilingualLyrics
         )
 
         do {
