@@ -247,12 +247,12 @@ class ScrollLyricsView: NSScrollView {
 
         for line in enabledLrc {
             var lineStr = line.content
-            if var trans = lyrics.displayTranslation(for: line), prefersBilingualLyrics,
+            if var translation = lyrics.displayTranslation(for: line), prefersBilingualLyrics,
                languageCode?.hasPrefix("zh") == true {
                 if let converter = ChineseConverter.shared {
-                    trans = converter.convert(trans)
+                    translation = converter.convert(translation)
                 }
-                lineStr += "\n" + trans
+                lineStr += "\n" + translation
             }
             let range = NSRange(location: lrcContent.utf16.count, length: lineStr.utf16.count)
             newRanges.append((line.position, range))

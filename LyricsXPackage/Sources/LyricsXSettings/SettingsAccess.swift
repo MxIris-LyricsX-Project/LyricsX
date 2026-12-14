@@ -185,6 +185,20 @@ public final class SettingsAccess {
         return formatter
     }()
 
+    /// Writes `renewedBookmark` — the custom lyrics folder's bookmark, renewed
+    /// after the folder moved — over `staleBookmark`, the bookmark it was
+    /// renewed from, unless the stored bookmark is no longer that one: the user
+    /// chose another folder or cleared it, or another read renewed it first.
+    /// Returns whether it wrote.
+    @discardableResult
+    public func replaceCustomSavingPathBookmark(_ staleBookmark: Data, with renewedBookmark: Data) -> Bool {
+        guard current.general.lyricsCustomSavingPathBookmark == staleBookmark else {
+            return false
+        }
+        current.general.lyricsCustomSavingPathBookmark = renewedBookmark
+        return true
+    }
+
     /// Writes now instead of waiting out the store's auto-save delay, and
     /// cancels the pending write — without suspending.
     ///

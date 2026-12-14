@@ -172,6 +172,11 @@ macOS 26.7 上会翻。
 **2026-12-08 补记**：应用的最低系统提到了 macOS 14（提案《LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到
 macOS 14》），12、13 不再需要验证，待实测的只剩 macOS 14。
 
+**2026-12-14 补记**：设置存储迁到 `Settings.json`（提案《设置存储迁到 UIFoundation 的 PersistentSettings》）之后，
+上面的 `defaults write` 不再起作用：app 只在升级后第一次启动时从 `UserDefaults` 读一次这个值。macOS 14 上要打开这个窗口，
+改为退出 app 后编辑 `~/Library/Application Support/com.JH.LyricsX/Settings.json`，把 `lyricsWindow.useAppleMusicLyricsWindow`
+改成 `true`（Debug 版的目录是 `dev.JH.LyricsX`）。「若理由失效」一段的实测也照这个办法打开窗口。
+
 ---
 
 ## 2026-11-08 · 行内扫光改按 Music 26.6 的逐音节推进（`feature/apple-music-syllable-sweep`）
@@ -831,3 +836,18 @@ Finder 的文件名（`LyricsStoragePolicyTests` 里有回归测试）。下面�
 **发现内容**：这个破坏性变化没有出现在任何提交说明里，也没有占位的发布说明；按提交列表写发布说明的人可能漏掉。
 
 **裁决：不修。** 下一版的版本号还没定，发布说明文件随发版创建；提醒放在提案 0005 的后续项和项目记忆里，写发布说明时会读到。
+
+---
+
+## 2026-12-14 · 设置存储迁到 PersistentSettings（提案自审）
+
+### `Settings.json` 读不出、改名又失败时，保存会盖掉原文件 —— 不修
+
+**发现内容**：`SettingsAccess.load` 遇到读不出的 `Settings.json` 时先把它改名留存，再从 `UserDefaults` 重新迁移并保存。
+改名失败（例如目录没有写权限）只记日志，随后的 `save()` 会把那份读不出的文件盖掉。
+
+**裁决：不修。** 提案定的就是「改名失败只记日志，照样迁移保存」：文件既然读不出，留着它也救不回设置，
+而不保存会让用户之后改的每一项都在下次启动时丢掉。改名本身只是给排查留个样本。
+
+**若理由失效**：UIFoundation 发版带上「读不出就暂停保存」与 `resumeSaving()` 之后，可以改成改名失败时不恢复保存，
+并在界面上告诉用户（见提案后续项）。

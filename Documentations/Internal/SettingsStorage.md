@@ -52,7 +52,8 @@
   放在 `OSAllocatedUnfairLock` 里（`Synchronization.Mutex` 要 macOS 15，部署目标是 14）。
   不在主 actor 上隔离的自由函数（如 `Global.swift` 里的排序函数）即使只在主线程调用，也读快照。
 
-以前唯一的后台写——存储路径书签过期时在读线程上续期——改为本次读用已解析出的 URL，续期后的书签回主线程写。
+以前唯一的后台写——存储路径书签过期时在读线程上续期——改为本次读用已解析出的 URL，续期后的书签回主线程，
+由 `SettingsAccess.replaceCustomSavingPathBookmark` 写，只在设置里存的还是那份旧书签时才写（`SettingsBookmarkRenewalTests`）。
 
 ### 快照在 `didSet` 里同步刷新
 

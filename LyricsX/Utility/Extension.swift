@@ -215,10 +215,7 @@ enum LyricsCustomSavingDirectory {
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
                 @Dependency(\.settings) var settings
-                guard settings.general.lyricsCustomSavingPathBookmark == staleBookmark else {
-                    return
-                }
-                settings.general.lyricsCustomSavingPathBookmark = renewedBookmark
+                settings.replaceCustomSavingPathBookmark(staleBookmark, with: renewedBookmark)
             }
         }
     }

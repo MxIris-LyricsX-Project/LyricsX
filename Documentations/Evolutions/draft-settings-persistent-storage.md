@@ -441,6 +441,8 @@ SettingsAccess then assigns each branch that changed back to the live model, and
 - 正常使用看不出任何变化：设置窗口、菜单、快捷键、默认值都和以前一样，升级后的设置原样保留。
 - 迁过去的 66 项不能再用 `defaults write com.JH.LyricsX <键> …` 改；要改得改 `Settings.json`（退出 app 后编辑）。
   隐藏开关（`AppleMusicLyrics*`、`DesktopLyricsIgnoreSafeArea`、`MenuBarLyricsScrollFramesPerSecond`、`LyricsSearchPanelLayout`）照旧用 `defaults write`。
+- macOS 14 上「Apple Music 风格歌词窗口」的开关是灰的（要 macOS 15），以前只能靠 `defaults write` 打开；迁走后改为退出 app
+  编辑 `Settings.json` 的 `lyricsWindow.useAppleMusicLyricsWindow`，已裁决清单里那条已补记。
 
 ### 可发现性
 
@@ -509,7 +511,7 @@ C1. **检查点：模型、迁移、代理合起来能接住真实设置**（完
 
 5. **启动时加载、退出时保存**（完成，启动验收转为要你看） —— `AppDelegate.swift`（`load()`、`flushSynchronously()`）
    - 依赖：C1
-   - 行为：settingsLoadBeforeAppControllerStarts；quittingWritesPendingChanges（这一步 app 其余代码仍读旧 `UserDefaults`）
+   - 行为：settingsLoadBeforeAppControllerStarts；quittingWritesPendingChanges（这一步 app 其余代码仍读旧 `UserDefaults`；两条由读 `AppDelegate.swift` 源码的守卫测试守住）
    - 验收：Debug 构建退出码 0；在后台启动 Debug app、正常退出 → `~/Library/Application Support/dev.JH.LyricsX/Settings.json` 出现，
      脚本把它与 `defaults export dev.JH.LyricsX` 逐键比对 → `mismatches: 0`（会在本机 Debug 域生成这份文件，`UserDefaults` 不受影响）
    - 证据：Debug 构建 → 退出码 0；`LyricsXSettingsTests` → 退出码 0（42 条，含 `flushSynchronouslyWritesBeforeItReturns`）。`applicationDidFinishLaunching` 里的顺序：
@@ -517,7 +519,7 @@ C1. **检查点：模型、迁移、代理合起来能接住真实设置**（完
      启动验收没跑：用户从 Xcode 跑的同 bundle ID 的 Debug 版正开着，再起一个会抢同一份设置，退出时还可能关掉用户那个；改为要你看（见 C2）。
 6. **后台读者改读快照，后台写回主线程**（完成） —— 改动地图里步骤 6 的各行
    - 依赖：步骤 5
-   - 行为：backgroundReadersNeverTouchSettingsAccess；bookmarkRenewalWritesOnTheMainThread
+   - 行为：backgroundReadersNeverTouchSettingsAccess；bookmarkRenewalWritesOnTheMainThread（写回经 `@MainActor` 的 `SettingsAccess.replaceCustomSavingPathBookmark`，`SettingsBookmarkRenewalTests` 测它只盖旧书签）
    - 验收：临时 `SWIFT_STRICT_CONCURRENCY=complete` 构建，`grep` 构建日志里涉及 `SettingsAccess` 的隔离诊断 → 0 条，关回去后 Debug 构建退出码 0；
      要你看：播放一首有歌词的歌，桌面歌词、菜单栏歌词、Touch Bar 正常，Console 里没有 `dispatchPrecondition` 断言
    - 证据：`-- SWIFT_STRICT_CONCURRENCY=complete` 的 Debug 构建 → 退出码 0，app 代码 158 条隔离诊断里涉及 `settings` / `SettingsAccess` / `SettingsSnapshot` 的 0 条；
@@ -599,3 +601,4 @@ C2. **检查点：整个 app 跑在新存储上**（自动部分完成，启动�
 | 2026-12-14 | 写给 Helper 的两个键在 `Global.swift` 改名为 `helperLaunchAndQuitWithPlayer`、`helperPreferredPlayerIndex`，与 `launchHelperTime` 一组 | 它们仍要写进 `sharedDefaults`，键名字符串不变、Helper 不用改；改了 Swift 名字，再写 `defaults[.launchAndQuitWithPlayer]` 就编不过。 |
 | 2026-12-14 | 删掉 `LyricsTranslationEnginePolicy.legacyAITranslationEnabled(for:)` 及其测试；默认值对照与旧键名改对照冻结夹具 | 旧 AI 开关不再同步写；被删的声明与 plist 条目不能再当对照，改用分支切出时的冻结副本。 |
 | 2026-12-14 | 配套文档：新增实现说明 `Documentations/Internal/SettingsStorage.md`；术语表加「设置快照」并更正「翻译引擎」一条 | 只在主线程写、后台读快照是以后每次碰设置都要守的规矩；「设置快照」容易和模型、小组件快照混淆。 |
+| 2026-12-14 | 自审后补了三条缺测试的行为：书签回写的判断挪进 `SettingsAccess.replaceCustomSavingPathBookmark` 并加测试，启动加载与退出保存的顺序由读 `AppDelegate.swift` 的守卫测试守住；macOS 14 打开 Apple Music 风格窗口的办法改为编辑 `Settings.json` | 这三条原来只有读代码的证据，没有能变红的回路；那个窗口在 macOS 14 上本来只能靠 `defaults write` 打开。 |

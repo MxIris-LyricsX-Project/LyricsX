@@ -41,8 +41,8 @@ extension MusicPlayers {
 
         private func selectPlayer() {
             let currentSettings = settingsSnapshot.current
-            let idx = currentSettings.general.preferredPlayerIndex
-            if idx == -1 {
+            let preferredPlayerIndex = currentSettings.general.preferredPlayerIndex
+            if preferredPlayerIndex == -1 {
                 if currentSettings.lab.useSystemWideNowPlaying {
                     designatedPlayer = MusicPlayers.SystemMedia(allowsApplicationBundleIdentifiers: currentSettings.lab.systemWideNowPlayingAppList)
                 } else {
@@ -50,7 +50,7 @@ extension MusicPlayers {
                     designatedPlayer = MusicPlayers.NowPlaying(players: players)
                 }
             } else {
-                designatedPlayer = MusicPlayerName(index: idx).flatMap(MusicPlayers.Scriptable.init)
+                designatedPlayer = MusicPlayerName(index: preferredPlayerIndex).flatMap(MusicPlayers.Scriptable.init)
             }
         }
 
