@@ -563,7 +563,25 @@ C2. **检查点：整个 app 跑在新存储上**（自动部分完成，启动�
 
 ## 实测结果
 
-实现后填写。
+最终验证（Ultra，Xcode 27.2，功能树的 workspace）：
+
+| 验证 | 命令 | 结果 |
+|---|---|---|
+| Debug 构建 | `swift-xcode-build build --workspace … --configuration Debug` | 退出码 0，app 代码无警告 |
+| Release 构建 | 同上，`--configuration Release` | 退出码 0，Developer ID 签名；产物里有 `SettingsBindingController` 类 |
+| 设置测试 | `LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsXSettingsTests` | 退出码 0，59 条通过，约 0.2 s，不开窗口 |
+| 翻译引擎策略测试 | 同上，筛到 `LyricsTranslationEnginePolicyTests` 的 7 条 | 退出码 0 |
+| 真实数据迁移 | `RealDefaultsMigrationProbe` + `realDefaultsBindingReadBackProbe`，本机 Debug 与 Release 两个导出域 | 各拷 10 / 18 个键，`skipped: []`，迁移与经代理读回都是 `mismatches: 0` |
+| 后台读者 | 临时 `SWIFT_STRICT_CONCURRENCY=complete` 构建 | 设置相关的隔离诊断 0 条；反向验证时构建失败 |
+
+没做的验证：
+
+- **启动 app 的验收**（第 5 步、C2）：本机一直开着用户从 Xcode 跑的同 bundle ID（`dev.JH.LyricsX`）的 Debug 版，agent 再起一个会抢同一份设置，
+  用 AppleScript 退出还可能关掉用户那个。改为要你看：启动后 `~/Library/Application Support/dev.JH.LyricsX/Settings.json` 出现、与
+  `defaults export dev.JH.LyricsX` 一致；偏好设置各页显示与升级前一致，改一项重开仍在；状态菜单两个勾选、桌面歌词、菜单栏歌词、歌词窗口、
+  播放一首歌都正常；`defaults write` 改一个隐藏开关仍生效；Apple Music 风格歌词面板的进度条拖动、点击跳转正常。
+- **整个 `LyricsXFoundationTests` 与面板的探针**：其中有在测试进程里开 AppKit 窗口的套件，项目约定不从终端跑；只跑了受影响的翻译引擎策略测试。
+- **macOS 15 上的 Release 启动**：FrameworkToolbox 升到 0.21.0，发版前在 macOS 15 虚拟机上确认（见「影响 › 发布」）。
 
 ## 后续项
 
@@ -612,3 +630,4 @@ C2. **检查点：整个 app 跑在新存储上**（自动部分完成，启动�
 | 2026-12-14 | 自审后补了三条缺测试的行为：书签回写的判断挪进 `SettingsAccess.replaceCustomSavingPathBookmark` 并加测试，启动加载与退出保存的顺序由读 `AppDelegate.swift` 的守卫测试守住；macOS 14 打开 Apple Music 风格窗口的办法改为编辑 `Settings.json` | 这三条原来只有读代码的证据，没有能变红的回路；那个窗口在 macOS 14 上本来只能靠 `defaults write` 打开。 |
 | 2026-12-14 | 绑定写回照 `NSUserDefaultsController` 的语义：不能为空的字段收到 nil 回到默认值，模型没变时也给该键发一次 KVO | 自审发现清空全局偏移输入框后它一直空着、实际仍用旧值；以前删键会回到默认值 0 并刷新输入框。 |
 | 2026-12-14 | 第 6、7 步的行为改写成真实的测试名，只能一次性验证的写明；补常驻测试 `noMovedKeyIsReadThroughUserDefaults` | 自审发现行为清单里有四个名字并不是测试；app 源码以字符串读迁走的键能编过，原来没有防线。 |
+| 2026-12-14 | 实现完成，待用户看过后收尾 | 9 步与 C1 完成，C2 的启动部分转为要你看；整体自审三轮，发现都已处理。配套文档：实现说明 `Internal/SettingsStorage.md`，术语表加「设置快照」。 |
