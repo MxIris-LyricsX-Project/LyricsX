@@ -2,8 +2,8 @@ import AppKit
 import AppleMusicLyricsPanel
 import Combine
 import GenericID
+import KeyboardShortcuts
 import LyricsXFoundation
-import MASShortcut
 import MusicKit
 import MusicPlayer
 import Sparkle
@@ -127,7 +127,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             withKeyPath: #keyPath(AppController.lyricsOffset)
         )
 
-        setupShortcuts()
+        // KeyboardShortcuts is main-actor isolated, and this delegate method
+        // always runs on the main thread.
+        MainActor.assumeIsolated { setupShortcuts() }
         observeLyricsCandidateSwitches()
 
         NSRunningApplication.runningApplications(withBundleIdentifier: lyricsXHelperIdentifier).forEach { $0.terminate() }
@@ -218,18 +220,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         }
     }
 
+    @MainActor
     private func setupShortcuts() {
-        let binder = MASShortcutBinder.shared()!
-        binder.bindBoolShortcut(.shortcutToggleMenuBarLyrics, target: .menuBarLyricsEnabled)
-        binder.bindBoolShortcut(.shortcutToggleKaraokeLyrics, target: .desktopLyricsEnabled)
-        binder.bindShortcut(.shortcutShowLyricsWindow, to: #selector(showLyricsHUD))
-        binder.bindShortcut(.shortcutOffsetIncrease, to: #selector(increaseOffset))
-        binder.bindShortcut(.shortcutOffsetDecrease, to: #selector(decreaseOffset))
-        binder.bindShortcut(.shortcutWriteToiTunes, to: #selector(writeToiTunes))
-        binder.bindShortcut(.shortcutWrongLyrics, to: #selector(wrongLyrics))
-        binder.bindShortcut(.shortcutNextLyricsCandidate, to: #selector(nextLyricsCandidate))
-        binder.bindShortcut(.shortcutSearchLyrics, to: #selector(searchLyrics))
-        binder.bindShortcut(.shortcutTogglePreferences, to: #selector(togglePreferences))
+        KeyboardShortcuts.onKeyDown(for: .toggleMenuBarLyrics) { defaults[.menuBarLyricsEnabled].toggle() }
+        KeyboardShortcuts.onKeyDown(for: .toggleKaraokeLyrics) { defaults[.desktopLyricsEnabled].toggle() }
+        KeyboardShortcuts.onKeyDown(for: .showLyricsWindow) { [unowned self] in showLyricsHUD(nil) }
+        KeyboardShortcuts.onKeyDown(for: .increaseOffset) { [unowned self] in increaseOffset(nil) }
+        KeyboardShortcuts.onKeyDown(for: .decreaseOffset) { [unowned self] in decreaseOffset(nil) }
+        KeyboardShortcuts.onKeyDown(for: .writeToiTunes) { [unowned self] in writeToiTunes(nil) }
+        KeyboardShortcuts.onKeyDown(for: .wrongLyrics) { [unowned self] in wrongLyrics(nil) }
+        KeyboardShortcuts.onKeyDown(for: .nextLyricsCandidate) { [unowned self] in nextLyricsCandidate(nil) }
+        KeyboardShortcuts.onKeyDown(for: .searchLyrics) { [unowned self] in searchLyrics(nil) }
+        KeyboardShortcuts.onKeyDown(for: .togglePreferences) { [unowned self] in togglePreferences(nil) }
     }
 
     // MARK: - NSMenuDelegate
@@ -596,24 +598,5 @@ extension AppDelegate: SPUUpdaterDelegate {
     // in the returned set. So {} = "stable only", {"beta"} = "stable + beta".
     func allowedChannels(for updater: SPUUpdater) -> Set<String> {
         return defaults[.receiveBetaUpdates] ? ["beta"] : []
-    }
-}
-
-extension MASShortcutBinder {
-    func bindShortcut<T>(_ defaultsKay: UserDefaults.DefaultsKey<T>, to action: @escaping () -> Void) {
-        bindShortcut(withDefaultsKey: defaultsKay.key, toAction: action)
-    }
-
-    func bindBoolShortcut<T>(_ defaultsKay: UserDefaults.DefaultsKey<T>, target: UserDefaults.DefaultsKey<Bool>) {
-        bindShortcut(withDefaultsKey: defaultsKay.key) {
-            defaults[target] = !defaults[target]
-        }
-    }
-
-    func bindShortcut<T>(_ defaultsKay: UserDefaults.DefaultsKey<T>, to action: Selector) {
-        bindShortcut(defaultsKay) {
-            let target = NSApplication.shared.target(forAction: action) as AnyObject?
-            _ = target?.perform(action, with: self)
-        }
     }
 }

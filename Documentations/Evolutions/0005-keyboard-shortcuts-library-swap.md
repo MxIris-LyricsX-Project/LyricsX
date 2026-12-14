@@ -117,8 +117,14 @@ KeyboardShortcuts.onKeyDown(for: .toggleMenuBarLyrics) {
 }
 ```
 
-`extension MASShortcutBinder` 里那三个重载随之删除；「绑 Selector」那个重载改写成一个
-自由函数或 `KeyboardShortcuts` 的扩展，保持 `setupShortcuts()` 的可读性。
+`extension MASShortcutBinder` 里那三个重载随之删除。其余 8 个快捷键直接调用 `AppDelegate`
+自己的动作方法（`showLyricsHUD(nil)` 之类），不再像 MASShortcut 时那样经 responder chain
+按 selector 转发：这些方法都不看 `sender`，全仓也没有别的响应者实现同名 selector，
+直接调用行为不变，还能让编译器检查方法名。
+
+KeyboardShortcuts 的 API 是 main actor 隔离的，而 `AppDelegate` 没有被推断为 main actor，
+所以 `setupShortcuts()` 标 `@MainActor`，在 `applicationDidFinishLaunching(_:)` 里经
+`MainActor.assumeIsolated` 调用 —— 这个委托方法本来就在主线程上执行。
 
 ### 四、依赖增删
 
@@ -223,12 +229,16 @@ class PreferenceShortcutViewController: PreferenceViewController {
 
 ```swift
 // LyricsX/Component/AppDelegate.swift
+@MainActor
 private func setupShortcuts() {
     KeyboardShortcuts.onKeyDown(for: .toggleMenuBarLyrics) { defaults[.menuBarLyricsEnabled].toggle() }
     KeyboardShortcuts.onKeyDown(for: .toggleKaraokeLyrics) { defaults[.desktopLyricsEnabled].toggle() }
-    KeyboardShortcuts.onKeyDown(for: .showLyricsWindow, perform: #selector(showLyricsHUD))
+    KeyboardShortcuts.onKeyDown(for: .showLyricsWindow) { [unowned self] in showLyricsHUD(nil) }
     // …
 }
+
+// applicationDidFinishLaunching(_:)
+MainActor.assumeIsolated { setupShortcuts() }
 ```
 
 **占位视图的高度约束要重新量。** 现在是 19pt（贴合 `MASShortcutView` 的自绘尺寸）；
@@ -298,7 +308,7 @@ LyricsXPackage 已经满足。
 1. （已完成）Xcode 项目加 `KeyboardShortcuts`（`from: "3.1.0"`）依赖，**先不删 MASShortcut** ——
    这一步应能独立构建通过。
 2. （已完成）新增 `KeyboardShortcutNames.swift`，声明 10 个 `Name`。此时无人使用，仍能独立构建。
-3. `setupShortcuts()` 改用 `KeyboardShortcuts.onKeyDown`，删掉 `extension MASShortcutBinder`。
+3. （已完成）`setupShortcuts()` 改用 `KeyboardShortcuts.onKeyDown`，删掉 `extension MASShortcutBinder`。
    此时快捷键可触发但还没有 UI 能设置它们 —— 可构建、可运行。
 4. storyboard 去掉 10 处 `customClass="MASShortcutView"` 与 `associatedUserDefaultsKey`
    运行时属性，为占位视图拉 outlet；`PreferenceShortcutViewController` 插入 recorder。
@@ -322,3 +332,4 @@ LyricsXPackage 已经满足。
 | 2026-12-14 | 重新核对事实，作为设置迁移的第一步 | 用户决定把设置迁移拆成三份提案依次落地（换快捷键库 → 换设置存储 → 换设置界面），本提案先做。核对后结论不变：`RecorderCocoa` 仍是 `NSSearchField` 子类、仍进不了 storyboard；库升到 3.1.0，项目最低系统已是 14.0，行号随代码更新。「不迁移已存快捷键」的决定保留。 |
 | 2026-12-14 | 可选工序 | 在当前会话里实现，不交给 subagent；不补验收：关键行为由构建与测试覆盖，快捷键页布局与按键触发要用户手动看。 |
 | 2026-12-14 | 用户批准，开始实现 | 状态改 Accepted，实现分支 `feature/keyboard-shortcuts-library-swap`。 |
+| 2026-12-14 | 触发直接调用 `AppDelegate` 的方法，`setupShortcuts()` 标 `@MainActor` | 原方案把「绑 Selector」的重载改写成辅助函数；实现时发现这些动作方法都不看 `sender`、也没有别的响应者实现同名 selector，直接调用更简单且有编译期检查。KeyboardShortcuts 的 API 是 main actor 隔离的，`AppDelegate` 不是，所以经 `MainActor.assumeIsolated` 调用。 |
