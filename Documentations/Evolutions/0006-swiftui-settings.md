@@ -3,7 +3,7 @@
 - **状态**: Draft
 - **作者**: JH
 - **创建日期**: 2026-08-11
-- **最后更新**: 2026-08-11
+- **最后更新**: 2026-12-14
 - **所属愿景**: 无
 - **关联提案**: [0005 换快捷键库](0005-keyboard-shortcuts-library-swap.md)（两者在「快捷键」页正面重叠，先后顺序见「与 0005 的关系」一节）
 - **实现分支 / PR**: 待定
@@ -512,3 +512,4 @@ private func observeExternalWrites() {
 | 2026-08-11 | 存储不跟随 RuntimeViewer 换成 JSON | RuntimeViewer 把设置存成 Application Support 里的 `settings.json`。LyricsX 不能照抄：偏好要跨主 app、非沙盒的 LyricsXHelper、沙盒的 LyricsXWidget 三个进程共享（`Global.swift:27-42` 已注释说明为何必须用两个不同的 suite），且迁移期间 SwiftUI 页与 Cocoa Bindings 页必须读写同一份数据。改为保留 `UserDefaults`，只照搬模型层的形状（`@Observable` + `@AppSettings`）。 |
 | 2026-08-11 | 本地化必须自建，不能照抄 | RuntimeViewer 的设置界面**零本地化**（全项目无字符串目录），而 LyricsX 有 16 种语言约 2100 条译文。实测 152 个按对象 ID 的键对应 102 个源字符串，42 组重复可自动合并、4 组译文冲突需人工裁决。另注意 SPM target 里的 `LocalizedStringKey` 解析的是 `Bundle.module`，字符串目录必须随 target 走。 |
 | 2026-08-11 | 不引入 swift-dependencies / MetaCodable / SwiftUIIntrospect | RuntimeViewer 用它们分别解决 DI 纪律、JSON 前向兼容、锁死侧边栏。LyricsX 不存 JSON、已有单例约定、可折叠侧边栏可接受，三个依赖都不划算。 |
+| 2026-12-14 | 存储改为 UIFoundation 的 `PersistentSettings`，推翻 2026-08-11 「存储留在 `UserDefaults`」的决定 | 用户决定接入 UIFoundation 的设置层（模型与设置窗口），设置页用 SwiftUI。当初的跨进程理由已不成立：小组件只从 App Group 读 `WidgetDataStore` 的数据快照（外加一个调试用的补偿时长），不读任何用户设置；Helper 读的 `launchAndQuitWithPlayer`、`preferredPlayerIndex`、`launchHelperTime` 一直是 `AppDelegate` 主动写进 `sharedDefaults` 的，换了存储照样能写。设置迁移拆成三份提案依次落地：0005 换快捷键库 → 另起一份提案把存储换成 `PersistentSettings` → 本提案按 UIFoundation 的 `SettingsWindowController` 重写界面。本提案正文（自建 `LyricsXSettingsUI`、存储留在 `UserDefaults`、不引入 swift-dependencies / MetaCodable）待存储提案定稿后整体修订。 |
