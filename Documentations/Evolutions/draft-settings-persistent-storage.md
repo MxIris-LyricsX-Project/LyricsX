@@ -307,14 +307,21 @@ public final class Settings: PersistentSettings {
     )
 }
 
-// LyricsXSettings/Settings+Branches.swift
-@Codable @MemberInit
-public struct DesktopLyrics: Sendable, Equatable {
-    @Default(true) public var desktopLyricsEnabled: Bool
-    @Default(ArchivedColor(NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))) public var desktopLyricsColor: ArchivedColor
-    // …
-    public static let `default` = Self()
+// LyricsXSettings/Settings+Branches.swift — branches nest in Settings so General, Filter, Lab stay out of the app's namespace
+extension Settings {
+    @Codable @MemberInit
+    public struct DesktopLyrics: Sendable, Equatable {
+        @Default(true) public var desktopLyricsEnabled: Bool
+        @Default(SettingsDefaultValues.desktopLyricsColor) public var desktopLyricsColor: ArchivedColor
+        // …
+        public static let `default` = Self()
+    }
 }
+
+/// Defaults that are not literals (colours, the language rule, filter words, source order).
+/// A branch's @Default cannot refer to its own type, and the public memberwise initializer
+/// needs defaults reachable from outside.
+@usableFromInline enum SettingsDefaultValues { … }
 
 // LyricsXSettings/ArchivedColor.swift
 public struct ArchivedColor: Codable, Sendable, Equatable {
@@ -339,7 +346,10 @@ public final class SettingsSnapshotReader: Sendable {
 
 @MainActor
 final class SettingsChangeRelay {
-    func settingsDidChange(_ settings: Settings)       // snapshot, subject, binding KVO — in that order
+    /// Takes the Sendable snapshot rather than the model: Swift 6 region checking will not hand the
+    /// non-Sendable model to the main actor. didSet calls it through MainActor.assumeIsolated, so a
+    /// write to the live model off the main thread traps.
+    func settingsDidChange(_ snapshot: SettingsSnapshot)  // snapshot reader, subject, binding KVO — in that order
 }
 
 // LyricsXSettings/SettingsAccess.swift
@@ -464,13 +474,14 @@ SettingsMigration.run(domain: [String: Any], into settings: Settings) -> (copied
    - 证据：删产物目录后 `swift-xcode-build build --workspace … --configuration Debug` → 退出码 0（42 s），`Release` → 退出码 0（1 m 29 s，Developer ID 签名 `codesign --verify` 通过）；
      UIFoundation 各 target 的编译命令含 `-DAppleInternal -DSettings`、`-user-module-version 0.53.1`；版本表只新增 swift-dependencies 1.17.2 一族、MetaCodable 1.6.2（带 swift-argument-parser 1.8.2），
      UIFoundation → 0.53.1，项目那份另有 FrameworkToolbox 0.15.0 → 0.21.0（见决策日志）。要你看：面板进度条。
-2. **建 `LyricsXSettings`：模型、分支、快照、访问层、依赖入口** —— `Settings.swift`、`Settings+Branches.swift`、`ArchivedColor.swift`、`SettingsSnapshot.swift`、`SettingsAccess.swift`（不含迁移）、`SettingsAccess+DependencyValues.swift`、`InMemorySettingsStorage.swift`、测试 target
+2. **建 `LyricsXSettings`：模型、分支、快照、访问层、依赖入口**（完成） —— `Settings.swift`、`Settings+Branches.swift`、`ArchivedColor.swift`、`SettingsSnapshot.swift`、`SettingsAccess.swift`（不含迁移）、`SettingsAccess+DependencyValues.swift`、`InMemorySettingsStorage.swift`、测试 target
    - 依赖：步骤 1
    - 行为：aNestedWriteReachesStorage；snapshotHasTheNewValueWhenTheWriteReturns；snapshotIsReadableFromABackgroundQueue；decodingAModelLeavesTheLiveSnapshotAlone；
      loadReattachesTheRelayAndRefreshesTheWholeSnapshot；publisherSendsTheCurrentValueThenEachDistinctChange；aFileMissingKeysDecodesWithDefaults；
      defaultsMatchWhatUserDefaultsReturnedBefore（对照 `UserDefaults.plist` 与 `registerUserDefaults()` 的值、读取点兜底）
    - 验收：`cd LyricsXPackage && swift test --scratch-path <agent 目录> --filter LyricsXSettingsTests` → 退出码 0，上述测试名都在通过列表里
-   - 证据：
+   - 证据：`LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsXSettingsTests` → 退出码 0，`Test run with 14 tests … passed`（8 条行为测试另加 6 条）；
+     空实现时 9 条快照、加载、订阅测试失败；把 `lyricsWindowFontSize` 默认值改成 12，对照测试变红并指出该键。app Debug 构建（链接 `LyricsXSettings`）→ 退出码 0。
 3. **一次性迁移** —— `LegacySettingsKey.swift`（迁移部分）、`SettingsMigration.swift`、`SettingsAccess.load()`
    - 依赖：步骤 2
    - 行为：migrationCopiesOnlyValuesTheUserSet；colourBytesAreCopiedUnchanged；anIntegerStoredAsAStringIsMigrated；anEngineNeverChosenFollowsTheOldAISwitch；
@@ -551,3 +562,5 @@ C2. **检查点：整个 app 跑在新存储上** —— 依赖：步骤 6、7�
 | 2026-12-14 | 用户批准，开始实现 | 状态改为 Accepted。 |
 | 2026-12-14 | 实现方式：每步交给新开的 subagent，照提案跑验收、写证据 | 改动约 180 处，一个会话装不下；写提案时已选带验收。 |
 | 2026-12-14 | 项目版本表里 FrameworkToolbox 随 UIFoundation 升到 0.21.0 | UIFoundation 0.53.1 要求 FrameworkToolbox 至少 0.19.0，改不回 0.15.0；取 0.21.0 与 workspace 版本表一致，日常构建已在用。 |
+| 2026-12-14 | 分支嵌在 `Settings` 里（`Settings.General` 等），非字面量默认值放进 `SettingsDefaultValues` | 免得 `General`、`Filter`、`Lab` 进 app 的命名空间；MetaCodable 的 `@Default` 不能引用分支自身类型。根模型的 MetaCodable 与 `didSet` 没有冲突，不用手写 `Codable`。 |
+| 2026-12-14 | 转发对象收 `SettingsSnapshot`，不收模型 | Swift 6 不让把非 Sendable 的模型交给主 actor；`didSet` 经 `MainActor.assumeIsolated` 调它，后台写正在用的模型直接 trap，守住「只在主线程写」。 |

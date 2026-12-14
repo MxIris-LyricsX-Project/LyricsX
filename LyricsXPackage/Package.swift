@@ -68,6 +68,10 @@ let package = Package(
             name: "LyricsXWidgetShared",
             targets: ["LyricsXWidgetShared"]
         ),
+        .library(
+            name: "LyricsXSettings",
+            targets: ["LyricsXSettings"]
+        ),
     ],
     dependencies: [
         .package(
@@ -133,6 +137,28 @@ let package = Package(
                 .product(name: "MusicPlayer", package: "MusicPlayer"),
                 .product(name: "FoundationToolbox", package: "FrameworkToolbox"),
                 .product(name: "OSToolbox", package: "FrameworkToolbox"),
+            ]
+        ),
+        .target(
+            name: "LyricsXSettings",
+            dependencies: [
+                .product(name: "UIFoundationSettings", package: "UIFoundation"),
+                .product(name: "Dependencies", package: "swift-dependencies"),
+                .product(name: "DependenciesMacros", package: "swift-dependencies"),
+                .product(name: "MetaCodable", package: "MetaCodable"),
+                .product(name: "OSToolbox", package: "FrameworkToolbox"),
+            ],
+            swiftSettings: [
+                .swiftLanguageMode(.v6),
+            ]
+        ),
+        .testTarget(
+            name: "LyricsXSettingsTests",
+            dependencies: [
+                "LyricsXSettings",
+            ],
+            swiftSettings: [
+                .swiftLanguageMode(.v6),
             ]
         ),
         .target(
