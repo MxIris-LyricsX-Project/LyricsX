@@ -156,6 +156,10 @@ let package = Package(
             name: "LyricsXSettingsTests",
             dependencies: [
                 "LyricsXSettings",
+                // Only for checking the migration's translation-engine rule
+                // against LyricsTranslationEnginePolicy; LyricsXSettings itself
+                // does not depend on it.
+                "LyricsXFoundation",
             ],
             swiftSettings: [
                 .swiftLanguageMode(.v6),

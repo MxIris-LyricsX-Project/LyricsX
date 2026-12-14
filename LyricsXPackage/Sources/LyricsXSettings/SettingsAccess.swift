@@ -17,18 +17,24 @@ import UIFoundationSettings
 public final class SettingsAccess {
     /// The app's instance: the store backed by `Settings.json`, and the
     /// process-wide snapshot reader.
-    static let shared = SettingsAccess(store: Settings.store, snapshot: .live)
+    static let shared = SettingsAccess(store: Settings.store, snapshot: .live, settingsFileURL: Settings.settingsFileURL)
 
     private let store: SettingsStore<Settings>
 
     private let changeRelay: SettingsChangeRelay
 
+    /// The file `store` keeps the settings in, which a load that cannot read
+    /// it moves aside; `nil` for a store that keeps them elsewhere, such as in
+    /// memory.
+    private let settingsFileURL: URL?
+
     /// The latest settings as plain values, readable from any queue.
     public nonisolated let snapshot: SettingsSnapshotReader
 
-    init(store: SettingsStore<Settings>, snapshot: SettingsSnapshotReader = SettingsSnapshotReader()) {
+    init(store: SettingsStore<Settings>, snapshot: SettingsSnapshotReader = SettingsSnapshotReader(), settingsFileURL: URL? = nil) {
         self.store = store
         self.snapshot = snapshot
+        self.settingsFileURL = settingsFileURL
         changeRelay = SettingsChangeRelay(snapshotReader: snapshot)
         attachChangeRelay(to: store.value, detachingFrom: nil)
     }
@@ -53,27 +59,124 @@ public final class SettingsAccess {
         set { current[keyPath: keyPath] = newValue }
     }
 
-    /// Reads `Settings.json` into the model. Call once at launch, before
-    /// anything reads a setting.
+    /// Reads `Settings.json` into the model, or — the first launch after the
+    /// update — migrates the preferences from `UserDefaults` and writes the
+    /// file. Call once at launch, before anything reads a setting.
     ///
-    /// The store replaces its model with the decoded one, so the snapshot is
-    /// moved over to it and refreshed in full.
+    /// - When the file reads, it is used as it is; `UserDefaults` is not
+    ///   consulted.
+    /// - When there is no file, the values the user set in `legacyDomainName`
+    ///   are copied and the file is written at once: its existence is what
+    ///   marks the migration done.
+    /// - When the file cannot be read, it is renamed
+    ///   `Settings.unreadable-<time>.json` beside itself, and the migration
+    ///   runs as if there were none: the values in `UserDefaults` are the
+    ///   user's from before the update, closer to their settings than the
+    ///   defaults.
+    ///
+    /// `UserDefaults` is only read, never written.
+    ///
+    /// - Parameters:
+    ///   - legacyDefaults: where the earlier build kept the preferences.
+    ///   - legacyDomainName: its persistent domain — the bundle identifier for
+    ///     the app. Only this domain is read, so a registered default is never
+    ///     taken for a value the user set.
     @discardableResult
-    public func load() -> SettingsStore<Settings>.LoadOutcome {
+    public func load(legacyDefaults: UserDefaults = .standard, legacyDomainName: String) -> SettingsLoadResult {
         let previousValue = store.value
         // Resolves to the store's synchronous load(): this method is not async.
         let outcome = store.load()
+        attachChangeRelay(to: store.value, detachingFrom: previousValue)
+
         switch outcome {
         case .loaded:
             #log(.debug, "Loaded the stored settings.")
+            return .loaded
         case .noStoredData:
-            #log(.debug, "No stored settings yet; the defaults stay.")
+            let migration = migrate(from: legacyDefaults, domainName: legacyDomainName)
+            return .migrated(copiedKeyCount: migration.copiedKeys.count, skippedKeys: migration.skippedKeys)
         case .failed(let error):
-            #log(.error, "Could not read the stored settings; the defaults stay. (\(error, privacy: .public))")
+            #log(.error, "Could not read the stored settings; migrating from UserDefaults again. (\(error, privacy: .public))")
+            let keptFileURL = keepUnreadableSettingsFile()
+            // UIFoundation 0.53.1 keeps saving after a failed load. Its next
+            // release suspends saving until `store.resumeSaving()`: when the
+            // dependency moves past 0.53.1, call that here, now that the
+            // unreadable file is out of the way, or nothing is ever written
+            // again. `anUnreadableFileIsMovedAsideAndTheOldValuesMigrated`
+            // turns red when that is missing.
+            let migration = migrate(from: legacyDefaults, domainName: legacyDomainName)
+            return .recoveredFromUnreadableFile(movedTo: keptFileURL, copiedKeyCount: migration.copiedKeys.count)
         }
-        attachChangeRelay(to: store.value, detachingFrom: previousValue)
-        return outcome
     }
+
+    /// Copies the user's values from `domainName` into the model and writes
+    /// the file before returning.
+    private func migrate(from legacyDefaults: UserDefaults, domainName: String) -> SettingsMigration.Outcome {
+        let domain = legacyDefaults.persistentDomain(forName: domainName) ?? [:]
+        var snapshot = SettingsSnapshot(store.value)
+        let migration = SettingsMigration.migrate(domain: domain, into: &snapshot)
+        apply(snapshot)
+        #log(.info, "Migrated \(migration.copiedKeys.count, privacy: .public) settings from UserDefaults; skipped \(migration.skippedKeys, privacy: .public).")
+        do {
+            // Resolves to the store's synchronous save(): this method is not async.
+            try store.save()
+        } catch {
+            // The values are in the model; auto-save tries again with the next
+            // edit, and the next launch migrates again until the file exists.
+            #log(.error, "Could not write the migrated settings. (\(error, privacy: .public))")
+        }
+        return migration
+    }
+
+    /// Writes each branch of `snapshot` that differs into the model, through
+    /// its `didSet`, so the snapshot reader follows.
+    private func apply(_ snapshot: SettingsSnapshot) {
+        let settings = store.value
+        if settings.general != snapshot.general { settings.general = snapshot.general }
+        if settings.desktopLyrics != snapshot.desktopLyrics { settings.desktopLyrics = snapshot.desktopLyrics }
+        if settings.lyricsWindow != snapshot.lyricsWindow { settings.lyricsWindow = snapshot.lyricsWindow }
+        if settings.menuBar != snapshot.menuBar { settings.menuBar = snapshot.menuBar }
+        if settings.filter != snapshot.filter { settings.filter = snapshot.filter }
+        if settings.lyricsSources != snapshot.lyricsSources { settings.lyricsSources = snapshot.lyricsSources }
+        if settings.translation != snapshot.translation { settings.translation = snapshot.translation }
+        if settings.lab != snapshot.lab { settings.lab = snapshot.lab }
+    }
+
+    /// Renames a settings file that did not decode to
+    /// `Settings.unreadable-<time>.json` beside it, before anything is saved
+    /// over it: a later build, or a person, may still read it. Never over an
+    /// earlier one.
+    ///
+    /// - Returns: where it went, or `nil` when there is no file to move or the
+    ///   move failed.
+    private func keepUnreadableSettingsFile() -> URL? {
+        guard let settingsFileURL else { return nil }
+        let directoryURL = settingsFileURL.deletingLastPathComponent()
+        let baseName = settingsFileURL.deletingPathExtension().lastPathComponent
+        let timestamp = Self.unreadableFileTimestampFormatter.string(from: Date())
+        var keptFileURL = directoryURL.appending(path: "\(baseName).unreadable-\(timestamp).json")
+        var attempt = 2
+        while FileManager.default.fileExists(atPath: keptFileURL.path) {
+            keptFileURL = directoryURL.appending(path: "\(baseName).unreadable-\(timestamp)-\(attempt).json")
+            attempt += 1
+        }
+        do {
+            try FileManager.default.moveItem(at: settingsFileURL, to: keptFileURL)
+            #log(.error, "Kept the unreadable settings as \(keptFileURL.path, privacy: .public).")
+            return keptFileURL
+        } catch {
+            #log(.error, "Could not move the unreadable settings aside. (\(error, privacy: .public))")
+            return nil
+        }
+    }
+
+    private static let unreadableFileTimestampFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd-HHmmss"
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        return formatter
+    }()
 
     /// Writes now instead of waiting out the store's auto-save delay, and
     /// cancels the pending write — without suspending.

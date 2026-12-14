@@ -70,12 +70,14 @@ func loadReattachesTheRelayAndRefreshesTheWholeSnapshot() throws {
     let settings = makeSettings(storage: storage)
     let modelBeforeLoad = settings.current
 
-    let outcome = settings.load()
+    let legacyDomainName = "LyricsXSettingsTests.Snapshot.\(UUID().uuidString)"
+    let legacyDefaults = try #require(UserDefaults(suiteName: legacyDomainName))
+    // Nothing is stored in this domain, so neither it nor a file for it is
+    // ever created: the stored settings load without consulting it.
 
-    guard case .loaded = outcome else {
-        Issue.record("Expected the stored settings to load, got \(outcome)")
-        return
-    }
+    let outcome = settings.load(legacyDefaults: legacyDefaults, legacyDomainName: legacyDomainName)
+
+    #expect(outcome == .loaded)
     #expect(settings.snapshot.current == SettingsSnapshot(stored))
 
     settings.menuBar.menuBarLyricsEnabled = true

@@ -82,8 +82,8 @@
   小组件扩展只从 App Group 读 `WidgetDataStore` 快照，不读用户设置。app 不沙盒（两份 entitlements 都关了 app-sandbox）。
 - **UIFoundation 的设置层**（本地检出 `/Volumes/Repositories/Private/Personal/Library/Multi/UIFoundation`，0.53.1）：
   - `Sources/UIFoundationSettings`：`PersistentSettings` 要求 `static var store`；`SettingsStore` 是 `@MainActor @Observable`，
-    观察 `accessPersistedValues()` 读到的属性，变化后防抖 1 秒整份写盘；`load()` 有同步与异步两个重载，读不出时返回 `.failed`
-    并暂停保存，`resumeSaving()` 解除。
+    观察 `accessPersistedValues()` 读到的属性，变化后防抖 1 秒整份写盘；`load()` 有同步与异步两个重载，读不出时返回 `.failed`。
+    0.53.1 读不出时**不会**暂停保存；暂停保存与 `resumeSaving()` 只在 UIFoundation 还没发版的 main 上。
   - `FileSystemSettingsStorage(applicationDirectoryName:fileName:searchPathDirectory:)` 写 `<Application Support>/<目录>/Settings.json`。
   - 两个模块都在包的 `Settings` trait 之后，最低 macOS 14。LyricsX 现在钉 0.42.0，trait 只开了 `AppleInternal`
     （Xcode 工程的包引用与 `LyricsXPackage/Package.swift:102–108` 两处）。0.42.0 到 0.53.1 共 79 个提交，提交标题里没有标注破坏性改动。
@@ -167,8 +167,8 @@
   - `.loaded`：用文件里的值，不迁移。
   - `.noStoredData`（升级后第一次启动）：从 `UserDefaults.standard.persistentDomain(forName: 包 ID)` 逐个旧键拷贝。只读这个域，
     所以注册的默认值不会被当成用户值固化进文件。没设过的项保持模型默认值。拷完立刻 `save()`，文件存在即代表迁移过，不另设旗标。
-  - `.failed`（文件读不出）：把它改名成 `Settings.unreadable-<时间>.json` 留存，`resumeSaving()`，再照第二种情况从 `UserDefaults` 迁移——
-    `UserDefaults` 里是升级前的值，比默认值更接近用户的设置。
+  - `.failed`（文件读不出）：把它改名成同目录的 `Settings.unreadable-<UTC 时间>.json` 留存（重名加 `-2`、`-3`），再照第二种情况从 `UserDefaults` 迁移并保存——
+    `UserDefaults` 里是升级前的值，比默认值更接近用户的设置。改名失败只记日志，照样迁移保存。0.53.1 读不出时本就不暂停保存，所以不调 `resumeSaving()`（见后续项）。
 - 类型转换：数值、布尔、字符串、数组照拷；颜色拷归档字节；`LyricsWindowFontSize` 兼容存成字符串的旧值；翻译引擎没选过时，
   照 `LyricsTranslationEnginePolicy.engine(storedValue:legacyAITranslationEnabled:isSystemTranslationAvailable:)` 用旧的 AI 开关算出引擎再存。
   某个值类型对不上就跳过它、保留默认值，并记一条日志（`@Loggable` + `#log`）。
@@ -256,7 +256,7 @@ launch: applicationDidFinishLaunching
   UserDefaultsMigrator (2 legacy steps) ─> registerUserDefaults() ─> SettingsAccess.load()
     ├─ .loaded        ─> adopt
     ├─ .noStoredData  ─> SettingsMigration(persistentDomain) ─> save()
-    └─ .failed        ─> rename to Settings.unreadable-<date>.json ─> resumeSaving() ─> SettingsMigration ─> save()
+    └─ .failed        ─> rename to Settings.unreadable-<date>.json ─> SettingsMigration ─> save()
   ─> relay attached, full refresh ─> AppController.shared …
 ```
 
@@ -370,7 +370,7 @@ public final class SettingsAccess {
 public enum SettingsLoadResult: Sendable {
     case loaded
     case migrated(copiedKeyCount: Int, skippedKeys: [String])
-    case recoveredFromUnreadableFile(movedTo: URL, copiedKeyCount: Int)
+    case recoveredFromUnreadableFile(movedTo: URL?, copiedKeyCount: Int)   // nil: rename failed, logged
 }
 
 // LyricsXSettings/SettingsAccess+DependencyValues.swift
@@ -393,12 +393,11 @@ extension DependencyValues {
 ```swift
 // LyricsXSettings/LegacySettingsKey.swift
 struct LegacySettingsKey: Sendable {
-    let name: String                                            // "DesktopLyricsColor"
-    let branch: PartialKeyPath<SettingsSnapshot>                // for change notification
-    let migrate: @MainActor @Sendable (_ storedValue: Any, _ settings: Settings) -> Bool  // false: type mismatch, default kept
-    let bindingValue: @Sendable (SettingsSnapshot) -> Any?     // what Cocoa Bindings see (archived Data for colours)
-    let setBindingValue: (@MainActor @Sendable (Any?, Settings) -> Void)?  // nil for keys nothing binds
-    static let all: [LegacySettingsKey]                         // the 66 moved keys
+    let name: String                                                        // "DesktopLyricsColor"
+    let migrate: @Sendable (_ storedValue: Any, _ snapshot: inout SettingsSnapshot) -> Bool  // pure; false: type mismatch, default kept
+    let legacyValue: @Sendable (_ snapshot: SettingsSnapshot) -> Any?      // the field as UserDefaults held it (archived Data for colours)
+    // step 4 adds what the binding proxy needs to write a value back
+    static let all: [LegacySettingsKey]                                     // the 66 moved keys
 }
 
 // LyricsXSettings/SettingsBindingValues.swift
@@ -421,16 +420,17 @@ public struct SettingsBindingKey: RawRepresentable, Sendable { public let rawVal
 ### 迁移细节
 
 ```text
-SettingsMigration.run(domain: [String: Any], into settings: Settings) -> (copied: Int, skipped: [String])
+SettingsMigration.run(domain: [String: Any], onto snapshot: SettingsSnapshot) -> (snapshot, copied: Int, skipped: [String])
   for key in LegacySettingsKey.all where domain[key.name] != nil:
-      key.migrate(domain[key.name]!, settings) ? copied += 1 : skipped.append(key.name)
-  if domain["LyricsTranslationEngine"] == nil, let legacy = domain["AILyricsTranslationEnabled"] as? Bool:
-      settings.translation.lyricsTranslationEngine =
-          LyricsTranslationEnginePolicy.engine(storedValue: nil, legacyAITranslationEnabled: legacy,
-                                               isSystemTranslationAvailable: true).rawValue
+      key.migrate(domain[key.name]!, &snapshot) ? copied += 1 : (skipped.append(key.name); log it)
+  if domain["LyricsTranslationEngine"] == nil, let legacy = domain["AILyricsTranslationEnabled"] as NSNumber:
+      snapshot.translation.lyricsTranslationEngine = legacy ? "ai" : "off"   // same rule as LyricsTranslationEnginePolicy, pinned by a test
+SettingsAccess then assigns each branch that changed back to the live model, and saves.
 ```
 
-`Int` 字段接受 `NSNumber` 与能解析成整数的 `String`（`LyricsWindowFontSize` 曾注册成 `"13"`）；`[String]`、`Data`、`String` 只接受同类型。
+`Int` 字段接受 `NSNumber` 与能解析成整数的 `String`（`LyricsWindowFontSize` 曾注册成 `"13"`）；`Bool` 接受任何 `NSNumber`（真实数据里有存成整数的布尔）；
+颜色只在归档能解出 `NSColor` 时才拷；`[String]`、`Data`、`String` 只接受同类型。翻译引擎的回退规则在设置模块里重写了一份，
+不让设置模块依赖 `LyricsXFoundation`；测试 target 依赖它，逐种输入与 `LyricsTranslationEnginePolicy` 比对。
 
 ## 影响
 
@@ -482,14 +482,16 @@ SettingsMigration.run(domain: [String: Any], into settings: Settings) -> (copied
    - 验收：`cd LyricsXPackage && swift test --scratch-path <agent 目录> --filter LyricsXSettingsTests` → 退出码 0，上述测试名都在通过列表里
    - 证据：`LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsXSettingsTests` → 退出码 0，`Test run with 14 tests … passed`（8 条行为测试另加 6 条）；
      空实现时 9 条快照、加载、订阅测试失败；把 `lyricsWindowFontSize` 默认值改成 12，对照测试变红并指出该键。app Debug 构建（链接 `LyricsXSettings`）→ 退出码 0。
-3. **一次性迁移** —— `LegacySettingsKey.swift`（迁移部分）、`SettingsMigration.swift`、`SettingsAccess.load()`
+3. **一次性迁移**（完成） —— `LegacySettingsKey.swift`（迁移部分）、`SettingsMigration.swift`、`SettingsAccess.load()`
    - 依赖：步骤 2
    - 行为：migrationCopiesOnlyValuesTheUserSet；colourBytesAreCopiedUnchanged；anIntegerStoredAsAStringIsMigrated；anEngineNeverChosenFollowsTheOldAISwitch；
      aMismatchedTypeIsSkippedAndLogged；noMigrationWhenTheFileExists；userDefaultsAreLeftUntouched；anUnreadableFileIsMovedAsideAndTheOldValuesMigrated；
      theFileIsWrittenRightAfterMigrating
    - 验收：包测试退出码 0；再用真实数据跑一次：`defaults export dev.JH.LyricsX` 导出本机 Debug 域给探针 `RealDefaultsMigrationProbe`
      （设 `LYRICSX_SETTINGS_MIGRATION_DOMAIN` 才跑），逐键比对迁移结果与原值 → 打印 `mismatches: 0`
-   - 证据：
+   - 证据：`swift test --filter LyricsXSettingsTests` → 退出码 0，`29 tests … passed`；桩实现下 9 条迁移测试失败。
+     `RealDefaultsMigrationProbe` 用 `defaults export` 出的两个域各跑一次 → 退出码 0：Debug 域 `copied: 10`、Release 域 `copied: 18`，都是 `skipped: []`、`mismatches: 0`
+     （真实数据里没有颜色键，颜色由单元测试覆盖）。app Debug 构建 → 退出码 0。
 4. **Cocoa Bindings 代理** —— `LegacySettingsKey.swift`（绑定部分）、`SettingsBindingValues.swift`
    - 依赖：步骤 2
    - 行为：bindingValuesReadTheModelUnderOldKeyNames；aBindingWriteUpdatesTheModel；aModelWritePostsKVOOnlyForChangedKeys；colourKeysVendArchivedData；
@@ -541,6 +543,8 @@ C2. **检查点：整个 app 跑在新存储上** —— 依赖：步骤 6、7�
 
 ## 后续项
 
+- **读不出时调 `resumeSaving()`**：UIFoundation 发版带上「读不出就暂停保存」后升级，`.failed` 分支要补调 `resumeSaving()`；
+  代码里有注释，`anUnreadableFileIsMovedAsideAndTheOldValuesMigrated` 断言之后还能保存，漏加时会变红。
 - **删掉 Cocoa Bindings 代理**：0006 把设置窗口换成 SwiftUI 时整层删除（`SettingsBindingValues`、`SettingsBindingController`、`SettingsBindingKey`、`bind(_:toSetting:)`）。
 - **清理旧的 `UserDefaults` 值**：迁走的 66 个键留给降级用，过几个版本再另行删除。
 - **数据表的存储**：留在 `UserDefaults` 是这次的决定；它们若继续变大，再单独考虑搬去自己的文件。
@@ -564,3 +568,6 @@ C2. **检查点：整个 app 跑在新存储上** —— 依赖：步骤 6、7�
 | 2026-12-14 | 项目版本表里 FrameworkToolbox 随 UIFoundation 升到 0.21.0 | UIFoundation 0.53.1 要求 FrameworkToolbox 至少 0.19.0，改不回 0.15.0；取 0.21.0 与 workspace 版本表一致，日常构建已在用。 |
 | 2026-12-14 | 分支嵌在 `Settings` 里（`Settings.General` 等），非字面量默认值放进 `SettingsDefaultValues` | 免得 `General`、`Filter`、`Lab` 进 app 的命名空间；MetaCodable 的 `@Default` 不能引用分支自身类型。根模型的 MetaCodable 与 `didSet` 没有冲突，不用手写 `Codable`。 |
 | 2026-12-14 | 转发对象收 `SettingsSnapshot`，不收模型 | Swift 6 不让把非 Sendable 的模型交给主 actor；`didSet` 经 `MainActor.assumeIsolated` 调它，后台写正在用的模型直接 trap，守住「只在主线程写」。 |
+| 2026-12-14 | 更正调研：0.53.1 读不出时不暂停保存，也没有 `resumeSaving()` | 调研读的是本地 UIFoundation 检出的 main，不是 0.53.1；文件先改名挪开再迁移，行为不受影响；升级后补调用记进后续项。 |
+| 2026-12-14 | 迁移改为纯函数：写进 `SettingsSnapshot`，再由 `SettingsAccess` 把变了的分支赋回模型 | 迁移不依赖主 actor，好测；表项多带 `legacyValue`（字段按 `UserDefaults` 的形式读回），探针比对与第 4 步的代理都用它。 |
+| 2026-12-14 | 翻译引擎的回退规则在设置模块里重写一份，测试与 `LyricsTranslationEnginePolicy` 逐例比对 | 设置模块依赖 `LyricsXFoundation` 会把 LyricsKit、MusicPlayer 整个带进来；只有测试 target 依赖它。 |

@@ -86,10 +86,18 @@ public final class Settings {
         Bundle.main.bundleIdentifier ?? "com.JH.LyricsX"
     }
 
+    /// `~/Library/Application Support/<applicationDirectoryName>/Settings.json`,
+    /// the file ``store`` keeps the settings in.
+    public static var settingsFileURL: URL {
+        URL.applicationSupportDirectory
+            .appending(path: applicationDirectoryName, directoryHint: .isDirectory)
+            .appending(path: "Settings.json")
+    }
+
     @MainActor
     public static let store = SettingsStore(
         defaultValue: Settings(),
-        storage: FileSystemSettingsStorage(applicationDirectoryName: applicationDirectoryName)
+        storage: FileSystemSettingsStorage(fileURL: settingsFileURL)
     )
 }
 
