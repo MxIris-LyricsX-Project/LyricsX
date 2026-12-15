@@ -527,9 +527,11 @@ C1. **检查点：10 页都是 SwiftUI，旧的视图控制器不再被引用**�
    - 证据：新实现说明与 CLAUDE.md、AGENTS.md、Documentations 改动行里的 229 个反引号名字逐个 `rg`：都在代码里，或是文件名、测试文件、有意提到的外部名称；
      顺带改正 CLAUDE.md 旧有的一处错名（`AITranslationService` 是文件不是类型）。`SettingsWindow.md` 的手工检查清单 25 条，取自各步的「要你看」
 
-C2. **检查点：整体** —— 依赖：步骤 12、13
+C2. **检查点：整体**（完成） —— 依赖：步骤 12、13
    - 验收：Debug 与 Release 构建、`LyricsXSettingsTests` 退出码 0；10 页截图；要你看：实现说明里的手工检查清单逐项过一遍
-   - 证据：
+   - 证据（MacBook，`CODE_SIGNING_ALLOWED=NO`）：Debug 与 Release 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（111 + 362 个）。
+     10 页逐一启动截图：窗口 820×502，各页内容齐全、简体中文，过滤页一屏放下。
+     要你看：`Documentations/Internal/SettingsWindow.md` 的 25 条手工检查
 
 ## 实测结果
 
