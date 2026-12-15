@@ -280,11 +280,6 @@ struct GeneralSettingsPage: View {
     /// proposal 0006 replaces it with a SwiftUI sheet shown with `.sheet`, and
     /// this function with it.
     private func showPlaybackRouteLyricsOffsets() {
-        guard let settingsWindow = NSApp.windows.first(where: { $0 is SettingsWindow }),
-              settingsWindow.attachedSheet == nil,
-              let contentViewController = settingsWindow.contentViewController else {
-            return
-        }
-        contentViewController.presentAsSheet(PlaybackRouteLyricsOffsetsViewController())
+        LyricsXSettingsWindowController.presentLegacySheet(PlaybackRouteLyricsOffsetsViewController())
     }
 }

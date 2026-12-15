@@ -1002,6 +1002,57 @@
         }
       }
     },
+    "Automatically" : {
+      "comment" : "Lab settings page: option for writing lyrics into Music by itself.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动写入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動導入"
+          }
+        }
+      }
+    },
+    "Automatically generate furigana for Japanese lyrics" : {
+      "comment" : "Lab settings page: switch that adds furigana to Japanese lyrics.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动为日文生成注音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動生成日文振假名"
+          }
+        }
+      }
+    },
+    "Automatically generate romaji for Japanese lyrics" : {
+      "comment" : "Lab settings page: switch that adds romaji to Japanese lyrics.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动为日文歌词生成罗马音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動為日文歌詞產生羅馬音"
+          }
+        }
+      }
+    },
     "Background" : {
       "comment" : "Desktop Lyrics settings page: label of the background colour.",
       "localizations" : {
@@ -1087,6 +1138,23 @@
         }
       }
     },
+    "Combine menubar icon with menubar lyrics" : {
+      "comment" : "Menu Bar settings page: switch that shows the menu bar lyrics in the status item itself.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并菜单栏图标与歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將選單列圖示與歌詞顯示合併"
+          }
+        }
+      }
+    },
     "Configure…" : {
       "comment" : "Button in the Lab pane that opens the AI translation settings.",
       "localizations" : {
@@ -1121,6 +1189,23 @@
         }
       }
     },
+    "Convert to plain LRC (no karaoke)" : {
+      "comment" : "Lab settings page: option for writing lyrics into Music without word timing.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转换为普通LRC（无卡拉OK）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轉換為普通LRC（無卡拉OK）"
+          }
+        }
+      }
+    },
     "Couldn't check the token. Apple Music lyrics stay off until a check succeeds." : {
       "comment" : "Under the Apple Music token field in the Lab pane when Apple Music could not be asked, for example without a network connection.",
       "localizations" : {
@@ -1134,6 +1219,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法檢查 token。檢查成功之前不會使用 Apple Music 歌詞。"
+          }
+        }
+      }
+    },
+    "Customize allows applications" : {
+      "comment" : "Lab settings page: button that opens the list of apps the system-wide now playing may follow.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义允许应用程序"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂可讓應用程式"
+          }
+        }
+      }
+    },
+    "Customize TouchBar" : {
+      "comment" : "Lab settings page: button that opens the Touch Bar customization palette.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义 TouchBar"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂 Touch Bar 歌詞"
           }
         }
       }
@@ -1812,6 +1931,23 @@
         }
       }
     },
+    "Enable Touch Bar lyrics" : {
+      "comment" : "Lab settings page: switch that shows lyrics in the Touch Bar.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用触控栏歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "啟用 Touch Bar 歌詞"
+          }
+        }
+      }
+    },
     "Endpoint" : {
       "comment" : "AI lyrics translation endpoint setting.",
       "localizations" : {
@@ -2172,6 +2308,23 @@
         }
       }
     },
+    "Here are some experimental features that may not be stable enough, and may be removed in the future." : {
+      "comment" : "Lab settings page: explanation at the top of the page.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里是一些实验性的功能。这些功能可能不够稳定，并可能在将来被移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此處為一些實驗性的功能，日後也有可能因不使用而被移除。"
+          }
+        }
+      }
+    },
     "Hide Menu Bar Items" : {
       "comment" : "General settings page: switch that hides LyricsX's menu bar items.",
       "localizations" : {
@@ -2185,6 +2338,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隱藏選單列項目"
+          }
+        }
+      }
+    },
+    "Hide menu bar lyrics when paused" : {
+      "comment" : "Menu Bar settings page: switch that hides the menu bar lyrics while playback is paused.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停时隐藏菜单栏歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫停時隱藏選單列歌詞"
           }
         }
       }
@@ -2253,6 +2423,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關鍵字"
+          }
+        }
+      }
+    },
+    "Lab" : {
+      "comment" : "Title of the settings page for experimental features.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实验室"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "實驗功能"
           }
         }
       }
@@ -2785,6 +2972,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "標記歌詞錯誤"
+          }
+        }
+      }
+    },
+    "Menu Bar" : {
+      "comment" : "Title of the settings page for the menu bar's status item and lyrics.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "菜单栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選單列"
           }
         }
       }
@@ -5866,6 +6070,23 @@
         }
       }
     },
+    "Show karaoke progress in menu bar lyrics" : {
+      "comment" : "Menu Bar settings page: switch that colours the sung part of the menu bar lyrics.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在菜单栏歌词中显示卡拉OK进度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在選單列歌詞中顯示卡拉OK進度"
+          }
+        }
+      }
+    },
     "Show lyrics window:" : {
       "comment" : "Shortcuts settings page: label of a shortcut recorder.",
       "localizations" : {
@@ -5879,6 +6100,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示歌詞視窗："
+          }
+        }
+      }
+    },
+    "Show playback controls in menu bar" : {
+      "comment" : "Menu Bar settings page: switch that adds playback buttons to the status item.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在菜单栏显示播放控制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在選單列顯示播放控制"
           }
         }
       }
@@ -7609,6 +7847,40 @@
         }
       }
     },
+    "Use source-provided kana when available" : {
+      "comment" : "Lab settings page: switch that prefers the kana a lyrics source provides over generated furigana.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "优先使用歌词源提供的假名"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "優先使用歌詞源提供的假名"
+          }
+        }
+      }
+    },
+    "Use system wide now playing application" : {
+      "comment" : "Lab settings page: switch that follows the app the system reports as playing.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用系统正在播放的应用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用系統現在正在播放的程式"
+          }
+        }
+      }
+    },
     "Valid. Apple Music lyrics are on (region: %@)." : {
       "comment" : "Under the Apple Music token field in the Lab pane when Apple Music accepted the token. The argument is the region of the Apple Music account, such as Japan.",
       "localizations" : {
@@ -7660,6 +7932,23 @@
         }
       }
     },
+    "With translation" : {
+      "comment" : "Lab settings page: option for writing lyrics into Music with their translation.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含翻译"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含翻譯"
+          }
+        }
+      }
+    },
     "Word Timing" : {
       "comment" : "Search Lyrics panel: tag on a result whose lyrics time each word or syllable",
       "localizations" : {
@@ -7678,7 +7967,7 @@
       }
     },
     "Write lyrics to iTunes:" : {
-      "comment" : "Shortcuts settings page: label of a shortcut recorder.",
+      "comment" : "Shortcuts settings page: label of a shortcut recorder. Lab settings page: label of the options for writing lyrics into Music.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {

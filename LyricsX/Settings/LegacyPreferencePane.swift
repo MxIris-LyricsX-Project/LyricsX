@@ -14,9 +14,14 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
 
         /// The page this pane stands in for, and whose identifier it uses
         /// until that page is written.
+        ///
+        /// The Lab pane uses the Translation page's: the new Lab page took
+        /// `lab`, and what only this pane still holds — lyrics translation
+        /// and Apple Music — moves to the Translation and Apple Music pages
+        /// next, when this pane goes.
         var pageIdentifier: SettingsPageIdentifier {
             switch self {
-            case .lab: .lab
+            case .lab: .translation
             }
         }
 

@@ -49,6 +49,10 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
                 (identifier, ShortcutSettingsPage.settingsPage)
             case .lyricsSources:
                 (identifier, LyricsSourcesSettingsPage.settingsPage)
+            case .menuBar:
+                (identifier, MenuBarSettingsPage.settingsPage)
+            case .lab:
+                (identifier, LabSettingsPage.settingsPage)
             default:
                 legacyPanes[identifier].map { legacyPane in (identifier, legacyPane.settingsPage) }
             }
@@ -71,6 +75,21 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
     override func showWindow(_ sender: Any?) {
         super.showWindow(sender)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// Presents one of the old AppKit sheets over the settings window, from a
+    /// SwiftUI page that has no view controller of its own to present it.
+    /// Does nothing while the window shows a sheet already, or is not open.
+    ///
+    /// Only until step 10 of proposal 0006 rewrites the sheets in SwiftUI,
+    /// which the pages show with `.sheet`.
+    static func presentLegacySheet(_ viewController: NSViewController) {
+        guard let settingsWindow = NSApp.windows.first(where: { $0 is SettingsWindow }),
+              settingsWindow.attachedSheet == nil,
+              let contentViewController = settingsWindow.contentViewController else {
+            return
+        }
+        contentViewController.presentAsSheet(viewController)
     }
 
     /// Opens the window on `page`, or on the page it was last on when the

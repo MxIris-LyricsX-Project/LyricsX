@@ -201,6 +201,7 @@
 | `LyricsX/Component/HelperLoginItem.swift`、`AppDelegate.swift` | 新增 / 修改 | Helper 登录项随「跟随播放器启动和退出」这项设置注册或注销（订阅快照） | 选「自动」时也会注销 | 7 |
 | `LyricsXPackage/Sources/LyricsXSettings/Policies/InterfaceLanguagePolicy.swift`、`SettingsSnapshot.swift` 及 `GeneralSettingsPageTests` | 新增 / 修改 | 界面语言菜单与写入值、`launchAndQuitWithPlayerChanges`、`preferredPlayerChoice` | 可测 | 7 |
 | `LyricsX/Settings/Pages/MenuBarSettingsPage.swift`、`LabSettingsPage.swift` | 新增 | 两页 | 拆「实验室」 | 8 |
+| `LyricsXPackage/Sources/LyricsXSettings/Policies/MenuBarKaraokeProgressPolicy.swift` 及测试、`ArchivedColor+SwiftUI.swift` | 新增 / 修改 | 卡拉OK进度行的可用性与「使用强调色」；可选颜色的绑定 | 可测，系统版本作为参数传入 | 8 |
 | `LyricsX/Settings/Pages/TranslationSettingsPage.swift`、`AppleMusicSettingsPage.swift`、`AppleMusicTokenStatusView.swift` | 新增 | 两页与令牌状态行 | 拆「实验室」 | 9 |
 | `LyricsX/Settings/Sheets/AITranslationSettingsSheet.swift`、`NowPlayingApplicationsSheet.swift`、`PlaybackRouteLyricsOffsetsSheet.swift` | 新增 | 三张弹出表 | 改写 | 10 |
 | `LyricsX/Preferences/SystemTranslationLanguageDownloader.swift` | 移动 | 挪到 `LyricsX/Settings/` | 跟着翻译页 | 9 |
@@ -467,11 +468,13 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
    - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests` → 退出码 0，`107 tests … passed`，四条行为测试占位下失败。
      截图 general：侧栏 7 页，首选播放器 6 个单选各带图标、跟随播放器启动和退出、歌词文件保存地址菜单与文件夹按钮；其余两组在辅助功能树里都在。
      要你看：选 Spotify 时两项变灰并被关掉；「其他…」选文件夹后出现在菜单里并选中，取消则不变
-8. **菜单栏页与实验室页** —— 步骤 8 的行
+8. **菜单栏页与实验室页**（完成） —— 步骤 8 的行
    - 依赖：步骤 1
    - 行为：karaokeProgressRowIsDisabledBelowMacOS26；useAccentColorClearsTheCustomColour；searchPanelLayoutStillWritesUserDefaults
    - 验收：构建退出码 0；两页后台截图
-   - 证据：
+   - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`swift test --filter 'LyricsXSettingsTests|LyricsSearchPanelLayoutTests'` → 退出码 0（117 + 5 个通过，新测试占位下失败）。
+     截图 menuBar：三个开关与卡拉OK进度，进度关时颜色行与「使用强调色」变灰；lab：说明、系统正在播放与允许的 App、注音与假名、罗马音、触控栏、写入 iTunes，搜索面板布局在辅助功能树里。
+     要你看：两个按钮弹出的 AppKit 表能打开；颜色面板开着时点「使用强调色」回到强调色并保持
 9. **翻译页与 Apple Music 页，撤掉旧的实验室页** —— 步骤 9 的行
    - 依赖：步骤 8
    - 行为：systemTranslationIsDisabledBelowMacOS26；downloaderStaysInTheViewTree；tokenStatusFollowsTheTokenCheck；nameRecoveryRollsBackWhenMusicKitIsDenied
@@ -562,3 +565,7 @@ C2. **检查点：整体** —— 依赖：步骤 12、13
 | 2026-12-15 | 步骤 7：「按播放器和输出设备…」暂时把旧的 AppKit 偏移表作为设置窗口的 sheet 弹出（`showPlaybackRouteLyricsOffsets()`） | 第 10 步只换这一个函数。 |
 | 2026-12-15 | 步骤 7：「其他…」用 `.fileImporter` 选文件夹，书签做不出来时设置不变；界面语言查不到名字时显示标识符，不再强制解包 | 旧页在书签失败时仍选中该文件夹却没存书签。 |
 | 2026-12-15 | 步骤 7：播放器名照旧显示「iTunes」，第一个 Section 标题沿用「Preferred music player」 | 改英文会丢掉其他语言的译文；把 iTunes 改叫 Music 留作后续项。 |
+| 2026-12-15 | 步骤 8：旧实验室页临时用 `translation` 的 id，第 9 步撤掉；过渡期侧栏有两个「实验室」 | 照第 1 步「借将来接手者的 id」。 |
+| 2026-12-15 | 步骤 8：仍是 AppKit 的表经 `LyricsXSettingsWindowController.presentLegacySheet(_:)` 弹出，通用页与实验室页共用 | 第 10 步改写成 SwiftUI 时一起删。 |
+| 2026-12-15 | 步骤 8：没有自定义卡拉OK颜色时，取色器写回的若仍是强调色就不存 | 颜色面板的回写不把动态强调色固定成一个具体颜色。 |
+| 2026-12-15 | 步骤 8：「Write lyrics to iTunes:」的简体译文两处不一（半角 / 全角冒号），留给第 11 步裁决 | 现在两页共用快捷键页那一条。 |
