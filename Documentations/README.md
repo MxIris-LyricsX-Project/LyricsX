@@ -19,8 +19,8 @@
     —— 给手动挑选/导入/编辑过的歌词打一个文件内标记，0002 的开关不再跳过它们。
   - [0005 换快捷键库](Evolutions/0005-keyboard-shortcuts-library-swap.md) —— MASShortcut 已归档
     且录制控件自绘、不跟随系统外观，换成 KeyboardShortcuts。
-  - [0006 设置界面迁移到 SwiftUI](Evolutions/0006-swiftui-settings.md) —— 参照 RuntimeViewer 的
-    设置模块架构逐页迁移，最低系统提到 macOS 14。
+  - [0006 设置界面迁移到 SwiftUI](Evolutions/0006-swiftui-settings.md) —— 设置窗口改用 UIFoundation 的 SwiftUI 设置窗口，
+    重新分成 10 页，3 张弹出表一起改写，译文按英文原文搬进 `Localizable.xcstrings`，最后删掉旧窗口与 0036 的绑定代理层。
   - [0007 对齐 Apple Music 26.6 歌词动画](Evolutions/0007-apple-music-lyrics-animation-parity.md)
     —— 保存 Apple Music TTML 的 word/syllable timing，并对齐主歌词的逐字、行间与 blur 动画。
   - [0008 自绘 Metal 歌词渐变背景](Evolutions/0008-apple-music-metal-gradient.md)

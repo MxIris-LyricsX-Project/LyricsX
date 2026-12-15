@@ -1,506 +1,479 @@
 # 0006 - 设置界面迁移到 SwiftUI
 
-- **状态**: Draft
+- **状态**: Accepted
 - **作者**: JH
 - **创建日期**: 2026-08-11
-- **最后更新**: 2026-12-14
+- **最后更新**: 2026-12-15
 - **所属愿景**: 无
-- **关联提案**: [0005 换快捷键库](0005-keyboard-shortcuts-library-swap.md)（两者在「快捷键」页正面重叠，先后顺序见「与 0005 的关系」一节）；[0036 设置存储迁到 PersistentSettings](0036-settings-persistent-storage.md)（设置迁移第二步，本提案依赖它的模型）
-- **实现分支 / PR**: 待定
-- **配套文档**: 待定 —— 落地时登记实现说明 / 使用指南的链接
+- **关联提案**: [0005 换快捷键库](0005-keyboard-shortcuts-library-swap.md)（设置迁移第一步，留下「同一组合录给两项」的拦截）；[0036 设置存储迁到 PersistentSettings](0036-settings-persistent-storage.md)（第二步，本提案用它的模型，并删掉它为旧窗口留的绑定代理层）
+- **实现分支 / PR**: `feature/swiftui-settings`
+- **配套文档**: 待定 —— 落地时登记实现说明的链接
+- **网页版**: 同目录同名的 `.html`
 
 ## 摘要
 
-把 `Preferences.storyboard`（2095 行、6 个页、36 个 Cocoa Bindings 键路径）逐页迁到 SwiftUI，
-架构参照同作者的 [RuntimeViewer](https://github.com/MxIris-Reverse-Engineering/RuntimeViewer)：
-设置界面是 AppKit 应用里的一座 **SwiftUI 岛**，由 `NSHostingController` 托管，
-用 `Form` + `.formStyle(.grouped)` + `Section(header:footer:)` 的系统设置样式，
-用一个 `@AppSettings(\.keyPath)` 属性包装器把偏好值桥接成 `Binding`。
-
-**最低系统从 macOS 12 提到 14**（`Form(.grouped)`、`LabeledContent`、`NavigationSplitView`
-要 13+，`@Observable` 要 14+）。
-
-**两处不照抄 RuntimeViewer**，都是 LyricsX 的硬约束：
-
-1. **存储仍然是 `UserDefaults`，不是 JSON 文件。** RuntimeViewer 把设置存成 Application Support
-   里的 `settings.json`；LyricsX 做不到 —— 它的偏好要跨三个进程共享（主 app、非沙盒的
-   LyricsXHelper、沙盒的 LyricsXWidget），还要在迁移期间与仍是 Cocoa Bindings 的 storyboard 页
-   读写同一份数据。
-2. **必须做本地化。** RuntimeViewer 的设置界面一条本地化都没有（全是英文字面量、无字符串目录）；
-   LyricsX 有 16 种语言、约 2100 条译文，且它们现在是按 storyboard 对象 ID 存的，迁移意味着
-   **全部重新配键**。
+把偏好设置窗口从 AppKit storyboard 改写成 UIFoundation 的 SwiftUI 设置窗口：左侧侧栏、右侧分组表单，
+从 6 个工具栏标签重新分成 10 页，「实验室」里与实验无关的翻译、Apple Music、菜单栏等搬到各自的页。
+3 张弹出表一起改成 SwiftUI。设置的含义、默认值和存储都不变；菜单项与窗口标题改叫「Settings / 设置…」。
+做完后删掉旧 storyboard、旧视图控制器和 0036 为旧窗口留的绑定代理层。
 
 ## 动机
 
-**一、改一行设置要动四五个地方，而且没有编译期保护。**
+这是设置迁移三步里的最后一步（0005 换快捷键库 → 0036 换存储 → 本提案换界面），方向已在 0036 定下。这一步自己的理由：
 
-本次会话里实测了两回（0002 加一个复选框、0003 把复选框换成单选组）。加一行设置需要：
-storyboard 里加 `gridRow` + 两个 `gridCell` + 一条 `<binding>` → 手算并调整 grid 与视图的设计期
-高度 → 往 `.xcstrings` 里按对象 ID 插条目 → 有交互的还要拉 outlet 写 view controller。
-
-其中绑定是**字符串键路径**（`keyPath="values.LoadLyricsBesideTrack"`），拼错了编译器不报错、
-运行时静默失效。全项目共 36 处这样的绑定。
-
-**二、storyboard 无法在终端环境里验证。** 这不是抽象的不便：本次会话两次改完 storyboard，
-我都只能告诉用户「编译过了，但布局请你在 Xcode 里眼看一遍」，因为渲染结果无从检查。
-SwiftUI 的布局是代码，能被审阅、能被 diff 读懂。
-
-**三、外观跟不上系统。** 与 [0005](0005-keyboard-shortcuts-library-swap.md) 同一个理由：
-现在的设置页是 `NSTabViewController` + 手摆的 `NSGridView`，行距、分组、标签对齐全是固定值，
-和 macOS 13 之后的「系统设置」样式对不上。`Form(.grouped)` 由系统提供这套样式，以后自动跟进。
-
-**四、已经有一个成型的、同作者的参照实现。** RuntimeViewer 的设置模块已经在生产里跑，
-它的取舍（不用 SwiftUI `Settings` 场景、不用第三方设置库、`@AppSettings` 包装器、
-固定 715pt 宽度）都已经过实践检验，不需要在 LyricsX 上重新试错。
+- **改一项设置要动四五个地方，而且没有编译期保护。** 加一个复选框要在 `Preferences.storyboard`（2211 行）里加网格行与单元格、
+  手算设计期高度、按对象 ID 往 `Preferences.xcstrings` 插条目，交互稍复杂就要拉 outlet、在视图控制器里写代码。
+  绑定的键名是字符串，拼错了运行时静默绑空。
+- **「实验室」成了杂物间。** `PreferenceLabViewController.swift` 922 行，网格被整个塞进滚动视图；里面除了真正的实验功能，
+  还有翻译、Apple Music 令牌、菜单栏外观、写入「音乐」、搜索面板布局，大部分是在代码里插进网格的行（见前期调研）。
+- **0036 为旧窗口留了一层过渡代码。** `SettingsBindingValues` 等按旧 `UserDefaults` 键名把模型伪装成 KVC 对象，只为让 storyboard
+  与 Cocoa Bindings 继续工作；新窗口直接用 `@AppSettings` 绑定模型，这层就可以删掉。
+- **0005 留下的问题要在这里解决。** 同一组合录给两项快捷键时两个动作都会触发；`KeyboardShortcuts.Recorder` 的 `shortcutValidation`
+  能在录制时拒绝。
+- **大部分新文案只有简繁中文译文。** 设置相关代码里的 76 个 `NSLocalizedString` 键，除简繁中文外每种语言只译了 23 个。
+  重写时把所有设置文案收进一个按英文原文作键的目录，以后补译文只有一处。
 
 ## 前期调研
 
-### LyricsX 侧现状（实测）
-
-- **入口**：`@NSApplicationMain` + `NSMainStoryboardFile = Main`，是经典 AppKit 生命周期。
-  **因此 SwiftUI 的 `Settings` 场景不可用**（它要求 SwiftUI `App` 生命周期），
-  设置窗口只能由 `NSWindowController` + `NSHostingController` 托管 —— 与 RuntimeViewer 相同。
-- **窗口**：`PreferenceWindowController: AutoActivateWindowController, StoryboardWindowController`
-  （`LyricsX/Preferences/PreferenceWindowController.swift`，6 行），从 storyboard 加载；
-  由 `AppDelegate.togglePreferences(_:)`（`AppDelegate.swift:258`）开合。
-- **页容器**：`PreferenceTabViewController: NSTabViewController`，`tabStyle="toolbar"`，
-  6 个 `tabViewItem`（`Preferences.storyboard:33-63`）。
-- **6 个页的规模**（实测统计）：
-
-  | 页 | 绑定键 | 控件 | 需要特别处理的 |
-  |---|---|---|---|
-  | 通用 | 12 | button×23、popUpButton×3、textField×8 | 播放器选择是图标 + 单选按钮的自定义排布 |
-  | 显示 | 12 | button×7、textField×12、colorWell×6 | `FontSelectTextField` 驱动 `NSFontPanel`；`AlphaColorWell` |
-  | 快捷键 | 0 | 10 个录制控件 | 与 0005 重叠 |
-  | 过滤 | 1 | button×4、`NSTableView`×1 | 可编辑词表 |
-  | 实验室 | 11 | button×15、textField×10 | 弹出 305 行的 `NowPlayingApplicationListViewController` |
-  | 歌词源 | 0 | button×3、`NSTableView`×1 | 拖拽重排 |
-
-- **自定义控件**：`AlphaColorWell`（`PreferenceDisplayViewController.swift:58`，强制
-  `NSColorPanel.shared.showsAlpha = true`）、`FontSelectTextField`（`LyricsX/View/FontSelectTextField.swift`，
-  通过 delegate 回调驱动共享的 `NSFontPanel`）。
-- **偏好读写遍布全 app**：`Global.swift` 声明 93 个键，`defaults[.key]` 的调用散布在
-  `AppController`、各显示控制器、widget 桥接等处，并且 `AppController` 用
-  `defaults.publisher(for:)` 订阅变化（`AppController.swift:106`、`:125`）。
-- **三个存储域**（`Global.swift:27-42` 有注释说明为何必须分开）：
-  - `UserDefaults.standard` —— 主 app 的偏好；
-  - `sharedDefaults`（普通 suite）—— 与**非沙盒**的 LyricsXHelper 共享，
-    刻意不用 App Group（非沙盒进程读不到 App Group 偏好）；
-  - `groupDefaults`（App Group）—— 与**沙盒**的 LyricsXWidget 共享。
-- **本地化规模**（实测）：`mul.lproj/Preferences.xcstrings` 有 **152 个键、16 种语言**，
-  平均每键 14.2 条译文（约 2100 条）。键是 storyboard 对象 ID（`au8-ou-Duf.title`）。
-- **重配键的可行性**（实测）：152 个键只对应 **102 个不同源字符串**，46 个源字符串被多个对象共用。
-  其中 **42 组译文完全一致**可直接合并，**4 组不一致需要人工裁决**：
-
-  | 源字符串 | 冲突的简体译文 |
-  |---|---|
-  | `Shortcut` | 快捷方式 / 快捷键 |
-  | `Traditional Chinese(Hong Kong)` | 转换为繁体中文（香港）/ …(香港)（全角 vs 半角括号） |
-  | `Traditional Chinese(Taiwan)` | 同上 |
-  | `Load lyrics from music file (beside/embedded)` | 从音乐文件加载歌词（同目录/内嵌）/（顺序：内嵌 > 同目录） |
-
-  最后一条其实是**陈旧条目** —— storyboard 现在的文案已改成 "order: embedded > beside"，旧条目没清。
-- **最低系统**：`Config/Project-{Debug,Release}.xcconfig` 与 `Config/LyricsX/LyricsX.xcconfig`
-  均为 `MACOSX_DEPLOYMENT_TARGET = 12.0`；`LyricsXPackage/Package.swift` 是 `.macOS(.v12)`；
-  LyricsXWidget 单独是 15.0。
-- **抬高最低版本不需要额外处理老用户**：`Scripts/release/publish-appcast.sh:41-48` 从
-  xcconfig 里自动读出 `minimumSystemVersion`（取项目级与主 app 级的最大值，刻意排除 widget 的 15.0）。
-  改完 xcconfig，Sparkle 自动停止向 macOS 12/13 推送，他们停在最后一个兼容版本，
-  **不会装到一个跑不起来的包**。发布流程不用改。
-- **SwiftUI 目前只在 widget target 里用**（9 个文件），主 app 是纯 AppKit。
-
-### RuntimeViewer 的设计模型（实地读源码）
-
-- **不用 SwiftUI `Settings` 场景，不用第三方设置库**（无 `sindresorhus/Settings`）。
-  手写 `SettingsWindowController: XiblessWindowController<SettingsWindow>`，
-  `contentViewController = NSHostingController<SettingsRootView>`
-  （`RuntimeViewerPackages/Sources/RuntimeViewerSettingsUI/SettingsWindowController.swift:8-55`）。
-- **两个 SPM target 分层**：`RuntimeViewerSettings`（纯模型，无 UI 依赖，跨平台）与
-  `RuntimeViewerSettingsUI`（SwiftUI，全文件 `#if os(macOS)`）。
-  项目的 `AGENTS.md:152-166` 把这条写成硬规矩：「AppKit：除设置外的全部 UI／SwiftUI：仅设置模块」。
-- **页由一个 `enum` 声明**，不是协议也不是 `TabView`
-  （`SettingsRootView.swift:19-60`）：
-
-  ```swift
-  private enum SettingsPage: String, CaseIterable, Identifiable {
-      case general = "General"
-      case theme = "Theme"
-      // …
-      var id: String { rawValue }
-      var systemImage: String { … }
-      @ViewBuilder var contentView: some View {
-          switch self {
-          case .general: GeneralSettingsView()
-          // …
-          }
-      }
-  }
-  ```
-
-  导航是 `NavigationSplitView` + 侧边栏 `List(SettingsPage.allCases, selection:)`，
-  **内容宽度写死 715pt**（`minWidth: 715, maxWidth: 715`），侧边栏列宽 185pt，最小高度 400。
-- **每页的骨架**是一个 13 行的壳（`SettingsForm.swift`）：
-
-  ```swift
-  struct SettingsForm<Content: View>: View {
-      @ViewBuilder var content: Content
-      var body: some View { Form { content }.formStyle(.grouped) }
-  }
-  ```
-
-  页内一律 `Section { } header: { } footer: { }` + `LabeledContent` + `Toggle`/`Picker`/`Stepper`。
-  **长解释文字一律放 `footer:`，不放在行里**；从属控件用 `.disabled(!settings.isEnabled)` 联动。
-  不用 `GroupBox`，不在页内写死宽度（宽度只在根视图定一次）。
-- **`@AppSettings` 属性包装器**（`AppSettings.swift`，32 行）是整套设计里杠杆最大的一段：
-
-  ```swift
-  @propertyWrapper
-  struct AppSettings<Value>: DynamicProperty {
-      private let keyPath: ReferenceWritableKeyPath<Settings, Value>
-      @Dependency(\.settings) private var settings
-
-      var wrappedValue: Value {
-          get { settings[keyPath: keyPath] }
-          nonmutating set { settings[keyPath: keyPath] = newValue }
-      }
-      var projectedValue: Binding<Value> {
-          Binding(get: { settings[keyPath: keyPath] },
-                  set: { settings[keyPath: keyPath] = $0 })
-      }
-  }
-  ```
-
-  因为 `Settings` 是 class，`\.update.automaticallyChecks` 是合法的
-  `ReferenceWritableKeyPath`，所以**整段子模型**（`@AppSettings(\.general) var settings`，
-  再用 `$settings.appearance`）和**单个叶子键**两种粒度都能用。
-- **存储是 JSON 文件**：`~/Library/Application Support/RuntimeViewer/settings.json`，
-  `@Observable final class Settings` 的每个顶层字段 `didSet` 触发**防抖 1 秒的整文档重写**
-  （`Settings.swift:41-77`）。用 MetaCodable 的 `@Default` 给每个字段兜底，
-  所以新增偏好不会让旧文件解码失败。
-- **AppKit 侧读设置**用 `SwiftNavigation.observe { }`
-  （`AppearanceController.swift:16-29`），这是「SwiftUI 岛驱动 AppKit 主体」的承重胶水。
-- **颜色用原生 `ColorPicker`**，不用 `NSColorWell`：
-  `ColorPicker("", selection: …, supportsOpacity: true).labelsHidden()`
-  （`ThemeSettingsView.swift:296`）。整个设置模块只有**一个** `NSViewRepresentable`
-  （富文本 token 输入框），其余全是原生 SwiftUI。
-- **本地化：完全没有。** 全项目无 `.xcstrings`、无 `.strings`，唯一的 `.lproj` 里只有 `MainMenu.xib`。
-  且有两处把标识符和显示文本混用（`SettingsPage.rawValue` 既当 id 又当标题、
-  `CheckInterval.displayName` 返回硬编码英文），**要本地化的项目不能照抄这一点**。
-- **最低系统 macOS 15**（app target 与 SPM 包都是），这正是它能用整套现代 API 的前提。
-- **两处「锁死侧边栏」的 hack**：swizzle `NSSplitViewItem.canCollapse`
-  （`SettingsWindowController.swift:57-73`）+ 用 SwiftUIIntrospect 隐藏工具栏里 SwiftUI 自动加的
-  折叠按钮（`RuntimeViewerSettingsStyle.swift:10-21`）。两者都是纯装饰，可以不抄。
+- **现在的窗口**：`LyricsX/Preferences/PreferenceWindowController.swift` 继承 `AutoActivateWindowController`（`showWindow` 后
+  `NSApp.activate(ignoringOtherApps: true)`，菜单栏 app 要靠它把窗口带到前台）与 `StoryboardWindowController`，从 storyboard 加载，
+  标题 "Preferences"、`frameAutosaveName` "Preferences"、不可缩放。内容是 `PreferenceTabViewController`（`tabStyle="toolbar"`），
+  标签顺序：通用、显示、快捷键、过滤、实验室、歌词源；切换标签时按该页的 fitting size 改窗口高度（`PreferenceViewController.swift:24-95`）。
+  打开它的地方：`AppDelegate.swift:97`（懒加载）、`:209`（Dock 重新打开）、`:356` `showPreferences`（`Main.storyboard:363` 的
+  「Preferences...」⌘,）、`:360` `togglePreferences`（全局快捷键）。`Main.storyboard:475` 还有一个没有 segue 指向的 Preferences 占位。
+- **6 个页与 3 张弹出表**（逐控件的盘点以下面几条为准）：
+  - 通用（`PreferenceGeneralViewController.swift`，188 行）：首选播放器单选组（每个选项旁有图标按钮），联动规则写在代码里——选「自动」
+    禁用并清掉「随播放器启动退出」，选 Spotify / Audirvana / Swinsian 禁用并清掉「从音乐文件加载歌词」与「写回」（`:166-185`；
+    `viewDidLoad` 里漏了 Swinsian，`:43-59`）；「随播放器启动退出」还要注册或注销 Helper 登录项（`:107-125`）；歌词保存位置弹出菜单
+    （默认 / 用户目录 / 其他… 选文件夹存书签）与「在 Finder 中显示」；忽略已存歌词；从音乐文件加载 / 写回；界面语言（写 `UserDefaults`
+    的 `selectedLanguage` 与 `AppleLanguages`，`:150-160`）；全局偏移与「按播放器和输出设备…」按钮（弹偏移表）；严格搜索、去掉标题括号、
+    偏好双语、简繁转换；开机启动（LaunchAtLogin 包）、隐藏菜单栏项、接收 beta 更新。
+  - 显示（71 行）：嵌套标签「卡拉OK」（单行、竖排、字体 `FontSelectTextField`、字体回退标签与移除按钮、4 个颜色井其中两个带透明度、
+    可拖动、暂停 / 截屏 / 鼠标经过时隐藏）与「窗口」（字体、文字色、高亮色——界面上拼成 "Hightlight"）。
+  - 快捷键（53 行）：10 行标签加 `KeyboardShortcuts.RecorderCocoa`。
+  - 过滤（59 行）：开关、说明、可编辑关键词表（`NSArrayController`）、+ / − / 重置；只在 `viewWillDisappear` 时保存。
+  - 实验室（922 行）：系统级正在播放与「自定义允许的 App」（弹 App 列表）；日文注音、来源假名、罗马音；Touch Bar 歌词与「自定义 Touch Bar」；
+    写入「音乐」三项；菜单栏四项与代码插入的卡拉OK颜色行（macOS 26）；Apple Music 风格窗口（macOS 15）、封面加分、高清封面；
+    搜索面板布局弹出菜单（`UserDefaults` 的 `LyricsSearchPanelLayout`）；Musixmatch 令牌（钥匙串）；代码插入的翻译盒子（显示语言、
+    引擎、「配置…」、目标语言、状态、「下载…」与隐藏的 `SystemTranslationLanguageDownloader`）；Apple Music 盒子（名称恢复要申请
+    MusicKit 授权、令牌、令牌状态行、地区、歌词语言）。
+  - 歌词源（240 行）：排序模式单选组（同时写旧的 `lyricsSourcePriorityEnabled`）；可拖拽排序、逐行开关的表格；播放器自家歌词源加分。
+  - 弹出表：AI 翻译设置（`AILyricsTranslationSettingsViewController.swift`，605 行，代码搭建，API 密钥按端点主机存钥匙串，
+    「保存并测试」回到实验室页跑连接测试）、正在播放 App 列表（308 行，`NSOpenPanel` 加 App、经 MediaRemote 探测当前播放的 App、
+    关闭时保存，"Now Playing Applications" 与 "Close" 没本地化）、按播放器和输出设备的偏移（330 行，数据经 `PlaybackRouteLyricsOffsetController.shared`）。
+  - 平台限制：macOS 15（Apple Music 风格窗口）、26（卡拉OK进度与颜色、系统翻译、下载器）、26.4（高保真下载）。设置代码里没有 `#if DEBUG`。
+- **本地化**：storyboard 文案在 `LyricsX/Supporting Files/mul.lproj/Preferences.xcstrings`，18 个语言区（含 base），158 条按对象 ID
+  作键（`0gT-Nz-7Jw.title`），其中 105 条有效、47 条过期；英语与简繁中文齐全，其他语言约 146 条。代码里的文案在
+  `Localizable.xcstrings`（17 个语言区，139 条），设置相关 76 个键，简繁中文齐全、其他语言只有 23 个。2026-08 的统计是 152 个对象 ID
+  键对应 102 个源字符串、4 组译文冲突（Shortcut 的简体两种译法、两条繁体（香港 / 台湾）全半角括号不一、一条陈旧条目），storyboard 之后
+  改过，实现时要重新统计。项目惯例：新文案只补简繁中文、`.xcstrings` 手工插入。`crowdin.yml` 与 `.bartycrouch.toml` 已于 2026-06-13
+  删除（`2adf6851`），CLAUDE.md 的 Localization 一节还写着它们。
+- **UIFoundation 0.53.1 的设置窗口**（`UIFoundationSettingsUI`，`Settings` trait 已打开，app 还没链接这个产品）：
+  `open class SettingsWindowController: XiblessWindowController<SettingsWindow>`，`init(configuration:navigator:pages:)`；
+  `SettingsPage(_:id:symbol:tint:content:)` / `plainSymbol:`，标题本地化时必须给显式 `id`；`@SettingsPageBuilder` 支持 `if` / `for`；
+  `SettingsForm`（分组表单）；`AppSettings<Root: PersistentSettings, Value>`，经 `Root.store` 拿到的就是 0036 的 live 模型，
+  写入照常走分支 `didSet` 刷新快照；`SettingsNavigator.navigate(to:)` 能在显示前选页；`SettingsConfiguration`（标题、内容宽度、
+  最小高度、侧栏宽度与图标大小、前进后退按钮）。控制器自己不激活 app。窗口内容宽度固定、表单可滚动，不再按页的 fitting size 改高度。
+  文档：UIFoundation 仓库 0.53.1 的 `Documentations/SettingsWindow.md`。
+- **KeyboardShortcuts 3.1.0**：SwiftUI 的 `KeyboardShortcuts.Recorder(_:name:)`，`.shortcutValidation { shortcut in … }` 返回
+  `.disallow(reason:)` 时拒绝录入（`Recorder.swift:336`）。**LaunchAtLogin**（Legacy 5.0.2）带 SwiftUI 的 `LaunchAtLogin.Toggle`。
+- **0036 的绑定代理层还被设置窗口之外用着**：`Main.storyboard:270,280`（状态菜单「菜单栏歌词」「桌面歌词」两个勾选）、
+  `KaraokeLyricsController` 9 处与 `LyricsHUDViewController` 4 处、`TouchBarLyricsController` 1 处 `bind(_:toSetting:)`。
+  `FontSelectTextField` 与 `AlphaColorWell` 只在设置窗口里用。
+- **小实验：颜色经 SwiftUI 往返会不会走样** —— 做法：sRGB、calibrated RGB、Display P3、灰度、系统动态色（catalog）各带透明度，
+  经 `NSColor` → `Color` → `NSColor` 再归档解档；再把真的 `ColorPicker(supportsOpacity: true)` 放进窗口，找出它底下的
+  `NSColorWell` 双向改值；结论：全部无损（色彩空间、分量、透明度、catalog 颜色都保留），`ColorPicker` 底下就是 `NSColorWell`
+  （`PlatformColorWell`），两个方向都通；证据：`/tmp/spikes/SwiftUISettingsControls/run.sh` → 颜色与取色器 17 项 PASS。不建分支。
+- **小实验：SwiftUI 页里能否驱动字体面板** —— 做法：把 `NSFontManager.shared.target` 指向一个实现 `changeFont(_:)` 的对象，不经第一响应者，
+  `sendAction()`；结论：动作能送到指定目标，这正是现在 `FontSelectTextField` 用的机制（`showFontPanel` 设 target，`changeFont` 里
+  `manager.convert`）；`convert` 要用户真在面板里选了才生效，命令行模拟不出来，实现时当「要你看」验收；证据：同一脚本，
+  `font: the panel's action reaches an explicit target` PASS。
 
 ## 提议方案
 
-### 一、分层：两个新 target，照搬 RuntimeViewer 的切法
+### 窗口
 
-在 `LyricsXPackage` 里加两个 target：
+- 新增 `LyricsXSettingsWindowController: SettingsWindowController`，覆写 `showWindow` 补上 `NSApp.activate(ignoringOtherApps: true)`
+  （和现在的 `AutoActivateWindowController` 一样），所有 macOS 版本都走这一条路径；不走 macOS 26 的 `NSHostingSceneRepresentation`。
+- `AppDelegate` 的懒加载属性、`showPreferences`、`togglePreferences`、Dock 重新打开都换成它。菜单项改为「Settings…」，
+  ⌘, 与全局快捷键 `.togglePreferences` 不变；窗口标题「Settings」（中文「设置」）。删掉 `Main.storyboard` 里无人引用的 Preferences 占位。
+- 窗口用 UIFoundation 的固定内容宽度、表单可滚动，不再按页改高度。位置记忆的名字随新控制器变化，升级后第一次打开居中一次。
+- Debug 构建认一个启动参数 `-LyricsXOpenSettingsPage <页 id>`：启动后直接打开设置窗口并选中该页，给后台截图验收用；Release 不认。
 
-- **`LyricsXSettings`** —— 偏好模型层，不依赖 SwiftUI。放 `PreferencesStore`
-  与偏好键的类型化定义。
-- **`LyricsXSettingsUI`** —— SwiftUI 页面、`SettingsForm` 壳、`@AppSettings` 包装器、
-  以及这个 target 自己的字符串目录。
+### 分页
 
-分层的实际收益不是洁癖：模型层不依赖 SwiftUI，就能被 `LyricsXFoundationTests` 直接测；
-UI 层独立成 target，就能像 `AppleMusicLyricsPanel` 那样单独构建。
+10 页，每页给显式 `id`（不随语言变）。设置项的含义与默认值不变，只是换位置（逐项去向见详细设计）：
 
-### 二、存储：留在 `UserDefaults`，但把模型层做成 `@Observable`
+| id | 标题 | 内容 |
+|---|---|---|
+| `general` | 通用 | 首选播放器、随播放器启动退出、歌词保存位置、从音乐文件加载与写回、忽略已存歌词、界面语言、全局偏移与按播放设备的偏移、搜索选项、简繁转换、偏好双语、开机启动、隐藏菜单栏项、接收 beta 更新 |
+| `desktopLyrics` | 桌面歌词 | 显示方式、字体与回退、四个颜色、可拖动、何时隐藏 |
+| `lyricsWindow` | 歌词窗口 | 字体、文字色、高亮色、Apple Music 风格窗口、高清封面 |
+| `menuBar` | 菜单栏 | 合并图标、播放控制、暂停时隐藏、卡拉OK进度与颜色 |
+| `shortcuts` | 快捷键 | 10 个录制器 |
+| `lyricsSources` | 歌词源 | 排序模式、源列表（拖拽、开关）、播放器自家源加分、封面相似加分、Musixmatch 令牌 |
+| `filter` | 过滤 | 开关、关键词列表、重置 |
+| `translation` | 翻译 | 显示语言、引擎、AI 设置（弹出表）、目标语言、状态与下载 |
+| `appleMusic` | Apple Music | 名称恢复、令牌与状态、地区、歌词语言 |
+| `lab` | 实验室 | 系统级正在播放与允许的 App（弹出表）、日文注音与假名、罗马音、Touch Bar、写入「音乐」、搜索面板布局 |
 
-**这是与 RuntimeViewer 最大的分歧，理由在前期调研里已经摆明**：偏好要跨三个进程共享，
-且迁移期间 SwiftUI 页与仍是 Cocoa Bindings 的 storyboard 页**必须读写同一份数据**，
-否则同一个开关在两个页里显示不一致。
+### 页面写法
 
-做法：`@Observable final class PreferencesStore`，属性是**计算属性**，
-读写落到现有的 `defaults[.key]` 上，靠 Observation 的 `access` / `withMutation` 参与 SwiftUI 失效：
+- 页面放 app target 的 `LyricsX/Settings/`：它们大量依赖 app 里的服务（`AppController` 的令牌检查与翻译状态、歌词管理器重建、
+  MusicAuthorization、登录项、MediaRemote 探测、`PlaybackRouteLyricsOffsetController`），放进包里要再造一层注入接口。
+- 每页是 `SettingsForm` 里的若干 `Section`，模型字段经 `typealias Setting<Value> = AppSettings<LyricsXSettings.Settings, Value>`
+  绑定（`@Setting(\.desktopLyrics) var desktopLyrics`）。留在 `UserDefaults` 的（界面语言、搜索面板布局、翻译状态）和钥匙串里的令牌，
+  各自用小的 `@Observable` 页面模型读写。
+- 页面里的判断规则抽成 `LyricsXSettings` 里的纯函数并写包测试：首选播放器联动（哪些项禁用、要清掉哪些值，Swinsian 与 Spotify、Audirvana
+  一视同仁）、快捷键重复判断、过滤词整理（去首尾空白、丢空行）、显示语言标签校验、歌词保存位置的选项列表。视图本身没有自动化测试。
+- 控件：
+  - 颜色：`ColorPicker(supportsOpacity:)`，`Binding<Color>` 在 `ArchivedColor` 与 `Color` 之间转换（小实验证实无损）。
+  - 字体：`FontPickerButton`（SwiftUI 按钮，显示「字体名 - 字号」），点开时把 `NSFontManager.shared.target` 指向它的协调对象，
+    `changeFont(_:)` 里 `convert` 后写回模型；桌面歌词换字体时把旧字体推进回退列表，与现在相同。
+  - 快捷键：`KeyboardShortcuts.Recorder`，`shortcutValidation` 里查另外 9 项，已有同一组合就 `.disallow(reason:)`。
+  - 过滤词：`List` 里的可编辑 `TextField`，改完即存；+ / − / 重置。
+  - 歌词源：`List` + `ForEach` 的 `.onMove` 拖拽排序（只在用源顺序的模式里可拖），每行一个开关。
+  - 开机启动：`LaunchAtLogin.Toggle`。
+  - 首选播放器：`Picker(.radioGroup)` 风格的单选，每项带播放器图标。
+  - 平台限制照旧：Apple Music 风格窗口 macOS 15、卡拉OK进度与系统翻译 macOS 26，低版本显示为禁用并带说明文字。
+- 系统翻译的下载器（`SystemTranslationLanguageDownloader`，隐藏的 SwiftUI `translationTask` 宿主）挪进翻译页的视图树里，保持「页面打开时就在」。
 
-```swift
-@Observable
-public final class PreferencesStore {
-    public var desktopLyricsEnabled: Bool {
-        get {
-            access(keyPath: \.desktopLyricsEnabled)
-            return defaults[.desktopLyricsEnabled]
-        }
-        set {
-            withMutation(keyPath: \.desktopLyricsEnabled) {
-                defaults[.desktopLyricsEnabled] = newValue
-            }
-        }
-    }
-}
-```
+### 弹出表
 
-**外部改动也要能让 SwiftUI 刷新** —— 迁移期间 storyboard 页通过 Cocoa Bindings 直接写
-`NSUserDefaultsController`，绕过了上面的 setter。因此 store 还要订阅
-`defaults.publisher(for:)`（项目已在用，`AppController.swift:106`），
-收到变化时对相应 keyPath 调一次 `withMutation` 把失效补上。
+三张都改写成 SwiftUI，用 `.sheet` 从页面弹出，行为不变：AI 翻译设置（端点、模型、按端点主机存钥匙串的 API 密钥与「移除」、提示词、
+「保存并测试」）、正在播放 App 列表（加 App、移除、「添加当前播放的 App」，改为即改即存）、按播放器和输出设备的偏移（当前路由、偏移输入、
+可编辑表格、移除）。两处没本地化的文案一并本地化。
 
-这段样板可以由一个宏或代码生成消掉，但**首版手写**：93 个键里只有 36 个出现在设置界面，
-先把这 36 个写出来，确认设计站得住再谈自动化。
+### 本地化
 
-### 三、`@AppSettings` 包装器照抄
+- 设置文案全部进 app 现有的 `Localizable.xcstrings`，以英文原文作键，不另开字符串表（另开的话每个字面量都要写 `tableName:`，漏一个就显示键名）。
+- 现有译文用一次性脚本搬过去：`Preferences.xcstrings` 按对象 ID 存的有效条目先经 storyboard 换成英文原文，再按原文合并到新键；
+  `Localizable.xcstrings` 里已有的设置键保留。18 个语言区都保留；过期条目丢掉；冲突的几组列出来由用户裁决。**脚本写好先给用户看，用户同意再跑**。
+- 新增或改了措辞的文案（页标题、Section 标题、搬家后改短的说明）只补简繁中文。
 
-签名与 RuntimeViewer 一致，只把 `@Dependency(\.settings)` 换成 LyricsX 自己的取法
-（项目已有 `AppController.shared` 这类单例约定，不引入 swift-dependencies，见非目标）。
+### 收尾清理
 
-### 四、逐页迁移，`NSTabViewController` 保留到最后
+- 删掉 `Preferences.storyboard`、`mul.lproj/Preferences.xcstrings`、`LyricsX/Preferences/` 里的视图控制器、`FontSelectTextField`、
+  `AlphaColorWell`。
+- 删掉 0036 的绑定代理层：`SettingsBindingValues`、`SettingsBindingController`、`SettingsBindingKey`、`bind(_:toSetting:)`；`Main.storyboard`
+  的两个状态菜单勾选、`KaraokeLyricsController`、`LyricsHUDViewController`、`TouchBarLyricsController` 的绑定改成订阅快照 publisher
+  并在代码里写回。`LegacySettingsKey` 只留迁移要用的部分。
 
-RuntimeViewer 的终态是 `NavigationSplitView` 侧边栏，但**那个终态到不了增量中途** ——
-`NavigationSplitView` 没法托管 AppKit 的标签页。所以分两段：
+### 迁移方式
 
-**第一段（第 1–6 步）**：`PreferenceTabViewController` 与 6 个 `tabViewItem` 全部保留，
-每次把**一个**页的 `viewController` 从 storyboard 场景换成 `NSHostingController`。
-每迁完一页都能独立构建、独立验证，出问题只影响那一页。
-
-**第二段（第 7 步）**：6 页全部迁完之后，整窗换成 RuntimeViewer 那套
-`SettingsWindowController` + `NavigationSplitView`，`Preferences.storyboard` 删除。
-
-分两段的代价是「侧边栏样式」要等到最后才看得见，收益是中途每一步都可回退。
-
-### 五、本地化：字符串目录随 target 走，按源字符串重配键
-
-**`LocalizedStringKey` 在 SPM target 里解析的是 `Bundle.module`，不是 app bundle** ——
-这一点容易漏。因此 `LyricsXSettingsUI` 要在 `Package.swift` 里声明
-`defaultLocalization: "en"`，并带自己的 `Localizable.xcstrings`。
-
-重配键用脚本做，输入是现有的 `Preferences.xcstrings`：对每个 `<对象ID>.title` 条目，
-取它的 base 值作新键，把 16 种语言的译文原样搬过去。42 组重复的直接合并，
-**4 组冲突的由人工裁决后写进脚本的例外表**（清单见前期调研）。
-
-旧的 `mul.lproj/Preferences.xcstrings` 随 storyboard 一起在第 7 步删除。
-
-### 六、需要 `NSViewRepresentable` 的只有字体选择
-
-对照 RuntimeViewer 的经验（整个设置模块只有 1 个 `NSViewRepresentable`），逐个核对：
-
-| 现在的控件 | SwiftUI 对应 |
-|---|---|
-| `AlphaColorWell` ×4、`colorWell` ×6 | `ColorPicker(supportsOpacity: true)`，RuntimeViewer 已验证 |
-| 过滤词表 `NSTableView` | `List` + `ForEach` + `.onDelete` |
-| 歌词源拖拽重排 `NSTableView` | `List` + `.onMove` |
-| 快捷键录制 ×10 | **`KeyboardShortcuts.Recorder`（SwiftUI 原生）**，见下节 |
-| `FontSelectTextField` → `NSFontPanel` | **需要 `NSViewRepresentable`**（或重做成字体族/字号两个 `Picker`） |
-| `NowPlayingApplicationListViewController`（305 行） | 首版**原样保留**，从 SwiftUI 用 `.sheet` 里包 `NSViewControllerRepresentable` 呈现 |
-
-字体那一处是唯一真正的缺口：`NSFontPanel` 是全局共享单例、靠 responder chain 派发变更，
-SwiftUI 没有对应物。
-
-### 与 0005 的关系
-
-两份提案在「快捷键」页正面重叠，**必须定先后**。
-
-0005 的方案是「storyboard 留空占位视图 + 代码里 `addSubview(RecorderCocoa)`」，
-之所以那样绕，正是因为 `RecorderCocoa` 的 `init?(coder:)` 不可用、进不了 storyboard。
-但**如果快捷键页反正要变成 SwiftUI，这个绕法就是白做的** —— SwiftUI 侧有原生的
-`KeyboardShortcuts.Recorder`，直接写在 `Form` 里即可，没有 storyboard 参与。
-
-**建议：0005 先落，且快捷键页排在本提案第一段的最后一个迁。** 理由是 0005 独立、风险小、
-用户能立刻拿到收益（现在这个控件在 macOS 26 上就是丑的），不该被一个大迁移拖住；
-它那点 storyboard 改动在快捷键页迁走时被删掉，是可接受的一次性浪费。
-
-反过来的选择（0005 等本提案）也成立，代价是换库要等整个迁移做完。这个先后请在批准时定。
+在一条功能分支上分步做：第一步新窗口先用 `NSViewControllerRepresentable` 包住旧的 6 个页，之后每做完一页新页就把它加进侧栏，
+旧页的内容全部有了新家才把旧页撤掉；过渡期新旧两页可能显示同一项设置，两边写的是同一个模型。这层包装只在功能分支上存在。
 
 ### 非目标
 
-- **不改任何偏好的语义、默认值或键名。** 本提案只换界面与绑定方式，
-  行为层面用户不应察觉除外观外的任何变化。
-- **不引入 swift-dependencies / MetaCodable。** 它们在 RuntimeViewer 里解决的是
-  「JSON 前向兼容」和「DI 纪律」，LyricsX 既不存 JSON，也已有既定的单例约定。
-  只为设置界面引入两个新依赖不划算。
-- **不引入 SwiftUIIntrospect，不 swizzle `NSSplitViewItem`。** 那两处只是为了锁死侧边栏不可折叠，
-  是纯装饰；可折叠的侧边栏完全可以接受。
-- **不迁移 `NowPlayingApplicationListViewController`**（305 行，实验室页弹出的列表）。
-  首版包一层继续用，它值不值得重写另说。
-- **不动主窗口、桌面歌词、菜单栏歌词等任何非设置界面的 UI。**
-  照搬 RuntimeViewer 的规矩：SwiftUI 只出现在设置模块。
-- **不做偏好项的增删或重新分组** —— 页与页内顺序保持现状，
-  否则用户找不到东西，且本地化重配键会更难对账。
+- **不改设置的含义、默认值与存储**：模型是 0036 的，这里只换界面。
+- **不新增设置项**：只搬家和改写；有意的行为变化只有四处，见「影响 › 用户可见变化」。
+- **不走 `NSHostingSceneRepresentation`**：那要 macOS 26，低版本还得保留另一条路径。
+- **不给其他语言补新文案的译文**：项目惯例只补简繁中文。
+- **不接入 AppKitPlus**：与本次迁移无关。
+
+## 改动地图
+
+| 文件 / 类型 | 动作 | 改什么 | 为什么 | 步骤 |
+|---|---|---|---|---|
+| `LyricsX.xcodeproj/project.pbxproj` | 修改 | app target 链接 `UIFoundationSettingsUI` 产品；加 `LyricsX/Settings/` 下的文件（同步文件夹则无需） | 用上设置窗口 | 1 |
+| `LyricsX/Settings/LyricsXSettingsWindowController.swift` · `LyricsXSettingsWindowController` | 新增 | 子类、`showWindow` 激活、页面列表、`Setting` 类型别名 | 新窗口 | 1 |
+| `LyricsX/Settings/SettingsPageIdentifier.swift` · `SettingsPageIdentifier` | 新增 | 10 个页 id | 显式 id、启动参数用 | 1 |
+| `LyricsX/Settings/LegacyPreferencePane.swift` · `LegacyPreferencePane` | 新增，最后删除 | `NSViewControllerRepresentable` 包旧页 | 过渡 | 1、12 |
+| `LyricsX/Component/AppDelegate.swift` | 修改 | 换控制器、启动参数打开指定页、菜单动作 | 入口 | 1 |
+| `LyricsX/Supporting Files/Base.lproj/Main.storyboard` | 修改 | 菜单项改「Settings…」、删 Preferences 占位；两条绑定删掉 | 入口、删代理层 | 1、12 |
+| `LyricsXPackage/Sources/LyricsXSettings/Policies/*` · `PreferredPlayerPolicy`、`ShortcutConflictPolicy`、`FilterKeywordPolicy`、`LanguageTagPolicy`、`LyricsSavingLocationOptions` | 新增 | 页面里的判断规则 | 可测 | 2 |
+| `LyricsXPackage/Tests/LyricsXSettingsTests/*Policy*Tests.swift` | 新增 | 规则测试 | 包测试是唯一关口 | 2 |
+| `LyricsX/Settings/Pages/FilterSettingsPage.swift` | 新增 | 过滤页 | 页面 | 3 |
+| `LyricsX/Settings/Pages/ShortcutSettingsPage.swift` | 新增 | 快捷键页与重复拦截 | 页面、0005 后续项 | 4 |
+| `LyricsX/Settings/Controls/FontPickerButton.swift`、`ArchivedColor+SwiftUI.swift` | 新增 | 字体按钮、颜色绑定 | 控件 | 5 |
+| `LyricsX/Settings/Pages/DesktopLyricsSettingsPage.swift`、`LyricsWindowSettingsPage.swift` | 新增 | 两页 | 拆「显示」 | 5 |
+| `LyricsX/Settings/Pages/LyricsSourcesSettingsPage.swift` | 新增 | 歌词源页 | 页面 | 6 |
+| `LyricsX/Settings/Pages/GeneralSettingsPage.swift` | 新增 | 通用页 | 页面 | 7 |
+| `LyricsX/Settings/Pages/MenuBarSettingsPage.swift`、`LabSettingsPage.swift` | 新增 | 两页 | 拆「实验室」 | 8 |
+| `LyricsX/Settings/Pages/TranslationSettingsPage.swift`、`AppleMusicSettingsPage.swift`、`AppleMusicTokenStatusView.swift` | 新增 | 两页与令牌状态行 | 拆「实验室」 | 9 |
+| `LyricsX/Settings/Sheets/AITranslationSettingsSheet.swift`、`NowPlayingApplicationsSheet.swift`、`PlaybackRouteLyricsOffsetsSheet.swift` | 新增 | 三张弹出表 | 改写 | 10 |
+| `LyricsX/Preferences/SystemTranslationLanguageDownloader.swift` | 移动 | 挪到 `LyricsX/Settings/` | 跟着翻译页 | 9 |
+| `LyricsX/Supporting Files/Localizable.xcstrings` | 修改 | 设置文案按英文原文作键并入，搬入现有译文 | 本地化 | 11 |
+| `/tmp` 下的一次性迁移脚本 | 新增，不入库 | 对象 ID → 原文 → 合并 | 本地化 | 11 |
+| `LyricsX/Supporting Files/Base.lproj/Preferences.storyboard`、`mul.lproj/Preferences.xcstrings`、`LyricsX/Preferences/*`、`LyricsX/View/FontSelectTextField.swift` | 删除 | 旧窗口 | 收尾 | 12 |
+| `LyricsXPackage/Sources/LyricsXSettings/SettingsBindingValues.swift`、`LegacySettingsKey.swift`（绑定部分） | 删除 / 修改 | 绑定代理层 | 0036 后续项 | 12 |
+| `LyricsX/Controller/KaraokeLyricsController.swift`、`LyricsX/LyricsHUD/LyricsHUDViewController.swift`、`LyricsX/Controller/TouchBarLyricsController.swift`、`LyricsX/Utility/Observation.swift` | 修改 | 代码绑定改订阅快照 publisher | 删代理层 | 12 |
+| `CLAUDE.md` | 修改 | Preferences 一节改为 Settings；Localization 一节去掉 Crowdin / BartyCrouch | 指令随改动同步 | 13 |
+| `Documentations/Internal/SettingsWindow.md` | 新增 | 实现说明：分页、页面写法、启动参数、手工检查清单 | 维护者 | 13 |
+| `Documentations/Internal/SettingsStorage.md` | 修改 | 删掉「过渡期的旧设置窗口」一节 | 代理层已删 | 13 |
+| `Documentations/README.md`、`Documentations/Evolutions/README.md` | 修改 | 登记 | 索引 | 13 |
+
+## 架构图
+
+改了什么：
+
+```text
+before                                                  after
+------                                                  -----
+AppDelegate                                             AppDelegate
+  PreferenceWindowController (storyboard)                 LyricsXSettingsWindowController : SettingsWindowController   (UIFoundationSettingsUI)
+    PreferenceTabViewController (toolbar tabs)              SettingsRootView: sidebar (10 SettingsPage) + SettingsForm
+      6 NSViewControllers + 3 AppKit sheets                   10 SwiftUI pages + 3 SwiftUI sheets  (LyricsX/Settings/)
+        Cocoa Bindings values.<OldKey>                          @Setting(\.branch) = AppSettings<Settings, Value>
+          SettingsBindingController ─> SettingsBindingValues  ─────────────> Settings.store (0036, unchanged)
+            (0036 proxy)                         -  deleted
+Main.storyboard menu items ── values.<OldKey> ──┘       Main menu / status menu items ── snapshot publisher + code write-back
+Karaoke / LyricsHUD / TouchBar ── bind(_:toSetting:)    Karaoke / LyricsHUD / TouchBar ── snapshot publisher(for:)
+Preferences.xcstrings (object-ID keys)          -       Localizable.xcstrings (English source keys)
+```
+
+一次设置改动怎么传开（与 0036 相同，只是入口换了）：
+
+```text
+SwiftUI control ──Binding──> AppSettings ──> Settings.store.value.<branch>.<field> = …
+  └─ Settings.<branch>.didSet ─> SettingsChangeRelay ─> snapshot ─> publishers ─> desktop lyrics, menu bar, AppController …
+  └─ SettingsStore auto-save ─1 s─> Settings.json
+```
+
+## 界面原型图
+
+窗口（以「通用」页为例）：
+
+```text
+┌─ + LyricsXSettingsWindowController : SettingsWindowController ── "Settings" ─────────────────────────┐
+│ ┌─ sidebar (SettingsRootView) ─┐ ┌─ [<][>] General ────────────────────────────────────────────────┐ │
+│ │ + General         gearshape  │ │ + GeneralSettingsPage : View  in SettingsForm                    │ │
+│ │ + Desktop Lyrics  text.word… │ │ ┌ Section "Music Player" ──────────────────────────────────────┐ │ │
+│ │ + Lyrics Window   macwindow  │ │ │ Picker(.radioGroup) Auto/Music/Spotify/Vox/Audirvana/Swinsian │ │ │
+│ │ + Menu Bar        menubar…   │ │ │ Toggle "Launch and quit with the player"                     │ │ │
+│ │ + Shortcuts       keyboard   │ │ └───────────────────────────────────────────────────────────────┘ │ │
+│ │ + Lyrics Sources  list.num…  │ │ ┌ Section "Lyrics Files" ──────────────────────────────────────┐ │ │
+│ │ + Filter          line.3…    │ │ │ Picker "Save lyrics to"  [Show in Finder]                     │ │ │
+│ │ + Translation     translate  │ │ │ Toggle × 3 (ignore saved / load from music file / write back) │ │ │
+│ │ + Apple Music     music.note │ │ └───────────────────────────────────────────────────────────────┘ │ │
+│ │ + Lab             flask      │ │ ┌ Section "Search & Display" … Section "App" … ─────────────────┐ │ │
+│ └──────────────────────────────┘ └──────────────────────────────────────────────────────────────────┘ │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+层级树：
+
+```text
++ LyricsXSettingsWindowController : SettingsWindowController        showWindow → NSApp.activate
++   SettingsRootView (UIFoundation)                                   navigator: SettingsNavigator
++     SettingsPage "general"        GeneralSettingsPage              @Setting(\.general); GeneralPageModel (language, login item)
++       Section Music Player          Picker(.radioGroup)            PreferredPlayerPolicy on change
++       Section Lyrics Files          Picker + Button "Show in Finder"; .fileImporter for "Other…"
++       Section Search & Display      Toggle × 3, Picker (Chinese conversion), TextField (global offset) + Button → .sheet PlaybackRouteLyricsOffsetsSheet
++       Section App                   Picker (language), LaunchAtLogin.Toggle, Toggle × 2
++     SettingsPage "desktopLyrics"  DesktopLyricsSettingsPage        @Setting(\.desktopLyrics); FontPickerButton; ColorPicker × 4
++     SettingsPage "lyricsWindow"   LyricsWindowSettingsPage         @Setting(\.lyricsWindow); FontPickerButton; ColorPicker × 2; Toggle × 2
++     SettingsPage "menuBar"        MenuBarSettingsPage              @Setting(\.menuBar); ColorPicker + Button "Use Accent Color" (macOS 26)
++     SettingsPage "shortcuts"      ShortcutSettingsPage             KeyboardShortcuts.Recorder × 10 + shortcutValidation
++     SettingsPage "lyricsSources"  LyricsSourcesSettingsPage        Picker (ordering), List + .onMove + Toggle per row, SecureField (Musixmatch)
++     SettingsPage "filter"         FilterSettingsPage               List of TextField, Button + / − / Reset
++     SettingsPage "translation"    TranslationSettingsPage          Picker (engine), Button "Configure…" → .sheet AITranslationSettingsSheet; SystemTranslationLanguageDownloader
++     SettingsPage "appleMusic"     AppleMusicSettingsPage           Toggle (name recovery → MusicAuthorization), SecureField, AppleMusicTokenStatusView
++     SettingsPage "lab"            LabSettingsPage                  Toggle …, Button → .sheet NowPlayingApplicationsSheet, Picker (search panel layout)
+- PreferenceWindowController : AutoActivateWindowController
+-   PreferenceTabViewController : NSTabViewController (toolbar)
+-     6 Preference*ViewController (storyboard) + 3 AppKit sheets
+```
 
 ## 详细设计
 
-```swift
-// LyricsXPackage/Package.swift
-.target(
-    name: "LyricsXSettings",
-    dependencies: ["LyricsXFoundation"]
-),
-.target(
-    name: "LyricsXSettingsUI",
-    dependencies: ["LyricsXSettings"],
-    resources: [.process("Resources")]   // 自带 Localizable.xcstrings
-),
-```
+### 设置项的去向
+
+每一项设置的字段与默认值都不变；下表只列换了页的（其余在同名页里原样保留）。
+
+| 原位置 | 设置 | 新页 |
+|---|---|---|
+| 显示 › 卡拉OK | 全部 | 桌面歌词 |
+| 显示 › 窗口 | 全部 | 歌词窗口 |
+| 实验室 | Apple Music 风格窗口、高清封面 | 歌词窗口 |
+| 实验室 | 合并菜单栏图标、播放控制、暂停时隐藏、卡拉OK进度与颜色 | 菜单栏 |
+| 实验室 | 封面相似加分、Musixmatch 令牌 | 歌词源 |
+| 实验室 › 翻译盒子 | 全部 | 翻译 |
+| 实验室 › Apple Music 盒子 | 全部 | Apple Music |
+| 实验室 | 系统级正在播放、日文注音、来源假名、罗马音、Touch Bar、写入「音乐」、搜索面板布局 | 实验室（留下） |
+
+### 主要类型
 
 ```swift
-// LyricsXSettingsUI/AppSettings.swift —— 照抄 RuntimeViewer，换掉取模型的方式
-@propertyWrapper
-struct AppSettings<Value>: DynamicProperty {
-    private let keyPath: ReferenceWritableKeyPath<PreferencesStore, Value>
+// LyricsX/Settings/LyricsXSettingsWindowController.swift
+import UIFoundationSettingsUI
+import LyricsXSettings
 
-    init(_ keyPath: ReferenceWritableKeyPath<PreferencesStore, Value>) {
-        self.keyPath = keyPath
-    }
+typealias Setting<Value> = AppSettings<LyricsXSettings.Settings, Value>
 
-    var wrappedValue: Value {
-        get { PreferencesStore.shared[keyPath: keyPath] }
-        nonmutating set { PreferencesStore.shared[keyPath: keyPath] = newValue }
-    }
+final class LyricsXSettingsWindowController: SettingsWindowController {
+    init(navigator: SettingsNavigator? = nil)          // configuration: title "Settings", 10 pages with SettingsPageIdentifier ids
+    override func showWindow(_ sender: Any?)           // super, then NSApp.activate(ignoringOtherApps: true)
+    func show(page: SettingsPageIdentifier)            // navigator.navigate(to:), then showWindow
+}
 
-    var projectedValue: Binding<Value> {
-        Binding(
-            get: { PreferencesStore.shared[keyPath: keyPath] },
-            set: { PreferencesStore.shared[keyPath: keyPath] = $0 }
-        )
-    }
+enum SettingsPageIdentifier: String, CaseIterable {
+    case general, desktopLyrics, lyricsWindow, menuBar, shortcuts, lyricsSources, filter, translation, appleMusic, lab
+}
+
+// LyricsX/Settings/Controls/FontPickerButton.swift
+struct FontPickerButton: View {
+    init(fontName: Binding<String>, fontSize: Binding<Int>, onChange: ((_ oldFont: NSFont, _ newFont: NSFont) -> Void)? = nil)
+}
+
+// LyricsX/Settings/Controls/ArchivedColor+SwiftUI.swift
+extension Binding where Value == ArchivedColor {
+    var color: Binding<Color> { get }                  // Color(nsColor: archived.color) / ArchivedColor(NSColor(newColor))
+}
+extension Binding where Value == ArchivedColor? {
+    func color(fallback: NSColor) -> Binding<Color>    // menu bar karaoke colour: nil shows the accent colour
 }
 ```
 
+### 规则（`LyricsXSettings`，有测试）
+
 ```swift
-// LyricsXSettingsUI/SettingsForm.swift —— 照抄
-struct SettingsForm<Content: View>: View {
-    @ViewBuilder var content: Content
-    var body: some View { Form { content }.formStyle(.grouped) }
+public enum PreferredPlayerPolicy {
+    /// What choosing `playerIndex` disables and clears: Auto (-1) clears launch-and-quit;
+    /// Spotify (1), Audirvana (3), Swinsian (4) clear loading and writing back lyrics beside the track.
+    public static func adjustments(forPlayerIndex playerIndex: Int) -> PreferredPlayerAdjustments
+}
+public enum ShortcutConflictPolicy {
+    /// The name already holding `shortcut` among `names`, other than `recordingName`.
+    public static func conflictingName<Name: Hashable>(for shortcut: some Hashable, recordingName: Name, existingShortcuts: [Name: AnyHashable]) -> Name?
+}
+public enum FilterKeywordPolicy {
+    public static func normalized(_ keywords: [String]) -> [String]   // trims, drops empty lines, keeps order and duplicates the user typed
+}
+public enum LanguageTagPolicy {
+    public static func normalizedLanguageTag(_ text: String) -> String?   // the Lab pane's current validation, moved
 }
 ```
 
-```swift
-// LyricsXSettingsUI/Panes/SourceSettingsView.swift —— 一个真实页的样子
-// （挑歌词源页举例，因为 0003 刚把它改成单选组 + 可拖拽列表，两种控件都有）
-struct SourceSettingsView: View {
-    @AppSettings(\.lyricsSourceOrderingMode) private var orderingMode
-    @AppSettings(\.lyricsSourcePriorityOrder) private var priorityOrder
+快捷键冲突的判断放在规则里，`KeyboardShortcuts.Shortcut` 只在 app 侧拿来比较（规则对可哈希值泛型，不让设置模块依赖 KeyboardShortcuts）。
 
-    var body: some View {
-        SettingsForm {
-            Section {
-                Picker("Ranking", selection: $orderingMode) {
-                    Text("Rank by match score only").tag(LyricsSourceOrderingMode.qualityOnly)
-                    Text("Rank by source order first").tag(LyricsSourceOrderingMode.sourceFirst)
-                    Text("Rank by match score, break ties by source order")
-                        .tag(LyricsSourceOrderingMode.qualityFirstSourceTieBreak)
-                }
-                .pickerStyle(.radioGroup)
-            } footer: {
-                Text("Scores within 0.02 of each other count as tied.")
-            }
+### 启动参数
 
-            Section {
-                List {
-                    ForEach(priorityOrder, id: \.self) { Text($0) }
-                        .onMove { $priorityOrder.wrappedValue.move(fromOffsets: $0, toOffset: $1) }
-                }
-                .disabled(!orderingMode.usesSourcePriorityOrder)
-            } header: {
-                Text("Source Priority")
-            }
-        }
-    }
-}
+`-LyricsXOpenSettingsPage <id>`（`#if DEBUG`）：`applicationDidFinishLaunching` 末尾读 `UserDefaults.standard.string(forKey: "LyricsXOpenSettingsPage")`
+（命令行参数进参数域），有值就 `settingsWindowController.show(page:)`。
+
+### 本地化迁移脚本（一次性，`/tmp`，先给用户看）
+
+```text
+for every active entry in mul.lproj/Preferences.xcstrings (key "<objectID>.<property>"):
+    source = the storyboard attribute text for objectID.property
+    group entries by source; if translations of one source differ in a language -> conflict list (for the user)
+for every page string (English source) used by the new pages:
+    take translations from the grouped storyboard entries, else from Localizable.xcstrings' existing key, else none
+write the merged entries into Localizable.xcstrings (states: translated / new), print a report: moved, conflicts, missing
 ```
-
-**迁移期的双向同步**（第 1–6 步期间必须成立，第 7 步之后可删）：
-
-```swift
-// LyricsXSettings/PreferencesStore.swift
-/// Cocoa Bindings in the not-yet-migrated storyboard panes write straight to
-/// `NSUserDefaultsController`, bypassing this type's setters. Without this
-/// bridge a switch flipped on an old pane would leave a migrated pane showing
-/// the stale value until the window was reopened.
-private func observeExternalWrites() {
-    defaults.publisher(for: migratedKeys)
-        .sink { [weak self] change in self?.invalidate(change.key) }
-        .store(in: &cancelBag)
-}
-```
-
-## 替代方案考量
-
-- **存成 JSON 文件，完全照抄 RuntimeViewer** —— 最忠实于参照实现，也最干净
-  （类型化模型、前向兼容、无 `UserDefaults` 的字符串键）。**否掉是因为跨进程**：
-  LyricsXHelper（非沙盒）与 LyricsXWidget（沙盒）都靠 `UserDefaults` suite 读偏好，
-  改成 JSON 要么给两个进程另开一套读取路径，要么让它们去读一个沙盒外的文件 —— 前者是双份实现，
-  后者沙盒扩展根本做不到。而且迁移期间两套页共读同一份数据这条也直接落空。
-- **用 `@AppStorage` 而不是自建 store** —— 少写一层。否掉有两点：
-  `@AppStorage` 只认原始可存类型，LyricsX 有 `NSColor`（keyedArchive 转换器）、
-  `[String]`、`[String: String]` 这类键；而且它绕过 `Global.swift` 里已有的 `Key<T>` 类型化声明，
-  等于在项目里开第二套偏好访问方式。
-- **一次性全换掉 storyboard** —— 已由用户否决，选择逐页迁。
-  留档理由：一次改动要同时动 36 个绑定键、6 个页与 152 条本地化，出问题无法定位到页。
-- **保持 macOS 12，用 SwiftUI 老 API 手搭布局** —— 已由用户否决。
-  留档理由：那样得到的界面既不是 storyboard 的样子也不是系统设置的样子，
-  与「让 UI 跟上系统」的初衷相悖，等于付了迁移的代价却拿不到收益。
-- **只提到 macOS 13** —— 能拿到 `Form(.grouped)` 与 `LabeledContent`（外观达标），
-  但 `@Observable` 要 14。已由用户否决，选 14。
-- **用 `sindresorhus/Settings` 之类的设置窗口库** —— RuntimeViewer 评估后没用，
-  本提案同样不用：它解决的是「窗口 + 标签栏」这一层，而这一层 LyricsX 现在已经有
-  （`NSTabViewController`），最终形态又是 `NavigationSplitView`，库能省的部分正好是不需要的部分。
 
 ## 影响
 
 ### 用户可见变化
 
-- 设置界面**外观整体改变**：从固定网格排布变成系统设置那种分组卡片式（`Form(.grouped)`）。
-  分组标题与说明文字的位置随之变化 —— 现在挤在行里的解释文字会移到分组下方的 footer。
-- 第 7 步之后，设置窗口从**顶部工具栏标签**变成**左侧边栏列表**，与 macOS 13+ 的系统设置一致。
-- **偏好项本身一个不增不减、不改默认值、不换分组。** 用户原有的操作路径全部保留。
-- **macOS 12 与 13 的用户不再能升级**，停留在最后一个兼容版本。这是本次唯一的破坏性影响。
+- 设置窗口换成 System Settings 式样：左侧 10 个页的侧栏、右侧分组表单，有前进后退按钮（⌘[ / ⌘]）。很多项换了页，去向见详细设计；
+  Lab 里的翻译、Apple Music、菜单栏设置各自有了页。
+- 菜单项与窗口标题从「Preferences / 偏好设置」改为「Settings / 设置」，⌘, 与全局快捷键照旧。
+- 有意的行为变化：
+  - 同一组合录给两项快捷键时录制会被拒绝并说明被谁占用（以前两个动作都触发）；
+  - 过滤词与允许的 App 列表改完即存（以前要关页面或点关闭）；
+  - 选 Swinsian 时「从音乐文件加载歌词」在页面初次显示时也是禁用的（以前只在切换后才禁用）；
+  - 窗口位置记忆重置一次，升级后第一次打开居中。
+- 文案调整后的个别说明、新的页标题与 Section 标题只有英文与简繁中文；其他语言里已有的译文照搬。
 
 ### 可发现性
 
-- 页的名字、顺序、每页里选项的顺序全部保持现状，用户不需要重新找。
-- 无新增功能，因此无「默认开启还是关闭」的问题。
-
-### 数据与配置兼容
-
-- **偏好键、存储位置、默认值全部不变** —— 存储仍是 `UserDefaults`，这正是不照抄
-  RuntimeViewer 的 JSON 方案的原因。降级回旧版本设置照样在。
-- 无迁移代码，因此没有迁移失败这个状态。
-- 本地化数据从 `mul.lproj/Preferences.xcstrings`（按对象 ID）搬到
-  `LyricsXSettingsUI` 的字符串目录（按源字符串）。**16 种语言的译文全部保留**，
-  4 组冲突需人工裁决一次。
-
-### 平台与最低版本
-
-- **`MACOSX_DEPLOYMENT_TARGET` 从 12.0 提到 14.0**（`Config/Project-*.xcconfig` 与
-  `Config/LyricsX/LyricsX.xcconfig`），`LyricsXPackage/Package.swift` 从 `.macOS(.v12)` 到 `.macOS(.v14)`。
-- LyricsXHelper 可以留在 12.0（独立可执行文件，不受影响）；LyricsXWidget 保持 15.0 不变。
-- 抬高之后 `AppController.swift:223`、`:242`、`PreferenceLabViewController.swift:42`、`:126` 等
-  `#available(macOS 12/13)` 判断变成恒真，可顺手清理（不影响行为）。
+页面重新分组后，原先藏在「实验室」里的翻译与 Apple Music 设置在侧栏里直接可见；没有设置项的默认值变化。
 
 ### 发布
 
-- 不需要新权限、entitlement 或隐私清单条目。
-- **Sparkle 侧不需要任何改动**：`Scripts/release/publish-appcast.sh` 自动从 xcconfig 读
-  `minimumSystemVersion`，改完部署目标即自动生效，macOS 12/13 用户不会收到装不上的更新。
-- 发布说明需明确写出「本版本起需要 macOS 14」。
+- 不新增权限或 entitlement；app 多链接 `UIFoundationSettingsUI`（静态），发版前照常手动跑一次 CI 试运行。
+- 发布说明写一句「设置窗口改版，部分设置换了位置」，与 0005、0036 要写的两条放在一起。
 
 ## 落地步骤
 
-0. **前置**：把部署目标提到 14.0（xcconfig + `LyricsXPackage/Package.swift`），
-   清理变成恒真的 `#available` 判断。这一步单独提交，行为不变。
-1. 新增 `LyricsXSettings` target 与 `PreferencesStore`，先只覆盖「歌词源」页用到的键；
-   加 `LyricsXSettingsUI` target 与 `SettingsForm`、`@AppSettings`、`SettingsPage` 骨架。
-   此时无人使用，可独立构建。
-2. **迁「歌词源」页**（最小、最独立：2 个键、一个单选组 + 一个可拖拽列表，
-   且刚在 0003 里重写过，行为记忆最新鲜）。`tabViewItem` 的 view controller 换成
-   `NSHostingController`。可构建、可验证。
-3. 迁「过滤」页（1 个键 + 一个词表）。
-4. 迁「实验室」页（11 个键；`NowPlayingApplicationListViewController` 包一层继续用）。
-5. 迁「通用」页（12 个键；播放器选择的自定义排布要重做）。
-6. 迁「显示」页（12 个键；**字体选择需要 `NSViewRepresentable`**，本步风险最高，故排在后面）。
-7. 迁「快捷键」页（用 `KeyboardShortcuts.Recorder`，前提是 0005 已落）。
-8. 6 页全部迁完后，整窗换成 `SettingsWindowController` + `NavigationSplitView`；
-   删除 `Preferences.storyboard`、`LyricsX/Preferences/` 下的旧 view controller、
-   `mul.lproj/Preferences.xcstrings`。
-9. 本地化重配键脚本随第 2 步起逐页执行（每页迁移时搬走属于它的那批字符串），
-   第 8 步做最后的清账与 4 组冲突裁决。
+1. **新窗口外壳，先包住旧的 6 个页** —— 改动地图步骤 1 的各行
+   - 依赖：无
+   - 行为：settingsWindowOpensFromMenuShortcutAndDock；settingsWindowActivatesTheApp；debugLaunchArgumentOpensAPage；eachLegacyPaneShowsInsideTheNewWindow
+   - 验收：Debug 构建退出码 0；后台启动 Debug app 带 `-LyricsXOpenSettingsPage general`，peekaboo 只截设置窗口 → 看到侧栏与旧通用页
+     （本机若开着同 bundle ID 的 Debug 版就改为要你看）；要你看：⌘, 与 Dock 重新打开都能打开、窗口到最前
+   - 证据：
+2. **页面规则抽进 `LyricsXSettings` 并写测试** —— 改动地图步骤 2 的各行
+   - 依赖：无
+   - 行为：autoPlayerClearsLaunchAndQuit；playersWithoutTrackFilesClearBesideTrackOptions（含 Swinsian）；aShortcutHeldByAnotherNameConflicts；
+     filterKeywordsDropEmptyLinesAndKeepOrder；invalidLanguageTagsAreRejected；savingLocationOptionsShowTheUserFolderOnlyWithABookmark
+   - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsXSettingsTests` → 退出码 0，上述测试名都在通过列表里
+   - 证据：
+3. **过滤页** —— 步骤 3 的行
+   - 依赖：步骤 1、2
+   - 行为：filterKeywordEditsSaveImmediately；resetRestoresTheDefaultKeywords
+   - 验收：构建退出码 0；后台截图 `-LyricsXOpenSettingsPage filter` → 开关、说明、关键词列表、三个按钮都在
+   - 证据：
+4. **快捷键页** —— 步骤 4 的行
+   - 依赖：步骤 1、2
+   - 行为：tenRecordersShowTheStoredShortcuts；recordingAShortcutHeldByAnotherActionIsRefused
+   - 验收：构建退出码 0；后台截图 shortcuts 页 → 10 个录制器；要你看：给两项录同一组合，第二次被拒并显示原因
+   - 证据：
+5. **桌面歌词页与歌词窗口页（拆「显示」），撤掉旧的显示页** —— 步骤 5 的行
+   - 依赖：步骤 1
+   - 行为：colourPickersRoundTripArchivedColours；changingTheDesktopFontPushesTheOldOneToTheFallbacks；appleMusicWindowToggleIsDisabledBelowMacOS15
+   - 验收：构建退出码 0；两页各一张后台截图；要你看：在字体面板里换字体、在颜色面板里改透明度，桌面歌词跟着变
+   - 证据：
+6. **歌词源页，撤掉旧的歌词源页** —— 步骤 6 的行
+   - 依赖：步骤 1
+   - 行为：dragReorderIsOnlyAvailableInModesUsingSourceOrder；togglingASourceRebuildsTheLyricsManager；orderingModeStillWritesTheLegacyKey
+   - 验收：构建退出码 0；后台截图；要你看：拖动排序、切换排序模式后拖动被禁用
+   - 证据：
+7. **通用页，撤掉旧的通用页** —— 步骤 7 的行
+   - 依赖：步骤 2
+   - 行为：choosingAPlayerAppliesPreferredPlayerPolicy；otherFolderStoresASecurityScopedBookmark；languageChoiceWritesAppleLanguages；loginItemFollowsLaunchAndQuit
+   - 验收：构建退出码 0；后台截图；要你看：选 Spotify 时两项变灰并被清掉，「其他…」选文件夹后显示在菜单里
+   - 证据：
+8. **菜单栏页与实验室页** —— 步骤 8 的行
+   - 依赖：步骤 1
+   - 行为：karaokeProgressRowIsDisabledBelowMacOS26；useAccentColorClearsTheCustomColour；searchPanelLayoutStillWritesUserDefaults
+   - 验收：构建退出码 0；两页后台截图
+   - 证据：
+9. **翻译页与 Apple Music 页，撤掉旧的实验室页** —— 步骤 9 的行
+   - 依赖：步骤 8
+   - 行为：systemTranslationIsDisabledBelowMacOS26；downloaderStaysInTheViewTree；tokenStatusFollowsTheTokenCheck；nameRecoveryRollsBackWhenMusicKitIsDenied
+   - 验收：构建退出码 0；两页后台截图；要你看：系统翻译缺语言时「下载…」弹出系统下载框；粘贴令牌后状态行变化
+   - 证据：
 
-每一步都应能单独构建通过并单独验证那一页。
+C1. **检查点：10 页都是 SwiftUI，旧的视图控制器不再被引用** —— 依赖：步骤 3–9
+   - 验收：`rg 'LegacyPreferencePane\(' LyricsX` → 0 处；10 页各截一张图；要你看：逐页对照升级前的值
+   - 证据：
 
-**收尾时必须判断两件事**（判断结果写进决策日志，不允许沉默跳过）：配套文章、新术语。
-预判：**需要一篇实现说明**，至少要记「为什么存储没跟着 RuntimeViewer 换成 JSON」
-与「迁移期双向同步为什么必须存在」——两者都是「下次维护会踩、代码本身看不出来」的决策。
+10. **三张弹出表改 SwiftUI** —— 步骤 10 的行
+   - 依赖：C1
+   - 行为：aiSettingsSaveAndTestRunsTheConnectionTest；apiKeyIsStoredPerEndpointHost；nowPlayingAppListSavesOnEachChange；routeOffsetsEditInPlace
+   - 验收：构建退出码 0；要你看：三张表各打开一次、改一项、关闭后再打开仍在
+   - 证据：
+11. **本地化迁移** —— 步骤 11 的行
+   - 依赖：步骤 10
+   - 行为：everySettingsStringHasAnEnglishSourceKey；existingTranslationsCarryOver
+   - 验收：脚本与冲突清单先给用户看，用户同意后再跑；跑完的报告 → 搬入条数、冲突、缺失；以中文运行截图一页（`-AppleLanguages '(zh-Hans)'`）
+   - 证据：
+12. **删旧窗口与绑定代理层** —— 步骤 12 的行
+   - 依赖：步骤 11
+   - 行为：noStoryboardOrViewControllerOfTheOldWindowRemains；statusMenuTogglesFollowTheModel；karaokeAndLyricsWindowStyleFollowTheModel
+   - 验收：构建与 `LyricsXSettingsTests` 退出码 0；`rg 'SettingsBindingValues|bind\(.*toSetting:|Preferences.storyboard' LyricsX LyricsXPackage` → 0 处；
+     要你看：状态菜单两个勾选、桌面歌词颜色与字体、歌词窗口字体随设置变化
+   - 证据：
+13. **文档** —— 步骤 13 的行
+   - 依赖：步骤 12
+   - 行为：claudeMdDescribesTheSettingsWindow；implementationNoteListsTheManualChecks
+   - 验收：文档里提到的类型、文件、启动参数都能在代码里找到（`rg` 逐个核对）
+   - 证据：
+
+C2. **检查点：整体** —— 依赖：步骤 12、13
+   - 验收：Debug 与 Release 构建、`LyricsXSettingsTests` 退出码 0；10 页截图；要你看：实现说明里的手工检查清单逐项过一遍
+   - 证据：
+
+## 实测结果
+
+实现后填写。
+
+## 后续项
+
+- **其他语言的新文案**：新页标题、Section 标题与改写过的说明只有简繁中文，等有译者再补。
 
 ## 决策日志
 
@@ -513,3 +486,13 @@ private func observeExternalWrites() {
 | 2026-08-11 | 本地化必须自建，不能照抄 | RuntimeViewer 的设置界面**零本地化**（全项目无字符串目录），而 LyricsX 有 16 种语言约 2100 条译文。实测 152 个按对象 ID 的键对应 102 个源字符串，42 组重复可自动合并、4 组译文冲突需人工裁决。另注意 SPM target 里的 `LocalizedStringKey` 解析的是 `Bundle.module`，字符串目录必须随 target 走。 |
 | 2026-08-11 | 不引入 swift-dependencies / MetaCodable / SwiftUIIntrospect | RuntimeViewer 用它们分别解决 DI 纪律、JSON 前向兼容、锁死侧边栏。LyricsX 不存 JSON、已有单例约定、可折叠侧边栏可接受，三个依赖都不划算。 |
 | 2026-12-14 | 存储改为 UIFoundation 的 `PersistentSettings`，推翻 2026-08-11 「存储留在 `UserDefaults`」的决定 | 用户决定接入 UIFoundation 的设置层（模型与设置窗口），设置页用 SwiftUI。当初的跨进程理由已不成立：小组件只从 App Group 读 `WidgetDataStore` 的数据快照（外加一个调试用的补偿时长），不读任何用户设置；Helper 读的 `launchAndQuitWithPlayer`、`preferredPlayerIndex`、`launchHelperTime` 一直是 `AppDelegate` 主动写进 `sharedDefaults` 的，换了存储照样能写。设置迁移拆成三份提案依次落地：0005 换快捷键库 → 另起一份提案把存储换成 `PersistentSettings` → 本提案按 UIFoundation 的 `SettingsWindowController` 重写界面。本提案正文（自建 `LyricsXSettingsUI`、存储留在 `UserDefaults`、不引入 swift-dependencies / MetaCodable）待存储提案定稿后整体修订。 |
+| 2026-12-15 | 正文按 0036 与 UIFoundation 0.53.1 的设置窗口整体重写 | 存储（0036）已落地，swift-dependencies 与 MetaCodable 已随它引入；最低系统已是 14；窗口改用 UIFoundation 的 `SettingsWindowController`，不再自建设置界面模块，也不再推迟侧栏——新窗口第一步就先包住旧页，逐页替换。按完整档走：两轮澄清提问后重写。 |
+| 2026-12-15 | 可选工序：用了带验收、独立方案对比、做小实验 | 逐页改界面、步骤多，能用 Debug 启动参数后台截图；完整档推荐独立方案对比；颜色与字体能否用纯 SwiftUI 控件决定显示页的写法。 |
+| 2026-12-15 | 小实验：颜色经 SwiftUI 无损、字体面板能由 SwiftUI 驱动 | 显示页用 `ColorPicker` 与 SwiftUI 按钮，不包 AppKit 控件。 |
+| 2026-12-15 | 独立方案对比：差异 9 处，问用户 2 处、查证吸收 5 处、两版都没把握记为风险 2 处 | 问用户的是分页与弹出表；吸收的是文案进 `Localizable.xcstrings` 不另开表、Swinsian 不一致一并修、窗口位置记忆重置、`LaunchAtLogin.Toggle`、本地化统计要重跑；风险是表单里的拖拽排序、下载器嵌进表单后能否弹出。菜单与标题改叫 Settings 两版一致。 |
+| 2026-12-15 | 重新分成 10 页 | 用户定的。否掉了独立方案的「沿用 6 页、实验室分 Section」：实验室已有 6 块、要滚动，侧栏放得下更多页；代价是老用户要重新找位置、改了措辞的文案只有简繁中文。 |
+| 2026-12-15 | 三张弹出表一起改写成 SwiftUI | 用户定的。否掉了「保留 AppKit、只从 SwiftUI 页弹出」：那样设置里仍留约 1240 行 AppKit 界面，以后还要再迁一次。 |
+| 2026-12-15 | 页面放 app target，规则抽进 `LyricsXSettings` 测试；迁移期间用 `NSViewControllerRepresentable` 包旧页，只在功能分支上存在 | 页面依赖大量 app 服务；视图没有自动化测试，规则有；中间每一步都能用。 |
+| 2026-12-15 | 风险：表单里的拖拽排序、下载器嵌进表单 | 两项都要真的点才能验证，实现时验收；拖拽在表单里不行就把歌词源列表换成独立的 `List` 或包 AppKit 表格，下载器不弹就改为在翻译页外层挂载。 |
+| 2026-12-15 | 可选工序（实现）：每步交给 subagent、照提案跑验收并写证据 | 13 步加 2 个检查点，一个会话装不下；每步都有现成的验收命令，界面能用 Debug 启动参数后台截图。 |
+| 2026-12-15 | Accepted | 用户批准，开始实现；功能分支 `feature/swiftui-settings`，从 develop 切出。 |
