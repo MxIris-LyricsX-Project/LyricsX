@@ -877,3 +877,14 @@ Finder 的文件名（`LyricsStoragePolicyTests` 里有回归测试）。下面�
 （`LyricsXSettingsTests/Fixtures/SettingsTranslationLocales.json`，键 → 有译文的语言），测试逐键核对这些语言都还在；
 有意增删文案时用 `LYRICSX_RECORD_SETTINGS_TRANSLATION_LOCALES=1` 重录并看 diff。删掉「Add Current Playing」的德语译文时，
 它报出 `Add Current Playing: de` 并变红。
+
+### 冻结译文清单的重录会整份重写 fixture —— 不修（第三轮审查）
+
+**发现内容**：`SettingsLocalizationTests` 的重录模式（`LYRICSX_RECORD_SETTINGS_TRANSLATION_LOCALES=1`）按当前目录重新生成整份
+`SettingsTranslationLocales.json`，而不是只更新有意增删的那几个键；重录前已经丢了的译文会跟着从清单里消失，测试从此不再替它报警。
+
+**裁决：不修。** 重录是有意的一步，不会在普通测试里发生；它丢掉的东西在 fixture 的 diff 里就是被删掉的行，和改动一起审。
+只重录指定的键要多一条只为这个用途的代码路径（指定哪些键、怎么合并），收益很小。测试里的录制说明、`Issue.record` 的提示、
+`SettingsWindow.md` 与 `CLAUDE.md` 都写明提交前要读 fixture 的 diff。
+
+**若理由失效**：有人重录后丢了译文却没在 diff 里发现，就改成只重录命令行指定的键，其余键原样保留。

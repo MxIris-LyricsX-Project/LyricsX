@@ -164,17 +164,19 @@ func appDelegateRegistersTheLoginItemOnEachLaunchAndQuitChange() throws {
 /// security-scoped bookmark is file system work, so the page resolves it
 /// through a `BookmarkResolutionCache` keyed by the stored bookmark — once per
 /// bookmark, as the old pane resolved it once — and never through
-/// `lyricsCustomSavingPath`, which resolves on each read. The page is in the
-/// app target, so this reads its source, comments left out.
+/// `lyricsCustomSavingPath`, which resolves on each read. The cache is the one
+/// that never renews the bookmark (`LyricsCustomSavingDirectoryTests`): the
+/// page observes the bookmark, so renewing it there would write, update the
+/// page and resolve again. The page is in the app target, so this reads its
+/// source.
 @Test
-func theGeneralPageResolvesTheSavingFolderOncePerBookmark() throws {
-    let source = ApplicationSource.removingComments(
-        from: try ApplicationSource.text(of: "LyricsX/Settings/Pages/GeneralSettingsPage.swift")
-    )
+func theGeneralPageResolvesTheSavingFolderOncePerBookmarkWithoutRenewingIt() throws {
+    let source = try ApplicationSource.text(of: "LyricsX/Settings/Pages/GeneralSettingsPage.swift")
     #expect(source.firstMatch(of: /lyricsCustomSavingPath(?!\w)/) == nil, "the page resolves the bookmark on every read")
+    #expect(source.firstMatch(of: /directoryURL\(resolving:/) == nil, "the page resolves the bookmark through what renews it")
     #expect(
-        source.firstMatch(of: /@State\s+private var (\w+) = BookmarkResolutionCache<URL> \{ LyricsCustomSavingDirectory\.directoryURL\(resolving: \$0\) \}/) != nil,
-        "the page does not keep a bookmark cache that resolves and renews the folder's bookmark"
+        source.firstMatch(of: /@State\s+private var (\w+) = BookmarkResolutionCache<URL>\.lyricsCustomSavingDirectory\(\)/) != nil,
+        "the page does not keep the bookmark cache that never renews the folder's bookmark"
     )
     #expect(
         source.firstMatch(of: /\.resolution\(of: general\.lyricsCustomSavingPathBookmark\)/) != nil,

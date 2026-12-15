@@ -127,7 +127,13 @@ struct TranslationSettingsPage: View {
             storePendingEdits()
             model.stopConnectionTest()
         }
-        .onSettingsWindowClose(perform: storePendingEdits)
+        // The page stays in the window while it is closed, so closing the
+        // window does what leaving the page does; the old pane cancelled the
+        // connection test then too.
+        .onSettingsWindowClose {
+            storePendingEdits()
+            model.stopConnectionTest()
+        }
     }
 
     private func storePendingEdits() {

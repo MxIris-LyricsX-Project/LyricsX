@@ -6,7 +6,8 @@ import UIFoundationSettingsUI
 /// it hides.
 ///
 /// Every edit is stored as it is made, so the lyrics on screen follow while
-/// the user types; the old pane stored its list only when it closed. Which
+/// the user types; the old pane stored its list only when it closed. Leaving
+/// the page and closing the window store at once what the rows hold. Which
 /// rows are stored, and when the stored keywords replace the rows, is
 /// `FilterKeywordList`'s, tested in `LyricsXSettingsTests`.
 struct FilterSettingsPage: View {
@@ -62,10 +63,23 @@ struct FilterSettingsPage: View {
         .onChange(of: filter.lyricsFilterKeys) { _, storedKeywords in
             keywordList.follow(storedKeywords: storedKeywords)
         }
-        .onChange(of: keywordList) { _, editedKeywordList in
-            if let keywords = editedKeywordList.keywordsToStore(over: filter.lyricsFilterKeys) {
-                filter.lyricsFilterKeys = keywords
-            }
+        .onChange(of: keywordList) {
+            storePendingEdits()
+        }
+        .onDisappear(perform: storePendingEdits)
+        .onSettingsWindowClose(perform: storePendingEdits)
+    }
+
+    /// Stores the rows' keywords, unless they are stored already.
+    ///
+    /// Each edit is stored by `onChange(of: keywordList)`, on the page's next
+    /// update. Closing the window ends editing — handing a row the
+    /// composition an input method was still holding — just before the window
+    /// goes off screen, where it may not get that update; so closing it, and
+    /// leaving the page, store here at once.
+    private func storePendingEdits() {
+        if let keywords = keywordList.keywordsToStore(over: filter.lyricsFilterKeys) {
+            filter.lyricsFilterKeys = keywords
         }
     }
 

@@ -176,13 +176,6 @@ func karaokeAndLyricsWindowStyleFollowTheModel() throws {
     #expect(receivedColors.count == 2, "a change to another colour sends nothing")
 }
 
-/// `LyricsX/`, from this file's place in the repository.
-private let applicationRepositoryURL = URL(filePath: #filePath)
-    .deletingLastPathComponent() // SettingsSubscriptionTests.swift
-    .deletingLastPathComponent() // LyricsXSettingsTests
-    .deletingLastPathComponent() // Tests
-    .deletingLastPathComponent() // LyricsXPackage
-
 /// Each view property that a Cocoa binding used to set from a setting, and the
 /// setting its subscription has to read: the setting's key path under the
 /// snapshot, the property, and the object the controller assigns it on.
@@ -215,9 +208,7 @@ func everyFormerBindingSubscribesToItsSetting() throws {
     var missingSubscriptions: [String] = []
     for formerBinding in formerBindings {
         if sources[formerBinding.file] == nil {
-            sources[formerBinding.file] = ApplicationSource.removingComments(
-                from: try String(contentsOf: applicationRepositoryURL.appending(path: formerBinding.file), encoding: .utf8)
-            )
+            sources[formerBinding.file] = try ApplicationSource.text(of: formerBinding.file)
         }
         let source = try #require(sources[formerBinding.file])
         let isColor = formerBinding.setting.hasSuffix("Color")

@@ -11,16 +11,31 @@ import Testing
 
 @Test
 func theDownloaderStaysInTheTranslationPagesViewTree() throws {
-    let source = ApplicationSource.removingComments(
-        from: try ApplicationSource.text(of: "LyricsX/Settings/Pages/TranslationSettingsPage.swift")
-    )
+    let source = try ApplicationSource.text(of: "LyricsX/Settings/Pages/TranslationSettingsPage.swift")
     #expect(source.matches(of: /SystemTranslationLanguageDownloaderView\(/).count == 1, "the page mounts the downloader other than once")
 
-    // The form with its modifiers, its rows, and its background.
-    let form = String(try ApplicationSource.viewExpression(startingWith: "SettingsForm {", in: source))
-    let rows = try ApplicationSource.closureBody(startingWith: "SettingsForm {", in: form)
+    // The form's rows, and its background.
+    let form = try ApplicationSource.viewExpression(startingWith: "SettingsForm {", in: source)
+    let rows = try #require(form.trailingClosures.first)
     #expect(!rows.contains("SystemTranslationLanguageDownloaderView("), "the downloader is among the form's rows")
-    let modifiers = String(form[rows.endIndex...])
-    let background = try ApplicationSource.closureBody(startingWith: ".background {", in: modifiers)
+    let background = try #require(form.modifiers(named: "background").first, "the form has no background")
     #expect(background.contains("SystemTranslationLanguageDownloaderView(downloader:"), "the downloader is not in the form's background")
+}
+
+/// "Save and Test" tests the AI connection in a task the page's model keeps.
+/// The old pane cancelled it when it went away, which closing the window was
+/// too; the page stays when the window closes, so closing it has to cancel
+/// the test as well as leaving the page.
+@Test
+func leavingTheTranslationPageOrClosingTheWindowStopsTheConnectionTest() throws {
+    let source = try ApplicationSource.text(of: "LyricsX/Settings/Pages/TranslationSettingsPage.swift")
+    let form = try ApplicationSource.viewExpression(startingWith: "SettingsForm {", in: source)
+    for modifierName in ["onDisappear", "onSettingsWindowClose"] {
+        #expect(
+            form.modifiers(named: modifierName).contains { $0.contains("model.stopConnectionTest()") },
+            "\(modifierName) does not stop the connection test"
+        )
+    }
+    let stop = try ApplicationSource.functionBody(named: "stopConnectionTest", in: source)
+    #expect(stop.contains("aiConnectionTestTask?.cancel()"), "stopConnectionTest() does not cancel the test")
 }

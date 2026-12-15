@@ -30,9 +30,12 @@ APFS 一个文件名最多 255 个 UTF-16 单元（按分解形式数），HFS+�
 目录忘掉。解析可能发生在任何线程上，存回则交给主线程，由 `SettingsAccess.replaceCustomSavingPathBookmark` 写，
 而且只在设置里存的还是那份旧书签时才写：期间用户换了或清掉了目录、或别的读取已经续期过，都不会被盖掉。
 
-解析加续期写在 `LyricsCustomSavingDirectory.directoryURL(resolving:)` 一处，存储读写与设置窗口都经它。设置的「通用」页每次刷新都要算
-保存位置菜单，所以经 `BookmarkResolutionCache`（`LyricsXSettings`，`BookmarkResolutionCacheTests`）只在存的书签变了时才解析一次，
-和旧窗口只解析一次一样；续期后存回的新书签算一次变化，再解析一次就记住了。
+解析与续期在 `LyricsXSettings` 的 `LyricsCustomSavingDirectory` 里：存储读写经 `directoryURL(resolving:)`，过期就续期；
+设置的「通用」页只显示目录，经 `displayedDirectoryURL(resolving:)`，**只解析、从不续期**。页面盯着它显示的书签，在页面里续期会写回书签、
+页面随之刷新、再解析新书签，系统若一直报过期就成了自己触发自己的写入循环。页面每次刷新都要算保存位置菜单，所以经
+`BookmarkResolutionCache.lyricsCustomSavingDirectory()`（`BookmarkResolutionCacheTests`）只在存的书签变了时才解析一次，
+和旧窗口只解析一次一样；读写歌词续期后存回的新书签算一次变化，再解析一次就记住了。`LyricsCustomSavingDirectoryTests` 用一个真的
+被改名的目录锁住两边：读写会续期，页面的解析不写设置。续期的写入经 `withEscapedDependencies` 带上调用方的依赖到主线程。
 
 ## 读库里的文件时，从子文件 URL 开始访问是可以的
 

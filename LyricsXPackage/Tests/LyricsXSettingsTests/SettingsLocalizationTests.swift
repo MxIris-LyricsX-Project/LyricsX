@@ -9,16 +9,7 @@ import Testing
 // its catalog. These tests read the pages' Swift sources and the catalog as
 // text: nothing is built or launched.
 
-/// `LyricsX/`, from this file's place in the repository.
-private let applicationRepositoryURL = URL(filePath: #filePath)
-    .deletingLastPathComponent() // SettingsLocalizationTests.swift
-    .deletingLastPathComponent() // LyricsXSettingsTests
-    .deletingLastPathComponent() // Tests
-    .deletingLastPathComponent() // LyricsXPackage
-
-private let supportingFilesURL = applicationRepositoryURL.appending(path: "LyricsX/Supporting Files", directoryHint: .isDirectory)
-private let catalogURL = supportingFilesURL.appending(path: "Localizable.xcstrings")
-private let settingsSourceDirectoryURL = applicationRepositoryURL.appending(path: "LyricsX/Settings", directoryHint: .isDirectory)
+private let catalogURL = ApplicationSource.repositoryURL.appending(path: "LyricsX/Supporting Files/Localizable.xcstrings")
 
 /// The keys the old window's text was renamed to when its translations were
 /// carried over: each kept the old text's translations.
@@ -138,14 +129,15 @@ private func stringLiteral(in source: String, from startIndex: String.Index) -> 
 }
 
 /// Every localizable literal in `LyricsX/Settings/`, with the files using it.
+/// A literal only a comment holds is not shown, so it is left out.
 private func settingsStringLiterals() throws -> [String: Set<String>] {
-    let enumerator = try #require(FileManager.default.enumerator(at: settingsSourceDirectoryURL, includingPropertiesForKeys: nil))
     var literals: [String: Set<String>] = [:]
-    for case let fileURL as URL in enumerator where fileURL.pathExtension == "swift" {
-        let source = try String(contentsOf: fileURL, encoding: .utf8)
+    for path in try ApplicationSource.swiftFiles(under: "LyricsX/Settings") {
+        let fileName = URL(filePath: path).lastPathComponent
+        let source = try ApplicationSource.text(of: path)
         for match in source.matches(of: localizedCallPattern) {
-            let literal = try #require(stringLiteral(in: source, from: match.range.upperBound), "\(fileURL.lastPathComponent): unreadable literal")
-            literals[literal, default: []].insert(fileURL.lastPathComponent)
+            let literal = try #require(stringLiteral(in: source, from: match.range.upperBound), "\(fileName): unreadable literal")
+            literals[literal, default: []].insert(fileName)
         }
     }
     return literals
@@ -215,13 +207,15 @@ func everySettingsStringHasAnEnglishSourceKey() throws {
 /// Chinese, and the locales it has a translation in, frozen from the catalog
 /// once the old window's translations were carried over and the old catalog
 /// deleted. Only which locales are there is frozen, never what they say.
-private let translationLocalesFixtureURL = applicationRepositoryURL
+private let translationLocalesFixtureURL = ApplicationSource.repositoryURL
     .appending(path: "LyricsXPackage/Tests/LyricsXSettingsTests/Fixtures/SettingsTranslationLocales.json")
 
 /// Set to `1` to write `translationLocalesFixtureURL` from the catalog as it is
 /// now; the test then fails once, so a recorded fixture is always looked at.
-/// Record only to add strings deliberately, and read the diff: a locale that
-/// disappears from it is a lost translation.
+/// Record only to add or remove strings deliberately. Recording rewrites the
+/// whole fixture from the catalog, so read the fixture's diff before
+/// committing: a removed line, or a locale gone from one, is a lost
+/// translation — put it back in the catalog and record again.
 private let recordsTranslationLocalesFixture = ProcessInfo.processInfo.environment["LYRICSX_RECORD_SETTINGS_TRANSLATION_LOCALES"] == "1"
 
 /// The settings strings in `catalog` with translations beyond Chinese, each
@@ -252,7 +246,7 @@ func carriedOverTranslationsStayInTheCatalog() throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         try encoder.encode(try settingsTranslationLocales(in: catalog)).write(to: translationLocalesFixtureURL)
-        Issue.record("Recorded \(translationLocalesFixtureURL.lastPathComponent); review its diff, then run again without LYRICSX_RECORD_SETTINGS_TRANSLATION_LOCALES.")
+        Issue.record("Recorded \(translationLocalesFixtureURL.lastPathComponent); read its diff before committing — a removed line is a lost translation — then run again without LYRICSX_RECORD_SETTINGS_TRANSLATION_LOCALES.")
         return
     }
 
@@ -281,10 +275,7 @@ func carriedOverTranslationsStayInTheCatalog() throws {
 /// translations (checked by `carriedOverTranslationsStayInTheCatalog`).
 @Test
 func theSettingsWindowShortcutLabelSaysSettings() throws {
-    let pageSource = try String(
-        contentsOf: settingsSourceDirectoryURL.appending(path: "Pages/ShortcutSettingsPage.swift"),
-        encoding: .utf8
-    )
+    let pageSource = try ApplicationSource.text(of: "LyricsX/Settings/Pages/ShortcutSettingsPage.swift")
     #expect(pageSource.contains(#"(.togglePreferences, String(localized: "Show / Hide settings window:""#))
     #expect(!pageSource.localizedCaseInsensitiveContains("preferences window"))
 

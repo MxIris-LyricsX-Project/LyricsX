@@ -417,11 +417,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
     }
 
     @objc func toggleSettings(_ sender: Any?) {
-        if settingsWindowController.window?.isVisible ?? false {
-            settingsWindowController.close()
-        } else {
-            settingsWindowController.showWindow(nil)
-        }
+        settingsWindowController.toggle()
     }
 
     @IBAction func checkUpdateAction(_ sender: Any) {

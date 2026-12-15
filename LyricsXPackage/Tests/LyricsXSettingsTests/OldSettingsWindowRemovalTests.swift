@@ -6,16 +6,10 @@ import Testing
 // with the SwiftUI settings window. Nothing of the old window may come back:
 // a storyboard scene or a `values.X` binding left behind would show, and
 // write, preferences through a layer that no longer exists. These tests read
-// the repository as text; nothing is built or launched.
+// the repository as text, comments included, since the old names may not
+// appear anywhere; nothing is built or launched.
 
-/// `LyricsX/`, from this file's place in the repository.
-private let applicationRepositoryURL = URL(filePath: #filePath)
-    .deletingLastPathComponent() // OldSettingsWindowRemovalTests.swift
-    .deletingLastPathComponent() // LyricsXSettingsTests
-    .deletingLastPathComponent() // Tests
-    .deletingLastPathComponent() // LyricsXPackage
-
-private let supportingFilesURL = applicationRepositoryURL.appending(path: "LyricsX/Supporting Files", directoryHint: .isDirectory)
+private let supportingFilesURL = ApplicationSource.repositoryURL.appending(path: "LyricsX/Supporting Files", directoryHint: .isDirectory)
 
 // The old names are spelled in pieces, so that searching the repository for
 // them — the proposal's acceptance check does — finds nothing at all.
@@ -64,11 +58,11 @@ private let removedNames = [
 
 /// Every Swift file under `directory`, relative to the repository.
 private func swiftSources(under directory: String) throws -> [(path: String, text: String)] {
-    let directoryURL = applicationRepositoryURL.appending(path: directory, directoryHint: .isDirectory)
+    let directoryURL = ApplicationSource.repositoryURL.appending(path: directory, directoryHint: .isDirectory)
     let enumerator = try #require(FileManager.default.enumerator(at: directoryURL, includingPropertiesForKeys: nil))
     var sources: [(path: String, text: String)] = []
     for case let fileURL as URL in enumerator where fileURL.pathExtension == "swift" {
-        let relativePath = String(fileURL.path.dropFirst(applicationRepositoryURL.path.count + 1))
+        let relativePath = String(fileURL.path.dropFirst(ApplicationSource.repositoryURL.path.count + 1))
         sources.append((relativePath, try String(contentsOf: fileURL, encoding: .utf8)))
     }
     return sources
@@ -77,7 +71,7 @@ private func swiftSources(under directory: String) throws -> [(path: String, tex
 @Test
 func noStoryboardOrViewControllerOfTheOldWindowRemains() throws {
     let remainingPaths = removedPaths.filter {
-        FileManager.default.fileExists(atPath: applicationRepositoryURL.appending(path: $0).path)
+        FileManager.default.fileExists(atPath: ApplicationSource.repositoryURL.appending(path: $0).path)
     }
     #expect(remainingPaths.isEmpty, "still in the repository: \(remainingPaths)")
 
@@ -95,7 +89,7 @@ func noStoryboardOrViewControllerOfTheOldWindowRemains() throws {
     // The app target is a synchronized folder; an explicit reference to a
     // removed file would be a dangling one.
     let projectText = try String(
-        contentsOf: applicationRepositoryURL.appending(path: "LyricsX.xcodeproj/project.pbxproj"),
+        contentsOf: ApplicationSource.repositoryURL.appending(path: "LyricsX.xcodeproj/project.pbxproj"),
         encoding: .utf8
     )
     for name in [oldStoryboardName, "Preferences.xcstrings", "FontSelectTextField", "PreferenceWindowController"] {

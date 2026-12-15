@@ -37,9 +37,7 @@ func theAppleMusicWindowGateFollowsTheSystemVersion() {
 /// modifiers rather than on a control beside it. Comments are left out.
 @Test
 func theLyricsWindowPageShowsTheSwitchThePolicyGives() throws {
-    let source = ApplicationSource.removingComments(
-        from: try ApplicationSource.text(of: "LyricsX/Settings/Pages/LyricsWindowSettingsPage.swift")
-    )
+    let source = try ApplicationSource.text(of: "LyricsX/Settings/Pages/LyricsWindowSettingsPage.swift")
 
     let state = #/static let (\w+) = AppleMusicLyricsWindowSwitchPolicy\.switchState\(\s*isAvailable: AppleMusicLyricsWindowSwitchPolicy\.isAvailableOnThisSystem\s*\)/#
     let stateName = try #require(source.firstMatch(of: state)?.output.1, "the page does not ask the policy for this system's switch")
@@ -47,6 +45,12 @@ func theLyricsWindowPageShowsTheSwitchThePolicyGives() throws {
         startingWith: "Toggle(isOn: $lyricsWindow.useAppleMusicLyricsWindow)",
         in: source
     )
-    #expect(toggle.contains("if Self.\(stateName).showsSystemRequirement {"), "the switch does not say it needs macOS 15")
-    #expect(toggle.contains(".disabled(!Self.\(stateName).isToggleEnabled)"), "the switch is not disabled where the policy says")
+    #expect(
+        toggle.trailingClosures.first?.contains("if Self.\(stateName).showsSystemRequirement {") == true,
+        "the switch's label does not say it needs macOS 15"
+    )
+    #expect(
+        toggle.modifiers(named: "disabled") == [".disabled(!Self.\(stateName).isToggleEnabled)"],
+        "the switch itself is not disabled where the policy says"
+    )
 }

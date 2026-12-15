@@ -413,19 +413,26 @@ the settings window's pages, one suite per rule (`PreferredPlayerPolicyTests`,
 `ShortcutConflictPolicyTests`, `FilterKeywordListTests`,
 `GeneralSettingsPageTests`, `MenuBarKaraokeProgressPolicyTests`,
 `ArchivedColorBindingTests` and the rest), and guards that read the
-repository as text, comments left out: `SettingsLocalizationTests` (every
+repository as text through `ApplicationSource`, whose `text(of:)` leaves every
+Swift file's comments out and whose brace counting skips comments and string
+literals (`ApplicationSourceTests`): `SettingsLocalizationTests` (every
 string under `LyricsX/Settings/` is an English-source key of
 `Localizable.xcstrings` with simplified and traditional Chinese, and every
 locale the old window's translations were carried over in is still there, key
 by key, against `Fixtures/SettingsTranslationLocales.json`; only presence is
-checked, so a translation can still be corrected),
+checked, so a translation can still be corrected; re-recording with
+`LYRICSX_RECORD_SETTINGS_TRANSLATION_LOCALES=1` rewrites the whole fixture, so
+read its diff before committing — a removed line is a lost translation),
 `OldSettingsWindowRemovalTests` (no storyboard, view controller, bindings proxy
 or image of the old window comes back), `SettingsSubscriptionTests` (the status
 menu's two switches, the desktop lyrics, the lyrics window and the Touch Bar
-follow the snapshot), `SettingsTextFieldStoringTests` (a page's text fields
-store on Return, on focus loss, when the page goes away and when the window
-closes) and `SettingsPageModelStartTests` (a page model's initializer does no
-work: the page starts it when it appears). Headless and
+follow the snapshot), `SettingsTextFieldStoringTests` (each text field on a
+page stores on Return, on focus loss, when the page goes away and when the
+window closes; and the window tells its pages when it is shown again),
+`SettingsWindowToggleTests` (the global shortcut never closes the window while
+a sheet is open on it) and `SettingsPageModelStartTests` (neither a page
+model's initializers nor its stored properties' default values do work: the
+page starts it when it appears). Headless and
 under a second; run it on any change to the settings layer, to anything under
 `LyricsX/Settings/`, to a settings string, or to `Global.swift`'s keys. It
 needs the sibling checkouts, because the dependencies it brings are resolved

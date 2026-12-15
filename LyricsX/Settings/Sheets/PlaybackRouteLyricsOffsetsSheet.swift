@@ -162,8 +162,11 @@ final class PlaybackRouteLyricsOffsetsSheetModel {
 
     private(set) var rows: [Row] = []
 
-    @ObservationIgnored
-    private let routeController = PlaybackRouteLyricsOffsetController.shared
+    /// Reached when it is used rather than stored when the model is made:
+    /// the sheet makes a model on every update and keeps only the first.
+    private var routeController: PlaybackRouteLyricsOffsetController {
+        .shared
+    }
 
     /// Names and icons found so far, so each player is looked up once.
     @ObservationIgnored

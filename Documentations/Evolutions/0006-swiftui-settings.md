@@ -460,7 +460,7 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
      要你看：同 bundle ID 的 Debug 版在运行，没有截图——过滤页的开关与说明、关键词列表、+ / − / Reset，以及表单里的列表能否选中、编辑
 4. **快捷键页**（完成） —— 步骤 4 的行
    - 依赖：步骤 1、2
-   - 行为：tenRecordersShowTheStoredShortcuts；recordingAShortcutHeldByAnotherActionIsRefused
+   - 行为：tenRecordersShowTheStoredShortcuts（app 里的视图，没有测试 seam，由截图与「要你看」覆盖）；recordingAShortcutHeldByAnotherActionIsRefused
    - 验收：构建退出码 0；后台截图 shortcuts 页 → 10 个录制器；要你看：给两项录同一组合，第二次被拒并显示原因
    - 证据：Debug 构建 → 退出码 0；`LyricsXSettingsTests` → 退出码 0，`91 tests … passed`，含 `recordingAShortcutHeldByAnotherActionIsRefused`（占位实现下失败）。
      要你看：同 bundle ID 的 Debug 版在运行，没有截图——快捷键页 10 个录制器显示已录的快捷键；给两项录同一组合，第二次被拒，提示写出占用它的那一项
@@ -494,7 +494,7 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
      要你看：两个按钮弹出的 AppKit 表能打开；颜色面板开着时点「使用强调色」回到强调色并保持
 9. **翻译页与 Apple Music 页，撤掉旧的实验室页**（完成） —— 步骤 9 的行
    - 依赖：步骤 8
-   - 行为：systemTranslationIsDisabledBelowMacOS26；downloaderStaysInTheViewTree；tokenStatusFollowsTheTokenCheck；nameRecoveryRollsBackWhenMusicKitIsDenied
+   - 行为：systemTranslationIsDisabledBelowMacOS26；downloaderStaysInTheViewTree（源码守卫 `theDownloaderStaysInTheTranslationPagesViewTree`，自审后补）；tokenStatusFollowsTheTokenCheck；nameRecoveryRollsBackWhenMusicKitIsDenied
    - 验收：构建退出码 0；两页后台截图；要你看：系统翻译缺语言时「下载…」弹出系统下载框；粘贴令牌后状态行变化
    - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests` 等 → 退出码 0（120 + 20 个通过，新测试占位下失败）；打开翻译页时日志「The System Translation language downloader is in the page's view tree.」。
      截图 translation：侧栏 10 页、旧实验室页已撤，显示语言、引擎、「配置…」、目标语言；appleMusic：名称恢复、令牌框、状态行、地区与歌词语言。
@@ -548,6 +548,7 @@ C2. **检查点：整体**（完成） —— 依赖：步骤 12、13
 
 - **通用页播放器名「iTunes」改叫「Music」**：要新英文文案，会丢掉其他语言的译文，等有译者时一起改。
 - **只剩测试在用的两个类型**：`StatusMessageRowView`（`LyricsXFoundation`）与 `SecureColorUnarchiveTransformer` 在旧设置窗口删掉后没有 app 用处，连同测试删除或另找用途。
+- **带地区的界面语言名**：`InterfaceLanguagePolicy.displayName(for:)` 与旧页一样把连字符后的部分当文字代码，以后加 `pt-BR` 这类本地化时菜单会显示标识符；旧页在这里会强制解包崩溃，现在只是退回标识符。
 - **其他语言的新文案**：新页标题、Section 标题与改写过的说明只有简繁中文，等有译者再补。
 
 ## 决策日志
@@ -616,3 +617,4 @@ C2. **检查点：整体**（完成） —— 依赖：步骤 12、13
 | 2026-12-15 | 自审第 1 轮：两位审查者分看 app 侧与包和文档；修了缺测试的两条行为、只测抄本的接线（改为读源码的守卫）、真实数据探针丢掉的 `load` 路径、缩写命名、过时的注释与文档，以及本分支留下的无用声明 | `carriedOverTranslationsStayInTheCatalog` 只守数量，登记为不修。 |
 | 2026-12-15 | 自审第 2 轮：书签只在存的数据变了时解析；全局偏移与各文本框在关窗时也提交（`onSettingsWindowClose`）；页面模型的构造器不做事、页面出现时才启动；名称恢复开关显示存着的设置；删掉旧窗口留下的图片资源与无人用的「Lyrics translation」文案；译文测试改为逐键核对冻结清单 | 推翻第 1 轮「只守数量」的不修裁决：Crowdin 已于 2026-06 删除，只核对语言在不在不会冻结译文。 |
 | 2026-12-15 | 提案「影响 › 用户可见变化」补全有意的行为变化 | 原先只列四处，实际还有六处，见该节。 |
+| 2026-12-15 | 自审第 3 轮：页面只解析保存目录、不续期书签；窗口再次显示时重查 Apple Music 令牌（`onSettingsWindowReopen`）；过滤页接上关窗提交；窗口开着表时快捷键只把它带到最前（`SettingsWindowToggle`）；关窗时取消 AI 连接测试；源码守卫统一去注释读源码、查属性默认值、按字段配对 | 录制冻结清单时整份重生成登记为不修；界面语言名取法与基线相同，记为后续项。 |

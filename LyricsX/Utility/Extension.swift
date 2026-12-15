@@ -143,80 +143,11 @@ extension SettingsSnapshotReader {
     ///
     /// Safe on any queue. A stale bookmark still resolves, and this read uses
     /// where it resolved to; the renewed bookmark is written on the main
-    /// thread, the only place preferences are written.
+    /// thread, the only place preferences are written. Only where lyrics are
+    /// read and saved: a view showing the folder resolves through
+    /// `LyricsCustomSavingDirectory.displayedDirectoryURL(resolving:)`.
     var lyricsCustomSavingPath: URL? {
         current.general.lyricsCustomSavingPathBookmark.flatMap(LyricsCustomSavingDirectory.directoryURL(resolving:))
-    }
-}
-
-/// Resolves the bookmark of the folder chosen for saving lyrics.
-@Loggable(subsystem: "com.JH.LyricsX.diagnostics", category: "LyricsCustomSavingDirectory")
-enum LyricsCustomSavingDirectory {
-    struct Resolution {
-        let directoryURL: URL
-        /// A bookmark for where the folder is now, when the stored one went
-        /// stale and a new one could be made; `nil` otherwise.
-        let renewedBookmark: Data?
-    }
-
-    /// Where `bookmark` resolves to; a stale bookmark still resolves, and
-    /// the renewed one is written on the main thread, the only place
-    /// preferences are written. `nil` when the bookmark no longer resolves.
-    /// Safe on any queue.
-    static func directoryURL(resolving bookmark: Data) -> URL? {
-        guard let resolution = resolve(bookmark: bookmark) else {
-            return nil
-        }
-        if let renewedBookmark = resolution.renewedBookmark {
-            storeOnMainThread(renewedBookmark, replacing: bookmark)
-        }
-        return resolution.directoryURL
-    }
-
-    /// `nil` when the bookmark no longer resolves.
-    private static func resolve(bookmark: Data) -> Resolution? {
-        var bookmarkDataIsStale = false
-        do {
-            let directoryURL = try URL(
-                resolvingBookmarkData: bookmark,
-                options: [.withSecurityScope],
-                bookmarkDataIsStale: &bookmarkDataIsStale
-            )
-            // A bookmark goes stale when the directory is moved or
-            // renamed, and still resolves to where it went. Dropping it
-            // sent the library back to ~/Music/LyricsX without a word, so
-            // the lyrics already saved were never read again.
-            let renewedBookmark = bookmarkDataIsStale ? makeRenewedBookmark(for: directoryURL) : nil
-            return Resolution(directoryURL: directoryURL, renewedBookmark: renewedBookmark)
-        } catch {
-            #log(.error, "Could not resolve the custom lyrics folder's bookmark: \(error.localizedDescription, privacy: .public)")
-            return nil
-        }
-    }
-
-    /// A bookmark for where the directory is now. When that fails the stale
-    /// one stays: it still resolves, whereas writing `nil` would forget the
-    /// directory.
-    private static func makeRenewedBookmark(for directoryURL: URL) -> Data? {
-        let didStartAccess = directoryURL.startAccessingSecurityScopedResource()
-        defer {
-            if didStartAccess {
-                directoryURL.stopAccessingSecurityScopedResource()
-            }
-        }
-        return try? directoryURL.bookmarkData(options: [.withSecurityScope])
-    }
-
-    /// Writes `renewedBookmark` into the settings on the main thread, unless
-    /// the stored bookmark is no longer `staleBookmark` by then — the user
-    /// chose another folder, or an earlier read already renewed it.
-    private static func storeOnMainThread(_ renewedBookmark: Data, replacing staleBookmark: Data) {
-        DispatchQueue.main.async {
-            MainActor.assumeIsolated {
-                @Dependency(\.settings) var settings
-                settings.replaceCustomSavingPathBookmark(staleBookmark, with: renewedBookmark)
-            }
-        }
     }
 }
 

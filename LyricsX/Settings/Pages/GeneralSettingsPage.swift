@@ -55,9 +55,12 @@ struct GeneralSettingsPage: View {
     private var isChoosingSavingFolder = false
 
     /// The saving folder's bookmark, resolved once per stored bookmark: the
-    /// body asks for it on every update.
+    /// body asks for it on every update. It never renews a stale bookmark:
+    /// the page observes the bookmark, so renewing it here would write it, run
+    /// the body again and resolve the new one. Reading and saving lyrics
+    /// renews it.
     @State
-    private var customSavingFolder = BookmarkResolutionCache<URL> { LyricsCustomSavingDirectory.directoryURL(resolving: $0) }
+    private var customSavingFolder = BookmarkResolutionCache<URL>.lyricsCustomSavingDirectory()
 
     @State
     private var globalLyricsOffset = GlobalLyricsOffsetField()
@@ -242,7 +245,7 @@ struct GeneralSettingsPage: View {
 
     /// The menu as the stored index and bookmark make it. Reading the
     /// bookmark through `general` lets the page follow a folder chosen here,
-    /// and a stale bookmark once it is renewed.
+    /// and a stale bookmark once reading or saving lyrics renews it.
     private var savingLocationOptions: LyricsSavingLocationOptions {
         LyricsSavingLocationOptions(
             storedPopUpIndex: general.lyricsSavingPathPopUpIndex,

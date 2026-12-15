@@ -104,6 +104,10 @@ struct AppleMusicSettingsPage: View {
             // be what Apple Music says now, not what it said at launch.
             model.checkTokenAgainIfOneIsStored()
         }
+        // The page stays in the window while it is closed, so it does not
+        // appear again when the window comes back; it checks then too, as the
+        // old pane did on every appearance.
+        .onSettingsWindowReopen(perform: model.checkTokenAgainIfOneIsStored)
         // The old fields stored their text when editing ended: on Return, and
         // when the field lost focus or the pane or its window went away.
         .onChange(of: focusedField) { previousField, _ in
