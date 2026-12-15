@@ -12,7 +12,6 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
     enum Pane: CaseIterable {
         case general
         case display
-        case shortcut
         case source
         case lab
 
@@ -22,7 +21,6 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
             switch self {
             case .general: .general
             case .display: .desktopLyrics
-            case .shortcut: .shortcuts
             case .source: .lyricsSources
             case .lab: .lab
             }
@@ -33,7 +31,6 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
             switch self {
             case .general: "PreferenceGeneralViewController"
             case .display: "PreferenceDisplayViewController"
-            case .shortcut: "PreferenceShortcutViewController"
             case .source: "PreferenceSourceViewController"
             case .lab: "PreferenceLabViewController"
             }
@@ -45,7 +42,6 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
             let (objectIdentifier, englishTitle) = switch self {
             case .general: ("GaA-xG-8SL", "General")
             case .display: ("8JF-Og-z6E", "Display")
-            case .shortcut: ("1GH-DC-cpo", "Shortcut")
             case .source: ("KTZ-mJ-lpY", "Source")
             case .lab: ("JPs-hn-m7d", "Lab")
             }
@@ -61,7 +57,6 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
             switch self {
             case .general: "gearshape"
             case .display: "textformat"
-            case .shortcut: "keyboard"
             case .source: "list.bullet"
             case .lab: "flask"
             }

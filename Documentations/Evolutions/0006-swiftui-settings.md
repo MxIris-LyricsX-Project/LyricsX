@@ -189,6 +189,7 @@
 | `LyricsX/Settings/Pages/FilterSettingsPage.swift` | 新增 | 过滤页 | 页面 | 3 |
 | `LyricsXPackage/Sources/LyricsXSettings/Policies/FilterKeywordList.swift` · `FilterKeywordList`、`FilterKeywordListTests.swift` | 新增 | 编辑中的关键词行：每行身份、何时写回、何时被存储值替换、重置 | 「改完即存」可测 | 3 |
 | `LyricsX/Settings/Pages/ShortcutSettingsPage.swift` | 新增 | 快捷键页与重复拦截 | 页面、0005 后续项 | 4 |
+| `LyricsXPackage/Sources/LyricsXSettings/Policies/ShortcutConflictPolicy.swift` | 修改 | 加拒绝提示引用的标签（去掉结尾冒号） | 提示文字可测 | 4 |
 | `LyricsX/Settings/Controls/FontPickerButton.swift`、`ArchivedColor+SwiftUI.swift` | 新增 | 字体按钮、颜色绑定 | 控件 | 5 |
 | `LyricsX/Settings/Pages/DesktopLyricsSettingsPage.swift`、`LyricsWindowSettingsPage.swift` | 新增 | 两页 | 拆「显示」 | 5 |
 | `LyricsX/Settings/Pages/LyricsSourcesSettingsPage.swift` | 新增 | 歌词源页 | 页面 | 6 |
@@ -433,11 +434,12 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
    - 验收：构建退出码 0；后台截图 `-LyricsXOpenSettingsPage filter` → 开关、说明、关键词列表、三个按钮都在
    - 证据：Debug 构建 → 退出码 0；`LyricsXSettingsTests` → 退出码 0，`89 tests … passed`，两条行为测试在 `FilterKeywordListTests`（占位实现下失败）。
      要你看：同 bundle ID 的 Debug 版在运行，没有截图——过滤页的开关与说明、关键词列表、+ / − / Reset，以及表单里的列表能否选中、编辑
-4. **快捷键页** —— 步骤 4 的行
+4. **快捷键页**（完成） —— 步骤 4 的行
    - 依赖：步骤 1、2
    - 行为：tenRecordersShowTheStoredShortcuts；recordingAShortcutHeldByAnotherActionIsRefused
    - 验收：构建退出码 0；后台截图 shortcuts 页 → 10 个录制器；要你看：给两项录同一组合，第二次被拒并显示原因
-   - 证据：
+   - 证据：Debug 构建 → 退出码 0；`LyricsXSettingsTests` → 退出码 0，`91 tests … passed`，含 `recordingAShortcutHeldByAnotherActionIsRefused`（占位实现下失败）。
+     要你看：同 bundle ID 的 Debug 版在运行，没有截图——快捷键页 10 个录制器显示已录的快捷键；给两项录同一组合，第二次被拒，提示写出占用它的那一项
 5. **桌面歌词页与歌词窗口页（拆「显示」），撤掉旧的显示页** —— 步骤 5 的行
    - 依赖：步骤 1
    - 行为：colourPickersRoundTripArchivedColours；changingTheDesktopFontPushesTheOldOneToTheFallbacks；appleMusicWindowToggleIsDisabledBelowMacOS15
@@ -475,7 +477,7 @@ C1. **检查点：10 页都是 SwiftUI，旧的视图控制器不再被引用** 
    - 证据：
 11. **本地化迁移** —— 步骤 11 的行
    - 依赖：步骤 10
-   - 行为：everySettingsStringHasAnEnglishSourceKey；existingTranslationsCarryOver
+   - 行为：everySettingsStringHasAnEnglishSourceKey；existingTranslationsCarryOver；theSettingsWindowShortcutLabelSaysSettings（「Show / Hide preferences window:」改为 Settings 措辞，其他语言沿用原译文，与菜单项一样）
    - 验收：脚本与冲突清单先给用户看，用户同意后再跑；跑完的报告 → 搬入条数、冲突、缺失；以中文运行截图一页（`-AppleLanguages '(zh-Hans)'`）
    - 证据：
 12. **删旧窗口与绑定代理层** —— 步骤 12 的行
@@ -534,3 +536,5 @@ C2. **检查点：整体** —— 依赖：步骤 12、13
 | 2026-12-15 | 步骤 3：编辑中的关键词行做成包里的值类型 `FilterKeywordList` | 改完即存要求每改一次都写回，又不能把正在填的空行、刚敲的空格吞掉；把这套规则放进包里才能测。 |
 | 2026-12-15 | 步骤 3：「+」加空行并聚焦，不再加字面「keyword」 | 旧页加的「keyword」会立刻滤掉含它的歌词行；空行不写入，敲了字才存。 |
 | 2026-12-15 | 步骤 3：新增「Add Keyword」「Remove Keyword」两条文案（无障碍名称与悬停提示），其余沿用旧英文 | 只补简繁中文。 |
+| 2026-12-15 | 步骤 4：拒绝提示引用占用者的标签，去掉标签结尾的冒号；这段映射放进 `ShortcutConflictPolicy` 测试 | 标签沿用旧英文（带冒号）以保住译文。 |
+| 2026-12-15 | 步骤 4：「Show / Hide preferences window:」这一步不改措辞，改名放到第 11 步 | 现在改英文会丢掉其他语言的译文；第 11 步搬译文时改成 Settings 措辞，其他语言沿用原译文，与第 1 步的菜单项一致。 |

@@ -52,3 +52,42 @@ func withTwoHoldersTheFirstInPageOrderIsNamed() {
     #expect(conflictingName(for: "⌥⌘K", recordingName: "toggleMenuBarLyrics", shortcutsByName: shortcutsByName) == "toggleKaraokeLyrics")
     #expect(conflictingName(for: "⌥⌘K", recordingName: "toggleKaraokeLyrics", shortcutsByName: shortcutsByName) == "searchLyrics")
 }
+
+// The page refuses a recording by naming the action that already holds the
+// combination, in the words of the label beside that action's recorder.
+
+private let recorderLabels = [
+    (name: "toggleMenuBarLyrics", label: "Show / Hide menu bar lyrics:"),
+    (name: "toggleKaraokeLyrics", label: "顯示 / 隱藏卡拉OK歌詞："),
+    (name: "showLyricsWindow", label: "標記歌詞錯誤"),
+    (name: "searchLyrics", label: "Search lyrics :"),
+]
+
+private func refusedActionTitle(for shortcut: String, recordingName: String, shortcutsByName: [String: String]) -> String? {
+    ShortcutConflictPolicy.conflictingActionTitle(
+        for: shortcut,
+        recordingName: recordingName,
+        among: recorderLabels,
+        shortcutForName: { shortcutsByName[$0] }
+    )
+}
+
+@Test
+func recordingAShortcutHeldByAnotherActionIsRefused() {
+    let shortcutsByName = ["toggleMenuBarLyrics": "⌥⌘M", "toggleKaraokeLyrics": "⌥⌘K"]
+
+    #expect(refusedActionTitle(for: "⌥⌘M", recordingName: "searchLyrics", shortcutsByName: shortcutsByName) == "Show / Hide menu bar lyrics")
+    #expect(refusedActionTitle(for: "⌥⌘M", recordingName: "toggleMenuBarLyrics", shortcutsByName: shortcutsByName) == nil)
+    #expect(refusedActionTitle(for: "⌥⌘L", recordingName: "searchLyrics", shortcutsByName: shortcutsByName) == nil)
+}
+
+/// The labels end in a colon in some languages and not in others, ASCII or
+/// full-width; the refusal quotes the action without it.
+@Test
+func theRefusalQuotesTheLabelWithoutItsColon() {
+    let shortcutsByName = ["toggleKaraokeLyrics": "⌥⌘K", "showLyricsWindow": "⌥⌘L", "searchLyrics": "⌥⌘S"]
+
+    #expect(refusedActionTitle(for: "⌥⌘K", recordingName: "searchLyrics", shortcutsByName: shortcutsByName) == "顯示 / 隱藏卡拉OK歌詞")
+    #expect(refusedActionTitle(for: "⌥⌘L", recordingName: "searchLyrics", shortcutsByName: shortcutsByName) == "標記歌詞錯誤")
+    #expect(refusedActionTitle(for: "⌥⌘S", recordingName: "showLyricsWindow", shortcutsByName: shortcutsByName) == "Search lyrics")
+}

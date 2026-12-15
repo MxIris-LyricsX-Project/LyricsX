@@ -39,6 +39,8 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
             switch identifier {
             case .filter:
                 (identifier, FilterSettingsPage.settingsPage)
+            case .shortcuts:
+                (identifier, ShortcutSettingsPage.settingsPage)
             default:
                 legacyPanes[identifier].map { legacyPane in (identifier, legacyPane.settingsPage) }
             }

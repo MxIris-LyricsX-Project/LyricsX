@@ -1002,6 +1002,23 @@
         }
       }
     },
+    "Decrease lyrics offset:" : {
+      "comment" : "Shortcuts settings page: label of a shortcut recorder.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "减少歌词偏移（歌词延迟）:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "延遲顯示歌詞："
+          }
+        }
+      }
+    },
     "Display language must be a valid language tag, such as zh-Hans or ja." : {
       "comment" : "Validation feedback for the preferred lyric display language.",
       "localizations" : {
@@ -1883,6 +1900,23 @@
         }
       }
     },
+    "Increase lyrics offset:" : {
+      "comment" : "Shortcuts settings page: label of a shortcut recorder.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "增加歌词偏移（歌词提前）:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提前顯示歌詞："
+          }
+        }
+      }
+    },
     "Kept in the Keychain and bound to this endpoint's host, so changing the host means saving the key again." : {
       "comment" : "Help text under the AI translation API-key setting.",
       "localizations" : {
@@ -2292,6 +2326,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "歌詞窗口"
+          }
+        }
+      }
+    },
+    "Mark as wrong lyrics:" : {
+      "comment" : "Shortcuts settings page: label of a shortcut recorder.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标记为错误的歌词:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標記歌詞錯誤"
           }
         }
       }
@@ -4914,6 +4965,23 @@
         }
       }
     },
+    "Search lyrics:" : {
+      "comment" : "Shortcuts settings page: label of a shortcut recorder.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索歌词:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋歌詞："
+          }
+        }
+      }
+    },
     "Searching for other lyrics…" : {
       "comment" : "Transient message shown when the next-candidate shortcut has to run a search first, because nothing else was in the pool.",
       "localizations" : {
@@ -4961,6 +5029,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設定"
+          }
+        }
+      }
+    },
+    "Shortcuts" : {
+      "comment" : "Title of the settings page for the global keyboard shortcuts.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速鍵"
+          }
+        }
+      }
+    },
+    "Show / Hide karaoke lyrics:" : {
+      "comment" : "Shortcuts settings page: label of a shortcut recorder.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示/隐藏逐行歌词:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示 / 隱藏卡拉OK歌詞："
+          }
+        }
+      }
+    },
+    "Show / Hide menu bar lyrics:" : {
+      "comment" : "Shortcuts settings page: label of a shortcut recorder.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示/隐藏菜单栏歌词:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示 / 隱藏選單列歌詞"
+          }
+        }
+      }
+    },
+    "Show / Hide preferences window:" : {
+      "comment" : "Shortcuts settings page: label of a shortcut recorder.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示/隐藏首选项窗口："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示/隱藏偏好設定窗口："
+          }
+        }
+      }
+    },
+    "Show lyrics window:" : {
+      "comment" : "Shortcuts settings page: label of a shortcut recorder.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示歌词窗口:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示歌詞視窗："
           }
         }
       }
@@ -5424,6 +5577,23 @@
         }
       }
     },
+    "Switch to next lyrics candidate:" : {
+      "comment" : "Shortcuts settings page: label of a shortcut recorder.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到下一条候选歌词:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換到下一條候選歌詞:"
+          }
+        }
+      }
+    },
     "System Translation" : {
       "comment" : "Lab pane translation engine choice that uses the system's Translation framework, on this Mac.",
       "localizations" : {
@@ -5778,6 +5948,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這些設定無法使用。"
+          }
+        }
+      }
+    },
+    "This keyboard shortcut cannot be used as it’s already used by “%@”." : {
+      "comment" : "Shortcuts settings page: alert shown when the recorded shortcut is held by another action, which the placeholder names.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前快捷键无法使用，因为它已被“%@”占用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此快速鍵無法使用，因為它已被「%@」使用。"
           }
         }
       }
@@ -6483,6 +6670,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "逐字時間"
+          }
+        }
+      }
+    },
+    "Write lyrics to iTunes:" : {
+      "comment" : "Shortcuts settings page: label of a shortcut recorder.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写入歌词到 iTunes:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將歌詞輸入 iTunes："
           }
         }
       }
