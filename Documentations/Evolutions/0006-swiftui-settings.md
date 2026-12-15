@@ -215,6 +215,9 @@
 | `LyricsX/Supporting Files/Base.lproj/Preferences.storyboard`、`mul.lproj/Preferences.xcstrings`、`LyricsX/Preferences/*`、`LyricsX/View/FontSelectTextField.swift` | 删除 | 旧窗口 | 收尾 | 12 |
 | `LyricsXPackage/Sources/LyricsXSettings/SettingsBindingValues.swift`、`LegacySettingsKey.swift`（绑定部分） | 删除 / 修改 | 绑定代理层 | 0036 后续项 | 12 |
 | `LyricsX/Controller/KaraokeLyricsController.swift`、`LyricsX/LyricsHUD/LyricsHUDViewController.swift`、`LyricsX/Controller/TouchBarLyricsController.swift`、`LyricsX/Utility/Observation.swift` | 修改 | 代码绑定改订阅快照 publisher | 删代理层 | 12 |
+| `LyricsXPackage/Sources/LyricsXFoundation/MenuItemSwitch.swift`、`LyricsXSettings/SettingsSnapshot.swift` · `colorPublisher(for:)`、`AppDelegate.swift` | 新增 / 修改 | 状态菜单两项的勾选来自快照、点击写回设置；颜色订阅 | 取代 Main.storyboard 的两条绑定 | 12 |
+| `OldSettingsWindowRemovalTests.swift`、`SettingsSubscriptionTests.swift` | 新增 | 旧窗口与绑定不再存在的守卫；原 14 处绑定都改成订阅 | 可测 | 12 |
+| `LyricsX/Controller/AutoActivateWindowController.swift` | 删除 | 只有旧设置窗口用 | 收尾 | 12 |
 | `CLAUDE.md` | 修改 | Preferences 一节改为 Settings；Localization 一节去掉 Crowdin / BartyCrouch | 指令随改动同步 | 13 |
 | `Documentations/Internal/SettingsWindow.md` | 新增 | 实现说明：分页、页面写法、启动参数、手工检查清单 | 维护者 | 13 |
 | `Documentations/Internal/SettingsStorage.md` | 修改 | 删掉「过渡期的旧设置窗口」一节 | 代理层已删 | 13 |
@@ -502,17 +505,19 @@ C1. **检查点：10 页都是 SwiftUI，旧的视图控制器不再被引用**�
      要你看：AI 设置换主机后密钥框清空、非 HTTPS 报错、「保存并测试」后翻译页报结果；允许的 App 增删即存；偏移表改一行留在原位、改成 0 消失、多选删除
 11. **本地化迁移**（完成） —— 步骤 11 的行
    - 依赖：步骤 10
-   - 行为：everySettingsStringHasAnEnglishSourceKey；existingTranslationsCarryOver；theSettingsWindowShortcutLabelSaysSettings（「Show / Hide preferences window:」改为 Settings 措辞，其他语言沿用原译文，与菜单项一样）
+   - 行为：everySettingsStringHasAnEnglishSourceKey；existingTranslationsCarryOver（第 12 步删掉旧目录后改为 carriedOverTranslationsStayInTheCatalog）；theSettingsWindowShortcutLabelSaysSettings（「Show / Hide preferences window:」改为 Settings 措辞，其他语言沿用原译文，与菜单项一样）
    - 验收：脚本与冲突清单先给用户看，用户同意后再跑；跑完的报告 → 搬入条数、冲突、缺失；以中文运行截图一页（`-AppleLanguages '(zh-Hans)'`）
    - 证据：用户批准后运行，`--write` 前的报告：14 种语言各补 81 条共 1134 条，冲突 7 处全部有裁决，0 处留空；写入后逐项核对只新增译文、没有改动已有译文。
      MacBook：`LyricsXFoundationTests|LyricsXSettingsTests` → 退出码 0（362 + 126 个），`existingTranslationsCarryOver` 写入前缺 1134 条、写入后通过；Debug 构建 `BUILD SUCCEEDED`。
      截图：MacBook 本身是简体中文（C1 的 10 张）；另以 `-AppleLanguages '(ja)'` 打开快捷键页，搬过来的日语标签都在，只有新页标题是英文
-12. **删旧窗口与绑定代理层** —— 步骤 12 的行
+12. **删旧窗口与绑定代理层**（完成） —— 步骤 12 的行
    - 依赖：步骤 11
    - 行为：noStoryboardOrViewControllerOfTheOldWindowRemains；statusMenuTogglesFollowTheModel；karaokeAndLyricsWindowStyleFollowTheModel
    - 验收：构建与 `LyricsXSettingsTests` 退出码 0；`rg 'SettingsBindingValues|bind\(.*toSetting:|Preferences.storyboard' LyricsX LyricsXPackage` → 0 处；
      要你看：状态菜单两个勾选、桌面歌词颜色与字体、歌词窗口字体随设置变化
-   - 证据：
+   - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（111 + 362 个，守卫与接线测试在旧代码上失败）；`rg 'SettingsBindingValues|bind\(.*toSetting:|Preferences.storyboard' LyricsX LyricsXPackage` → 0 处。
+     截图 shortcuts：窗口 820×502，10 个录制器不用滚动。
+     要你看：状态菜单两个勾选跟着设置与快捷键变、点击能切换；桌面歌词颜色、字体、竖排、注音、可拖动，歌词窗口字体与颜色跟着设置变
 13. **文档** —— 步骤 13 的行
    - 依赖：步骤 12
    - 行为：claudeMdDescribesTheSettingsWindow；implementationNoteListsTheManualChecks
@@ -530,6 +535,7 @@ C2. **检查点：整体** —— 依赖：步骤 12、13
 ## 后续项
 
 - **通用页播放器名「iTunes」改叫「Music」**：要新英文文案，会丢掉其他语言的译文，等有译者时一起改。
+- **只剩测试在用的两个类型**：`StatusMessageRowView`（`LyricsXFoundation`）与 `SecureColorUnarchiveTransformer` 在旧设置窗口删掉后没有 app 用处，连同测试删除或另找用途。
 - **其他语言的新文案**：新页标题、Section 标题与改写过的说明只有简繁中文，等有译者再补。
 
 ## 决策日志
@@ -589,3 +595,7 @@ C2. **检查点：整体** —— 依赖：步骤 12、13
 | 2026-12-15 | 步骤 10：AI 设置的三项一次写回、校验红字放在底部按钮旁；偏移多选删除一次写入；「添加当前播放」照旧不设超时 | 与旧行为一致或更稳；超时不在本提案范围。 |
 | 2026-12-15 | 步骤 11：迁移脚本经用户批准后运行；「Write lyrics to iTunes:」的阿拉伯、德、法、荷、葡语用旧快捷键页的译文 | 用户定的：更贴近原意，和已定的简体译文同源。「Font:」的葡语取真正翻译过的那条。 |
 | 2026-12-15 | 步骤 11：改名映射还带上旧窗口标题「Preferences」→「Settings」与「Hightlight:」→「Highlight:」；快捷键标签改为「Show / Hide settings window:」 | 意思没变的改名保住其他语言的旧译文，与第 1 步的菜单项一致。 |
+| 2026-12-15 | 步骤 12：最小内容高度 450 pt，`contentWidth: 820` 的注释写明理由 | 快捷键页实测要 449 pt，过滤页 427 pt。 |
+| 2026-12-15 | 步骤 12：状态菜单两项由 `MenuItemSwitch`（放 `LyricsXFoundation`）按 storyboard 已有的 tag 找到，勾选来自快照、点击写回设置 | Main.storyboard 不再绑定任何设置。 |
+| 2026-12-15 | 步骤 12：`StatusMessageRowView`、`SecureColorUnarchiveTransformer` 只剩各自的测试，这一步不删 | 记为后续项。 |
+| 2026-12-15 | 步骤 12：`LegacySettingsKey` 只留迁移与比对要用的部分；`existingTranslationsCarryOver` 改为 `carriedOverTranslationsStayInTheCatalog` | 旧目录已删，测试改为核对新目录里的译文仍在。 |

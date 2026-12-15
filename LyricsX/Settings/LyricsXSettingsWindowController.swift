@@ -58,10 +58,15 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
     private static var configuration: SettingsConfiguration {
         SettingsConfiguration(
             title: NSLocalizedString("Settings", comment: "Title of the settings window."),
-            // Wide enough for the old preferences panes, the widest of which
-            // is 615 pt, beside the 185 pt sidebar. Revisit once SwiftUI pages
-            // have replaced them all.
-            contentWidth: 820
+            // The 185 pt sidebar beside a 635 pt page: all ten pages were
+            // checked at this width and lay out without crowding (proposal
+            // 0006, checkpoint C1), so it stays.
+            contentWidth: 820,
+            // The tallest page of fixed length, Shortcuts, needs 449 pt for
+            // its ten recorders (a 409 pt section and the form's 20 pt insets
+            // above and below); Filter needs 427 pt. Both open without
+            // scrolling; the longer pages scroll.
+            minimumContentHeight: 450
         )
     }
 

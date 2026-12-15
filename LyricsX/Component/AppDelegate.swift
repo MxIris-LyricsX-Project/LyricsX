@@ -34,6 +34,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
 
     private var localLyricsMenuController: LocalLyricsMenuController?
 
+    /// The status menu items that switch the menu bar lyrics and the desktop
+    /// lyrics on and off. Their items do not retain them.
+    private var statusMenuSwitches: [MenuItemSwitch] = []
+
     private lazy var updateController = SPUStandardUpdaterController(updaterDelegate: self, userDriverDelegate: self)
 
     var firstLaunchForShouldHanlderReopen: Bool = true
@@ -97,9 +101,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
     lazy var settingsWindowController = LyricsXSettingsWindowController()
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
-        // Before any binding names it: the colour wells in Preferences.storyboard
-        // and the colour bindings `bind(_:toSetting:)` makes.
-        SecureColorUnarchiveTransformer.register()
         UserDefaultsMigrator.shared.migrateFromSandboxIfNeeded()
         // Both migrations read raw persisted values, so they have to run before
         // `register(defaults:)` puts fallbacks in front of them.
@@ -119,6 +120,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         MenuBarLyricsController.shared.statusBarMenu = statusBarMenu
         statusBarMenu.delegate = self
         localLyricsMenuController = LocalLyricsMenuController(statusBarMenu: statusBarMenu)
+        // SettingsAccess is main-actor isolated, and this delegate method
+        // always runs on the main thread.
+        MainActor.assumeIsolated { setUpStatusMenuSwitches() }
 
         // The stepper only says which way to step: it rests at 0, a click moves
         // it to 1 or -1, and `lyricsOffsetStepperClicked(_:)` takes that step
@@ -291,6 +295,32 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         case .recoveredFromUnreadableFile(let movedTo, let copiedKeyCount):
             #log(.error, "Settings.json was unreadable; kept it at \(movedTo?.path ?? "nowhere", privacy: .public) and migrated from UserDefaults again (copied: \(copiedKeyCount, privacy: .public))")
         }
+    }
+
+    /// Gives the status menu's two switches their checkmarks from the
+    /// settings, and has choosing one flip its setting.
+    @MainActor
+    private func setUpStatusMenuSwitches() {
+        guard let menuBarLyricsItem = statusBarMenu.item(withTag: StatusMenuItemTag.menuBarLyricsEnabled),
+              let desktopLyricsItem = statusBarMenu.item(withTag: StatusMenuItemTag.desktopLyricsEnabled)
+        else {
+            #log(.error, "The status menu has no menu bar lyrics or desktop lyrics item.")
+            return
+        }
+        statusMenuSwitches = [
+            MenuItemSwitch(
+                menuItem: menuBarLyricsItem,
+                isOn: settingsSnapshot.publisher(for: \.menuBar.menuBarLyricsEnabled)
+            ) { [settings] in
+                settings.menuBar.menuBarLyricsEnabled.toggle()
+            },
+            MenuItemSwitch(
+                menuItem: desktopLyricsItem,
+                isOn: settingsSnapshot.publisher(for: \.desktopLyrics.desktopLyricsEnabled)
+            ) { [settings] in
+                settings.desktopLyrics.desktopLyricsEnabled.toggle()
+            },
+        ]
     }
 
     @MainActor
@@ -677,4 +707,10 @@ extension AppDelegate: SPUUpdaterDelegate {
     func allowedChannels(for updater: SPUUpdater) -> Set<String> {
         return settingsSnapshot.current.general.receiveBetaUpdates ? ["beta"] : []
     }
+}
+
+/// The tags `Main.storyboard` gives the status menu's switch items.
+private enum StatusMenuItemTag {
+    static let menuBarLyricsEnabled = 100
+    static let desktopLyricsEnabled = 101
 }

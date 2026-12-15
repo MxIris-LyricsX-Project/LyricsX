@@ -3,11 +3,11 @@ import Testing
 
 // The SwiftUI settings pages look their text up in the app's
 // `Localizable.xcstrings`, keyed by the English source text. The old AppKit
-// window kept its translations in `mul.lproj/Preferences.xcstrings`, keyed by
-// storyboard object ID, in 18 locales; proposal 0006 carries them over to the
-// English keys once, with a script run by hand. These tests read the pages'
-// Swift sources, the storyboard and both catalogs as text, the way the
-// binding tests read the storyboards: nothing is built or launched.
+// window kept its translations in a catalog of its own, keyed by storyboard
+// object ID, in 18 locales; proposal 0006 carried them over to the English
+// keys once, with a script run by hand, and then deleted the old window and
+// its catalog. These tests read the pages' Swift sources and the catalog as
+// text: nothing is built or launched.
 
 /// `LyricsX/`, from this file's place in the repository.
 private let applicationRepositoryURL = URL(filePath: #filePath)
@@ -18,17 +18,14 @@ private let applicationRepositoryURL = URL(filePath: #filePath)
 
 private let supportingFilesURL = applicationRepositoryURL.appending(path: "LyricsX/Supporting Files", directoryHint: .isDirectory)
 private let catalogURL = supportingFilesURL.appending(path: "Localizable.xcstrings")
-private let oldCatalogURL = supportingFilesURL.appending(path: "mul.lproj/Preferences.xcstrings")
-private let storyboardURL = supportingFilesURL.appending(path: "Base.lproj/Preferences.storyboard")
 private let settingsSourceDirectoryURL = applicationRepositoryURL.appending(path: "LyricsX/Settings", directoryHint: .isDirectory)
 
-/// Old English source text → the key the settings pages use now. The same
-/// table as `RENAMED_SOURCES` in the one-time migration script: the old
-/// text's translations belong to the new key.
-private let renamedSources = [
-    "Show / Hide preferences window:": "Show / Hide settings window:",
-    "Preferences": "Settings",
-    "Hightlight:": "Highlight:",
+/// The keys the old window's text was renamed to when its translations were
+/// carried over: each kept the old text's translations.
+private let renamedKeys = [
+    "Show / Hide settings window:",
+    "Settings",
+    "Highlight:",
 ]
 
 /// Locales of a catalog that are not translations.
@@ -179,43 +176,6 @@ private func settingsCatalogKeys(in catalog: StringCatalog) throws -> Set<String
     return keys
 }
 
-// MARK: - The old storyboard
-
-private func storyboardElementsByIdentifier() throws -> [String: XMLElement] {
-    let document = try XMLDocument(contentsOf: storyboardURL)
-    var elements: [String: XMLElement] = [:]
-    var pendingElements = [try #require(document.rootElement())]
-    while let element = pendingElements.popLast() {
-        if let identifier = element.attribute(forName: "id")?.stringValue {
-            elements[identifier] = element
-        }
-        pendingElements.append(contentsOf: element.children?.compactMap { $0 as? XMLElement } ?? [])
-    }
-    return elements
-}
-
-/// The English text the storyboard gives `<objectID>.<property.path>`: an
-/// attribute, or a `<string key="…">` child for text too long for one.
-private func storyboardText(of oldKey: String, in elementsByIdentifier: [String: XMLElement]) -> String? {
-    let components = oldKey.split(separator: ".").map(String.init)
-    guard var element = elementsByIdentifier[components[0]] else { return nil }
-    for component in components.dropFirst().dropLast() {
-        guard let child = element.children?
-            .compactMap({ $0 as? XMLElement })
-            .first(where: { $0.attribute(forName: "key")?.stringValue == component })
-        else { return nil }
-        element = child
-    }
-    let propertyName = components[components.count - 1]
-    if let value = element.attribute(forName: propertyName)?.stringValue {
-        return value
-    }
-    return element.children?
-        .compactMap { $0 as? XMLElement }
-        .first { $0.name == "string" && $0.attribute(forName: "key")?.stringValue == propertyName }?
-        .stringValue
-}
-
 // MARK: - Tests
 
 /// Every string the settings pages show is a key of `Localizable.xcstrings`,
@@ -251,58 +211,34 @@ func everySettingsStringHasAnEnglishSourceKey() throws {
     #expect(staleKeys.isEmpty, "settings strings marked stale: \(staleKeys)")
 }
 
-/// Every translation the old window had for a string the new pages still
-/// show is in `Localizable.xcstrings` under that string's English key, in
-/// every locale. Where the old catalog had two translations of one source in
-/// a locale, either one will do; the migration's resolution table picks it.
+/// The old window's translations stay with the settings pages' strings: at
+/// least the 81 strings that got them from it have translations beyond the
+/// simplified and traditional Chinese every string gets, the three renamed
+/// ones among them. The old catalog is gone, so this guards the count rather
+/// than every translation, which the one-time migration checked.
 @Test
-func existingTranslationsCarryOver() throws {
-    let oldCatalog = try StringCatalog(contentsOf: oldCatalogURL)
+func carriedOverTranslationsStayInTheCatalog() throws {
     let catalog = try StringCatalog(contentsOf: catalogURL)
-    let elementsByIdentifier = try storyboardElementsByIdentifier()
     let settingsKeys = try settingsCatalogKeys(in: catalog)
+    let otherLocales = sourceLocales.union(handCopiedLocales)
 
-    // Key → locale → the old window's translations of it.
-    var oldTranslations: [String: [String: Set<String>]] = [:]
-    for (oldKey, entry) in oldCatalog.entries where entry.extractionState != "stale" {
-        guard let source = storyboardText(of: oldKey, in: elementsByIdentifier)
-            ?? entry.localizations["en"]?.value
-            ?? entry.localizations["base"]?.value
-        else { continue }
-        let key = renamedSources[source] ?? source
-        guard settingsKeys.contains(key) else { continue }
-        for (locale, localization) in entry.localizations where !sourceLocales.contains(locale) && !localization.value.isEmpty {
-            oldTranslations[key, default: [:]][locale, default: []].insert(localization.value)
+    func hasCarriedOverTranslations(_ key: String) -> Bool {
+        let localizations = catalog.entries[key]?.localizations ?? [:]
+        return localizations.contains { locale, localization in
+            !otherLocales.contains(locale) && !localization.value.isEmpty
         }
     }
-    #expect(oldTranslations.count >= 80, "only \(oldTranslations.count) settings strings come from the old window")
-    for renamedKey in renamedSources.values {
-        #expect(oldTranslations[renamedKey] != nil, "\(renamedKey) gets no translations from the old window")
-    }
 
-    var missingTranslations: [String] = []
-    var differentTranslations: [String] = []
-    for (key, translationsByLocale) in oldTranslations.sorted(by: { $0.key < $1.key }) {
-        for (locale, translations) in translationsByLocale.sorted(by: { $0.key < $1.key }) {
-            guard let localization = catalog.entries[key]?.localizations[locale] else {
-                missingTranslations.append("\(key) [\(locale)]")
-                continue
-            }
-            if !handCopiedLocales.contains(locale), !translations.contains(localization.value) {
-                differentTranslations.append("\(key) [\(locale)]: \(localization.value), old \(translations.sorted())")
-            }
-        }
+    let translatedKeys = settingsKeys.filter(hasCarriedOverTranslations)
+    #expect(translatedKeys.count >= 81, "only \(translatedKeys.count) settings strings have translations beyond Chinese")
+    for renamedKey in renamedKeys {
+        #expect(hasCarriedOverTranslations(renamedKey), "\(renamedKey) lost the old window's translations")
     }
-    #expect(
-        missingTranslations.isEmpty,
-        "\(missingTranslations.count) translations of the old window are missing, among them \(missingTranslations.prefix(12))"
-    )
-    #expect(differentTranslations.isEmpty, "translations that differ from the old window's: \(differentTranslations)")
 }
 
 /// The Shortcuts page names the settings window "settings", as the menu item
 /// and the window title do; the other languages keep the old label's
-/// translations (checked by `existingTranslationsCarryOver`).
+/// translations (checked by `carriedOverTranslationsStayInTheCatalog`).
 @Test
 func theSettingsWindowShortcutLabelSaysSettings() throws {
     let pageSource = try String(

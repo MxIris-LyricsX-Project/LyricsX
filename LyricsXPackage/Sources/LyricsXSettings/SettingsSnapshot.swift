@@ -141,30 +141,21 @@ public final class SettingsSnapshotReader: Sendable {
     }
 }
 
-/// Carries each change of the live model to the snapshot reader, and then to
-/// the Cocoa Bindings proxy the old settings window binds to.
+/// Carries each change of the live model to the snapshot reader.
 ///
 /// Attached only to the model the store adopted; see `Settings.changeRelay`.
 @MainActor
 final class SettingsChangeRelay {
     let snapshotReader: SettingsSnapshotReader
 
-    let bindingValues: SettingsBindingValues
-
-    init(snapshotReader: SettingsSnapshotReader, bindingValues: SettingsBindingValues) {
+    init(snapshotReader: SettingsSnapshotReader) {
         self.snapshotReader = snapshotReader
-        self.bindingValues = bindingValues
     }
 
-    /// `snapshot` is the live model as it is after the write.
-    ///
-    /// In this order: the snapshot reader stores it, its publishers send it,
-    /// and only then do the bindings hear of it — so a binding, or a
-    /// subscriber a control's change sets off, reads the new value wherever it
-    /// looks.
+    /// `snapshot` is the live model as it is after the write. The snapshot
+    /// reader stores it before its publishers send it, so a subscriber reads
+    /// the new value wherever it looks.
     func settingsDidChange(_ snapshot: SettingsSnapshot) {
-        let previousSnapshot = snapshotReader.replace(with: snapshot)
-        guard previousSnapshot != snapshot else { return }
-        bindingValues.snapshotDidChange(from: previousSnapshot, to: snapshot)
+        snapshotReader.replace(with: snapshot)
     }
 }
