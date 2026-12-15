@@ -331,24 +331,44 @@ extension Binding where Value == ArchivedColor? {
 ### 规则（`LyricsXSettings`，有测试）
 
 ```swift
+public struct PreferredPlayerAdjustments: Equatable, Sendable {
+    public var disablesLaunchAndQuitWithPlayer: Bool
+    public var disablesLyricsBesideTrack: Bool
+}
 public enum PreferredPlayerPolicy {
-    /// What choosing `playerIndex` disables and clears: Auto (-1) clears launch-and-quit;
-    /// Spotify (1), Audirvana (3), Swinsian (4) clear loading and writing back lyrics beside the track.
+    public static let automaticPlayerIndex = -1
+    /// Automatic (and an index no player has) disables launch-and-quit;
+    /// Spotify (1), Audirvana (3), Swinsian (4) disable loading and writing back lyrics beside the track.
     public static func adjustments(forPlayerIndex playerIndex: Int) -> PreferredPlayerAdjustments
+    /// Sets the index and clears what it disables; what stays enabled keeps its value.
+    public static func choosePlayer(atIndex playerIndex: Int, in general: inout Settings.General)
 }
 public enum ShortcutConflictPolicy {
-    /// The name already holding `shortcut` among `names`, other than `recordingName`.
-    public static func conflictingName<Name: Hashable>(for shortcut: some Hashable, recordingName: Name, existingShortcuts: [Name: AnyHashable]) -> Name?
+    /// The first of `names`, in page order, other than `recordingName`, already holding `shortcut`.
+    public static func conflictingName<Name: Equatable, Shortcut: Equatable>(
+        for shortcut: Shortcut, recordingName: Name, among names: [Name], shortcutForName: (Name) -> Shortcut?
+    ) -> Name?
 }
 public enum FilterKeywordPolicy {
     public static func normalized(_ keywords: [String]) -> [String]   // trims, drops empty lines, keeps order and duplicates the user typed
 }
+public enum LanguageTagEntry: Equatable, Sendable { case blank, languageTag(String), invalid }
 public enum LanguageTagPolicy {
-    public static func normalizedLanguageTag(_ text: String) -> String?   // the Lab pane's current validation, moved
+    public static func entry(for text: String) -> LanguageTagEntry   // blank means "use the default"
+    public static func normalizedLanguageTag(_ text: String) -> String?
+}
+public struct LyricsSavingLocationOptions: Equatable, Sendable {
+    public enum Option: Hashable, Sendable { case lyricsXFolder, userFolder(URL), otherFolder }
+    public let options: [Option]                 // userFolder only while the bookmark resolves
+    public let selectedOption: Option            // where lyrics are actually saved
+    public init(storedPopUpIndex: Int, customFolderURL: URL?)
+    public static func storedPopUpIndex(for option: Option) -> Int?   // nil for otherFolder until the panel returns
 }
 ```
 
-快捷键冲突的判断放在规则里，`KeyboardShortcuts.Shortcut` 只在 app 侧拿来比较（规则对可哈希值泛型，不让设置模块依赖 KeyboardShortcuts）。
+快捷键冲突的判断放在规则里，`KeyboardShortcuts.Shortcut` 只在 app 侧拿来比较（规则对 `Equatable` 泛型，不让设置模块依赖 KeyboardShortcuts）。
+语言标签与保存位置下标的规则在 `LyricsXFoundation` 里另有一份（`AILyricsTranslationPolicy.normalizedLanguageIdentifier`、`LyricsSavingLocation(popUpIndex:)`），
+`LyricsXSettings` 不依赖它，由一致性测试把两份锁成一样。
 
 ### 启动参数
 
@@ -399,12 +419,13 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
    - 证据：`swift-xcode-build build --workspace … --configuration Debug` → 退出码 0；`LyricsXSettingsTests` → 退出码 0，59 个测试通过（两个 storyboard 的绑定守卫）；
      四条行为都在 app target 里、没有测试 seam，由构建与界面验收覆盖；产物里 zh-Hans 菜单为「设置…」、窗口标题「设置」。
      要你看：同 bundle ID 的 Debug 版在运行，没有启动截图——`-LyricsXOpenSettingsPage general` 应看到侧栏 6 页、右边旧通用页；⌘,、Dock、全局快捷键都能打开并带到最前
-2. **页面规则抽进 `LyricsXSettings` 并写测试** —— 改动地图步骤 2 的各行
+2. **页面规则抽进 `LyricsXSettings` 并写测试**（完成） —— 改动地图步骤 2 的各行
    - 依赖：无
    - 行为：autoPlayerClearsLaunchAndQuit；playersWithoutTrackFilesClearBesideTrackOptions（含 Swinsian）；aShortcutHeldByAnotherNameConflicts；
      filterKeywordsDropEmptyLinesAndKeepOrder；invalidLanguageTagsAreRejected；savingLocationOptionsShowTheUserFolderOnlyWithABookmark
    - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsXSettingsTests` → 退出码 0，上述测试名都在通过列表里
-   - 证据：
+   - 证据：`swift test --filter LyricsXSettingsTests` → 退出码 0，`Test run with 82 tests … passed`（新增 23 个，六个命名测试都在通过列表里）；
+     占位实现下六条行为全部失败；语言标签与保存位置另有与 `LyricsXFoundation` 逐项比对的一致性测试。
 3. **过滤页** —— 步骤 3 的行
    - 依赖：步骤 1、2
    - 行为：filterKeywordEditsSaveImmediately；resetRestoresTheDefaultKeywords
@@ -504,3 +525,7 @@ C2. **检查点：整体** —— 依赖：步骤 12、13
 | 2026-12-15 | 步骤 1：菜单动作改名 `showSettings(_:)`、`toggleSettings(_:)`，快捷键名 `.togglePreferences` 不变 | 快捷键名就是它的存储键，改名会丢掉用户录好的快捷键。 |
 | 2026-12-15 | 步骤 1：内容宽度暂定 820 pt | 旧页最宽 615 pt 加 185 pt 侧栏；新页全部替换后再定。 |
 | 2026-12-15 | 步骤 1：菜单标题只改英文与简繁中文，其他语言保留原来「偏好设置」的译文 | 照非目标，不给其他语言补新译文；旧译文意思仍对。 |
+| 2026-12-15 | 步骤 2：旧页不改为调用新规则 | 旧页在第 7、9 步删除；首选播放器规则在那之前暂时有两份，Swinsian 的不一致由第 7 步的新页修掉。 |
+| 2026-12-15 | 步骤 2：`ShortcutConflictPolicy` 改用有序名称数组加取值闭包，约束放宽为 `Equatable` | 同一组合被两项占着时结果确定（按页面顺序报第一个）。 |
+| 2026-12-15 | 步骤 2：语言标签与保存位置下标的规则在 `LyricsXSettings` 里各留一份，用一致性测试锁成与 `LyricsXFoundation` 一样 | 设置模块不依赖 `LyricsXFoundation`；照 `theEngineRuleMatchesLyricsTranslationEnginePolicy` 的先例。 |
+| 2026-12-15 | 步骤 2：保存位置选「其他…」时不立即写下标，等文件夹面板返回 | 旧页选中即由绑定写入下标 3，取消后界面显示默认目录、模型仍是 3，歌词实际存进旧的自定义目录；新页不再有这个不一致。 |
