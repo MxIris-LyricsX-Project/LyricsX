@@ -1,6 +1,6 @@
 # 0006 - 设置界面迁移到 SwiftUI
 
-- **状态**: Accepted
+- **状态**: In Progress
 - **作者**: JH
 - **创建日期**: 2026-08-11
 - **最后更新**: 2026-12-15
@@ -182,6 +182,8 @@
 | `LyricsX/Settings/LegacyPreferencePane.swift` · `LegacyPreferencePane` | 新增，最后删除 | `NSViewControllerRepresentable` 包旧页 | 过渡 | 1、12 |
 | `LyricsX/Component/AppDelegate.swift` | 修改 | 换控制器、启动参数打开指定页、菜单动作 | 入口 | 1 |
 | `LyricsX/Supporting Files/Base.lproj/Main.storyboard` | 修改 | 菜单项改「Settings…」、删 Preferences 占位；两条绑定删掉 | 入口、删代理层 | 1、12 |
+| `LyricsX/Supporting Files/mul.lproj/Main.xcstrings` | 修改 | 菜单项「Settings…」的英文与简繁中文 | 入口 | 1 |
+| `LyricsX/Supporting Files/Base.lproj/Preferences.storyboard` | 修改，最后删除 | 6 个页加 `storyboardIdentifier`，好让 `LegacyPreferencePane` 单独实例化 | 过渡 | 1、12 |
 | `LyricsXPackage/Sources/LyricsXSettings/Policies/*` · `PreferredPlayerPolicy`、`ShortcutConflictPolicy`、`FilterKeywordPolicy`、`LanguageTagPolicy`、`LyricsSavingLocationOptions` | 新增 | 页面里的判断规则 | 可测 | 2 |
 | `LyricsXPackage/Tests/LyricsXSettingsTests/*Policy*Tests.swift` | 新增 | 规则测试 | 包测试是唯一关口 | 2 |
 | `LyricsX/Settings/Pages/FilterSettingsPage.swift` | 新增 | 过滤页 | 页面 | 3 |
@@ -389,12 +391,14 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
 
 ## 落地步骤
 
-1. **新窗口外壳，先包住旧的 6 个页** —— 改动地图步骤 1 的各行
+1. **新窗口外壳，先包住旧的 6 个页**（完成） —— 改动地图步骤 1 的各行
    - 依赖：无
    - 行为：settingsWindowOpensFromMenuShortcutAndDock；settingsWindowActivatesTheApp；debugLaunchArgumentOpensAPage；eachLegacyPaneShowsInsideTheNewWindow
    - 验收：Debug 构建退出码 0；后台启动 Debug app 带 `-LyricsXOpenSettingsPage general`，peekaboo 只截设置窗口 → 看到侧栏与旧通用页
      （本机若开着同 bundle ID 的 Debug 版就改为要你看）；要你看：⌘, 与 Dock 重新打开都能打开、窗口到最前
-   - 证据：
+   - 证据：`swift-xcode-build build --workspace … --configuration Debug` → 退出码 0；`LyricsXSettingsTests` → 退出码 0，59 个测试通过（两个 storyboard 的绑定守卫）；
+     四条行为都在 app target 里、没有测试 seam，由构建与界面验收覆盖；产物里 zh-Hans 菜单为「设置…」、窗口标题「设置」。
+     要你看：同 bundle ID 的 Debug 版在运行，没有启动截图——`-LyricsXOpenSettingsPage general` 应看到侧栏 6 页、右边旧通用页；⌘,、Dock、全局快捷键都能打开并带到最前
 2. **页面规则抽进 `LyricsXSettings` 并写测试** —— 改动地图步骤 2 的各行
    - 依赖：无
    - 行为：autoPlayerClearsLaunchAndQuit；playersWithoutTrackFilesClearBesideTrackOptions（含 Swinsian）；aShortcutHeldByAnotherNameConflicts；
@@ -496,3 +500,7 @@ C2. **检查点：整体** —— 依赖：步骤 12、13
 | 2026-12-15 | 风险：表单里的拖拽排序、下载器嵌进表单 | 两项都要真的点才能验证，实现时验收；拖拽在表单里不行就把歌词源列表换成独立的 `List` 或包 AppKit 表格，下载器不弹就改为在翻译页外层挂载。 |
 | 2026-12-15 | 可选工序（实现）：每步交给 subagent、照提案跑验收并写证据 | 13 步加 2 个检查点，一个会话装不下；每步都有现成的验收命令，界面能用 Debug 启动参数后台截图。 |
 | 2026-12-15 | Accepted | 用户批准，开始实现；功能分支 `feature/swiftui-settings`，从 develop 切出。 |
+| 2026-12-15 | 步骤 1：旧页借用将来接手它的新页 id（旧「显示」用 `desktopLyrics`），侧栏照最终顺序排 | 启动参数从第一步起就用最终 id；第 8 步新的 `lab` 页加进来时，旧实验室页要换一个临时 id，免得撞。 |
+| 2026-12-15 | 步骤 1：菜单动作改名 `showSettings(_:)`、`toggleSettings(_:)`，快捷键名 `.togglePreferences` 不变 | 快捷键名就是它的存储键，改名会丢掉用户录好的快捷键。 |
+| 2026-12-15 | 步骤 1：内容宽度暂定 820 pt | 旧页最宽 615 pt 加 185 pt 侧栏；新页全部替换后再定。 |
+| 2026-12-15 | 步骤 1：菜单标题只改英文与简繁中文，其他语言保留原来「偏好设置」的译文 | 照非目标，不给其他语言补新译文；旧译文意思仍对。 |

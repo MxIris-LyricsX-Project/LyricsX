@@ -360,9 +360,9 @@
                             </menu>
                         </menuItem>
                         <menuItem isSeparatorItem="YES" id="Gb0-Hc-403"/>
-                        <menuItem title="Preferences..." tag="300" keyEquivalent="," id="CWo-Qx-2Ut">
+                        <menuItem title="Settings…" tag="300" keyEquivalent="," id="CWo-Qx-2Ut">
                             <connections>
-                                <action selector="showPreferences:" target="Ady-hI-5gd" id="812-pU-k1J"/>
+                                <action selector="showSettings:" target="Ady-hI-5gd" id="812-pU-k1J"/>
                             </connections>
                         </menuItem>
                         <menuItem isSeparatorItem="YES" id="Lhf-nJ-oOF"/>
@@ -468,14 +468,6 @@
                 <customObject id="YC0-xP-lPo" customClass="SettingsBindingController"/>
             </objects>
             <point key="canvasLocation" x="75" y="655"/>
-        </scene>
-        <!--Preferences-->
-        <scene sceneID="TYy-pe-r3R">
-            <objects>
-                <controllerPlaceholder storyboardName="Preferences" id="W7f-Zh-TfF" sceneMemberID="viewController"/>
-                <customObject id="lbA-5G-Vwy" userLabel="First Responder" customClass="NSResponder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="668" y="197"/>
         </scene>
         <!--Lyrics HUD Accessory-->
         <scene sceneID="WWo-Fn-ADk">

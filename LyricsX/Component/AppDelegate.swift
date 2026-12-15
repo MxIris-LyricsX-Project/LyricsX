@@ -94,7 +94,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         activeLyricsHUD = nil
     }
 
-    lazy var preferencesWindowController: PreferenceWindowController = .create()
+    lazy var settingsWindowController = LyricsXSettingsWindowController()
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         // Before any binding names it: the colour wells in Preferences.storyboard
@@ -199,14 +199,34 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
                 openLyricsHUD()
             }
         }
+
+        #if DEBUG
+        openSettingsPageNamedAtLaunch()
+        #endif
     }
+
+    #if DEBUG
+    /// Opens the settings window on the page the `-LyricsXOpenSettingsPage`
+    /// launch argument names, so a page can be checked from a screenshot
+    /// without clicking through the menu bar. Debug builds only.
+    private func openSettingsPageNamedAtLaunch() {
+        guard let pageName = UserDefaults.standard.string(forKey: "LyricsXOpenSettingsPage") else {
+            return
+        }
+        guard let page = SettingsPageIdentifier(rawValue: pageName) else {
+            #log(.error, "-LyricsXOpenSettingsPage names no settings page: \(pageName, privacy: .public)")
+            return
+        }
+        settingsWindowController.show(page: page)
+    }
+    #endif
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         if firstLaunchForShouldHanlderReopen {
             firstLaunchForShouldHanlderReopen = false
             return false
         }
-        preferencesWindowController.showWindow(nil)
+        settingsWindowController.showWindow(nil)
         return true
     }
 
@@ -275,7 +295,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         performOnKeyDown(of: .wrongLyrics) { [unowned self] in wrongLyrics(nil) }
         performOnKeyDown(of: .nextLyricsCandidate) { [unowned self] in nextLyricsCandidate(nil) }
         performOnKeyDown(of: .searchLyrics) { [unowned self] in searchLyrics(nil) }
-        performOnKeyDown(of: .togglePreferences) { [unowned self] in togglePreferences(nil) }
+        performOnKeyDown(of: .togglePreferences) { [unowned self] in toggleSettings(nil) }
     }
 
     /// Runs `action` every time the shortcut named `shortcutName` is pressed,
@@ -353,15 +373,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    @IBAction func showPreferences(_ sender: Any?) {
-        preferencesWindowController.showWindow(nil)
+    @IBAction func showSettings(_ sender: Any?) {
+        settingsWindowController.showWindow(nil)
     }
 
-    @objc func togglePreferences(_ sender: Any?) {
-        if preferencesWindowController.window?.isVisible ?? false {
-            preferencesWindowController.close()
+    @objc func toggleSettings(_ sender: Any?) {
+        if settingsWindowController.window?.isVisible ?? false {
+            settingsWindowController.close()
         } else {
-            preferencesWindowController.showWindow(nil)
+            settingsWindowController.showWindow(nil)
         }
     }
 

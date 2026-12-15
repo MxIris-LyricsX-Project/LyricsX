@@ -4829,6 +4829,23 @@
         }
       }
     },
+    "Settings" : {
+      "comment" : "Title of the settings window.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定"
+          }
+        }
+      }
+    },
     "Side by Side" : {
       "comment" : "Lab pane choice of Search Lyrics panel layout: the results in a sidebar, the selected result's preview beside them.",
       "localizations" : {
