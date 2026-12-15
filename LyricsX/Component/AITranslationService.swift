@@ -204,6 +204,24 @@ enum AILyricsTranslationCredentialStore {
     }
 }
 
+extension AILyricsTranslationCredentialStore {
+    /// The Keychain item, as the AI translation settings sheet's form uses
+    /// it (`AILyricsTranslationSettingsForm`).
+    struct Keychain: AILyricsTranslationCredentialStoring {
+        func hasAPIKey(for endpoint: URL) throws -> Bool {
+            try AILyricsTranslationCredentialStore.hasAccessibleAPIKey(for: endpoint)
+        }
+
+        func store(apiKey: String, for endpoint: URL) throws {
+            try AILyricsTranslationCredentialStore.store(apiKey: apiKey, for: endpoint)
+        }
+
+        func removeAPIKey() throws {
+            try AILyricsTranslationCredentialStore.removeAPIKey()
+        }
+    }
+}
+
 enum OpenAICompatibleLyricsTranslatorError: Error {
     case invalidResponse
     case httpStatus(Int)

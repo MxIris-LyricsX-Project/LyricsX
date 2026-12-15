@@ -54,6 +54,9 @@ struct GeneralSettingsPage: View {
     @State
     private var isChoosingSavingFolder = false
 
+    @State
+    private var isShowingPlaybackRouteLyricsOffsets = false
+
     var body: some View {
         let playerAdjustments = PreferredPlayerPolicy.adjustments(forPlayerIndex: general.preferredPlayerIndex)
         SettingsForm {
@@ -116,7 +119,7 @@ struct GeneralSettingsPage: View {
                         .multilineTextAlignment(.center)
                         .frame(width: 100)
                         Button("Per Player & Output…") {
-                            showPlaybackRouteLyricsOffsets()
+                            isShowingPlaybackRouteLyricsOffsets = true
                         }
                     }
                 }
@@ -140,6 +143,9 @@ struct GeneralSettingsPage: View {
         }
         .onChange(of: interfaceLanguageIdentifier) { _, languageIdentifier in
             storeInterfaceLanguage(languageIdentifier)
+        }
+        .sheet(isPresented: $isShowingPlaybackRouteLyricsOffsets) {
+            PlaybackRouteLyricsOffsetsSheet()
         }
         .fileImporter(isPresented: $isChoosingSavingFolder, allowedContentTypes: [.folder]) { result in
             switch result {
@@ -272,14 +278,5 @@ struct GeneralSettingsPage: View {
         } else {
             defaults.remove(.appleLanguages)
         }
-    }
-
-    // MARK: - Offsets per player and output
-
-    /// Presents the old AppKit sheet over the settings window. Step 10 of
-    /// proposal 0006 replaces it with a SwiftUI sheet shown with `.sheet`, and
-    /// this function with it.
-    private func showPlaybackRouteLyricsOffsets() {
-        LyricsXSettingsWindowController.presentLegacySheet(PlaybackRouteLyricsOffsetsViewController())
     }
 }

@@ -36,6 +36,9 @@ struct LabSettingsPage: View {
     @State
     private var searchLyricsPanelLayout = SearchLyricsPanelLayoutChoice()
 
+    @State
+    private var isShowingNowPlayingApplications = false
+
     var body: some View {
         SettingsForm {
             Section {
@@ -45,7 +48,9 @@ struct LabSettingsPage: View {
 
             Section {
                 Toggle("Use system wide now playing application", isOn: $lab.useSystemWideNowPlaying)
-                Button("Customize allows applications", action: showNowPlayingApplications)
+                Button("Customize allows applications") {
+                    isShowingNowPlayingApplications = true
+                }
                     .disabled(!lab.useSystemWideNowPlaying)
             }
 
@@ -84,6 +89,9 @@ struct LabSettingsPage: View {
                 }
             }
         }
+        .sheet(isPresented: $isShowingNowPlayingApplications) {
+            NowPlayingApplicationsSheet()
+        }
     }
 
     private var searchLyricsPanelLayoutSelection: Binding<LyricsSearchPanelLayout> {
@@ -92,15 +100,6 @@ struct LabSettingsPage: View {
         } set: { layout in
             searchLyricsPanelLayout.choose(layout)
         }
-    }
-
-    /// Presents the old AppKit list of allowed apps over the settings window.
-    /// Step 10 of proposal 0006 replaces it with a SwiftUI sheet shown with
-    /// `.sheet`, and this function with it.
-    private func showNowPlayingApplications() {
-        let viewController = NowPlayingApplicationListViewController()
-        viewController.preferredContentSize = NSSize(width: 600, height: 500)
-        LyricsXSettingsWindowController.presentLegacySheet(viewController)
     }
 }
 

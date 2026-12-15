@@ -257,6 +257,23 @@
         }
       }
     },
+    "Add Application" : {
+      "comment" : "Now playing applications sheet: accessibility label and tooltip of the + button, which opens a panel to choose apps.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加应用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增應用程式"
+          }
+        }
+      }
+    },
     "Add Current Playing" : {
       "comment" : "Button on the NowPlaying whitelist editor that captures the currently playing app's bundle id from MediaRemote.",
       "localizations" : {
@@ -1168,6 +1185,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在檢查 token…"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "comment" : "Closes the sheet listing the apps the system-wide now playing player follows.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉"
           }
         }
       }
@@ -3737,6 +3771,23 @@
         }
       }
     },
+    "Now Playing Applications" : {
+      "comment" : "Title of the sheet listing the apps the system-wide now playing player follows.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在播放的应用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在播放的應用程式"
+          }
+        }
+      }
+    },
     "Off" : {
       "comment" : "Lab pane translation engine choice that translates nothing.",
       "localizations" : {
@@ -5101,6 +5152,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除已儲存的金鑰"
+          }
+        }
+      }
+    },
+    "Remove Selected Applications" : {
+      "comment" : "Now playing applications sheet: accessibility label and tooltip of the − button, which removes the selected apps.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除所选应用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除所選應用程式"
           }
         }
       }

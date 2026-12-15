@@ -112,6 +112,9 @@ struct TranslationSettingsPage: View {
                     }
             }
         }
+        .sheet(isPresented: $model.isShowingAITranslationSettings) {
+            AITranslationSettingsSheet(onSave: model.aiTranslationSettingsSaved)
+        }
         // The old fields stored their language when editing ended: on Return,
         // and when the field lost focus or the pane went away.
         .onChange(of: focusedLanguageField) { previousField, _ in
@@ -235,6 +238,9 @@ final class TranslationSettingsPageModel {
     /// While the system's download prompt is up.
     private(set) var isDownloading = false
 
+    /// While "Configure…" shows the AI translation settings.
+    var isShowingAITranslationSettings = false
+
     /// A `SystemTranslationLanguageDownloader` from macOS 26, untyped here
     /// because a stored property cannot have a type that is not always there.
     @ObservationIgnored
@@ -290,21 +296,19 @@ final class TranslationSettingsPageModel {
         status = message
     }
 
-    /// Opens the AI translation settings over the settings window. Saving
-    /// translates the lyrics on screen again; "Save and Test" also tests the
-    /// connection, which the status line reports.
-    ///
-    /// Step 10 of proposal 0006 replaces the AppKit sheet with a SwiftUI one
-    /// shown with `.sheet`, and this function with it.
+    /// Shows the AI translation settings over the page.
     func configureAITranslation() {
-        let viewController = AILyricsTranslationSettingsViewController()
-        viewController.onSave = { [weak self] configuration, shouldTest in
-            AppController.shared.retryLyricsTranslation()
-            if shouldTest {
-                self?.testAITranslationConnection(configuration: configuration)
-            }
+        isShowingAITranslationSettings = true
+    }
+
+    /// Once the AI translation settings are stored: translates the lyrics on
+    /// screen again and, for "Save and Test", tests the connection, which the
+    /// status line reports.
+    func aiTranslationSettingsSaved(_ save: AILyricsTranslationSettingsSave) {
+        AppController.shared.retryLyricsTranslation()
+        if save.runsConnectionTest {
+            testAITranslationConnection(configuration: save.configuration)
         }
-        LyricsXSettingsWindowController.presentLegacySheet(viewController)
     }
 
     func stopConnectionTest() {
@@ -315,23 +319,23 @@ final class TranslationSettingsPageModel {
     private func testAITranslationConnection(configuration: AILyricsTranslationConfiguration) {
         aiConnectionTestTask?.cancel()
         showStatus(String(localized: "Testing connection…"))
+        let aiLyricsTranslator = aiLyricsTranslator
         aiConnectionTestTask = Task { @MainActor [weak self] in
-            guard let self else { return }
-            do {
-                guard let apiKey = try AILyricsTranslationCredentialStore.apiKey(for: configuration.endpoint) else {
-                    showStatus(String(localized: "No API key is saved for this endpoint."))
-                    return
-                }
+            let outcome = await AILyricsTranslationConnectionTest.run(configuration: configuration) {
+                try AILyricsTranslationCredentialStore.apiKey(for: configuration.endpoint)
+            } testConnection: { configuration, apiKey in
                 try await aiLyricsTranslator.testConnection(configuration: configuration, apiKey: apiKey)
-                guard !Task.isCancelled else { return }
+            }
+            guard let self else { return }
+            switch outcome {
+            case .succeeded:
                 showStatus(String(localized: "Connection succeeded."))
-            } catch is CancellationError {
-                return
-            } catch let error as URLError where error.code == .cancelled {
-                return
-            } catch {
-                guard !Task.isCancelled else { return }
+            case .noAPIKey:
+                showStatus(String(localized: "No API key is saved for this endpoint."))
+            case .failed(let error):
                 showStatus(OpenAICompatibleLyricsTranslator.failureDescription(for: error))
+            case .cancelled:
+                return
             }
         }
     }

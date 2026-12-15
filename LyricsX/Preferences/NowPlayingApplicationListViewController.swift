@@ -1,75 +1,10 @@
 import AppKit
-import CoreServices
 import LyricsXSettings
 import MediaRemoteAdapter
 import SnapKit
 #if canImport(UniformTypeIdentifiers)
 import UniformTypeIdentifiers
 #endif
-
-struct NowPlayingApplication: Hashable {
-    let name: String
-    let icon: NSImage
-    let bundleIdentifier: String
-
-    init?(url: URL) {
-        guard let bundle = Bundle(url: url), let bundleIdentifier = bundle.bundleIdentifier else { return nil }
-        self.name = FileManager.default.displayName(atPath: url.path)
-        self.icon = NSWorkspace.shared.icon(forFile: url.path)
-        self.bundleIdentifier = bundleIdentifier
-    }
-
-    init(bundleIdentifier: String) {
-        self.bundleIdentifier = bundleIdentifier
-        let resolvedURL = NowPlayingApplication.resolveApplicationURL(for: bundleIdentifier)
-        if let resolvedURL {
-            self.name = FileManager.default.displayName(atPath: resolvedURL.path)
-            self.icon = NSWorkspace.shared.icon(forFile: resolvedURL.path)
-        } else {
-            self.name = bundleIdentifier
-            if #available(macOS 11.0, *) {
-                self.icon = NSWorkspace.shared.icon(for: .applicationBundle)
-            } else {
-                self.icon = NSWorkspace.shared.icon(forFileType: kUTTypeApplicationBundle as String)
-            }
-        }
-    }
-
-    // MediaRemote reports the source app's bundle id as `<iOS-bid>.<TeamID>`
-    // for iOS-on-Mac / iOS-embedded clients (10-char uppercase alphanumeric
-    // suffix). Those identifiers never resolve via NSWorkspace, so we strip
-    // the suffix to surface the wrapper macOS app's icon and display name —
-    // purely a cosmetic fallback; the canonical bundleIdentifier stored on
-    // the struct keeps the original value used by MediaRemote filtering.
-    private static func resolveApplicationURL(for bundleIdentifier: String) -> URL? {
-        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) {
-            return url
-        }
-        if let stripped = stripTeamIdentifierSuffix(from: bundleIdentifier),
-           let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: stripped) {
-            return url
-        }
-        return nil
-    }
-
-    private static func stripTeamIdentifierSuffix(from bundleIdentifier: String) -> String? {
-        guard let dotIndex = bundleIdentifier.lastIndex(of: ".") else { return nil }
-        let suffix = bundleIdentifier[bundleIdentifier.index(after: dotIndex)...]
-        guard suffix.count == 10,
-              suffix.allSatisfy({ $0.isASCII && ($0.isUppercase || $0.isNumber) }) else {
-            return nil
-        }
-        return String(bundleIdentifier[..<dotIndex])
-    }
-
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(bundleIdentifier)
-    }
-
-    static func == (lhs: NowPlayingApplication, rhs: NowPlayingApplication) -> Bool {
-        return lhs.bundleIdentifier == rhs.bundleIdentifier
-    }
-}
 
 final class NowPlayingApplicationListViewController: NSViewController {
     class TableCellView: NSTableCellView {
