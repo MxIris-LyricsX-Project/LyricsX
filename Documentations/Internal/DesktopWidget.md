@@ -144,7 +144,7 @@ app 调 `WidgetCenter.shared.reloadAllTimelines()` 之后，系统里负责小�
   app 写快照时把它写进 `LyricsWidgetData.showsTranslation`。改这个设置算一次「显示设置变了」，0.3 秒后刷新。中文
   环境下这个设置默认开着（`AppDelegate` 注册默认值时按系统语言定），原来小组件默认不显示译文，所以这些用户升级后，
   小组件会开始显示译文。
-- **显示哪一种译文，跟随 app 的「显示语言」**（实验室页，`PreferredLyricsTranslationLanguage`）：app 写快照时调
+- **显示哪一种译文，跟随 app 的「显示语言」**（设置的「翻译」页，`PreferredLyricsTranslationLanguage`）：app 写快照时调
   `Lyrics.displayTranslation(for:)`，和桌面歌词、歌词面板用的是同一处。填了显示语言，就只取这种语言的译文，不带语言
   代码的译文不显示；没填，就取覆盖行数最多的那种语言，一样多时取语言代码排在前面的，某一行没有这种译文时再退到不带
   代码的那份。网易云、QQ 音乐、酷狗的译文常常不带代码，这一步退路不能省：原来只取带代码的，小组件从来显示不出它们。
@@ -400,7 +400,7 @@ descriptors are up to date"，一直用旧描述；重启 `chronod` 也只是从
 - 按钮：在桌面放一个大号或超大号小组件，点播放、上一首、下一首，播放器应当响应，且不弹出设置窗口。播放/暂停的
   图标约 1 秒内就变；下一首约 2～3 秒内连同歌词一起换好。日志里，按下之后第一条
   `[LXWG][Provider] getTimeline(in:) called` 读到的就应该是新状态。
-- 超大号：在 app 的偏好设置里打开「Prefer bilingual lyrics」，放一首带翻译的歌，封面、标题和播放按钮都应留在小组件
+- 超大号：在 app 设置的「通用」页打开「Prefer bilingual lyrics」，放一首带翻译的歌，封面、标题和播放按钮都应留在小组件
   里，歌词区里没有被切掉半截的行。
 - 统一配置：先把桌面上的小组件全部删掉、重新添加（理由见「小组件没有自己的设置项」）。放一首带翻译的歌，在 app 里
   切换「Prefer bilingual lyrics」，桌面上所有小组件应当在约 1 秒内一起显示或收起译文。上面那条日志里，每次刷新的 `record reload` 只应出现一个配置编号，`Throttling additional refresh request`

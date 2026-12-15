@@ -74,7 +74,7 @@ transport 与 data source。要看 AirPlay，就在 HomePod 当输出时跑；�
 
 ## 设置入口为什么是按钮而不是一行
 
-「通用」页是不滚动的页里最高的（窗口 870 pt），13 寸 MacBook Air 最多放得下约 876 pt（见
-[设置窗口的尺寸](PreferenceWindowSizing.md)），再加一行就会超出屏幕。所以按钮和全局偏移输入框放在同一个 grid
-单元格里：`PreferenceGeneralViewController` 在 `viewDidLoad` 里把那个单元格的内容换成一个横向 stack。
-storyboard 只多了一个指向输入框的 outlet。
+当初旧设置窗口不滚动，「通用」页已是最高的一页（窗口 870 pt），13 寸 MacBook Air 最多放得下约 876 pt，再加一行就会超出屏幕，
+所以「Per Player & Output…」按钮放在全局偏移输入框的右边。[0006](../Evolutions/0006-swiftui-settings.md) 换成可滚动的
+SwiftUI 设置窗口后高度不再是限制，按钮仍留在同一行（`GeneralSettingsPage` 的「Global offset (ms):」那一行）：两者改的是同一种偏移，
+放在一起最好找。表本身是 `PlaybackRouteLyricsOffsetsSheet`，见[设置窗口](SettingsWindow.md)。

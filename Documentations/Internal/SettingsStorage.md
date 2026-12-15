@@ -5,9 +5,9 @@
 
 ## 背景与目标
 
-设置窗口、状态菜单和实验室页能改的 66 个偏好，从 `UserDefaults` 搬进了包模块 `LyricsXSettings` 的模型 `Settings`
+设置窗口和状态菜单能改的 66 个偏好，从 `UserDefaults` 搬进了包模块 `LyricsXSettings` 的模型 `Settings`
 （UIFoundation 的 `PersistentSettings`），存成一个 JSON 文件。升级后第一次启动自动迁移，用户看不到变化。
-旧的 AppKit 设置窗口照常可用，经一层绑定代理读写模型，直到 [0006](../Evolutions/0006-swiftui-settings.md) 把它换成 SwiftUI。
+设置窗口的页面直接读写这个模型，见[设置窗口](SettingsWindow.md)。
 
 不在这次范围里的：数据表、运行状态、旧键、系统的键、隐藏开关，都留在 `UserDefaults`（见下文「什么留在 `UserDefaults`」）。
 
@@ -57,7 +57,7 @@
 
 ### 快照在 `didSet` 里同步刷新
 
-根模型每个分支属性都带 `didSet`，经 `SettingsChangeRelay` 把整份快照存进锁里，再让 publisher 发出，最后才给绑定代理发 KVO。
+根模型每个分支属性都带 `didSet`，经 `SettingsChangeRelay` 把整份快照存进锁里，再让 publisher 发出。
 所以主线程的写入一返回，任何队列读到的都已是新值——和以前 `UserDefaults`「写后立即可读」一样；
 订阅者在处理器里读 `current`，读到的也就是它收到的值。
 
@@ -76,14 +76,14 @@
 `changes(of:)` 订阅时不发，之后几个值任一变化发一次。原来 GenericID 的 `publisher(for:)` 处理器跑在写入方线程，
 没有 `.receive(on:)` 的那些从此稳定跑在主线程。
 
-### 旧设置窗口的绑定代理（过渡层）
+### 界面怎么读写
 
-storyboard 里的 `values.<键名>` 绑定一条没改：5 个 `<userDefaultsController>` 换成了 `SettingsBindingController`
-（`customObject`，不写 `customModule`，靠 `@objc(SettingsBindingController)` 按纯名字注册），它的 `values` 是
-`SettingsBindingValues`，按旧键名经 `LegacySettingsKey` 读写模型、在模型变了时给变了的键发 KVO；颜色键交出归档 `Data`，
-值转换器原样保留。写回照 `NSUserDefaultsController` 的语义：不能为空的字段收到 nil（例如清空数字输入框）回到字段默认值，
-值类型不对就忽略并记日志；模型没变时也给该键发一次 KVO，控件才会重新显示模型里的值（`SettingsBindingWriteBackTests`）。
-代码里的绑定用 `bind(_:toSetting:)`，键名取 `SettingsBindingKey`。0006 换成 SwiftUI 页面时整层删掉。
+- 设置窗口的页面经 `@Setting`（UIFoundation 的 `AppSettings`）绑定 store 采用的那个 live 模型，写入照常走分支的 `didSet`。
+- 状态菜单「菜单栏歌词」「桌面歌词」两个勾选由 `MenuItemSwitch` 驱动：勾选来自快照的 `publisher(for:)`，点击在主线程写回设置。
+- 桌面歌词、歌词窗口、Touch Bar 订阅快照的 `publisher(for:)`，颜色用 `colorPublisher(for:)` 拿解档好的 `NSColor`。
+
+0036 落地时为旧 AppKit 窗口留过一层 Cocoa Bindings 代理（按旧键名把模型伪装成 KVC 对象），随 0006 删除了；
+`OldSettingsWindowRemovalTests` 防止 `values.X` 绑定或代理的类型回来。
 
 ## 迁移与降级
 
@@ -104,7 +104,7 @@ storyboard 里的 `values.<键名>` 绑定一条没改：5 个 `<userDefaultsCon
 
 **旧值只读不删，此后也不再写**，所以降级回旧版本看到的是升级前的设置，升级后的改动带不过去。
 `AILyricsTranslationEnabled` 以前随引擎同步写回给更旧的版本读，这个同步也停了。
-唯一的例外是 `LyricsSourcePriorityEnabled`：来源页仍随排序模式同步写它（这是更早一次迁移留下的做法）。
+唯一的例外是 `LyricsSourcePriorityEnabled`：歌词源页仍随排序模式同步写它（这是更早一次迁移留下的做法）。
 
 ## 读不出时怎么办
 
@@ -133,7 +133,8 @@ UIFoundation 0.53.1 读不出时不暂停保存，所以这里不调 `resumeSavi
    （漏了的分支照样编码，但只改它时永远不触发保存）、`SettingsSnapshot` 的字段与初始化、`SettingsAccess.apply(_:)`。
 3. 不要在 `Global.swift` 声明 GenericID 键，也不要往 `UserDefaults.plist` 或 `registerUserDefaults()` 里加默认值；
    `movedKeysAreDeclaredOnlyInLyricsXSettings` 与 `registeredDefaultsCoverOnlyKeptKeys` 只管迁走的键，新键得靠自觉。
-4. 旧设置窗口要绑它的话（0006 之前），在 `LegacySettingsKey.all` 加一条（名字就是绑定用的键名）、在 `SettingsBindingKey` 加一个 case。
+4. 要在设置窗口里改它，在对应的页面加控件、把判断规则写进 `LyricsXSettings` 并测试、文案加进 `Localizable.xcstrings`，
+   见[设置窗口](SettingsWindow.md)「怎么写一页」。`LegacySettingsKey.all` 只列从 `UserDefaults` 迁来的键，新字段不加。
 5. 测试里有几处按「迁走的 66 个」写死：`theLegacyKeyTableCoversEveryFieldOnce` 数字段总数，`eachLegacyKeyIsTheOneGlobalSwiftDeclared`
    在冻结的旧声明清单里找每个字段。新字段不属于迁移，给这几处加一份「迁移之后新增的字段」名单，不要改冻结清单。
 6. 后台要读的，经 `\.settingsSnapshot`；主线程读写经 `\.settings`。
@@ -145,10 +146,10 @@ UIFoundation 0.53.1 读不出时不暂停保存，所以这里不调 `resumeSavi
     `Fixtures/RegisteredDefaultsBeforeSettingsMigration.plist`（分支切出时的 `UserDefaults.plist`）加上测试里抄下的代码注册规则，
     不随现在的 plist 变。
   - 旧键表：每个字段恰有一个旧键，键名与冻结清单 `KeyDeclarationsBeforeSettingsMigration.swift`（分支切出时 `Global.swift` 的声明）一致。
-  - 迁移、读不出时的改名、快照与 publisher、解码不碰 live 快照、绑定代理（两份 storyboard 的每个 `values.X` 都有对应条目）、
-    迁走的键不再在 app 里声明或注册。
+  - 迁移、读不出时的改名、快照与 publisher、解码不碰 live 快照、迁走的键不再在 app 里声明或注册。
+  - 设置窗口页面背后的规则、设置文案的本地化、旧窗口不再回来、状态菜单与显示层的订阅，见[设置窗口](SettingsWindow.md)「验证」。
   - 命令：`cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsXSettingsTests`。
-- **真实数据探针**：拿一台真机的 defaults 域跑一遍迁移，逐键比对迁移前后，再经绑定代理读回：
+- **真实数据探针**：拿一台真机的 defaults 域跑一遍迁移，逐键比对迁移前后：
 
   ```bash
   defaults export dev.JH.LyricsX /tmp/settings-domain.plist   # Release 用 com.JH.LyricsX
@@ -157,7 +158,7 @@ UIFoundation 0.53.1 读不出时不暂停保存，所以这里不调 `resumeSavi
       swift test --filter "LyricsXSettingsTests.realDefaults"
   ```
 
-  不设环境变量时两个探针自己跳过。有不一致的键会逐条列出。
+  不设环境变量时探针自己跳过。有不一致的键会逐条列出。
 - 后台读漏改的检查：临时给 app target 打开 `SWIFT_STRICT_CONCURRENCY=complete` 编一次，看涉及 `SettingsAccess` 的隔离诊断；
   Debug 下运行时的 `dispatchPrecondition` 是第二道关。
 
@@ -183,4 +184,5 @@ UIFoundation 0.53.1 读不出时不暂停保存，所以这里不调 `resumeSavi
 - [设置存储迁到 UIFoundation 的 PersistentSettings](../Evolutions/0036-settings-persistent-storage.md)（配套提案）
 - [0005 换快捷键库](../Evolutions/0005-keyboard-shortcuts-library-swap.md)（设置迁移第一步）、
   [0006 设置界面迁移到 SwiftUI](../Evolutions/0006-swiftui-settings.md)（第三步）
+- [设置窗口](SettingsWindow.md)：页面怎么读写模型
 - [歌词候选的排序](LyricsSourceOrdering.md)：排序模式那段更早的迁移

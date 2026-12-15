@@ -18,7 +18,7 @@ final class SearchLyricsWindowController: NSWindowController {
         super.init(window: window)
         applyChrome()
         // The setting through key-value observing, so a `defaults write` made
-        // in Terminal arrives as well as a change in the Lab pane; and the
+        // in Terminal arrives as well as a change on the Lab settings page; and the
         // window coming back from full screen or the Dock, where a change
         // waits.
         layoutObservation = Publishers.Merge3(

@@ -16,6 +16,11 @@ import AppKit
 /// Bindings find it by `name`, so `register()` has to run before the first
 /// binding that names it is made: at launch, and again (it only registers
 /// once) wherever code makes such a binding.
+///
+/// Nothing in the app binds colours any more: the settings window's pages
+/// and the views that show the colours read them from the settings model
+/// since proposal 0006. It stays with its tests until it is deleted or finds
+/// a use.
 public final class SecureColorUnarchiveTransformer: ValueTransformer {
     public static let name = NSValueTransformerName("LyricsXSecureColorUnarchiveTransformer")
 

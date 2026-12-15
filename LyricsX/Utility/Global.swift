@@ -101,8 +101,8 @@ extension NSStoryboard.SceneIdentifier {
 
 // MARK: - User Defaults
 
-// Only what stays in `UserDefaults`. The preferences the settings window, the
-// status menu and the Lab pane change live in `Settings` (LyricsXSettings),
+// Only what stays in `UserDefaults`. The preferences the settings window and
+// the status menu change live in `Settings` (LyricsXSettings),
 // stored in `Settings.json`; read them through `@Dependency(\.settings)` on
 // the main thread and `@Dependency(\.settingsSnapshot)` anywhere else. Their
 // old keys are not declared here, so nothing reads a value frozen at the
@@ -129,9 +129,9 @@ extension UserDefaults.DefaultsKeys {
 
     // Running state: what the app remembers about itself between launches,
     // not a choice made in the settings.
-    /// The Lab pane's line about the last translation, written from wherever
-    /// a translation ends. The stored name dates from when AI translation was
-    /// the only engine.
+    /// The Translation settings page's line about the last translation,
+    /// written from wherever a translation ends. The stored name dates from
+    /// when AI translation was the only engine.
     static let lyricsTranslationStatus = Key<String>("AILyricsTranslationStatus")
     static let isShowLyricsHUD = Key<Bool>("isShowLyricsHUD")
     static let appleMusicLyricsWindowPinned = Key<Bool>("AppleMusicLyricsWindowPinned")
@@ -201,10 +201,10 @@ extension UserDefaults.DefaultsKeys {
     /// runtime, so `defaults write` takes effect on the next frame.
     static let menuBarLyricsScrollFramesPerSecond = Key<Int>("MenuBarLyricsScrollFramesPerSecond")
     /// A `LyricsSearchPanelLayout` raw value, read and written through that
-    /// type; picked in the Lab pane, which writes it here rather than into
-    /// `Settings` because the panel follows a `defaults write` at once. A
-    /// switch for comparing the two layouts, removed with the layout that
-    /// loses.
+    /// type; picked on the Lab settings page, which writes it here rather
+    /// than into `Settings` because the panel follows a `defaults write` at
+    /// once. A switch for comparing the two layouts, removed with the layout
+    /// that loses.
     static let lyricsSearchPanelLayout = Key<String?>(LyricsSearchPanelLayout.userDefaultsKey)
 }
 

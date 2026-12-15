@@ -133,13 +133,13 @@ AppKit 为状态栏条目渲染的截图。macOS 26 起，系统菜单栏显示�
 
 ## 显示语言与目标语言（display language / target language）
 
-实验室页上两个容易混的语言设置：
+设置窗口「翻译」页上两个容易混的语言设置：
 
 - **显示语言**（`PreferredLyricsTranslationLanguage`）：歌词带着几种译文时，桌面歌词、歌词窗口、Apple Music 面板、
   小组件和 iTunes 导出显示哪一种，由 `Lyrics.displayTranslation(for:)` 一处决定。留空就取覆盖行数最多的那种。
   和翻译开没开、用哪个引擎无关。
 - **目标语言**（存储名 `AILyricsTranslationTargetLanguage`，代码里的键叫 `lyricsTranslationTargetLanguage`）：
-  翻译引擎把缺译文的行**翻成**哪种语言，两个引擎共用，在组框里设置，留空即 zh-Hans。存储名沿用只有 AI 翻译的时候，
+  翻译引擎把缺译文的行**翻成**哪种语言，两个引擎共用，和引擎在同一页设置，留空即 zh-Hans。存储名沿用只有 AI 翻译的时候，
   改名会丢掉已存的值。
 
 两者故意分开：目标语言只要填过就会写入，哪怕用户从没打开过翻译。拿它决定显示的话，只填过一次的人，歌词就换了
@@ -147,7 +147,7 @@ AppKit 为状态栏条目渲染的截图。macOS 26 起，系统菜单栏显示�
 
 ## 翻译引擎（translation engine）
 
-实验室页「歌词翻译」组框里「翻译」下拉框选的东西，`LyricsTranslationEngine`：关、**系统翻译**（`system`，用系统的
+设置窗口「翻译」页里「Translation」下拉框选的东西，`LyricsTranslationEngine`：关、**系统翻译**（`system`，用系统的
 Translation 框架在本机翻译，要求 macOS 26，只用已下载的语言）、**AI 翻译**（`ai`，发给 OpenAI 兼容端点）。
 同一时刻只有一个引擎在跑。存在设置模型的 `translation.lyricsTranslationEngine` 里；从 `UserDefaults` 迁移设置时，
 还没选过引擎的人按旧的 AI 开关（`AILyricsTranslationEnabled`）定下引擎。此后不再写回这个开关，降级回旧版本时
@@ -166,7 +166,7 @@ LyricsKit 读歌词文本用哪一套正则（`LyricsPatternEngine`）：`regexB
 
 判断两张图是不是同一张封面用的签名，`ArtworkFingerprint`：一个 64 位的 dHash（把图分成 9×8 格、比较相邻格子的亮度），
 加一个平均色。每格取的是那一块的平均亮度，所以同一张封面不论 1000 像素还是 100 像素的缩略图，指纹都几乎一样。
-两处用它：实验室「封面相似的歌词加分」给封面和正在播放的歌一致的歌词加分；歌词面板的高清封面在换上之前，
+两处用它：「歌词源」设置页的「封面相似的歌词加分」给封面和正在播放的歌一致的歌词加分；歌词面板的高清封面在换上之前，
 先用它确认联网找到的大图和播放器给的小图是同一张。判定规则（相差几位算同一张、什么时候还要比颜色）在
 `ArtworkFingerprintComparison`。详见[网易云高清封面的提案](Evolutions/0028-netease-panel-artwork.md)。
 

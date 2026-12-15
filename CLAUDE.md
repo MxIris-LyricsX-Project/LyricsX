@@ -53,7 +53,7 @@ override table, which track picked results belong to, the search panel's
 selection, when it searches again for a newly playing track and when its
 preview marks the playing line (`LyricsSearchPanelResults`), which of its two
 layouts the `LyricsSearchPanelLayout` key picks (split unless it says
-stacked; the Lab pane writes it), when a panel in a layout the key no longer
+stacked; the settings window's Lab page writes it), when a panel in a layout the key no longer
 picks is rebuilt in the one it does — at once, open or closed, but not while
 its window is in full screen or in the Dock (`LyricsSearchPanelLayoutSwitch`)
 — and what showing the panel does: only a closed panel, or a rebuilt one,
@@ -68,11 +68,13 @@ square) — how a result's score reads there with the boosts set apart and left
 out when they add nothing (`LyricsSearchResultScoreText`), which tags a result
 gets — inline time tags and Apple Music's syllable timing both count as word
 timing (`LyricsSearchResultFeatures`) — which source a result's service name
-names, for its colour dot (`ServiceID(serviceName:)`), how the colour
-preferences' bindings read their archived colours (`SecureColorUnarchiveTransformer`:
+names, for its colour dot (`ServiceID(serviceName:)`), how the old settings
+window's bindings read archived colours (`SecureColorUnarchiveTransformer`:
 what earlier versions saved reads back unchanged, what it writes still reads
 there, and anything but a colour reads as none instead of raising, as
-`NSSecureUnarchiveFromDataTransformer` would), what a search result dragged
+`NSSecureUnarchiveFromDataTransformer` would; nothing in the app uses it since
+proposal 0006 removed those bindings, and it stays with its tests until it is
+deleted or finds a use), what a search result dragged
 out of the panel leaves (`LyricsFilePromiseProvider`: the text ahead of the
 file promise on the pasteboard, a file under the name it is given in a
 folder, the LRC text in a text editor, a failed write handed back) and the
@@ -113,11 +115,22 @@ kept under: its UID, except that every AirPlay output shares one identifier,
 because Core Audio gives an AirPlay receiver a new UID for every connection,
 and the Apple Music token check (`AppleMusicTokenCheck`): only an authorized
 token lets Apple Music lyrics into the search, and the account's storefront
-shows as a region name in the user's language; and that the status row under
-the token field (`StatusMessageRowView`) settles in one layout pass, red on its
-first version, which fed the message's width back as its wrapping width and
-made AppKit give up on the Lab pane's constraints —
-and is fast and headless enough to run on every change. Its
+shows as a region name in the user's language; and that `StatusMessageRowView`,
+the status row the old Lab pane put under the token field, settles in one
+layout pass, red on its first version, which fed the message's width back as
+its wrapping width and made AppKit give up on the pane's constraints (the
+SwiftUI Apple Music page draws its own row, so the view has no user in the app
+any more and stays with its tests until it is deleted or finds a use) —
+and is fast and headless enough to run on every change. It also covers the
+rules behind the settings pages that need `LyricsXFoundation`'s types: the
+Lyrics Sources list (`LyricsSourceList`: rows drag only in a ranking mode that
+uses the order, and a mode still sets the old priority checkbox), the
+Translation page's engine menu, "Configure…" and "Download…"
+(`LyricsTranslationSettingsPolicy`, the system version a parameter), the Apple
+Music token status row (`AppleMusicTokenStatus`), and the AI translation sheet
+(`AILyricsTranslationSettingsForm`: the key bound to the endpoint's host, a
+blank key field keeping the saved key, "Save and Test", against an in-memory
+Keychain). Its
 `AudioOutputDeviceProbes` read this Mac's real Core Audio devices and print
 them; run them while a HomePod is the output to see what Core Audio makes of
 AirPlay on a new macOS release (why, and how to tell whether the UIDs still
@@ -284,13 +297,13 @@ swift test --filter StatusItemTextParityProbes
 # as often and in steps as fine as MarqueeLabel's animation, for less CPU.
 swift test --filter "StatusItemIdleRedrawProbes|StatusItemScrollCostProbes"
 
-# The Lab's karaoke progress (MenuBarKaraokeProgressEnabled, macOS 26+), in
+# The Menu Bar page's karaoke progress (menuBarKaraokeProgressEnabled, macOS 26+), in
 # the probe host offscreen (~1 s): a line with progress is the accent-coloured
 # drawing up to one pixel edge and the plain one after it, an unsung line is
 # the plain line pixel for pixel, the measured characters sit on the drawn ink,
 # the progress stops while paused, right-to-left lines show none, which
-# filled from the left ran backwards, and a custom colour (the Lab's colour
-# well) draws red ink and goes back to the accent drawing pixel for pixel. The cost probe sings a line in a real
+# filled from the left ran backwards, and a custom colour (the Menu Bar page's colour
+# picker) draws red ink and goes back to the accent drawing pixel for pixel. The cost probe sings a line in a real
 # status item (~15 s): one-device-pixel steps, never above the 60 fps cap; CPU
 # is printed only. KaraokeLineTimingTests in LyricsXFoundationTests cover
 # how much of a line its inline time tags say is sung.
@@ -393,21 +406,31 @@ caches widget descriptors by version, and a Debug build's never changes.
 `LyricsXSettingsTests` covers `LyricsXSettings`: that every field's default is
 what `UserDefaults` gave the app before the move (against a frozen copy of the
 old `UserDefaults.plist` in `Tests/LyricsXSettingsTests/Fixtures/`), the table
-of old key names the migration and the bindings go through, the migration and
-what it does with a file it cannot read, the snapshot and its publishers, the
-Cocoa Bindings proxy (every `values.X` in the two storyboards has an entry),
-and that no moved key is declared or registered in the app again. Headless and
-under a second; run it on any change to the settings layer, to a storyboard
-binding, or to `Global.swift`'s keys. It needs the sibling checkouts, because
-the dependencies it brings are resolved against them:
+of old key names the migration goes through, the migration and what it does
+with a file it cannot read, the snapshot and its publishers, and that no moved
+key is declared or registered in the app again. It also holds the rules behind
+the settings window's pages, one suite per rule (`PreferredPlayerPolicyTests`,
+`ShortcutConflictPolicyTests`, `FilterKeywordListTests`,
+`GeneralSettingsPageTests`, `MenuBarKaraokeProgressPolicyTests`,
+`ArchivedColorBindingTests` and the rest), and three guards that read the
+repository as text: `SettingsLocalizationTests` (every string under
+`LyricsX/Settings/` is an English-source key of `Localizable.xcstrings` with
+simplified and traditional Chinese, and the translations carried over from the
+old window are still there), `OldSettingsWindowRemovalTests` (no storyboard,
+view controller or bindings proxy of the old window comes back), and
+`SettingsSubscriptionTests` (the status menu's two switches, the desktop
+lyrics, the lyrics window and the Touch Bar follow the snapshot). Headless and
+under a second; run it on any change to the settings layer, to anything under
+`LyricsX/Settings/`, to a settings string, or to `Global.swift`'s keys. It
+needs the sibling checkouts, because the dependencies it brings are resolved
+against them:
 
 ```bash
 cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsXSettingsTests
 
 # Migrate a real installation's preferences and compare every moved key with
-# what went in, then read them back through the bindings proxy: export a
-# domain first (the Debug build's here). Both probes skip themselves when the
-# variable is unset.
+# what went in: export a domain first (the Debug build's here). The probe
+# skips itself when the variable is unset.
 defaults export dev.JH.LyricsX /tmp/settings-domain.plist
 cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 \
     LYRICSX_SETTINGS_MIGRATION_DOMAIN=/tmp/settings-domain.plist \
@@ -643,18 +666,18 @@ Setting evaluation order (high overrides low): target xcconfig → project xccon
 - **LyricsXFoundation** (local package in `LyricsXPackage/`) — re-export wrapper (`@_exported import LyricsKit`) plus small shared extensions (`PlaybackState.lyricsDisplayTime`, `MusicTrack.resolvedArtwork`), the pure policies, and a few AppKit views the app uses — including `MenuBarMarqueeLabel`, the menu bar lyric line on macOS 26+, and `TitleAlignedMenuItemView`, the status menu's lyrics offset row
 - **AppleMusicLyricsPanel** (local package target in `LyricsXPackage/`) — the Apple Music-style lyrics panel: CALayer karaoke engine, panel view controller, gradient background. Extracted from the app target so it builds and probe-tests standalone (`swift test --filter LineEmphasisProbes`). All app coupling flows through one injection seam, `AppleMusicLyrics.HostEnvironment` (player, translation policy, lyric time delay), installed by the app-side glue
 - **UIFoundation** (`Mx-Iris/UIFoundation`, `from: "0.53.1"`, the release the settings layer is written against) — AppKit widgets and helpers used by the app and by `AppleMusicLyricsPanel`, whose scrubber is UIFoundation's `PlaybackSlider`, and the settings store (`UIFoundationSettings`: `PersistentSettings`, `SettingsStore`) that `LyricsXSettings` is built on. 0.53.1 requires FrameworkToolbox 0.19.0 or later, so resolving it moves FrameworkToolbox past the `from: "0.14.0"` the package declares. Two traits are on, in both the Xcode project's package reference and `LyricsXPackage/Package.swift`: `Settings`, without which `UIFoundationSettings` is not compiled at all, and `AppleInternal`, which compiles in the private plus-lighter filter that gives the bar Music's colours, and without it the bar silently blends normally, a little darker. Check for `-DAppleInternal` in the build log, and delete the DerivedData of any build made before a trait change — Xcode's incremental build keeps passing the old `-D` flags. The trait also makes AppKit's private headers, which UIFoundation re-exports, visible to the whole app module: a property named like a private AppKit one stops compiling, which is why `ScrollLyricsView` has a `lyricsViewDelegate` rather than a `delegate`. It also embeds FrameworkToolbox's `ObjCRuntimeToolbox.framework` (about 450 KB) in the app. AppKitPlus, which supplied the scrubber before, is no longer a dependency
-- **LyricsXSettings** (local package target in `LyricsXPackage/`, Swift 6 language mode) — the preferences the settings window, the status menu and the Lab pane change: a `PersistentSettings` model, `Settings`, with one struct branch per settings page (`general`, `desktopLyrics`, `lyricsWindow`, `menuBar`, `filter`, `lyricsSources`, `translation`, `lab`), stored in `~/Library/Application Support/<bundle identifier>/Settings.json` (`com.JH.LyricsX` for Release, `dev.JH.LyricsX` for Debug). Main-thread code reaches it through `@Dependency(\.settings)` and is the only code that writes it; code on any other queue reads `@Dependency(\.settingsSnapshot)`, a locked copy refreshed before each write returns, and subscribes through its `publisher(for:)`. The first launch without the file migrates the user's values from `UserDefaults` once (`SettingsAccess.load`, called from `applicationDidFinishLaunching`). Until the settings window moves to SwiftUI (proposal 0006), its Cocoa Bindings go through `SettingsBindingController` / `SettingsBindingValues`, which present the model under the old `UserDefaults` key names, and code bindings use `bind(_:toSetting:)`. Data tables, running state, old keys kept for a downgrade, the system's language keys and the hidden switches stay in `UserDefaults`, declared in `Global.swift`. It re-exports `Dependencies`, so the app needs no package reference of its own for swift-dependencies; MetaCodable is the other dependency it alone brings. Why it is built this way, and what adding a setting takes, is in `Documentations/Internal/SettingsStorage.md`
+- **LyricsXSettings** (local package target in `LyricsXPackage/`, Swift 6 language mode) — the preferences the settings window and the status menu change: a `PersistentSettings` model, `Settings`, with eight struct branches (`general`, `desktopLyrics`, `lyricsWindow`, `menuBar`, `filter`, `lyricsSources`, `translation`, `lab`; the Apple Music page's fields are in `lyricsSources`, the shortcuts stay in KeyboardShortcuts' own storage), stored in `~/Library/Application Support/<bundle identifier>/Settings.json` (`com.JH.LyricsX` for Release, `dev.JH.LyricsX` for Debug). Main-thread code reaches it through `@Dependency(\.settings)` and is the only code that writes it; code on any other queue reads `@Dependency(\.settingsSnapshot)`, a locked copy refreshed before each write returns, and subscribes through its `publisher(for:)`. The first launch without the file migrates the user's values from `UserDefaults` once (`SettingsAccess.load`, called from `applicationDidFinishLaunching`). The settings window's pages bind to the live model through `@Setting` (UIFoundation's `AppSettings`); the status menu's two switches (`MenuItemSwitch`) and the desktop lyrics, the lyrics window and the Touch Bar follow it through the snapshot's publishers. The pure rules behind the pages live here too, under `Policies/`, with their tests. Data tables, running state, old keys kept for a downgrade, the system's language keys and the hidden switches stay in `UserDefaults`, declared in `Global.swift`. It re-exports `Dependencies`, so the app needs no package reference of its own for swift-dependencies; MetaCodable is the other dependency it alone brings. Why it is built this way, and what adding a setting takes, is in `Documentations/Internal/SettingsStorage.md`
 
 ### App Internal Structure (`LyricsX/`)
 
 The app uses a **Combine-driven reactive architecture** with shared singletons:
 
-- **`Component/`** — Core singletons: `AppController` (central lyrics search/management hub), `AppDelegate`, `SelectedPlayer` (player adapter). `AppController` listens for track changes via Combine publishers, runs async lyrics searches (`AsyncSequence`), and distributes results to display layers. `AITranslationService` is the Labs AI translation client: the Keychain credential store and the OpenAI-compatible request loop; its pure policies are `AILyricsTranslationPolicy` in `LyricsXFoundation`. The Apple Music and Musixmatch tokens live in the Keychain too, through `LyricsSourceTokenStore`, which moves a token still in the old plain-text preference on its first read. The other engine, System Translation (macOS 26+), is `SystemLyricsTranslator` in `LyricsXFoundation`; `AppController` runs whichever `LyricsTranslationEngine` the Lab pane picked, and the pane's language download prompt comes from `SystemTranslationLanguageDownloader`, an invisible SwiftUI `translationTask` — the only public way to ask for a download.
+- **`Component/`** — Core singletons: `AppController` (central lyrics search/management hub), `AppDelegate`, `SelectedPlayer` (player adapter). `AppController` listens for track changes via Combine publishers, runs async lyrics searches (`AsyncSequence`), and distributes results to display layers. `AITranslationService.swift` is the AI translation client: the Keychain credential store (`AILyricsTranslationCredentialStore`) and the OpenAI-compatible request loop (`OpenAICompatibleLyricsTranslator`); its pure policies are `AILyricsTranslationPolicy` in `LyricsXFoundation`. The Apple Music and Musixmatch tokens live in the Keychain too, through `LyricsSourceTokenStore`, which moves a token still in the old plain-text preference on its first read. The other engine, System Translation (macOS 26+), is `SystemLyricsTranslator` in `LyricsXFoundation`; `AppController` runs whichever `LyricsTranslationEngine` the settings window's Translation page picked, and the page's language download prompt comes from `SystemTranslationLanguageDownloader` (in `Settings/`), an invisible SwiftUI `translationTask` — the only public way to ask for a download.
 - **`AppleMusicLyrics/`** — App-side glue for the `AppleMusicLyricsPanel` package target: just `AppleMusicLyricsWindowController`, which owns the panel window (frame autosave, pin button, HUD lifecycle), installs `AppleMusicLyrics.HostEnvironment`, and injects `AppController`'s lyrics publishers into the panel. The engine itself lives in `LyricsXPackage/Sources/AppleMusicLyricsPanel/`.
 - **`Controller/`** — Display controllers: `KaraokeLyricsController` (desktop karaoke overlay), `MenuBarLyricsController` (menu bar text: `MenuBarMarqueeLabel` on macOS 26+, MarqueeLabel before), `TouchBarLyricsController`
 - **`LyricsHUD/`** — Floating lyrics panel (`LyricsHUDViewController`)
-- **`Preferences/`** — Preference pane ViewControllers (General, Display, Filter, Shortcut, Source, Lab)
-- **`Search/`** — The Search Lyrics panel, built in code: `SearchLyricsViewController` holds the logic and one set of controls, which `SearchLyricsSplitLayout` (the default: the system sidebar with the search fields and results) or `SearchLyricsStackedLayout` arranges, as the Lab pane's Search Lyrics layout setting (the `LyricsSearchPanelLayout` key) picks; the panel follows a change at once, a `defaults write` included. Why it is built this way, and what to check by hand after changing it, is in `Documentations/Internal/SearchLyricsPanel.md`
+- **`Settings/`** — The settings window, in SwiftUI on UIFoundation's `SettingsWindowController`: `LyricsXSettingsWindowController` (activates the app when shown, builds the ten pages, `show(page:)`) and `SettingsPageIdentifier` (the page ids, in sidebar order: `general`, `desktopLyrics`, `lyricsWindow`, `menuBar`, `shortcuts`, `lyricsSources`, `filter`, `translation`, `appleMusic`, `lab`); one view per page in `Pages/`, written as `SettingsForm` sections bound through `@Setting(\.branch)` (`typealias Setting<Value> = AppSettings<LyricsXSettings.Settings, Value>`); the three sheets in `Sheets/`; `Controls/FontPickerButton`. A page only writes the model: side effects such as rebuilding the lyrics manager or the helper login item come from subscribers to the snapshot. Debug builds take `-LyricsXOpenSettingsPage <id>`, which opens the window on that page at launch, for screenshots. How to write a page, the localization rules and the manual check list are in `Documentations/Internal/SettingsWindow.md`
+- **`Search/`** — The Search Lyrics panel, built in code: `SearchLyricsViewController` holds the logic and one set of controls, which `SearchLyricsSplitLayout` (the default: the system sidebar with the search fields and results) or `SearchLyricsStackedLayout` arranges, as the Search Lyrics layout setting on the settings window's Lab page (the `LyricsSearchPanelLayout` key) picks; the panel follows a change at once, a `defaults write` included. Why it is built this way, and what to check by hand after changing it, is in `Documentations/Internal/SearchLyricsPanel.md`
 - **`View/`** — Custom views: `KaraokeLabel`, `KaraokeLyricsView`, `ScrollLyricsView` (from a storyboard, or in code through `init(frame:)`)
 - **`Utility/`** — Global constants (`Global.swift`, which also declares the GenericID keys that stay in `UserDefaults` — preferences are not among them, they live in `LyricsXSettings`), extensions, Combine utilities (`CXExtensions/`)
 
@@ -689,9 +712,9 @@ pool. Why, and how to catch a miss with Thread Sanitizer, is in
 
 ### Localization
 
-- Managed via `.xcstrings` (Xcode String Catalogs) and legacy `.strings` files
-- BartyCrouch (`.bartycrouch.toml`) syncs storyboard strings
-- Crowdin (`crowdin.yml`) for collaborative translation
+- Managed via `.xcstrings` (Xcode String Catalogs): `Localizable.xcstrings` for code and the SwiftUI settings pages, `mul.lproj/Main.xcstrings` for `Main.storyboard` (keyed by object ID), `InfoPlist.xcstrings`. There is no sync tool and no translation service; BartyCrouch and Crowdin were removed in 2026-06.
+- Settings strings live in `Localizable.xcstrings`, keyed by their English source text; no separate table.
+- New or reworded strings get simplified and traditional Chinese only (`zh-Hans`, `zh-Hant`), inserted by hand in `localizedStandardCompare` order: `xcodebuild` does not sync the catalog, and `xcstringstool sync` mislabels entries stale. Do not reword an English string whose meaning does not change — the other locales' translations hang on it. `SettingsLocalizationTests` checks the settings strings.
 
 ### Local Development with Dependencies
 

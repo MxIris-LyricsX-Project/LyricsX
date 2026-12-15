@@ -59,7 +59,7 @@ func anUnknownStoredEngineFallsBackToTheOldAISwitch() {
 
 @Test(arguments: ["", "  "])
 func aTargetLanguageNeverSetIsSimplifiedChinese(stored: String) {
-    // The default the Lab pane shows as the field's placeholder.
+    // The default the Translation settings page shows as the field's placeholder.
     #expect(AILyricsTranslationPolicy.resolvedTargetLanguage(stored) == "zh-Hans")
 }
 

@@ -2,7 +2,7 @@ import Foundation
 
 /// How the Search Lyrics panel lays itself out.
 ///
-/// Picked in the Lab pane, or with `defaults write` under `userDefaultsKey`;
+/// Picked on the Lab settings page, or with `defaults write` under `userDefaultsKey`;
 /// the panel follows a change at once, so the two layouts can be compared
 /// side by side.
 public enum LyricsSearchPanelLayout: String, CaseIterable, Sendable {

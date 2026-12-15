@@ -7,7 +7,7 @@
 - **所属愿景**: 无
 - **关联提案**: [0005 换快捷键库](0005-keyboard-shortcuts-library-swap.md)（设置迁移第一步，留下「同一组合录给两项」的拦截）；[0036 设置存储迁到 PersistentSettings](0036-settings-persistent-storage.md)（第二步，本提案用它的模型，并删掉它为旧窗口留的绑定代理层）
 - **实现分支 / PR**: `feature/swiftui-settings`
-- **配套文档**: 待定 —— 落地时登记实现说明的链接
+- **配套文档**: [实现说明：设置窗口](../Internal/SettingsWindow.md)
 - **网页版**: 同目录同名的 `.html`
 
 ## 摘要
@@ -221,6 +221,8 @@
 | `CLAUDE.md` | 修改 | Preferences 一节改为 Settings；Localization 一节去掉 Crowdin / BartyCrouch | 指令随改动同步 | 13 |
 | `Documentations/Internal/SettingsWindow.md` | 新增 | 实现说明：分页、页面写法、启动参数、手工检查清单 | 维护者 | 13 |
 | `Documentations/Internal/SettingsStorage.md` | 修改 | 删掉「过渡期的旧设置窗口」一节 | 代理层已删 | 13 |
+| `Documentations/Internal/PreferenceWindowSizing.md` | 修改 | 改成指向新说明的短指针，写明全文从 git 历史取回 | 旧窗口已删，0018、0020 还链到它 | 13 |
+| `README.md`、`AGENTS.md`、`Documentations/LyricsTranslation.md`、`Glossary.md` 与几份实现说明、代码注释 | 修改 | 「Preferences > Lab > …」等旧路径改成新页名 | 文档随改动同步 | 13 |
 | `Documentations/README.md`、`Documentations/Evolutions/README.md` | 修改 | 登记 | 索引 | 13 |
 
 ## 架构图
@@ -518,11 +520,12 @@ C1. **检查点：10 页都是 SwiftUI，旧的视图控制器不再被引用**�
    - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（111 + 362 个，守卫与接线测试在旧代码上失败）；`rg 'SettingsBindingValues|bind\(.*toSetting:|Preferences.storyboard' LyricsX LyricsXPackage` → 0 处。
      截图 shortcuts：窗口 820×502，10 个录制器不用滚动。
      要你看：状态菜单两个勾选跟着设置与快捷键变、点击能切换；桌面歌词颜色、字体、竖排、注音、可拖动，歌词窗口字体与颜色跟着设置变
-13. **文档** —— 步骤 13 的行
+13. **文档**（完成） —— 步骤 13 的行
    - 依赖：步骤 12
    - 行为：claudeMdDescribesTheSettingsWindow；implementationNoteListsTheManualChecks
    - 验收：文档里提到的类型、文件、启动参数都能在代码里找到（`rg` 逐个核对）
-   - 证据：
+   - 证据：新实现说明与 CLAUDE.md、AGENTS.md、Documentations 改动行里的 229 个反引号名字逐个 `rg`：都在代码里，或是文件名、测试文件、有意提到的外部名称；
+     顺带改正 CLAUDE.md 旧有的一处错名（`AITranslationService` 是文件不是类型）。`SettingsWindow.md` 的手工检查清单 25 条，取自各步的「要你看」
 
 C2. **检查点：整体** —— 依赖：步骤 12、13
    - 验收：Debug 与 Release 构建、`LyricsXSettingsTests` 退出码 0；10 页截图；要你看：实现说明里的手工检查清单逐项过一遍
@@ -599,3 +602,5 @@ C2. **检查点：整体** —— 依赖：步骤 12、13
 | 2026-12-15 | 步骤 12：状态菜单两项由 `MenuItemSwitch`（放 `LyricsXFoundation`）按 storyboard 已有的 tag 找到，勾选来自快照、点击写回设置 | Main.storyboard 不再绑定任何设置。 |
 | 2026-12-15 | 步骤 12：`StatusMessageRowView`、`SecureColorUnarchiveTransformer` 只剩各自的测试，这一步不删 | 记为后续项。 |
 | 2026-12-15 | 步骤 12：`LegacySettingsKey` 只留迁移与比对要用的部分；`existingTranslationsCarryOver` 改为 `carriedOverTranslationsStayInTheCatalog` | 旧目录已删，测试改为核对新目录里的译文仍在。 |
+| 2026-12-15 | 步骤 13：旧尺寸说明 `PreferenceWindowSizing.md` 改成短指针，不删 | 0018 与 0020 链到它，提案不改。术语表不加新词：代码没有引入项目自造的术语。 |
+| 2026-12-15 | 步骤 13：历史记录不改（`docs/superpowers/`、其他提案、`ReleaseNotes/`、`ReviewDecisions.md`、`Reviews/CodebaseAudits/`） | 它们记的是当时的状态。 |
