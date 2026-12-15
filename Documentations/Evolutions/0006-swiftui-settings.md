@@ -211,6 +211,7 @@
 | `LyricsX/Settings/LegacyPreferencePane.swift` | 删除 | 旧页全部有了新家 | 过渡结束 | 9 |
 | `LyricsX/Supporting Files/Localizable.xcstrings` | 修改 | 设置文案按英文原文作键并入，搬入现有译文 | 本地化 | 11 |
 | `/tmp` 下的一次性迁移脚本 | 新增，不入库 | 对象 ID → 原文 → 合并 | 本地化 | 11 |
+| `LyricsXPackage/Tests/LyricsXSettingsTests/SettingsLocalizationTests.swift` | 新增 | 设置页每条文案都有英文原文键与简繁中文；旧窗口的译文都已搬过来；快捷键标签用 Settings 措辞 | 本地化可测 | 11 |
 | `LyricsX/Supporting Files/Base.lproj/Preferences.storyboard`、`mul.lproj/Preferences.xcstrings`、`LyricsX/Preferences/*`、`LyricsX/View/FontSelectTextField.swift` | 删除 | 旧窗口 | 收尾 | 12 |
 | `LyricsXPackage/Sources/LyricsXSettings/SettingsBindingValues.swift`、`LegacySettingsKey.swift`（绑定部分） | 删除 / 修改 | 绑定代理层 | 0036 后续项 | 12 |
 | `LyricsX/Controller/KaraokeLyricsController.swift`、`LyricsX/LyricsHUD/LyricsHUDViewController.swift`、`LyricsX/Controller/TouchBarLyricsController.swift`、`LyricsX/Utility/Observation.swift` | 修改 | 代码绑定改订阅快照 publisher | 删代理层 | 12 |
@@ -499,11 +500,13 @@ C1. **检查点：10 页都是 SwiftUI，旧的视图控制器不再被引用**�
    - 验收：构建退出码 0；要你看：三张表各打开一次、改一项、关闭后再打开仍在
    - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXFoundationTests|LyricsXSettingsTests` → 退出码 0（362 + 123 个通过，新测试占位下失败）；`presentLegacySheet` 已无引用。
      要你看：AI 设置换主机后密钥框清空、非 HTTPS 报错、「保存并测试」后翻译页报结果；允许的 App 增删即存；偏移表改一行留在原位、改成 0 消失、多选删除
-11. **本地化迁移** —— 步骤 11 的行
+11. **本地化迁移**（完成） —— 步骤 11 的行
    - 依赖：步骤 10
    - 行为：everySettingsStringHasAnEnglishSourceKey；existingTranslationsCarryOver；theSettingsWindowShortcutLabelSaysSettings（「Show / Hide preferences window:」改为 Settings 措辞，其他语言沿用原译文，与菜单项一样）
    - 验收：脚本与冲突清单先给用户看，用户同意后再跑；跑完的报告 → 搬入条数、冲突、缺失；以中文运行截图一页（`-AppleLanguages '(zh-Hans)'`）
-   - 证据：
+   - 证据：用户批准后运行，`--write` 前的报告：14 种语言各补 81 条共 1134 条，冲突 7 处全部有裁决，0 处留空；写入后逐项核对只新增译文、没有改动已有译文。
+     MacBook：`LyricsXFoundationTests|LyricsXSettingsTests` → 退出码 0（362 + 126 个），`existingTranslationsCarryOver` 写入前缺 1134 条、写入后通过；Debug 构建 `BUILD SUCCEEDED`。
+     截图：MacBook 本身是简体中文（C1 的 10 张）；另以 `-AppleLanguages '(ja)'` 打开快捷键页，搬过来的日语标签都在，只有新页标题是英文
 12. **删旧窗口与绑定代理层** —— 步骤 12 的行
    - 依赖：步骤 11
    - 行为：noStoryboardOrViewControllerOfTheOldWindowRemains；statusMenuTogglesFollowTheModel；karaokeAndLyricsWindowStyleFollowTheModel
@@ -584,3 +587,5 @@ C2. **检查点：整体** —— 依赖：步骤 12、13
 | 2026-12-15 | C1：窗口内容宽度保持 820 pt，最小内容高度在第 12 步调大，并改掉「旧页换掉后再定」的注释 | 10 页截图里 820 宽合适；默认 452 高让快捷键与过滤页一打开就要滚动。 |
 | 2026-12-15 | 步骤 10：旧的三个 AppKit 表文件留到第 12 步删 | 旧通用页与旧实验室页还在编译并引用它们。 |
 | 2026-12-15 | 步骤 10：AI 设置的三项一次写回、校验红字放在底部按钮旁；偏移多选删除一次写入；「添加当前播放」照旧不设超时 | 与旧行为一致或更稳；超时不在本提案范围。 |
+| 2026-12-15 | 步骤 11：迁移脚本经用户批准后运行；「Write lyrics to iTunes:」的阿拉伯、德、法、荷、葡语用旧快捷键页的译文 | 用户定的：更贴近原意，和已定的简体译文同源。「Font:」的葡语取真正翻译过的那条。 |
+| 2026-12-15 | 步骤 11：改名映射还带上旧窗口标题「Preferences」→「Settings」与「Hightlight:」→「Highlight:」；快捷键标签改为「Show / Hide settings window:」 | 意思没变的改名保住其他语言的旧译文，与第 1 步的菜单项一致。 |

@@ -35,7 +35,7 @@ struct ShortcutSettingsPage: View {
             (.searchLyrics, String(localized: "Search lyrics:", comment: "Shortcuts settings page: label of a shortcut recorder.")),
             (.nextLyricsCandidate, String(localized: "Switch to next lyrics candidate:", comment: "Shortcuts settings page: label of a shortcut recorder.")),
             (.wrongLyrics, String(localized: "Mark as wrong lyrics:", comment: "Shortcuts settings page: label of a shortcut recorder.")),
-            (.togglePreferences, String(localized: "Show / Hide preferences window:", comment: "Shortcuts settings page: label of a shortcut recorder.")),
+            (.togglePreferences, String(localized: "Show / Hide settings window:", comment: "Shortcuts settings page: label of a shortcut recorder.")),
         ]
     }
 
