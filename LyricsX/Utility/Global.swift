@@ -5,7 +5,6 @@ import LyricsXFoundation
 import LyricsXSettings
 import MusicPlayer
 
-let fontNameFallbackCountMax = DesktopLyricsFontFallbackPolicy.maximumFallbackCount
 // 7 days. after this period of time since the app built, the app is not considered as "in review".
 let masReviewPeriodLimit: TimeInterval = 60 * 60 * 24 * 7
 
@@ -22,8 +21,6 @@ let lyricsXSharedSuiteName = "com.JH.LyricsX.shared"
 let lyricsXHelperIdentifier = "com.JH.LyricsXHelper"
 let lyricsXErrorDomain = "com.JH.LyricsX"
 #endif
-
-let crowdinProjectURL = URL(string: "https://crowdin.com/project/lyricsx")!
 
 let defaults = UserDefaults.standard
 // Two distinct shared channels, deliberately kept separate:
@@ -185,9 +182,9 @@ extension UserDefaults.DefaultsKeys {
     /// Keychain. Only `LyricsSourceTokenStore` reads it, to move a token still here.
     static let appleMusicMediaUserToken = Key<String?>("AppleMusicMediaUserToken")
 
-    // The system's keys: the General pane's language choice sets the app's
-    // `AppleLanguages`, which AppKit reads at launch, and remembers the choice
-    // beside it.
+    // The system's keys: the General settings page's language choice sets
+    // the app's `AppleLanguages`, which AppKit reads at launch, and remembers
+    // the choice beside it.
     static let appleLanguages = Key<[String]>("AppleLanguages")
     static let selectedLanguage = Key<String?>("SelectedLanguage")
 

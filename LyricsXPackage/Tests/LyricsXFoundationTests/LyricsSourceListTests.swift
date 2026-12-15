@@ -61,17 +61,13 @@ func switchingARowKeepsWhatANewerBuildSwitchedOff() {
 }
 
 /// A build from before the ordering modes reads only the old checkbox, so
-/// choosing a mode still sets it to the nearest equivalent; and the seeding
-/// of the mode from the checkbox (`UserDefaultsMigrator`) reads the two states
-/// it has back as the modes that wrote them.
+/// choosing a mode still sets it to the nearest equivalent. That the page
+/// writes it, and that `UserDefaultsMigrator` seeds the mode from it as the
+/// mode that writes the same state back, is read from the app's source in
+/// `LyricsXSettingsTests` (`LyricsSourceOrderingModeLegacyKeyTests`).
 @Test
 func orderingModeStillWritesTheLegacyKey() {
     #expect(LyricsSourceOrderingMode.qualityOnly.legacySourcePriorityEnabled == false)
     #expect(LyricsSourceOrderingMode.sourceFirst.legacySourcePriorityEnabled == true)
     #expect(LyricsSourceOrderingMode.qualityFirstSourceTieBreak.legacySourcePriorityEnabled == false)
-
-    for mode in [LyricsSourceOrderingMode.qualityOnly, .sourceFirst] {
-        let seededMode: LyricsSourceOrderingMode = mode.legacySourcePriorityEnabled ? .sourceFirst : .qualityOnly
-        #expect(seededMode == mode)
-    }
 }

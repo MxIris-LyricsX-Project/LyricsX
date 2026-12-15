@@ -140,11 +140,11 @@ app 调 `WidgetCenter.shared.reloadAllTimelines()` 之后，系统里负责小�
 
 **以后要让小组件能用不同方式显示，也加在 app 里，经快照传过去**，不要再给小组件加配置 intent。
 
-- **显示不显示译文，跟随 app 的「Prefer bilingual lyrics」**（`PreferBilingualLyrics`），和桌面歌词、歌词面板一致。
+- **显示不显示译文，跟随 app 的「Prefer bilingual lyrics」**（`general.preferBilingualLyrics`），和桌面歌词、歌词面板一致。
   app 写快照时把它写进 `LyricsWidgetData.showsTranslation`。改这个设置算一次「显示设置变了」，0.3 秒后刷新。中文
   环境下这个设置默认开着（`AppDelegate` 注册默认值时按系统语言定），原来小组件默认不显示译文，所以这些用户升级后，
   小组件会开始显示译文。
-- **显示哪一种译文，跟随 app 的「显示语言」**（设置的「翻译」页，`PreferredLyricsTranslationLanguage`）：app 写快照时调
+- **显示哪一种译文，跟随 app 的「显示语言」**（设置的「翻译」页，`translation.preferredLyricsTranslationLanguage`）：app 写快照时调
   `Lyrics.displayTranslation(for:)`，和桌面歌词、歌词面板用的是同一处。填了显示语言，就只取这种语言的译文，不带语言
   代码的译文不显示；没填，就取覆盖行数最多的那种语言，一样多时取语言代码排在前面的，某一行没有这种译文时再退到不带
   代码的那份。网易云、QQ 音乐、酷狗的译文常常不带代码，这一步退路不能省：原来只取带代码的，小组件从来显示不出它们。

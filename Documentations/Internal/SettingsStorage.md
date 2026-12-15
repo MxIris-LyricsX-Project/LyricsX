@@ -149,7 +149,8 @@ UIFoundation 0.53.1 读不出时不暂停保存，所以这里不调 `resumeSavi
   - 迁移、读不出时的改名、快照与 publisher、解码不碰 live 快照、迁走的键不再在 app 里声明或注册。
   - 设置窗口页面背后的规则、设置文案的本地化、旧窗口不再回来、状态菜单与显示层的订阅，见[设置窗口](SettingsWindow.md)「验证」。
   - 命令：`cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsXSettingsTests`。
-- **真实数据探针**：拿一台真机的 defaults 域跑一遍迁移，逐键比对迁移前后：
+- **真实数据探针**：拿一台真机的 defaults 域跑一遍迁移，逐键比对迁移前后（`realDefaultsMigrationProbe`）；再照启动时的做法
+  经 `SettingsAccess.load` 载入一个临时的 `Settings.json`，在模型、快照和写出的文件里各比一遍（`realDefaultsLoadProbe`）：
 
   ```bash
   defaults export dev.JH.LyricsX /tmp/settings-domain.plist   # Release 用 com.JH.LyricsX

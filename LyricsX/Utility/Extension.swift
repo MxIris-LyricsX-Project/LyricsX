@@ -93,15 +93,6 @@ extension Settings.DesktopLyrics {
     }
 }
 
-extension Settings.LyricsWindow {
-    var lyricsWindowFont: NSFont {
-        return LyricsHUDWindowConfiguration.textFont(
-            named: lyricsWindowFontName,
-            size: CGFloat(lyricsWindowFontSize)
-        )
-    }
-}
-
 extension SettingsSnapshotReader {
     var lyricsDefaultSavingDirectory: URL {
         let userPath = String(cString: getpwuid(getuid()).pointee.pw_dir)

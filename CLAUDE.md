@@ -429,8 +429,11 @@ against them:
 cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsXSettingsTests
 
 # Migrate a real installation's preferences and compare every moved key with
-# what went in: export a domain first (the Debug build's here). The probe
-# skips itself when the variable is unset.
+# what went in, then load the same domain the way a launch does
+# (SettingsAccess.load into a Settings.json of the probe's own) and compare
+# them again in the model, the snapshot and the file: export a domain first
+# (the Debug build's here). Both probes skip themselves when the variable is
+# unset.
 defaults export dev.JH.LyricsX /tmp/settings-domain.plist
 cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 \
     LYRICSX_SETTINGS_MIGRATION_DOMAIN=/tmp/settings-domain.plist \

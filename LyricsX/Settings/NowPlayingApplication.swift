@@ -61,7 +61,7 @@ struct NowPlayingApplication: Hashable {
         hasher.combine(bundleIdentifier)
     }
 
-    static func == (lhs: NowPlayingApplication, rhs: NowPlayingApplication) -> Bool {
-        return lhs.bundleIdentifier == rhs.bundleIdentifier
+    static func == (leftApplication: NowPlayingApplication, rightApplication: NowPlayingApplication) -> Bool {
+        return leftApplication.bundleIdentifier == rightApplication.bundleIdentifier
     }
 }

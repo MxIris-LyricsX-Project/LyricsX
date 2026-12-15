@@ -146,3 +146,16 @@ func loginItemFollowsLaunchAndQuit() {
     settings.general.preferredPlayerChoice = automaticPlayerIndex
     #expect(registrations == [true, false])
 }
+
+/// The test above stops at the signal; `AppDelegate` lives in the app target,
+/// so this reads its source: at launch it subscribes to the signal and
+/// registers or unregisters the helper's login item with each value.
+@Test
+func appDelegateRegistersTheLoginItemOnEachLaunchAndQuitChange() throws {
+    let source = try ApplicationSource.text(of: "LyricsX/Component/AppDelegate.swift")
+    let launchBody = try ApplicationSource.functionBody(named: "applicationDidFinishLaunching", in: source)
+
+    let registration = #/settingsSnapshot\.launchAndQuitWithPlayerChanges\s*\.sink \{ (\w+) in\s*HelperLoginItem\.setRegistered\((\w+)\)\s*\}\s*\.store\(in: &settingsObservations\)/#
+    let match = try #require(launchBody.firstMatch(of: registration), "applicationDidFinishLaunching does not register the login item on launchAndQuitWithPlayerChanges")
+    #expect(match.output.1 == match.output.2, "the login item is registered with something other than the published value")
+}

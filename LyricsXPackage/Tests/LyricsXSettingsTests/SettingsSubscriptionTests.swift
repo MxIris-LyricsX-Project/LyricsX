@@ -89,6 +89,65 @@ func statusMenuTogglesFollowTheModel(_ switchCase: StatusMenuSwitchCase) throws 
     #expect(menuItem.state == .on)
 }
 
+/// What `AppDelegate.setUpStatusMenuSwitches` wires for one of the status
+/// menu's switches, read from its source.
+private struct StatusMenuSwitchWiring: Equatable, CustomStringConvertible {
+    /// The setting the checkmark reads from the snapshot.
+    var readSetting: String
+    /// The setting choosing the item toggles.
+    var toggledSetting: String
+
+    var description: String { "reads \(readSetting), toggles \(toggledSetting)" }
+}
+
+/// The test above builds its own switches from copied key paths; this one
+/// locks the app's: each item `Main.storyboard` tags, found by that tag in
+/// `AppDelegate`, gets a `MenuItemSwitch` that reads and toggles the one
+/// setting its title names.
+@Test
+func statusMenuSwitchesAreWiredToTheirSettings() throws {
+    let expectedSettings = [
+        "Enable Menu Bar Lyrics": "menuBar.menuBarLyricsEnabled",
+        "Enable Karaoke Lyrics": "desktopLyrics.desktopLyricsEnabled",
+    ]
+
+    // Title → tag, from the storyboard.
+    let storyboard = try ApplicationSource.text(of: "LyricsX/Supporting Files/Base.lproj/Main.storyboard")
+    var tagsByTitle: [String: Int] = [:]
+    for match in storyboard.matches(of: #/<menuItem title="([^"]*)" tag="(\d+)"/#) {
+        tagsByTitle[String(match.output.1)] = Int(match.output.2)
+    }
+
+    // Tag → `StatusMenuItemTag` case → the item variable → its switch.
+    let appDelegateSource = try ApplicationSource.text(of: "LyricsX/Component/AppDelegate.swift")
+    var tagNamesByNumber: [Int: String] = [:]
+    for match in appDelegateSource.matches(of: #/static let (\w+) = (\d+)/#) {
+        tagNamesByNumber[try #require(Int(match.output.2))] = String(match.output.1)
+    }
+    let setUpBody = try ApplicationSource.functionBody(named: "setUpStatusMenuSwitches", in: appDelegateSource)
+    var itemsByTagName: [String: String] = [:]
+    for match in setUpBody.matches(of: #/let (\w+) = statusBarMenu\.item\(withTag: StatusMenuItemTag\.(\w+)\)/#) {
+        itemsByTagName[String(match.output.2)] = String(match.output.1)
+    }
+    var wiringByItem: [String: StatusMenuSwitchWiring] = [:]
+    let switchPattern = #/MenuItemSwitch\(\s*menuItem: (\w+),\s*isOn: settingsSnapshot\.publisher\(for: \\\.([\w.]+)\)\s*\) \{ \[settings\] in\s*settings\.([\w.]+)\.toggle\(\)\s*\}/#
+    for match in setUpBody.matches(of: switchPattern) {
+        wiringByItem[String(match.output.1)] = StatusMenuSwitchWiring(readSetting: String(match.output.2), toggledSetting: String(match.output.3))
+    }
+
+    for (title, expectedSetting) in expectedSettings {
+        let tag = try #require(tagsByTitle[title], "Main.storyboard has no \(title) item")
+        let tagName = try #require(tagNamesByNumber[tag], "no StatusMenuItemTag is \(tag), the tag of \(title)")
+        let item = try #require(itemsByTagName[tagName], "setUpStatusMenuSwitches does not look up StatusMenuItemTag.\(tagName)")
+        let wiring = try #require(wiringByItem[item], "no MenuItemSwitch drives \(item)")
+        #expect(
+            wiring == StatusMenuSwitchWiring(readSetting: expectedSetting, toggledSetting: expectedSetting),
+            "\(title) (tag \(tag)): \(wiring)"
+        )
+    }
+    #expect(wiringByItem.count == expectedSettings.count, "switches: \(wiringByItem)")
+}
+
 // MARK: - The desktop lyrics, the lyrics window and the Touch Bar
 
 /// What the desktop lyrics view's and the lyrics window's colours subscribe

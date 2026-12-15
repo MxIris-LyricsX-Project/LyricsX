@@ -160,7 +160,7 @@ final class NowPlayingApplicationsSheetModel {
         let probe = MediaController(bundleIdentifiers: [])
         currentPlayingProbe = probe
         var didFinish = false
-        probe.onTrackInfoReceived = { [weak self] trackInfo, _ in
+        probe.onTrackInfoReceived = { [weak self] trackInformation, _ in
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     guard !didFinish else { return }
@@ -168,7 +168,7 @@ final class NowPlayingApplicationsSheetModel {
                     guard let self else { return }
                     self.isFindingCurrentPlayingApplication = false
                     self.currentPlayingProbe = nil
-                    if let bundleIdentifier = trackInfo?.bundleIdentifier, !bundleIdentifier.isEmpty {
+                    if let bundleIdentifier = trackInformation?.bundleIdentifier, !bundleIdentifier.isEmpty {
                         found(bundleIdentifier)
                     } else {
                         self.isShowingNoCurrentPlayingApplication = true

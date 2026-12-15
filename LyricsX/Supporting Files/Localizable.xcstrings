@@ -172,7 +172,7 @@
       }
     },
     "A language tag such as zh-Hans or ja. Blank shows the translation that covers the most lines." : {
-      "comment" : "Tooltip of the display language field in the Lab pane.",
+      "comment" : "Tooltip of the display language field on the Translation settings page.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -207,7 +207,7 @@
       }
     },
     "A language tag such as zh-Hans, zh-Hant or ja. Lines without a translation into it are translated into it." : {
-      "comment" : "Tooltip of the target language field in the Lab pane.",
+      "comment" : "Tooltip of the target language field on the Translation settings page.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -500,7 +500,7 @@
       }
     },
     "AI (OpenAI-compatible)" : {
-      "comment" : "Lab pane translation engine choice that sends lines to an OpenAI-compatible endpoint.",
+      "comment" : "Translation settings page: translation engine choice that sends lines to an OpenAI-compatible endpoint.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -822,7 +822,7 @@
       }
     },
     "Apple Music rejected this token. Copy it again from music.apple.com while signed in." : {
-      "comment" : "Under the Apple Music token field in the Lab pane when Apple Music refused the token.",
+      "comment" : "Under the Apple Music token field on the Apple Music settings page when Apple Music refused the token.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -839,7 +839,7 @@
       }
     },
     "Apple Music token status" : {
-      "comment" : "Accessibility label of the row under the Apple Music token field in the Lab pane that says whether Apple Music accepted the token.",
+      "comment" : "Accessibility label of the row under the Apple Music token field on the Apple Music settings page that says whether Apple Music accepted the token.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1996,7 +1996,7 @@
       }
     },
     "Check Again" : {
-      "comment" : "Button under the Apple Music token field in the Lab pane that checks the token with Apple Music again.",
+      "comment" : "Button under the Apple Music token field on the Apple Music settings page that checks the token with Apple Music again.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2013,7 +2013,7 @@
       }
     },
     "Checking token…" : {
-      "comment" : "Under the Apple Music token field in the Lab pane while Apple Music is being asked whether it accepts the token.",
+      "comment" : "Under the Apple Music token field on the Apple Music settings page while Apple Music is being asked whether it accepts the token.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2148,7 +2148,7 @@
       }
     },
     "Configure…" : {
-      "comment" : "Button in the Lab pane that opens the AI translation settings.",
+      "comment" : "Button on the Translation settings page that opens the AI translation settings.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2283,7 +2283,7 @@
       }
     },
     "Couldn't check the token. Apple Music lyrics stay off until a check succeeds." : {
-      "comment" : "Under the Apple Music token field in the Lab pane when Apple Music could not be asked, for example without a network connection.",
+      "comment" : "Under the Apple Music token field on the Apple Music settings page when Apple Music could not be asked, for example without a network connection.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2970,7 +2970,7 @@
       }
     },
     "Download the languages for %@" : {
-      "comment" : "Tooltip of the Lab pane's download button; %@ is a translation direction such as Japanese → Chinese, Simplified.",
+      "comment" : "Tooltip of the Translation settings page's download button; %@ is a translation direction such as Japanese → Chinese, Simplified.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2987,7 +2987,7 @@
       }
     },
     "Download…" : {
-      "comment" : "Button beside the Lab pane's translation status that asks the system to download the languages system translation is missing.",
+      "comment" : "Button beside the Translation settings page's translation status that asks the system to download the languages system translation is missing.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -6096,7 +6096,7 @@
       }
     },
     "Lyrics translation is off." : {
-      "comment" : "Status shown when the Lab pane's lyrics translation is turned off.",
+      "comment" : "Status shown on the Translation settings page when lyrics translation is turned off.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -7485,7 +7485,7 @@
       }
     },
     "Off" : {
-      "comment" : "Lab pane translation engine choice that translates nothing.",
+      "comment" : "Translation settings page: translation engine choice that translates nothing.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -8149,7 +8149,7 @@
       }
     },
     "Paste a token to turn on Apple Music lyrics." : {
-      "comment" : "Under the Apple Music token field in the Lab pane while it is empty.",
+      "comment" : "Under the Apple Music token field on the Apple Music settings page while it is empty.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -8368,7 +8368,7 @@
       }
     },
     "Per Player & Output…" : {
-      "comment" : "Button beside the global lyrics offset in the General pane. Opens the sheet of lyrics offsets set per player and output device.",
+      "comment" : "Button beside the global lyrics offset on the General settings page. Opens the sheet of lyrics offsets set per player and output device.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -10163,7 +10163,7 @@
       }
     },
     "Search for lyrics from this source" : {
-      "comment" : "Tooltip of the checkbox before each lyrics source on the Source settings pane.",
+      "comment" : "Tooltip of the checkbox before each lyrics source on the Lyrics Sources settings page.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -10287,7 +10287,7 @@
       }
     },
     "Search Lyrics layout:" : {
-      "comment" : "Label in the Lab pane for how the Search Lyrics panel lays itself out.",
+      "comment" : "Label on the Lab settings page for how the Search Lyrics panel lays itself out.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -11382,7 +11382,7 @@
       }
     },
     "Side by Side" : {
-      "comment" : "Lab pane choice of Search Lyrics panel layout: the results in a sidebar, the selected result's preview beside them.",
+      "comment" : "Lab settings page: choice of Search Lyrics panel layout with the results in a sidebar, the selected result's preview beside them.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -11824,7 +11824,7 @@
       }
     },
     "Stacked" : {
-      "comment" : "Lab pane choice of Search Lyrics panel layout: the results table above the selected result's preview.",
+      "comment" : "Lab settings page: choice of Search Lyrics panel layout with the results table above the selected result's preview.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -12481,7 +12481,7 @@
       }
     },
     "System Translation" : {
-      "comment" : "Lab pane translation engine choice that uses the system's Translation framework, on this Mac.",
+      "comment" : "Translation settings page: translation engine choice that uses the system's Translation framework, on this Mac.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -12634,7 +12634,7 @@
       }
     },
     "Target language:" : {
-      "comment" : "Label for the language lyrics without a translation are translated into, in the Lab pane.",
+      "comment" : "Label for the language lyrics without a translation are translated into, on the Translation settings page.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -13783,7 +13783,7 @@
       }
     },
     "Translation:" : {
-      "comment" : "Label for the engine that translates lyrics into the target language, in the Lab pane.",
+      "comment" : "Label for the engine that translates lyrics into the target language, on the Translation settings page.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -14144,7 +14144,7 @@
       }
     },
     "Use Accent Color" : {
-      "comment" : "Button in the Lab pane that sets the menu bar's karaoke progress back to the system accent colour.",
+      "comment" : "Button on the Menu Bar settings page that sets the menu bar's karaoke progress back to the system accent colour.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -14554,7 +14554,7 @@
       }
     },
     "Valid. Apple Music lyrics are on (region: %@)." : {
-      "comment" : "Under the Apple Music token field in the Lab pane when Apple Music accepted the token. The argument is the region of the Apple Music account, such as Japan.",
+      "comment" : "Under the Apple Music token field on the Apple Music settings page when Apple Music accepted the token. The argument is the region of the Apple Music account, such as Japan.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -14908,7 +14908,7 @@
       }
     },
     "Karaoke progress color" : {
-      "comment" : "Tooltip and accessibility label of the colour well for the menu bar's karaoke progress, in the Lab pane.",
+      "comment" : "Tooltip and accessibility label of the colour well for the menu bar's karaoke progress, on the Menu Bar settings page.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {

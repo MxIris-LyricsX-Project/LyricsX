@@ -26,13 +26,9 @@ struct LyricsWindowSettingsPage: View {
     private var highResolutionPanelArtworkEnabled
 
     /// The Apple Music-style window is built on macOS 15 API.
-    private static var appleMusicLyricsWindowIsAvailable: Bool {
-        if #available(macOS 15, *) {
-            true
-        } else {
-            false
-        }
-    }
+    private static let appleMusicLyricsWindowSwitch = AppleMusicLyricsWindowSwitchPolicy.switchState(
+        isAvailable: AppleMusicLyricsWindowSwitchPolicy.isAvailableOnThisSystem
+    )
 
     var body: some View {
         SettingsForm {
@@ -50,11 +46,11 @@ struct LyricsWindowSettingsPage: View {
             Section {
                 Toggle(isOn: $lyricsWindow.useAppleMusicLyricsWindow) {
                     Text("Use Apple Music-style lyrics window")
-                    if !Self.appleMusicLyricsWindowIsAvailable {
+                    if Self.appleMusicLyricsWindowSwitch.showsSystemRequirement {
                         Text("Requires macOS 15 or later")
                     }
                 }
-                .disabled(!Self.appleMusicLyricsWindowIsAvailable)
+                .disabled(!Self.appleMusicLyricsWindowSwitch.isToggleEnabled)
                 Toggle(
                     "Use a higher-resolution cover in the Apple Music-style window",
                     isOn: $highResolutionPanelArtworkEnabled

@@ -32,7 +32,8 @@ LyricsX/Settings/
 
 - `LyricsXPackage/Sources/LyricsXSettings/Policies/`：`PreferredPlayerPolicy`、`ShortcutConflictPolicy`、`FilterKeywordPolicy`、
   `FilterKeywordList`、`LanguageTagPolicy`、`LyricsSavingLocationOptions`、`InterfaceLanguagePolicy`、`DesktopLyricsFontFallbackPolicy`、
-  `MenuBarKaraokeProgressPolicy`、`AppleMusicNameRecoveryPolicy`、`NowPlayingApplicationListPolicy`；颜色绑定在 `ArchivedColor+SwiftUI.swift`。
+  `MenuBarKaraokeProgressPolicy`、`AppleMusicLyricsWindowSwitchPolicy`、`AppleMusicNameRecoveryPolicy`、`NowPlayingApplicationListPolicy`；
+  颜色绑定在 `ArchivedColor+SwiftUI.swift`。
 - `LyricsXFoundation` 里要用到它自己类型的几个：`LyricsSourceList`、`LyricsTranslationSettingsPolicy`、`AppleMusicTokenStatus`、
   `AILyricsTranslationSettingsForm`，以及状态菜单两个勾选用的 `MenuItemSwitch`。
 
@@ -62,8 +63,8 @@ LyricsX/Settings/
    `$desktopLyrics.desktopLyricsColor`；只要一个字段时也可以直接 `@Setting(\.menuBar.touchBarLyricsEnabled)`。
    `Setting<Value>` 是 `AppSettings<LyricsXSettings.Settings, Value>` 的别名，带模块名是因为 SwiftUI 也有一个 `Settings`。
 4. **判断规则写成包里的纯函数或值类型，并写测试**：哪些控件可用、选了一项要清掉哪些值、输入怎么校验。系统版本、授权状态这类
-   当参数传进去（`MenuBarKaraokeProgressPolicy.controlStates(for:isAvailable:)`、`LyricsTranslationSettingsPolicy` 的
-   `isSystemTranslationAvailable`），测试才能覆盖低版本。规则只用设置模型的放 `LyricsXSettings/Policies/`，要用 `LyricsXFoundation`
+   当参数传进去（`MenuBarKaraokeProgressPolicy.controlStates(for:isAvailable:)`、`AppleMusicLyricsWindowSwitchPolicy.switchState(isAvailable:)`、
+   `LyricsTranslationSettingsPolicy` 的 `isSystemTranslationAvailable`），测试才能覆盖低版本。规则只用设置模型的放 `LyricsXSettings/Policies/`，要用 `LyricsXFoundation`
    类型的放 `LyricsXFoundation`；`LyricsXSettings` 不依赖 `LyricsXFoundation`，两边都需要的规则各留一份，由一致性测试锁成一样
    （语言标签、保存位置下标）。视图本身没有自动化测试。
 5. **不在模型里的状态放页面自己的 `@Observable` 模型**：
@@ -177,8 +178,11 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 
 - 包测试，无界面，不到一秒：`cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter "LyricsXSettingsTests|LyricsXFoundationTests"`。
   页面规则的测试按规则命名（`PreferredPlayerPolicyTests`、`FilterKeywordListTests`、`ShortcutConflictPolicyTests`、`GeneralSettingsPageTests`、
-  `MenuBarKaraokeProgressPolicyTests`、`LyricsSourceListTests`、`LyricsTranslationSettingsPolicyTests`、`AILyricsTranslationSettingsFormTests`……），
-  另有 `SettingsLocalizationTests`、`OldSettingsWindowRemovalTests`、`SettingsSubscriptionTests`。
+  `MenuBarKaraokeProgressPolicyTests`、`AppleMusicLyricsWindowSwitchPolicyTests`、`LyricsSourceListTests`、`LyricsTranslationSettingsPolicyTests`、
+  `AILyricsTranslationSettingsFormTests`……），另有 `SettingsLocalizationTests`、`OldSettingsWindowRemovalTests`、`SettingsSubscriptionTests`。
+- 页面、`AppDelegate`、`AppController` 在 app target 里，它们把设置接到哪里由读源码的测试锁住（`ApplicationSource`）：状态菜单两个勾选
+  各读写哪项设置、开关歌词源后重建歌词管理器、Helper 登录项跟着设置注册、排序模式连带写旧的勾选键与从它播种、
+  搜索面板布局写进 `UserDefaults`、歌词窗口页按规则禁用 Apple Music 风格窗口。改了这些接线，对应的测试会变红，照新写法改测试前先确认行为没变。
 - 界面没有自动化测试：改了窗口、页面或弹出表之后，用启动参数逐页截图，再过一遍下面的清单。
 
 ## 改窗口之后手工检查
@@ -250,7 +254,8 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 
 - 新的页标题、Section 标题与改写过的说明只有英文与简繁中文，其他语言显示英文，等有译者再补。
 - 通用页的播放器名仍是「iTunes」：改成「Music」是新英文文案，会丢掉其他语言的译文，留作后续项。
-- 低系统版本的禁用状态（macOS 14 的歌词窗口、macOS 15 的菜单栏进度与系统翻译）只有代码与规则测试，没在对应系统上看过。
+- 低系统版本的禁用状态（macOS 14 上歌词窗口页的 Apple Music 风格窗口开关，macOS 15 上的菜单栏卡拉OK进度与系统翻译）只有代码与规则测试
+  （`AppleMusicLyricsWindowSwitchPolicyTests`、`MenuBarKaraokeProgressPolicyTests`、`LyricsTranslationSettingsPolicyTests`），没在对应系统上看过。
 - 窗口位置在升级后第一次打开时重置一次。
 
 ## 延伸阅读

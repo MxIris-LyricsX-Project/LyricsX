@@ -192,6 +192,8 @@
 | `LyricsXPackage/Sources/LyricsXSettings/Policies/ShortcutConflictPolicy.swift` | 修改 | 加拒绝提示引用的标签（去掉结尾冒号） | 提示文字可测 | 4 |
 | `LyricsX/Settings/Controls/FontPickerButton.swift` | 新增 | 字体按钮 | 控件 | 5 |
 | `LyricsXPackage/Sources/LyricsXSettings/ArchivedColor+SwiftUI.swift`、`Policies/DesktopLyricsFontFallbackPolicy.swift` 及测试 | 新增 | 颜色与 SwiftUI `Color` 的转换、换字体时回退列表的规则 | 可测 | 5 |
+| `LyricsXPackage/Sources/LyricsXSettings/Policies/AppleMusicLyricsWindowSwitchPolicy.swift` 及测试 | 新增 | Apple Music 风格窗口开关的 macOS 15 门槛 | 可测（自审后补） | 5 |
+| `LyricsXPackage/Tests/LyricsXSettingsTests/ApplicationSource.swift`、`LabSettingsPageTests`、`LyricsSourceOrderingModeLegacyKeyTests` 等 | 新增 / 修改 | 读 app 源码锁住接线的守卫：状态菜单两项、歌词源开关触发重建、登录项、旧排序键、布局写入 `UserDefaults`；真实数据探针恢复走 `SettingsAccess.load` | 自审后补 | 6–8、12 |
 | `LyricsX/Utility/Global.swift` | 修改 | 回退字体上限改为引用规则里的常量 | 一处定义 | 5 |
 | `LyricsX/Settings/Pages/DesktopLyricsSettingsPage.swift`、`LyricsWindowSettingsPage.swift` | 新增 | 两页 | 拆「显示」 | 5 |
 | `LyricsX/Settings/Pages/LyricsSourcesSettingsPage.swift` | 新增 | 歌词源页 | 页面 | 6 |
@@ -462,7 +464,7 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
    - 行为：colourPickersRoundTripArchivedColours；changingTheDesktopFontPushesTheOldOneToTheFallbacks；appleMusicWindowToggleIsDisabledBelowMacOS15
    - 验收：构建退出码 0；两页各一张后台截图；要你看：在字体面板里换字体、在颜色面板里改透明度，桌面歌词跟着变
    - 证据（MacBook）：`xcodebuild … CODE_SIGNING_ALLOWED=NO build` → `BUILD SUCCEEDED`；`LyricsXSettingsTests` → 退出码 0，`99 tests … passed`（颜色往返 7 例与 4 条字体回退测试占位下失败）。
-     截图 desktopLyrics：侧栏 7 页、旧「显示」不在，三个开关、「字体: Optima-Regular - 24」、四个颜色；lyricsWindow 页由实现者截过。macOS 15 以下的禁用状态没有实测。
+     截图 desktopLyrics：侧栏 7 页、旧「显示」不在，三个开关、「字体: Optima-Regular - 24」、四个颜色；lyricsWindow 页由实现者截过。macOS 15 以下的禁用状态由自审后补的 `AppleMusicLyricsWindowSwitchPolicyTests` 覆盖，没有实机看过。
      要你看：字体面板里换字体，桌面歌词跟着变、备用字体变成旧字体；颜色面板里改透明度，效果跟着变
 6. **歌词源页，撤掉旧的歌词源页**（完成） —— 步骤 6 的行
    - 依赖：步骤 1
@@ -482,7 +484,7 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
    - 依赖：步骤 1
    - 行为：karaokeProgressRowIsDisabledBelowMacOS26；useAccentColorClearsTheCustomColour；searchPanelLayoutStillWritesUserDefaults
    - 验收：构建退出码 0；两页后台截图
-   - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`swift test --filter 'LyricsXSettingsTests|LyricsSearchPanelLayoutTests'` → 退出码 0（117 + 5 个通过，新测试占位下失败）。
+   - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`swift test --filter 'LyricsXSettingsTests|LyricsSearchPanelLayoutTests'` → 退出码 0（117 + 5 个通过，菜单栏规则的新测试占位下失败）；`searchPanelLayoutStillWritesUserDefaults` 由自审后补的 `LabSettingsPageTests` 覆盖。
      截图 menuBar：三个开关与卡拉OK进度，进度关时颜色行与「使用强调色」变灰；lab：说明、系统正在播放与允许的 App、注音与假名、罗马音、触控栏、写入 iTunes，搜索面板布局在辅助功能树里。
      要你看：两个按钮弹出的 AppKit 表能打开；颜色面板开着时点「使用强调色」回到强调色并保持
 9. **翻译页与 Apple Music 页，撤掉旧的实验室页**（完成） —— 步骤 9 的行
@@ -606,3 +608,4 @@ C2. **检查点：整体**（完成） —— 依赖：步骤 12、13
 | 2026-12-15 | 步骤 12：`LegacySettingsKey` 只留迁移与比对要用的部分；`existingTranslationsCarryOver` 改为 `carriedOverTranslationsStayInTheCatalog` | 旧目录已删，测试改为核对新目录里的译文仍在。 |
 | 2026-12-15 | 步骤 13：旧尺寸说明 `PreferenceWindowSizing.md` 改成短指针，不删 | 0018 与 0020 链到它，提案不改。术语表不加新词：代码没有引入项目自造的术语。 |
 | 2026-12-15 | 步骤 13：历史记录不改（`docs/superpowers/`、其他提案、`ReleaseNotes/`、`ReviewDecisions.md`、`Reviews/CodebaseAudits/`） | 它们记的是当时的状态。 |
+| 2026-12-15 | 自审第 1 轮：两位审查者分看 app 侧与包和文档；修了缺测试的两条行为、只测抄本的接线（改为读源码的守卫）、真实数据探针丢掉的 `load` 路径、缩写命名、过时的注释与文档，以及本分支留下的无用声明 | `carriedOverTranslationsStayInTheCatalog` 只守数量，登记为不修。 |

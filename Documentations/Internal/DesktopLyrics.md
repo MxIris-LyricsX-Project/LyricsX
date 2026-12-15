@@ -6,7 +6,7 @@
 
 ## 拖动与光标
 
-开着「允许拖放」（`DesktopLyricsDraggable`）时，整个桌面歌词接受鼠标按下（`KaraokeLyricsView.hitTest`
+开着「允许拖放」（`desktopLyrics.desktopLyricsDraggable`）时，整个桌面歌词接受鼠标按下（`KaraokeLyricsView.hitTest`
 返回它自己，而不是鼠标下面的那个文字框），所以拖到一半换行也不会中断。悬停时光标是张开的手，拖动时是握拳的手。
 
 ### 手形光标不能用 cursor rect

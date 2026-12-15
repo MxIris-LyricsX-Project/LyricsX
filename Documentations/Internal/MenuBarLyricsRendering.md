@@ -224,8 +224,8 @@ LyricsXPackage/
 ```
 
 App 端：`MenuBarLyricsController` 按系统版本选视图（唯一一处 `#available`），经私有协议 `MenuBarLyricsMarquee`
-转发文字、卡拉OK时间、播放状态和帧率偏好；`Global.swift` 声明隐藏偏好 `menuBarLyricsScrollFramesPerSecond`、暂停开关 `menuBarHidesLyricsWhenPaused`
-和卡拉OK开关 `menuBarKaraokeProgressEnabled`。显示哪一行由
+转发文字、卡拉OK时间、播放状态和帧率偏好；`Global.swift` 声明隐藏偏好 `menuBarLyricsScrollFramesPerSecond`；暂停开关 `menuBar.menuBarHidesLyricsWhenPaused`
+和卡拉OK开关 `menuBar.menuBarKaraokeProgressEnabled` 在 `Settings` 里。显示哪一行由
 `LyricsXFoundation` 里的 `MenuBarLyricsLinePolicy` 决定，测试是 `LyricsXFoundationTests` 里的
 `MenuBarLyricsLinePolicyTests.swift`。
 
