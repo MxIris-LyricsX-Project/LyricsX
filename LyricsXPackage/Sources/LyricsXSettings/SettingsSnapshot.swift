@@ -96,6 +96,14 @@ public final class SettingsSnapshotReader: Sendable {
             .eraseToAnyPublisher()
     }
 
+    /// One signal each time a lyrics source is switched on or off. The app
+    /// rebuilds its lyrics manager from it, because a source switched off is
+    /// never created for the search; reordering sources sends nothing, since
+    /// ranking reads the order each time it compares two candidates.
+    public var lyricsSourceSwitchChanges: AnyPublisher<Void, Never> {
+        changes(of: \.lyricsSources.disabledLyricsSources)
+    }
+
     private static func valueComparison<Value: Equatable>(
         for keyPath: KeyPath<SettingsSnapshot, Value>
     ) -> (SettingsSnapshot, SettingsSnapshot) -> Bool {

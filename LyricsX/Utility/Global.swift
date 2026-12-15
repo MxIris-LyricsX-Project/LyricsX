@@ -174,8 +174,9 @@ extension UserDefaults.DefaultsKeys {
     static let aiLyricsTranslationEnabled = Key<Bool>("AILyricsTranslationEnabled")
     /// Superseded by the ordering mode in `Settings`, which `UserDefaultsMigrator`
     /// seeds from it once. Unlike the other old keys it is still written,
-    /// kept in step with the mode by the Source pane, so a downgraded build
-    /// lands on the nearest equivalent.
+    /// kept in step with the mode by the Lyrics Sources settings page
+    /// (`LyricsSourceOrderingMode.legacySourcePriorityEnabled`), so a
+    /// downgraded build lands on the nearest equivalent.
     static let lyricsSourcePriorityEnabled = Key<Bool>("LyricsSourcePriorityEnabled")
     /// Where the Musixmatch token sat in plain text before it moved to the
     /// Keychain. Only `LyricsSourceTokenStore` reads it, to move a token still here.

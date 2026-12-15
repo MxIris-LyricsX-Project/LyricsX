@@ -215,6 +215,16 @@ final class AppController: NSObject {
         }
         .store(in: &cancelBag)
 
+        // A source switched off on the Lyrics Sources settings page is never
+        // created, so switching one rebuilds the manager. It takes effect from
+        // the next search; lyrics on screen stay.
+        settingsSnapshot.lyricsSourceSwitchChanges
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in
+                Task { @MainActor in await self?.updateLyricsManager() }
+            }
+            .store(in: &cancelBag)
+
         workspaceNC.publisher(for: NSWorkspace.didTerminateApplicationNotification, object: nil)
             .sink { [settingsSnapshot] notification in
                 guard let application = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
@@ -304,7 +314,7 @@ final class AppController: NSObject {
         lyricsManagerUpdateGeneration += 1
         let generation = lyricsManagerUpdateGeneration
 
-        // A source the user switched off on the Source pane is never created,
+        // A source the user switched off on the Lyrics Sources page is never created,
         // so no search — automatic, the search panel's or the next-candidate
         // refill — sends it a request.
         let sourceSwitches = LyricsSourceSwitches(disabledSourceIdentifiers: settingsSnapshot.current.lyricsSources.disabledLyricsSources)

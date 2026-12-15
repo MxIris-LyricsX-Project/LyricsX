@@ -195,6 +195,8 @@
 | `LyricsX/Utility/Global.swift` | 修改 | 回退字体上限改为引用规则里的常量 | 一处定义 | 5 |
 | `LyricsX/Settings/Pages/DesktopLyricsSettingsPage.swift`、`LyricsWindowSettingsPage.swift` | 新增 | 两页 | 拆「显示」 | 5 |
 | `LyricsX/Settings/Pages/LyricsSourcesSettingsPage.swift` | 新增 | 歌词源页 | 页面 | 6 |
+| `LyricsXPackage/Sources/LyricsXFoundation/LyricsSourceList.swift` · `LyricsSourceList`、`LyricsSourceOrderingPolicy.swift` 及测试 | 新增 / 修改 | 源列表的合并、重排、开关；排序模式对应的旧键值 | 可测，复用已有排序与开关规则 | 6 |
+| `LyricsXPackage/Sources/LyricsXSettings/SettingsSnapshot.swift` · `lyricsSourceSwitchChanges`、`LyricsX/Component/AppController.swift` | 修改 | 开关歌词源时由 `AppController` 订阅快照重建歌词管理器 | 页面只写模型 | 6 |
 | `LyricsX/Settings/Pages/GeneralSettingsPage.swift` | 新增 | 通用页 | 页面 | 7 |
 | `LyricsX/Settings/Pages/MenuBarSettingsPage.swift`、`LabSettingsPage.swift` | 新增 | 两页 | 拆「实验室」 | 8 |
 | `LyricsX/Settings/Pages/TranslationSettingsPage.swift`、`AppleMusicSettingsPage.swift`、`AppleMusicTokenStatusView.swift` | 新增 | 两页与令牌状态行 | 拆「实验室」 | 9 |
@@ -449,11 +451,13 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
    - 证据（MacBook）：`xcodebuild … CODE_SIGNING_ALLOWED=NO build` → `BUILD SUCCEEDED`；`LyricsXSettingsTests` → 退出码 0，`99 tests … passed`（颜色往返 7 例与 4 条字体回退测试占位下失败）。
      截图 desktopLyrics：侧栏 7 页、旧「显示」不在，三个开关、「字体: Optima-Regular - 24」、四个颜色；lyricsWindow 页由实现者截过。macOS 15 以下的禁用状态没有实测。
      要你看：字体面板里换字体，桌面歌词跟着变、备用字体变成旧字体；颜色面板里改透明度，效果跟着变
-6. **歌词源页，撤掉旧的歌词源页** —— 步骤 6 的行
+6. **歌词源页，撤掉旧的歌词源页**（完成） —— 步骤 6 的行
    - 依赖：步骤 1
    - 行为：dragReorderIsOnlyAvailableInModesUsingSourceOrder；togglingASourceRebuildsTheLyricsManager；orderingModeStillWritesTheLegacyKey
    - 验收：构建退出码 0；后台截图；要你看：拖动排序、切换排序模式后拖动被禁用
-   - 证据：
+   - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`swift test --filter 'LyricsXFoundationTests|LyricsXSettingsTests'` → 退出码 0，`343 tests … passed`，三条行为测试占位下失败。
+     截图 lyricsSources：侧栏 7 页，三个排序单选、拖拽说明、6 个歌词源各带序号与勾选框；两个加分开关与 Musixmatch 令牌框在首屏以下，辅助功能树里都在。
+     要你看：拖动行能排序；切到「仅按匹配分数排序」后拖不动；「优先按歌词源顺序」下自家歌词加分变灰；粘贴 Musixmatch 令牌回车后存下
 7. **通用页，撤掉旧的通用页** —— 步骤 7 的行
    - 依赖：步骤 2
    - 行为：choosingAPlayerAppliesPreferredPlayerPolicy；otherFolderStoresASecurityScopedBookmark；languageChoiceWritesAppleLanguages；loginItemFollowsLaunchAndQuit
@@ -545,3 +549,7 @@ C2. **检查点：整体** —— 依赖：步骤 12、13
 | 2026-12-15 | 步骤 5：颜色转换与回退字体规则放进 `LyricsXSettings`（因此它 import SwiftUI，不重新导出） | 放在包里才有测试；回退判断照搬旧代码：字体名不同，或旧字体有 family 且 family 不同，上限 1。 |
 | 2026-12-15 | 步骤 5：带透明度的颜色照旧：桌面歌词的背景与阴影、歌词窗口的文字与高亮；「Hightlight:」改为「Highlight:」 | 与旧 storyboard 和 `AlphaColorWell` 一致；拼写修正算改了措辞的文案。 |
 | 2026-12-15 | 验证改到 MacBook 上做 | 用户要求不在本机测：构建、包测试、启动截图都在 MacBook 的同路径克隆里跑（`CODE_SIGNING_ALLOWED=NO`），未提交的改动经 `wip/swiftui-settings-step<N>` 临时分支同步；第 5 步的实现者在这之前已在本机截过图。 |
+| 2026-12-15 | 步骤 6：源列表用表单里独立的 bordered `List`，不直接在 `SettingsForm` 的行上 `.onMove` | 实测设置表单在辅助功能树里只是滚动区，没有表格拖拽可接；与过滤页的列表一致。提案记的风险据此落地。 |
+| 2026-12-15 | 步骤 6：开关歌词源后的重建改由 `AppController` 订阅 `lyricsSourceSwitchChanges` | 页面只写模型，旧页里直接调用重建的耦合去掉；排序不触发重建，排名每次比较时读顺序。 |
+| 2026-12-15 | 步骤 6：Musixmatch 令牌框的页面模型 `LyricsSourceTokenField`（回车、失焦、离开页面时存，值变了才写钥匙串并重建） | 第 9 步的 Apple Music 令牌复用它。 |
+| 2026-12-15 | MacBook 到 GitHub 的 SSH 不通时，MacBook 改用匿名 HTTPS 取代码（命令行去掉 SSH 改写，不改任何配置） | 公开仓库读不需要凭据；网络设置不动。第 6 步的实现者曾经 SSH 直接把几 KB 的快照推到 MacBook 的检出。 |

@@ -917,6 +917,23 @@
         }
       }
     },
+    "Boost lyrics whose cover art matches the playing track" : {
+      "comment" : "Lyrics Sources settings page: switch for the cover art similarity bonus.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "优先采用封面与当前播放曲目匹配的歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "優先採用封面與目前播放曲目相符的歌詞"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "comment" : "Cancel AI lyrics translation settings.",
       "localizations" : {
@@ -1370,6 +1387,23 @@
         }
       }
     },
+    "Drag rows to reorder source priority. Scores within 0.02 of each other count as tied." : {
+      "comment" : "Lyrics Sources settings page: explanation above the list of sources.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖动以重新排序歌词源优先级。分数相差 0.02 以内视为同分。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖動以重新排序歌詞來源的優先順序。分數相差 0.02 以內視為同分。"
+          }
+        }
+      }
+    },
     "Draggable" : {
       "comment" : "Desktop Lyrics settings page: switch that lets the lyrics be dragged.",
       "localizations" : {
@@ -1723,6 +1757,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請輸入模型名稱。"
+          }
+        }
+      }
+    },
+    "Enter usertoken" : {
+      "comment" : "Lyrics Sources settings page: placeholder of the Musixmatch token field.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入 usertoken"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入usertoken"
           }
         }
       }
@@ -2291,6 +2342,23 @@
         }
       }
     },
+    "Lyrics Sources" : {
+      "comment" : "Title of the settings page for the lyrics sources.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌词源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞來源"
+          }
+        }
+      }
+    },
     "Lyrics translated." : {
       "comment" : "Status shown when all eligible lyric lines were translated.",
       "localizations" : {
@@ -2530,6 +2598,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未播放音樂時"
+          }
+        }
+      }
+    },
+    "Musixmatch Lyrics:" : {
+      "comment" : "Lyrics Sources settings page: label of the Musixmatch token field.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musixmatch 歌词："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musixmatch 歌詞："
           }
         }
       }
@@ -4137,6 +4222,23 @@
         }
       }
     },
+    "Prefer lyrics from the playing app's own service" : {
+      "comment" : "Lyrics Sources settings page: switch for the playing app's own lyrics source bonus.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "优先使用正在播放的 App 自家的歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "優先使用正在播放的 App 自家的歌詞"
+          }
+        }
+      }
+    },
     "Previous Track" : {
       "comment" : "Menu bar playback previous button",
       "localizations" : {
@@ -4268,6 +4370,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "提示詞"
+          }
+        }
+      }
+    },
+    "Rank by match score only" : {
+      "comment" : "Lyrics Sources settings page: ranking mode that ignores the source order.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅按匹配分数排序"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅按匹配分數排序"
+          }
+        }
+      }
+    },
+    "Rank by match score, break ties by source order" : {
+      "comment" : "Lyrics Sources settings page: ranking mode where the source order breaks ties.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按匹配分数排序，同分时按歌词源顺序"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按匹配分數排序，同分時按歌詞源順序"
+          }
+        }
+      }
+    },
+    "Rank by source order first" : {
+      "comment" : "Lyrics Sources settings page: ranking mode where the source order decides first.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "优先按歌词源顺序排序"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "優先按歌詞源順序排序"
           }
         }
       }
@@ -6959,6 +7112,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "竪排模式"
+          }
+        }
+      }
+    },
+    "While QQ Music, NetEase Cloud Music, Kugou or Music plays, lyrics from its own service score 0.1 higher." : {
+      "comment" : "Lyrics Sources settings page: explanation of the playing app's own lyrics source bonus.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 QQ 音乐、网易云音乐、酷狗音乐或「音乐」里播放时，来自同一家的歌词加 0.1 分。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 QQ 音樂、網易雲音樂、酷狗音樂或「音樂」裡播放時，來自同一家的歌詞加 0.1 分。"
           }
         }
       }

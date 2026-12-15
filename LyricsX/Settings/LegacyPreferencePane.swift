@@ -11,7 +11,6 @@ import UIFoundationSettingsUI
 struct LegacyPreferencePane: NSViewControllerRepresentable {
     enum Pane: CaseIterable {
         case general
-        case source
         case lab
 
         /// The page this pane stands in for, and whose identifier it uses
@@ -19,7 +18,6 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
         var pageIdentifier: SettingsPageIdentifier {
             switch self {
             case .general: .general
-            case .source: .lyricsSources
             case .lab: .lab
             }
         }
@@ -28,7 +26,6 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
         var storyboardIdentifier: String {
             switch self {
             case .general: "PreferenceGeneralViewController"
-            case .source: "PreferenceSourceViewController"
             case .lab: "PreferenceLabViewController"
             }
         }
@@ -38,7 +35,6 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
         var title: String {
             let (objectIdentifier, englishTitle) = switch self {
             case .general: ("GaA-xG-8SL", "General")
-            case .source: ("KTZ-mJ-lpY", "Source")
             case .lab: ("JPs-hn-m7d", "Lab")
             }
             return Bundle.main.localizedString(
@@ -52,7 +48,6 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
         var symbolName: String {
             switch self {
             case .general: "gearshape"
-            case .source: "list.bullet"
             case .lab: "flask"
             }
         }
