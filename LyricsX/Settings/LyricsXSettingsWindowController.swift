@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import FoundationToolbox
 import LyricsXSettings
 import SwiftUI
@@ -16,8 +17,15 @@ typealias Setting<Value> = AppSettings<LyricsXSettings.Settings, Value>
 /// global shortcut and the Dock.
 @Loggable(subsystem: "com.JH.LyricsX.diagnostics", category: "SettingsWindow")
 final class LyricsXSettingsWindowController: SettingsWindowController {
+    /// Posted, with the controller as its object, when the settings window is
+    /// about to close, once editing in it has ended. Pages hear it through
+    /// `onSettingsWindowClose(perform:)`.
+    static let willCloseNotification = Notification.Name("LyricsXSettingsWindowWillClose")
+
     /// The pages in the sidebar, in order.
     let pageIdentifiers: [SettingsPageIdentifier]
+
+    private var windowCloseObservation: AnyCancellable?
 
     init(navigator: SettingsNavigator? = nil) {
         let pages = Self.makePages()
@@ -70,6 +78,26 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
         )
     }
 
+    override func windowDidLoad() {
+        super.windowDidLoad()
+        windowCloseObservation = NotificationCenter.default.publisher(for: NSWindow.willCloseNotification, object: contentWindow)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.windowWillClose()
+                }
+            }
+    }
+
+    /// Closing the window only orders it out: the pages stay, so a text field
+    /// being edited neither loses focus nor disappears, and would keep its
+    /// text unstored. So editing ends first — which also hands an input
+    /// method's unfinished composition to the field's binding — and then the
+    /// pages are told, and store what their fields hold.
+    private func windowWillClose() {
+        contentWindow.makeFirstResponder(nil)
+        NotificationCenter.default.post(name: Self.willCloseNotification, object: self)
+    }
+
     /// Brings the app forward with the window. LyricsX lives in the menu bar
     /// and is never the active app when the window is asked for, so without
     /// this the window opens behind whatever app the user is in.
@@ -87,5 +115,52 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
             #log(.error, "The settings window has no page \(page.rawValue, privacy: .public)")
         }
         showWindow(nil)
+    }
+}
+
+extension View {
+    /// Runs `action` when the settings window is about to close, while it
+    /// closes.
+    ///
+    /// Closing the window only orders it out and keeps its pages, so a page's
+    /// `onDisappear` does not run then; a page whose text fields store when
+    /// editing ends passes the same function to both. `action` runs from the
+    /// notification's observer, not on a later update of the view, which a
+    /// window that is no longer on screen might not get.
+    func onSettingsWindowClose(perform action: @escaping @MainActor () -> Void) -> some View {
+        modifier(SettingsWindowCloseAction(action: action))
+    }
+}
+
+private struct SettingsWindowCloseAction: ViewModifier {
+    let action: @MainActor () -> Void
+
+    @State
+    private var observation = SettingsWindowCloseObservation()
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { observation.start(action) }
+            .onDisappear { observation.stop() }
+    }
+}
+
+/// Holds the subscription to `LyricsXSettingsWindowController.willCloseNotification`
+/// while the page is on screen.
+@MainActor
+private final class SettingsWindowCloseObservation {
+    private var subscription: AnyCancellable?
+
+    func start(_ action: @escaping @MainActor () -> Void) {
+        subscription = NotificationCenter.default.publisher(for: LyricsXSettingsWindowController.willCloseNotification)
+            .sink { _ in
+                MainActor.assumeIsolated {
+                    action()
+                }
+            }
+    }
+
+    func stop() {
+        subscription = nil
     }
 }

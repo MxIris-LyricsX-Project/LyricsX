@@ -89,6 +89,7 @@ struct LabSettingsPage: View {
                 }
             }
         }
+        .onAppear(perform: searchLyricsPanelLayout.start)
         .sheet(isPresented: $isShowingNowPlayingApplications) {
             NowPlayingApplicationsSheet()
         }
@@ -107,17 +108,21 @@ struct LabSettingsPage: View {
 /// stored to, `UserDefaults` under `LyricsSearchPanelLayout`, where the panel
 /// reads it.
 ///
-/// It follows the key through key-value observing, so the menu shows a layout
-/// set with `defaults write` while the page is open, as the old pane's did.
+/// From `start()` it follows the key through key-value observing, so the menu
+/// shows a layout set with `defaults write` while the page is open, as the
+/// old pane's did.
 @MainActor
 @Observable
 final class SearchLyricsPanelLayoutChoice {
-    private(set) var layout: LyricsSearchPanelLayout
+    /// The stored layout once `start()` has read it.
+    private(set) var layout = LyricsSearchPanelLayout.default
 
     @ObservationIgnored
     private var layoutObservation: AnyCancellable?
 
-    init() {
+    /// Reads the stored layout and follows the key, once.
+    func start() {
+        guard layoutObservation == nil else { return }
         layout = LyricsSearchPanelLayout.resolve(from: defaults)
         layoutObservation = defaults.publisher(for: .lyricsSearchPanelLayout)
             .receive(on: DispatchQueue.main)

@@ -54,6 +54,17 @@ struct GeneralSettingsPage: View {
     @State
     private var isChoosingSavingFolder = false
 
+    /// The saving folder's bookmark, resolved once per stored bookmark: the
+    /// body asks for it on every update.
+    @State
+    private var customSavingFolder = BookmarkResolutionCache<URL> { LyricsCustomSavingDirectory.directoryURL(resolving: $0) }
+
+    @State
+    private var globalLyricsOffset = GlobalLyricsOffsetField()
+
+    @FocusState
+    private var globalLyricsOffsetFieldIsFocused: Bool
+
     @State
     private var isShowingPlaybackRouteLyricsOffsets = false
 
@@ -110,14 +121,12 @@ struct GeneralSettingsPage: View {
                 }
                 LabeledContent("Global offset (ms):") {
                     HStack {
-                        TextField(
-                            "Global offset (ms):",
-                            value: $general.globalLyricsOffset,
-                            format: .number.grouping(.never)
-                        )
-                        .labelsHidden()
-                        .multilineTextAlignment(.center)
-                        .frame(width: 100)
+                        TextField("Global offset (ms):", text: $globalLyricsOffset.text)
+                            .labelsHidden()
+                            .multilineTextAlignment(.center)
+                            .frame(width: 100)
+                            .focused($globalLyricsOffsetFieldIsFocused)
+                            .onSubmit { globalLyricsOffset.store() }
                         Button("Per Player & Output…") {
                             isShowingPlaybackRouteLyricsOffsets = true
                         }
@@ -144,6 +153,17 @@ struct GeneralSettingsPage: View {
         .onChange(of: interfaceLanguageIdentifier) { _, languageIdentifier in
             storeInterfaceLanguage(languageIdentifier)
         }
+        .onAppear { globalLyricsOffset.load() }
+        // The offset is stored when editing ends, as the old field stored it:
+        // on Return, and when the field loses focus, the page goes away or
+        // the window closes.
+        .onChange(of: globalLyricsOffsetFieldIsFocused) { _, isFocused in
+            if !isFocused {
+                globalLyricsOffset.store()
+            }
+        }
+        .onDisappear(perform: storePendingEdits)
+        .onSettingsWindowClose(perform: storePendingEdits)
         .sheet(isPresented: $isShowingPlaybackRouteLyricsOffsets) {
             PlaybackRouteLyricsOffsetsSheet()
         }
@@ -221,14 +241,12 @@ struct GeneralSettingsPage: View {
     }
 
     /// The menu as the stored index and bookmark make it. Reading the
-    /// bookmark through `general` lets the page follow a folder chosen here.
+    /// bookmark through `general` lets the page follow a folder chosen here,
+    /// and a stale bookmark once it is renewed.
     private var savingLocationOptions: LyricsSavingLocationOptions {
-        let customFolderURL = general.lyricsCustomSavingPathBookmark.flatMap { _ in
-            settingsSnapshot.lyricsCustomSavingPath
-        }
-        return LyricsSavingLocationOptions(
+        LyricsSavingLocationOptions(
             storedPopUpIndex: general.lyricsSavingPathPopUpIndex,
-            customFolderURL: customFolderURL
+            customFolderURL: customSavingFolder.resolution(of: general.lyricsCustomSavingPathBookmark)
         )
     }
 
@@ -264,6 +282,12 @@ struct GeneralSettingsPage: View {
         }
     }
 
+    // MARK: - Global offset
+
+    private func storePendingEdits() {
+        globalLyricsOffset.store()
+    }
+
     // MARK: - Language
 
     private func storeInterfaceLanguage(_ languageIdentifier: String?) {
@@ -278,5 +302,43 @@ struct GeneralSettingsPage: View {
         } else {
             defaults.remove(.appleLanguages)
         }
+    }
+}
+
+/// The global lyrics offset as the General page edits it: the text in the
+/// field, stored when editing ends.
+@MainActor
+@Observable
+final class GlobalLyricsOffsetField {
+    var text = ""
+
+    /// What the settings hold, as far as this field knows; `nil` until
+    /// `load()`.
+    @ObservationIgnored
+    private var storedOffset: Int?
+
+    /// Reads the stored offset into the field, once.
+    func load() {
+        guard storedOffset == nil else { return }
+        @Dependency(\.settings) var settings
+        let offset = settings.general.globalLyricsOffset
+        storedOffset = offset
+        text = String(offset)
+    }
+
+    /// Stores the text when it is a whole number of milliseconds that differs
+    /// from what is stored. Any other text goes back to the stored offset,
+    /// which is what the old field's number formatter kept.
+    func store() {
+        guard let storedOffset else { return }
+        guard let offset = Int(text.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+            text = String(storedOffset)
+            return
+        }
+        text = String(offset)
+        guard offset != storedOffset else { return }
+        @Dependency(\.settings) var settings
+        settings.general.globalLyricsOffset = offset
+        self.storedOffset = offset
     }
 }

@@ -17,7 +17,7 @@
 
 ```
 LyricsX/Settings/
-├── LyricsXSettingsWindowController.swift   # the window: activation, the ten pages, show(page:); typealias Setting
+├── LyricsXSettingsWindowController.swift   # the window: activation, the ten pages, show(page:), onSettingsWindowClose; typealias Setting
 ├── SettingsPageIdentifier.swift            # the page ids, in sidebar order
 ├── SystemTranslationLanguageDownloader.swift  # System Translation's download prompt (macOS 26), kept in the Translation page's tree
 ├── NowPlayingApplication.swift             # an app's name and icon, for the two sheets that list apps
@@ -32,8 +32,8 @@ LyricsX/Settings/
 
 - `LyricsXPackage/Sources/LyricsXSettings/Policies/`：`PreferredPlayerPolicy`、`ShortcutConflictPolicy`、`FilterKeywordPolicy`、
   `FilterKeywordList`、`LanguageTagPolicy`、`LyricsSavingLocationOptions`、`InterfaceLanguagePolicy`、`DesktopLyricsFontFallbackPolicy`、
-  `MenuBarKaraokeProgressPolicy`、`AppleMusicLyricsWindowSwitchPolicy`、`AppleMusicNameRecoveryPolicy`、`NowPlayingApplicationListPolicy`；
-  颜色绑定在 `ArchivedColor+SwiftUI.swift`。
+  `MenuBarKaraokeProgressPolicy`、`AppleMusicLyricsWindowSwitchPolicy`、`AppleMusicNameRecoveryPolicy` 与 `AppleMusicNameRecoverySwitch`、
+  `NowPlayingApplicationListPolicy`、`BookmarkResolutionCache`；颜色绑定在 `ArchivedColor+SwiftUI.swift`。
 - `LyricsXFoundation` 里要用到它自己类型的几个：`LyricsSourceList`、`LyricsTranslationSettingsPolicy`、`AppleMusicTokenStatus`、
   `AILyricsTranslationSettingsForm`，以及状态菜单两个勾选用的 `MenuItemSwitch`。
 
@@ -73,23 +73,31 @@ LyricsX/Settings/
    - 钥匙串里的令牌：`LyricsSourceTokenField`（Musixmatch 与 Apple Music 共用），AI 密钥经 `AILyricsTranslationSettingsForm`。
    - 来自 app 服务的：令牌检查（`AppleMusicSettingsPageModel`）、偏移表（`PlaybackRouteLyricsOffsetsSheetModel`）、
      允许的 App 表的名字与图标（`NowPlayingApplicationsSheetModel`）。
+   - 文本框正在编辑的文字：全局偏移（`GlobalLyricsOffsetField`）、地区与歌词语言（`AppleMusicOverrideField`）。
+   - **模型的构造器只设初值，不干活。** 页面把模型放在 `@State` 里，SwiftUI 每次生成页面的视图值都会求一遍初值、只留第一次的，
+     所以读钥匙串、读设置或 `UserDefaults`、订阅、建下载器都放进 `start()` / `load()`，由页面在 `onAppear` 里调，只做一次。
+     用 `onAppear` 而不用 `.task`：它在第一帧之前跑，文本框不会先空一下再填上。`SettingsPageModelStartTests` 读源码锁住这一条。
 6. **页面只写模型，不直接触发副作用。** 开关歌词源要重建歌词管理器、改「跟随播放器启动退出」要注册或注销 Helper 登录项，
    这些由订阅快照的一方做（`AppController` 订阅 `lyricsSourceSwitchChanges`，`AppDelegate` 订阅 `launchAndQuitWithPlayerChanges`），
    所以无论从设置页、状态菜单还是快捷键改，结果都一样。旧页面在页面里直接调用，选「自动」时就漏了注销登录项。
-7. 文本框沿用旧页面的存储时机：回车、失焦、离开页面时才存（`onSubmit`、`onChange(of:` 焦点`)`、`onDisappear`），值变了才写。
-   过滤词与允许的 App 列表例外，改完即存。
+7. 文本框沿用旧页面的存储时机：回车、失焦、离开页面、关窗时才存（`onSubmit`、`onChange(of:` 焦点`)`、`onDisappear`、
+   `onSettingsWindowClose`），值变了才写。页面把要存的都放进一个 `storePendingEdits()`，`onDisappear` 与 `onSettingsWindowClose`
+   都调它。关窗要单独接：关窗只是把窗口收起来，页面还在，文本框既不失焦也不消失；窗口控制器在窗口将要关闭时先结束编辑
+   （输入法里没确认的字也就进了绑定），再发通知，`onSettingsWindowClose` 在通知发出时同步执行。`SettingsTextFieldStoringTests`
+   读源码锁住每页的这几条接线。过滤词与允许的 App 列表例外，改完即存。
 8. 要求更高系统版本的项照旧显示、禁用，并在开关下面多一行「Requires macOS 26 or later」这样的说明。
 9. 文案按下面「本地化」一节加进目录，然后跑 `SettingsLocalizationTests`。
 
 ## 弹出表
 
-三张表都从页面用 `.sheet(isPresented:)` 弹出，各自存自己的值：
+三张表都从页面用 `.sheet(isPresented:)` 弹出，各自存自己的值。表开着时设置窗口关不掉（窗口模态），所以表里的文本框不用接关窗：
 
 - `AITranslationSettingsSheet`（翻译页「Configure…」）：端点、模型、API 密钥、提示词。密钥按端点的主机存钥匙串，换主机后密钥框清空；
   留空保留已存的密钥；三项一次写回。「Save and Test」存完交给 `onSave`，翻译页重翻屏幕上的歌词并测连接，结果显示在状态行。
 - `NowPlayingApplicationsSheet`（实验室页「Customize allows applications」）：加 App、加当前播放的 App、删选中的，每次改动立即存。
 - `PlaybackRouteLyricsOffsetsSheet`（通用页「Per Player & Output…」）：当前播放组合的偏移，以及所有设过的偏移，表格里原地编辑、
-  多选删除；数据经 `PlaybackRouteLyricsOffsetController`。
+  多选删除；数据经 `PlaybackRouteLyricsOffsetController`。偏移在回车或失焦时存，表只能由「Done」关上，它先结束编辑。
+- AI 设置表的文本框只在点「Save」「Save and Test」时存，「Cancel」丢弃，这是有意的。
 
 ## 启动参数与截图
 
@@ -123,7 +131,9 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 - `SettingsLocalizationTests` 读 `LyricsX/Settings/` 的源码和目录文本：`Text`、`Toggle`、`Button`、`Section`、`LabeledContent`、`Picker`、
   `TextField`、`SecureField`、`ColorPicker`、`TableColumn`、`help`、`alert`、`accessibilityLabel`、`helpText`、`String(localized:)`、
   `NSLocalizedString` 后面紧跟的字面量都要有键、有简繁中文、没被标成过期；经变量传进控件的字符串它看不到，要自己核对。
-  它还核对 0006 从旧窗口搬来的译文仍在。
+  它还核对 0006 从旧窗口搬来的译文仍在：`LyricsXSettingsTests/Fixtures/SettingsTranslationLocales.json` 冻结了每个带简繁中文以外译文的
+  设置文案和它有译文的语言，测试逐键核对这些语言都还在，只看有没有、不比译文内容，所以改译文不受影响；改了英文键或误删一种语言会变红。
+  有意新增或删掉这类文案时，用 `LYRICSX_RECORD_SETTINGS_TRANSLATION_LOCALES=1` 跑一次重录，再看 diff：少了的语言就是丢了的译文。
 
 ## 窗口尺寸
 
@@ -136,9 +146,17 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 
 ## 关键设计决策
 
-- **子类只多做一件事：`showWindow` 之后 `NSApp.activate(ignoringOtherApps: true)`。** LyricsX 是菜单栏 app，要设置窗口时从来不是
-  当前 app，不激活的话窗口开在别的 app 后面。UIFoundation 的控制器自己不激活。所有系统版本都走这一个控制器，不用 macOS 26 才有的
+- **子类多做两件事。** 一是 `showWindow` 之后 `NSApp.activate(ignoringOtherApps: true)`：LyricsX 是菜单栏 app，要设置窗口时从来不是
+  当前 app，不激活的话窗口开在别的 app 后面，UIFoundation 的控制器自己不激活。二是窗口将要关闭时结束编辑、发
+  `LyricsXSettingsWindowController.willCloseNotification`，让页面存下正在编辑的文本框（见上文第 7 条）；UIFoundation 的控制器不是
+  窗口的 delegate，所以它订阅窗口的 `NSWindow.willCloseNotification`。页面用一个订阅通知的 modifier 而不是 `onReceive`，
+  是为了让存储在通知发出时就做完，不等一个已经离开屏幕的窗口下一次刷新。所有系统版本都走这一个控制器，不用 macOS 26 才有的
   `NSHostingSceneRepresentation`。
+- **歌词保存位置的书签每份只解析一次。** 通用页每次刷新都要算保存位置菜单，解析 security-scoped 书签是文件系统操作，所以页面把
+  `BookmarkResolutionCache` 放在 `@State` 里，存的书签变了才再解析（续期的新书签也算一次变化）。解析与续期和存储读写共用
+  `LyricsCustomSavingDirectory.directoryURL(resolving:)`，选项与旧代码一样只有 `.withSecurityScope`。
+- **Apple Music 名称恢复开关全窗口共用一个 `AppleMusicNameRecoverySwitch`。** 开关显示存着的设置，只在等 MusicKit 授权时显示用户拨到的值；
+  离开页面再回来时，新页面接着显示那次请求，请求结束后显示存下的结果；最后一次拨动算数，不论是在哪一个页面上拨的。
 - **页面放 app target，规则放包里。** 页面大量依赖 app 的服务（令牌检查、翻译状态、歌词管理器重建、MusicKit、登录项、MediaRemote），
   放进包要再造一层注入接口；规则放包里才有测试。
 - **两个可编辑列表是表单里独立的 bordered `List`，不是表单的行。** 表单的行没有拖拽可接（辅助功能树里它只是一个滚动区），
@@ -168,7 +186,9 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
   歌词却存进旧的自定义目录。
 - Helper 登录项跟着设置本身注册或注销（`HelperLoginItem`，由 `AppDelegate` 订阅），开关歌词源后的重建由 `AppController` 订阅，
   都不在页面里调用。
-- Apple Music 令牌改用 `SecureField`；地区与歌词语言回车、失焦、离开页面时存，值变了才重建；名称恢复等授权期间又被关掉时，丢弃迟到的结果。
+- Apple Music 令牌改用 `SecureField`；地区与歌词语言回车、失焦、离开页面、关窗时存，值变了才重建；名称恢复等授权期间又被关掉时，丢弃迟到的结果。
+- 全局偏移从带数字格式的文本框改成普通文本框加 `GlobalLyricsOffsetField`：带格式的文本框只在回车或失焦时交出值，离开页面和关窗时拿不到
+  正在编辑的文字。不是整数的输入退回存着的值。
 - AI 设置的校验红字放在底部按钮旁；「Add Current Playing」照旧不设超时。
 - 提案写的通用页页面模型没有建：界面语言是通用页唯一不在模型里的状态，放 `@State` 就够了。
 - 最小内容高从 UIFoundation 默认的 400 pt 调到 450 pt，让快捷键页与过滤页打开时不用滚动。
@@ -179,10 +199,13 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 - 包测试，无界面，不到一秒：`cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter "LyricsXSettingsTests|LyricsXFoundationTests"`。
   页面规则的测试按规则命名（`PreferredPlayerPolicyTests`、`FilterKeywordListTests`、`ShortcutConflictPolicyTests`、`GeneralSettingsPageTests`、
   `MenuBarKaraokeProgressPolicyTests`、`AppleMusicLyricsWindowSwitchPolicyTests`、`LyricsSourceListTests`、`LyricsTranslationSettingsPolicyTests`、
-  `AILyricsTranslationSettingsFormTests`……），另有 `SettingsLocalizationTests`、`OldSettingsWindowRemovalTests`、`SettingsSubscriptionTests`。
+  `AILyricsTranslationSettingsFormTests`、`BookmarkResolutionCacheTests`……），另有 `SettingsLocalizationTests`、`OldSettingsWindowRemovalTests`、
+  `SettingsSubscriptionTests`、`SettingsTextFieldStoringTests`、`SettingsPageModelStartTests`、`TranslationSettingsPageTests`。
 - 页面、`AppDelegate`、`AppController` 在 app target 里，它们把设置接到哪里由读源码的测试锁住（`ApplicationSource`）：状态菜单两个勾选
   各读写哪项设置、开关歌词源后重建歌词管理器、Helper 登录项跟着设置注册、排序模式连带写旧的勾选键与从它播种、
-  搜索面板布局写进 `UserDefaults`、歌词窗口页按规则禁用 Apple Music 风格窗口。改了这些接线，对应的测试会变红，照新写法改测试前先确认行为没变。
+  搜索面板布局写进 `UserDefaults`、歌词窗口页按规则禁用 Apple Music 风格窗口、文本框在回车失焦离页关窗时存、模型构造器不干活、
+  系统翻译下载器挂在表单外层、通用页按书签缓存解析保存目录、Apple Music 页显示存着的名称恢复设置。这些测试读源码前先去掉注释，
+  只写在注释里的接线不算数。改了这些接线，对应的测试会变红，照新写法改测试前先确认行为没变。
 - 界面没有自动化测试：改了窗口、页面或弹出表之后，用启动参数逐页截图，再过一遍下面的清单。
 
 ## 改窗口之后手工检查
@@ -192,6 +215,9 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 **窗口**
 
 - [ ] 状态菜单「Settings…」、⌘,、全局快捷键、Dock 里重新打开，都能打开窗口，并把它带到最前。
+- [ ] 各页的文本框（通用页全局偏移、歌词源页 Musixmatch 令牌、翻译页两个语言、Apple Music 页令牌、地区、歌词语言）改了不按回车，
+  分别用 ⌘W 和左上角关闭按钮关窗，再打开时改动都在；用拼音输入法打到一半（还有下划线）时关窗，确认的字也存下。
+- [ ] 任一张表开着时 ⌘W 与关闭按钮关不掉设置窗口。
 - [ ] 侧栏 10 页齐全、顺序与上表一致；前进后退按钮与 ⌘[ / ⌘] 能用。
 - [ ] 快捷键页与过滤页以最小高度打开时不用滚动；窗口关掉再开回到上次的位置。
 
@@ -200,6 +226,7 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 - [ ] 选 Spotify（或 Audirvana、Swinsian）时「从音乐文件加载」与「写回」变灰并被关掉；选「Auto」时「跟随播放器启动和退出」变灰并被关掉。
 - [ ] 「Other…」选文件夹后，它出现在菜单里并被选中；在面板里取消，菜单不变。
 - [ ] 「Per Player & Output…」：改一行，留在原位；改成 0，这一行消失；多选删除一次删掉。
+- [ ] 全局偏移填一个数，不按回车直接切到别的页、或直接 ⌘W 关窗，再打开时仍是新数；填非数字后回车，退回原来的值。
 
 **桌面歌词 / 歌词窗口**
 
@@ -230,12 +257,14 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 
 - [ ] 系统翻译缺语言时「Download…」弹出系统的下载框，下载完歌词重新翻译。
 - [ ] 「Configure…」：换端点主机后密钥框清空；非 HTTPS 的端点报错；「Save and Test」之后状态行报告连接结果。
+- [ ] 先让「Save」报一次错（例如非 HTTPS 端点），再点「Remove saved key」成功，红字消失。
 - [ ] macOS 26 以下系统翻译不能选（0006 时没有实测）。
 
 **Apple Music**
 
 - [ ] 粘贴令牌后状态行变化，检查结束后出现「Check Again」。
 - [ ] 打开名称恢复时被拒绝授权，开关退回并提示去哪里打开权限。
+- [ ] 在授权弹窗还没回答时切到别的页再切回来，开关仍是开着；回答「允许」后保持开着，回答「不允许」后退回关闭。
 
 **实验室**
 

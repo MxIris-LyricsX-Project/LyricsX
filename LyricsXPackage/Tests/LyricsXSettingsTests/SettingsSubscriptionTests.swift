@@ -206,14 +206,18 @@ private let formerBindings: [(file: String, setting: String, property: String, o
 /// The view code lives in the app target, out of the tests' reach: each
 /// former binding has to be a subscription that assigns its setting — through
 /// ``SettingsSnapshotReader/colorPublisher(for:)`` for a colour — to the same
-/// property, and the desktop lyrics window hides while they are off.
+/// property and is kept (`.store(in:)`; one that is not is cancelled at once),
+/// and the desktop lyrics window hides while they are off. Comments are left
+/// out, so a subscription only a comment mentions does not count.
 @Test
 func everyFormerBindingSubscribesToItsSetting() throws {
     var sources: [String: String] = [:]
     var missingSubscriptions: [String] = []
     for formerBinding in formerBindings {
         if sources[formerBinding.file] == nil {
-            sources[formerBinding.file] = try String(contentsOf: applicationRepositoryURL.appending(path: formerBinding.file), encoding: .utf8)
+            sources[formerBinding.file] = ApplicationSource.removingComments(
+                from: try String(contentsOf: applicationRepositoryURL.appending(path: formerBinding.file), encoding: .utf8)
+            )
         }
         let source = try #require(sources[formerBinding.file])
         let isColor = formerBinding.setting.hasSuffix("Color")
@@ -221,7 +225,8 @@ func everyFormerBindingSubscribesToItsSetting() throws {
         let subscription = try Regex(
             #"settingsSnapshot\."# + publisherName + #"\(for: \\\."# + NSRegularExpression.escapedPattern(for: formerBinding.setting) + #"\)\s*"#
                 + #"(?:\.map \{ CGFloat\(\$0\) \}\s*)?"#
-                + #"\.assign\(to: \\\."# + formerBinding.property + #", on: "# + formerBinding.object + #"\)"#
+                + #"\.assign\(to: \\\."# + formerBinding.property + #", on: "# + formerBinding.object + #"\)\s*"#
+                + #"\.store\(in: &\w+\)"#
         )
         if source.firstMatch(of: subscription) == nil {
             missingSubscriptions.append("\(formerBinding.file): \(formerBinding.setting) → \(formerBinding.object).\(formerBinding.property)")
@@ -231,7 +236,7 @@ func everyFormerBindingSubscribesToItsSetting() throws {
 
     let karaokeSource = try #require(sources["LyricsX/Controller/KaraokeLyricsController.swift"])
     let hiddenWhileOff = try Regex(
-        #"settingsSnapshot\.publisher\(for: \\\.desktopLyrics\.desktopLyricsEnabled\)\s*\.sink \{ \[unowned self\] desktopLyricsEnabled in\s*self\.window\?\.contentView\?\.isHidden = !desktopLyricsEnabled"#
+        #"settingsSnapshot\.publisher\(for: \\\.desktopLyrics\.desktopLyricsEnabled\)\s*\.sink \{ \[unowned self\] desktopLyricsEnabled in\s*self\.window\?\.contentView\?\.isHidden = !desktopLyricsEnabled\s*\}\s*\.store\(in: &\w+\)"#
     )
     #expect(karaokeSource.firstMatch(of: hiddenWhileOff) != nil, "the desktop lyrics window does not hide when they are switched off")
 }

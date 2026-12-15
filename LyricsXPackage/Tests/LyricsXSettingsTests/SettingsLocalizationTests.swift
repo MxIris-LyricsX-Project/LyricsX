@@ -211,29 +211,69 @@ func everySettingsStringHasAnEnglishSourceKey() throws {
     #expect(staleKeys.isEmpty, "settings strings marked stale: \(staleKeys)")
 }
 
-/// The old window's translations stay with the settings pages' strings: at
-/// least the 81 strings that got them from it have translations beyond the
-/// simplified and traditional Chinese every string gets, the three renamed
-/// ones among them. The old catalog is gone, so this guards the count rather
-/// than every translation, which the one-time migration checked.
+/// Each settings string with translations beyond simplified and traditional
+/// Chinese, and the locales it has a translation in, frozen from the catalog
+/// once the old window's translations were carried over and the old catalog
+/// deleted. Only which locales are there is frozen, never what they say.
+private let translationLocalesFixtureURL = applicationRepositoryURL
+    .appending(path: "LyricsXPackage/Tests/LyricsXSettingsTests/Fixtures/SettingsTranslationLocales.json")
+
+/// Set to `1` to write `translationLocalesFixtureURL` from the catalog as it is
+/// now; the test then fails once, so a recorded fixture is always looked at.
+/// Record only to add strings deliberately, and read the diff: a locale that
+/// disappears from it is a lost translation.
+private let recordsTranslationLocalesFixture = ProcessInfo.processInfo.environment["LYRICSX_RECORD_SETTINGS_TRANSLATION_LOCALES"] == "1"
+
+/// The settings strings in `catalog` with translations beyond Chinese, each
+/// with every locale it has a translation in.
+private func settingsTranslationLocales(in catalog: StringCatalog) throws -> [String: [String]] {
+    let chineseAndSourceLocales = sourceLocales.union(handCopiedLocales)
+    var translationLocales: [String: [String]] = [:]
+    for key in try settingsCatalogKeys(in: catalog) {
+        let locales = (catalog.entries[key]?.localizations ?? [:])
+            .filter { locale, localization in !sourceLocales.contains(locale) && !localization.value.isEmpty }
+            .keys
+        if locales.contains(where: { !chineseAndSourceLocales.contains($0) }) {
+            translationLocales[key] = locales.sorted()
+        }
+    }
+    return translationLocales
+}
+
+/// The old window's translations stay with the settings pages' strings: every
+/// string the fixture lists still has a translation in each of its locales,
+/// the three renamed ones among them. Values are not compared, so a
+/// translation can still be corrected; a locale that goes missing — an entry
+/// edited by hand, an English key reworded — turns this red.
 @Test
 func carriedOverTranslationsStayInTheCatalog() throws {
     let catalog = try StringCatalog(contentsOf: catalogURL)
-    let settingsKeys = try settingsCatalogKeys(in: catalog)
-    let otherLocales = sourceLocales.union(handCopiedLocales)
+    if recordsTranslationLocalesFixture {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        try encoder.encode(try settingsTranslationLocales(in: catalog)).write(to: translationLocalesFixtureURL)
+        Issue.record("Recorded \(translationLocalesFixtureURL.lastPathComponent); review its diff, then run again without LYRICSX_RECORD_SETTINGS_TRANSLATION_LOCALES.")
+        return
+    }
 
-    func hasCarriedOverTranslations(_ key: String) -> Bool {
+    let expectedLocales = try JSONDecoder().decode(
+        [String: [String]].self,
+        from: try Data(contentsOf: translationLocalesFixtureURL)
+    )
+    #expect(expectedLocales.count >= 81, "the fixture lists only \(expectedLocales.count) strings")
+    for renamedKey in renamedKeys {
+        #expect(expectedLocales[renamedKey] != nil, "the fixture does not list \(renamedKey)")
+    }
+
+    var missingTranslations: [String] = []
+    for (key, locales) in expectedLocales.sorted(by: { $0.key < $1.key }) {
         let localizations = catalog.entries[key]?.localizations ?? [:]
-        return localizations.contains { locale, localization in
-            !otherLocales.contains(locale) && !localization.value.isEmpty
+        let missingLocales = locales.filter { localizations[$0]?.value.isEmpty ?? true }
+        if !missingLocales.isEmpty {
+            missingTranslations.append("\(key): \(missingLocales.joined(separator: ", "))")
         }
     }
-
-    let translatedKeys = settingsKeys.filter(hasCarriedOverTranslations)
-    #expect(translatedKeys.count >= 81, "only \(translatedKeys.count) settings strings have translations beyond Chinese")
-    for renamedKey in renamedKeys {
-        #expect(hasCarriedOverTranslations(renamedKey), "\(renamedKey) lost the old window's translations")
-    }
+    #expect(missingTranslations.isEmpty, "settings strings that lost translations: \(missingTranslations)")
 }
 
 /// The Shortcuts page names the settings window "settings", as the menu item

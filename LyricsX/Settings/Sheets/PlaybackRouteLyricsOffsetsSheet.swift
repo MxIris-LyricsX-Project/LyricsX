@@ -57,6 +57,7 @@ struct PlaybackRouteLyricsOffsetsSheet: View {
         }
         .padding(20)
         .frame(width: 560)
+        .onAppear(perform: model.start)
     }
 
     private var currentRouteRow: some View {
@@ -171,7 +172,9 @@ final class PlaybackRouteLyricsOffsetsSheetModel {
     @ObservationIgnored
     private var routeObservation: AnyCancellable?
 
-    init() {
+    /// Reads the controller's routes and offsets and follows them, once.
+    func start() {
+        guard routeObservation == nil else { return }
         reloadContent()
         // `@Published` sends before the property changes; the hop to the
         // main queue is always asynchronous, so the controller reads its new

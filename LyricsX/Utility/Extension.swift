@@ -145,14 +145,7 @@ extension SettingsSnapshotReader {
     /// where it resolved to; the renewed bookmark is written on the main
     /// thread, the only place preferences are written.
     var lyricsCustomSavingPath: URL? {
-        guard let bookmark = current.general.lyricsCustomSavingPathBookmark,
-              let resolution = LyricsCustomSavingDirectory.resolve(bookmark: bookmark) else {
-            return nil
-        }
-        if let renewedBookmark = resolution.renewedBookmark {
-            LyricsCustomSavingDirectory.storeOnMainThread(renewedBookmark, replacing: bookmark)
-        }
-        return resolution.directoryURL
+        current.general.lyricsCustomSavingPathBookmark.flatMap(LyricsCustomSavingDirectory.directoryURL(resolving:))
     }
 }
 
@@ -166,8 +159,22 @@ enum LyricsCustomSavingDirectory {
         let renewedBookmark: Data?
     }
 
+    /// Where `bookmark` resolves to; a stale bookmark still resolves, and
+    /// the renewed one is written on the main thread, the only place
+    /// preferences are written. `nil` when the bookmark no longer resolves.
+    /// Safe on any queue.
+    static func directoryURL(resolving bookmark: Data) -> URL? {
+        guard let resolution = resolve(bookmark: bookmark) else {
+            return nil
+        }
+        if let renewedBookmark = resolution.renewedBookmark {
+            storeOnMainThread(renewedBookmark, replacing: bookmark)
+        }
+        return resolution.directoryURL
+    }
+
     /// `nil` when the bookmark no longer resolves.
-    static func resolve(bookmark: Data) -> Resolution? {
+    private static func resolve(bookmark: Data) -> Resolution? {
         var bookmarkDataIsStale = false
         do {
             let directoryURL = try URL(
@@ -203,7 +210,7 @@ enum LyricsCustomSavingDirectory {
     /// Writes `renewedBookmark` into the settings on the main thread, unless
     /// the stored bookmark is no longer `staleBookmark` by then — the user
     /// chose another folder, or an earlier read already renewed it.
-    static func storeOnMainThread(_ renewedBookmark: Data, replacing staleBookmark: Data) {
+    private static func storeOnMainThread(_ renewedBookmark: Data, replacing staleBookmark: Data) {
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
                 @Dependency(\.settings) var settings

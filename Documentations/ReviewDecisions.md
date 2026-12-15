@@ -866,12 +866,14 @@ Finder 的文件名（`LyricsStoragePolicyTests` 里有回归测试）。下面�
 
 ## 2026-12-15 · 设置界面迁移到 SwiftUI（提案 0006，自审）
 
-### `carriedOverTranslationsStayInTheCatalog` 只核对数量，不逐键锁译文 —— 不修
+### `carriedOverTranslationsStayInTheCatalog` 只核对数量，不逐键锁译文 —— 已修（第二轮审查改判）
 
 **发现内容**：`SettingsLocalizationTests` 里的 `carriedOverTranslationsStayInTheCatalog` 只要求至少 81 个设置文案带有简繁中文以外的译文，
-外加三个改名键各自仍有译文；哪一个键的哪一种语言丢了、或被换成别的文字，它看不出来。
+外加三个改名键各自仍有译文；哪一个键的哪一种语言丢了，它看不出来（当时实际有 104 个键带这类译文，丢掉二十几个都不会变红）。
 
-**裁决：不修。** 有意如此。从旧窗口目录搬译文是一次性的，写的时候已逐键比对过每一个搬过来的值；旧目录随后删除，测试只防「整批译文被冲掉」。
-逐键锁死会把译文冻在搬过来那一刻，而之后译者（Crowdin）对某一条的正常修改都会让它变红。
-
-**若理由失效**：出现译文被整批冲掉以外的丢失（例如某次手工插条目时误删了一条的其他语言），再给那一类加针对性的检查，而不是逐键锁值。
+**裁决：已修。** 第一轮判「不修」的两条理由都不成立：一是「之后译者（Crowdin）的正常修改会让逐键检查变红」——Crowdin 的配置在
+2026-06 已经删掉，译文没有自动同步进来的途径；二是「逐键锁死会把译文冻在搬过来那一刻」——只核对每个键有哪些语言、不比译文内容，
+就不冻结任何一条译文，改译文照样自由。旧目录删了也不妨碍：从当前目录生成一份冻结清单
+（`LyricsXSettingsTests/Fixtures/SettingsTranslationLocales.json`，键 → 有译文的语言），测试逐键核对这些语言都还在；
+有意增删文案时用 `LYRICSX_RECORD_SETTINGS_TRANSLATION_LOCALES=1` 重录并看 diff。删掉「Add Current Playing」的德语译文时，
+它报出 `Add Current Playing: de` 并变红。

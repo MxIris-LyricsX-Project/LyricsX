@@ -12,7 +12,9 @@ import UIFoundationSettingsUI
 ///
 /// It holds what the old Lab pane's "Apple Music" box held. Turning name
 /// recovery on asks for access to Apple Music and goes back off when it is
-/// denied (`AppleMusicNameRecoveryPolicy`); the row under the token says what
+/// denied (`AppleMusicNameRecoverySwitch`, one for every page made, so a page
+/// opened again while access is asked for shows the request and then the
+/// stored outcome); the row under the token says what
 /// `AppController`'s token check found (`AppleMusicTokenStatus`). Both are
 /// tested in the package. The token is stored in the Keychain through
 /// `LyricsSourceTokenField`, as the Musixmatch token on the Lyrics Sources
@@ -35,6 +37,20 @@ struct AppleMusicSettingsPage: View {
         case lyricsLanguage
     }
 
+    /// The name recovery switch, kept across the pages the window makes.
+    private static let nameRecoverySwitch = AppleMusicNameRecoverySwitch(
+        currentAccess: { AppleMusicAccess(MusicAuthorization.currentStatus) },
+        requestAccess: { AppleMusicAccess(await MusicAuthorization.request()) },
+        store: { isEnabled in
+            @Dependency(\.settings) var settings
+            settings.lyricsSources.appleMusicNameRecoveryEnabled = isEnabled
+        },
+        accessDenied: { AppleMusicSettingsPageModel.presentAccessDeniedAlert() }
+    )
+
+    @Setting(\.lyricsSources.appleMusicNameRecoveryEnabled)
+    private var appleMusicNameRecoveryEnabled
+
     @State
     private var model = AppleMusicSettingsPageModel()
 
@@ -55,7 +71,10 @@ struct AppleMusicSettingsPage: View {
             Section {
                 Toggle(
                     "Recover original song and artist names via MusicKit (Apple Music only)",
-                    isOn: Binding(get: { model.isNameRecoveryOn }, set: model.setNameRecovery)
+                    isOn: Binding(
+                        get: { Self.nameRecoverySwitch.isOn(stored: appleMusicNameRecoveryEnabled) },
+                        set: { Self.nameRecoverySwitch.set($0) }
+                    )
                 )
             }
 
@@ -76,21 +95,30 @@ struct AppleMusicSettingsPage: View {
                     .onSubmit { store(.lyricsLanguage) }
             }
         }
+        .onAppear {
+            model.start()
+            token.load()
+            storefront.load()
+            lyricsLanguage.load()
+            // A token can expire while the app runs; what the row says should
+            // be what Apple Music says now, not what it said at launch.
+            model.checkTokenAgainIfOneIsStored()
+        }
         // The old fields stored their text when editing ended: on Return, and
-        // when the field lost focus or the pane went away.
+        // when the field lost focus or the pane or its window went away.
         .onChange(of: focusedField) { previousField, _ in
             if let previousField {
                 store(previousField)
             }
         }
-        // A token can expire while the app runs; what the row says should be
-        // what Apple Music says now, not what it said at launch.
-        .onAppear(perform: model.checkTokenAgainIfOneIsStored)
-        .onDisappear {
-            store(.token)
-            store(.storefront)
-            store(.lyricsLanguage)
-        }
+        .onDisappear(perform: storePendingEdits)
+        .onSettingsWindowClose(perform: storePendingEdits)
+    }
+
+    private func storePendingEdits() {
+        store(.token)
+        store(.storefront)
+        store(.lyricsLanguage)
     }
 
     private func store(_ field: Field) {
@@ -106,28 +134,19 @@ struct AppleMusicSettingsPage: View {
 }
 
 /// What the Apple Music page keeps besides the settings model and its
-/// fields: the name recovery switch while access is asked for, and the token
-/// check's status.
+/// fields: the token check's status.
 @MainActor
 @Observable
 final class AppleMusicSettingsPageModel {
-    /// What the switch shows: on as soon as the user turns it on, and back off
-    /// if access to Apple Music is denied.
-    private(set) var isNameRecoveryOn: Bool
-
-    private(set) var tokenStatus: AppleMusicTokenStatus
-
-    /// Counts the switch's changes, so an answer to an access request that
-    /// comes back after the user turned the switch off again is dropped.
-    @ObservationIgnored
-    private var nameRecoveryChangeCount = 0
+    /// What the token check found, once `start()` has run.
+    private(set) var tokenStatus = AppleMusicTokenStatus.noToken
 
     @ObservationIgnored
     private var tokenCheckObservation: AnyCancellable?
 
-    init() {
-        @Dependency(\.settings) var settings
-        isNameRecoveryOn = settings.lyricsSources.appleMusicNameRecoveryEnabled
+    /// Follows `AppController`'s token check, once.
+    func start() {
+        guard tokenCheckObservation == nil else { return }
         tokenStatus = AppleMusicTokenStatus(AppController.shared.appleMusicTokenCheck)
         tokenCheckObservation = AppController.shared.$appleMusicTokenCheck
             .receive(on: DispatchQueue.main)
@@ -136,33 +155,6 @@ final class AppleMusicSettingsPageModel {
                     self?.tokenStatus = AppleMusicTokenStatus(check)
                 }
             }
-    }
-
-    /// Turning the switch off stores it at once. Turning it on stores it only
-    /// once MusicKit allows access, asking the user if they have not decided;
-    /// when access is denied the switch goes back off and an alert says where
-    /// to grant it.
-    func setNameRecovery(_ isOn: Bool) {
-        @Dependency(\.settings) var settings
-        nameRecoveryChangeCount += 1
-        isNameRecoveryOn = isOn
-        guard isOn else {
-            settings.lyricsSources.appleMusicNameRecoveryEnabled = false
-            return
-        }
-        let changeCount = nameRecoveryChangeCount
-        Task { @MainActor in
-            let outcome = await AppleMusicNameRecoveryPolicy.turnOn(
-                currentAccess: AppleMusicAccess(MusicAuthorization.currentStatus),
-                requestAccess: { AppleMusicAccess(await MusicAuthorization.request()) }
-            )
-            guard changeCount == nameRecoveryChangeCount else { return }
-            isNameRecoveryOn = outcome.isEnabled
-            settings.lyricsSources.appleMusicNameRecoveryEnabled = outcome.isEnabled
-            if outcome == .accessDenied {
-                Self.presentAccessDeniedAlert()
-            }
-        }
     }
 
     /// Asks Apple Music about the saved token again. `AppController` runs
@@ -177,7 +169,7 @@ final class AppleMusicSettingsPageModel {
         }
     }
 
-    private static func presentAccessDeniedAlert() {
+    static func presentAccessDeniedAlert() {
         let alert = NSAlert()
         alert.messageText = String(localized: "Apple Music access is required to recover original song and artist names.")
         alert.informativeText = String(localized: "Grant access in System Settings > Privacy & Security > Media & Apple Music, then try again.")
@@ -189,34 +181,42 @@ final class AppleMusicSettingsPageModel {
 /// The region or lyrics language Apple Music lyrics are asked in, as the
 /// Apple Music page edits it: blank for Apple Music's own choice.
 ///
-/// Stored when editing ends, trimmed; a changed value rebuilds the lyrics
-/// sources, which check the token against it.
+/// Read when the page appears; stored when editing ends, trimmed. A changed
+/// value rebuilds the lyrics sources, which check the token against it.
 @MainActor
 @Observable
 final class AppleMusicOverrideField {
-    var text: String
+    var text = ""
 
     @ObservationIgnored
     private let keyPath: WritableKeyPath<LyricsXSettings.Settings.LyricsSources, String?>
 
-    /// What the settings hold, as far as this field knows.
+    /// What the settings hold, as far as this field knows; `nil` until
+    /// `load()`.
     @ObservationIgnored
-    private var storedText: String
+    private var storedText: String?
 
     init(_ keyPath: WritableKeyPath<LyricsXSettings.Settings.LyricsSources, String?>) {
-        @Dependency(\.settings) var settings
         self.keyPath = keyPath
+    }
+
+    /// Reads the stored value into the field, once.
+    func load() {
+        guard storedText == nil else { return }
+        @Dependency(\.settings) var settings
         let storedText = settings.lyricsSources[keyPath: keyPath] ?? ""
         self.storedText = storedText
         text = storedText
     }
 
+    /// Nothing before `load()`.
     func store() {
+        guard let storedText else { return }
         @Dependency(\.settings) var settings
         let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmedText != storedText else { return }
         settings.lyricsSources[keyPath: keyPath] = trimmedText.isEmpty ? nil : trimmedText
-        storedText = trimmedText
+        self.storedText = trimmedText
         text = trimmedText
         Task { @MainActor in await AppController.shared.updateLyricsManager() }
     }

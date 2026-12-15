@@ -103,6 +103,27 @@ func noStoryboardOrViewControllerOfTheOldWindowRemains() throws {
     }
 }
 
+/// The images only the old window showed: its toolbar's tab icons, the Lab
+/// tab's flask symbols, the saving folder button and the font field's button.
+/// The settings pages use SF Symbols, which the system has for every macOS the
+/// app runs on.
+private let removedImages = [
+    "toolbar",
+    "flask.symbolset",
+    "flask.fill.symbolset",
+    "folder.imageset",
+    "font_panel.imageset",
+]
+
+@Test
+func noImageOfTheOldWindowRemains() throws {
+    let assetCatalogURL = supportingFilesURL.appending(path: "Assets.xcassets", directoryHint: .isDirectory)
+    let remainingImages = removedImages.filter {
+        FileManager.default.fileExists(atPath: assetCatalogURL.appending(path: $0).path)
+    }
+    #expect(remainingImages.isEmpty, "still in Assets.xcassets: \(remainingImages)")
+}
+
 /// The status menu's two switches were the last Cocoa Bindings to the
 /// settings: `Main.storyboard` binds nothing under `values.` any more, and has
 /// no object to bind to.

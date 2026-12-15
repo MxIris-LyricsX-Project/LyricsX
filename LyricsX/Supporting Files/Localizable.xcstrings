@@ -6078,23 +6078,6 @@
         }
       }
     },
-    "Lyrics translation" : {
-      "comment" : "Title of the Lab pane's box grouping the lyrics translation settings.",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "歌词翻译"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "歌詞翻譯"
-          }
-        }
-      }
-    },
     "Lyrics translation is off." : {
       "comment" : "Status shown on the Translation settings page when lyrics translation is turned off.",
       "localizations" : {

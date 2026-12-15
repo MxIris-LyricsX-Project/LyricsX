@@ -159,3 +159,25 @@ func appDelegateRegistersTheLoginItemOnEachLaunchAndQuitChange() throws {
     let match = try #require(launchBody.firstMatch(of: registration), "applicationDidFinishLaunching does not register the login item on launchAndQuitWithPlayerChanges")
     #expect(match.output.1 == match.output.2, "the login item is registered with something other than the published value")
 }
+
+/// The page works the saving menu out on every update. Resolving the folder's
+/// security-scoped bookmark is file system work, so the page resolves it
+/// through a `BookmarkResolutionCache` keyed by the stored bookmark — once per
+/// bookmark, as the old pane resolved it once — and never through
+/// `lyricsCustomSavingPath`, which resolves on each read. The page is in the
+/// app target, so this reads its source, comments left out.
+@Test
+func theGeneralPageResolvesTheSavingFolderOncePerBookmark() throws {
+    let source = ApplicationSource.removingComments(
+        from: try ApplicationSource.text(of: "LyricsX/Settings/Pages/GeneralSettingsPage.swift")
+    )
+    #expect(source.firstMatch(of: /lyricsCustomSavingPath(?!\w)/) == nil, "the page resolves the bookmark on every read")
+    #expect(
+        source.firstMatch(of: /@State\s+private var (\w+) = BookmarkResolutionCache<URL> \{ LyricsCustomSavingDirectory\.directoryURL\(resolving: \$0\) \}/) != nil,
+        "the page does not keep a bookmark cache that resolves and renews the folder's bookmark"
+    )
+    #expect(
+        source.firstMatch(of: /\.resolution\(of: general\.lyricsCustomSavingPathBookmark\)/) != nil,
+        "the cache is not keyed by the stored bookmark"
+    )
+}

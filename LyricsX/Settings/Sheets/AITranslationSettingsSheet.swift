@@ -137,6 +137,8 @@ struct AITranslationSettingsSheet: View {
     private func removeSavedAPIKey() {
         do {
             try form.removeSavedAPIKey(from: credentialStore)
+            // An earlier failure, of Save or of this, no longer holds.
+            problem = nil
         } catch {
             problem = Self.message(for: error)
         }

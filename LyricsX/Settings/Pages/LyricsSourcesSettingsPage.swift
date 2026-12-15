@@ -87,14 +87,20 @@ struct LyricsSourcesSettingsPage: View {
                     .onSubmit { musixmatchToken.store() }
             }
         }
+        .onAppear { musixmatchToken.load() }
         // The old field stored the token when editing ended: on Return, and
-        // when the field lost focus or the page went away.
+        // when the field lost focus or the pane or its window went away.
         .onChange(of: musixmatchTokenFieldIsFocused) { _, isFocused in
             if !isFocused {
                 musixmatchToken.store()
             }
         }
-        .onDisappear { musixmatchToken.store() }
+        .onDisappear(perform: storePendingEdits)
+        .onSettingsWindowClose(perform: storePendingEdits)
+    }
+
+    private func storePendingEdits() {
+        musixmatchToken.store()
     }
 
     private var sourceTable: some View {
@@ -165,7 +171,8 @@ struct LyricsSourcesSettingsPage: View {
 }
 
 /// A lyrics source token as a settings page edits it: the text in the field,
-/// stored to the Keychain when editing ends.
+/// read from the Keychain when the page appears and stored there when editing
+/// ends.
 ///
 /// Storing a changed token rebuilds the lyrics manager, which creates the
 /// sources with the tokens it reads.
@@ -174,25 +181,33 @@ struct LyricsSourcesSettingsPage: View {
 final class LyricsSourceTokenField {
     let token: LyricsSourceToken
 
-    var text: String
+    var text = ""
 
-    /// What the Keychain holds, as far as this field knows.
-    private var storedText: String
+    /// What the Keychain holds, as far as this field knows; `nil` until
+    /// `load()`.
+    @ObservationIgnored
+    private var storedText: String?
 
     init(token: LyricsSourceToken) {
         self.token = token
+    }
+
+    /// Reads the token into the field, once.
+    func load() {
+        guard storedText == nil else { return }
         let storedText = LyricsSourceTokenStore.token(token) ?? ""
         self.storedText = storedText
         text = storedText
     }
 
     /// Stores the text, trimmed, when it differs from what is stored; an empty
-    /// field removes the token.
+    /// field removes the token. Nothing before `load()`.
     func store() {
+        guard let storedText else { return }
         let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmedText != storedText else { return }
         LyricsSourceTokenStore.store(trimmedText, for: token)
-        storedText = trimmedText
+        self.storedText = trimmedText
         Task { @MainActor in await AppController.shared.updateLyricsManager() }
     }
 }

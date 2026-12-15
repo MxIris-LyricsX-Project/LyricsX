@@ -9,7 +9,7 @@ import UIFoundationSettingsUI
 /// The Translation page: which translation the lyrics show, what translates
 /// the lines that have none, into which language, and how that went.
 ///
-/// It holds what the old Lab pane's "Lyrics translation" box held. Which
+/// It holds what the old Lab pane's lyrics translation box held. Which
 /// engines can be picked, when "Configure…" works and when "Download…" shows
 /// are `LyricsTranslationSettingsPolicy`'s, and the language fields' check is
 /// `LanguageTagPolicy`'s; both are tested in the package. The status line
@@ -115,18 +115,24 @@ struct TranslationSettingsPage: View {
         .sheet(isPresented: $model.isShowingAITranslationSettings) {
             AITranslationSettingsSheet(onSave: model.aiTranslationSettingsSaved)
         }
+        .onAppear(perform: model.start)
         // The old fields stored their language when editing ended: on Return,
-        // and when the field lost focus or the pane went away.
+        // and when the field lost focus or the pane or its window went away.
         .onChange(of: focusedLanguageField) { previousField, _ in
             if let previousField {
                 commit(previousField)
             }
         }
         .onDisappear {
-            commit(.displayLanguage)
-            commit(.targetLanguage)
+            storePendingEdits()
             model.stopConnectionTest()
         }
+        .onSettingsWindowClose(perform: storePendingEdits)
+    }
+
+    private func storePendingEdits() {
+        commit(.displayLanguage)
+        commit(.targetLanguage)
     }
 
     /// One line, truncating, with the whole message in the tooltip: a
@@ -186,7 +192,9 @@ struct TranslationSettingsPage: View {
         }
     }
 
+    /// Nothing before the page's model has read the stored languages.
     private func commit(_ field: LanguageField) {
+        guard model.isStarted else { return }
         switch field {
         case .displayLanguage:
             switch LanguageTagPolicy.entry(for: model.displayLanguageText) {
@@ -223,12 +231,17 @@ struct TranslationSettingsPage: View {
 @MainActor
 @Observable
 final class TranslationSettingsPageModel {
-    var displayLanguageText: String
+    var displayLanguageText = ""
 
-    var targetLanguageText: String
+    var targetLanguageText = ""
 
     /// `AppController`'s translation status, kept in `UserDefaults`.
-    private(set) var status: String
+    private(set) var status = ""
+
+    /// Whether `start()` has read the settings and begun following the
+    /// status, the languages to download and the downloader.
+    @ObservationIgnored
+    private(set) var isStarted = false
 
     /// `AppController.systemTranslationLanguagePairToDownload` as last
     /// delivered on the main queue; the controller sets it on the lyrics
@@ -243,8 +256,8 @@ final class TranslationSettingsPageModel {
 
     /// A `SystemTranslationLanguageDownloader` from macOS 26, untyped here
     /// because a stored property cannot have a type that is not always there.
-    @ObservationIgnored
-    private let systemTranslationLanguageDownloaderStorage: AnyObject?
+    /// Made by `start()`, so observed: the page mounts it once it is there.
+    private var systemTranslationLanguageDownloaderStorage: AnyObject?
 
     @available(macOS 26.0, *)
     var systemTranslationLanguageDownloader: SystemTranslationLanguageDownloader? {
@@ -263,15 +276,18 @@ final class TranslationSettingsPageModel {
     @ObservationIgnored
     private var languagePairToDownloadObservation: AnyCancellable?
 
-    init() {
+    /// Reads the stored languages and the status, makes the downloader and
+    /// follows the status and the languages to download — once, when the page
+    /// first appears.
+    func start() {
+        guard !isStarted else { return }
+        isStarted = true
         @Dependency(\.settings) var settings
         displayLanguageText = settings.translation.preferredLyricsTranslationLanguage ?? ""
         targetLanguageText = settings.translation.lyricsTranslationTargetLanguage
         status = defaults[.lyricsTranslationStatus]
         if #available(macOS 26.0, *) {
             systemTranslationLanguageDownloaderStorage = SystemTranslationLanguageDownloader()
-        } else {
-            systemTranslationLanguageDownloaderStorage = nil
         }
         // Key-value observing, which also hears the writes AppController
         // makes on the lyrics display queue.

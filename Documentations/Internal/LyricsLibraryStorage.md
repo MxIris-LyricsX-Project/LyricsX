@@ -30,6 +30,10 @@ APFS 一个文件名最多 255 个 UTF-16 单元（按分解形式数），HFS+�
 目录忘掉。解析可能发生在任何线程上，存回则交给主线程，由 `SettingsAccess.replaceCustomSavingPathBookmark` 写，
 而且只在设置里存的还是那份旧书签时才写：期间用户换了或清掉了目录、或别的读取已经续期过，都不会被盖掉。
 
+解析加续期写在 `LyricsCustomSavingDirectory.directoryURL(resolving:)` 一处，存储读写与设置窗口都经它。设置的「通用」页每次刷新都要算
+保存位置菜单，所以经 `BookmarkResolutionCache`（`LyricsXSettings`，`BookmarkResolutionCacheTests`）只在存的书签变了时才解析一次，
+和旧窗口只解析一次一样；续期后存回的新书签算一次变化，再解析一次就记住了。
+
 ## 读库里的文件时，从子文件 URL 开始访问是可以的
 
 体检时怀疑：读歌词库时，`AppController` 把「书签目录 + 文件名」拼出的子文件 URL 当作 security-scoped URL 传给

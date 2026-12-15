@@ -412,14 +412,20 @@ key is declared or registered in the app again. It also holds the rules behind
 the settings window's pages, one suite per rule (`PreferredPlayerPolicyTests`,
 `ShortcutConflictPolicyTests`, `FilterKeywordListTests`,
 `GeneralSettingsPageTests`, `MenuBarKaraokeProgressPolicyTests`,
-`ArchivedColorBindingTests` and the rest), and three guards that read the
-repository as text: `SettingsLocalizationTests` (every string under
-`LyricsX/Settings/` is an English-source key of `Localizable.xcstrings` with
-simplified and traditional Chinese, and the translations carried over from the
-old window are still there), `OldSettingsWindowRemovalTests` (no storyboard,
-view controller or bindings proxy of the old window comes back), and
-`SettingsSubscriptionTests` (the status menu's two switches, the desktop
-lyrics, the lyrics window and the Touch Bar follow the snapshot). Headless and
+`ArchivedColorBindingTests` and the rest), and guards that read the
+repository as text, comments left out: `SettingsLocalizationTests` (every
+string under `LyricsX/Settings/` is an English-source key of
+`Localizable.xcstrings` with simplified and traditional Chinese, and every
+locale the old window's translations were carried over in is still there, key
+by key, against `Fixtures/SettingsTranslationLocales.json`; only presence is
+checked, so a translation can still be corrected),
+`OldSettingsWindowRemovalTests` (no storyboard, view controller, bindings proxy
+or image of the old window comes back), `SettingsSubscriptionTests` (the status
+menu's two switches, the desktop lyrics, the lyrics window and the Touch Bar
+follow the snapshot), `SettingsTextFieldStoringTests` (a page's text fields
+store on Return, on focus loss, when the page goes away and when the window
+closes) and `SettingsPageModelStartTests` (a page model's initializer does no
+work: the page starts it when it appears). Headless and
 under a second; run it on any change to the settings layer, to anything under
 `LyricsX/Settings/`, to a settings string, or to `Global.swift`'s keys. It
 needs the sibling checkouts, because the dependencies it brings are resolved
