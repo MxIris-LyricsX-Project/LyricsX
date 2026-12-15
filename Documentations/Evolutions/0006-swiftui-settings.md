@@ -485,9 +485,11 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
      截图 translation：侧栏 10 页、旧实验室页已撤，显示语言、引擎、「配置…」、目标语言；appleMusic：名称恢复、令牌框、状态行、地区与歌词语言。
      要你看：「下载…」弹出系统下载框；粘贴令牌后状态行变化并出现「再次检查」；名称恢复被拒时开关退回；「配置…」与「保存并测试」
 
-C1. **检查点：10 页都是 SwiftUI，旧的视图控制器不再被引用** —— 依赖：步骤 3–9
+C1. **检查点：10 页都是 SwiftUI，旧的视图控制器不再被引用**（完成） —— 依赖：步骤 3–9
    - 验收：`rg 'LegacyPreferencePane\(' LyricsX` → 0 处；10 页各截一张图；要你看：逐页对照升级前的值
-   - 证据：
+   - 证据（MacBook）：`rg 'LegacyPreferencePane\(' LyricsX` → 0 处；`LyricsXFoundationTests|LyricsXSettingsTests` → 退出码 0（353 + 120 个通过）；Debug 构建 `BUILD SUCCEEDED`。
+     10 页逐一以 `-LyricsXOpenSettingsPage` 启动截图，侧栏 10 页、每页内容齐全、简体中文；窗口默认 820×452，快捷键与过滤页要滚动。
+     要你看：在你自己的设置上逐页对照升级前的值
 
 10. **三张弹出表改 SwiftUI** —— 步骤 10 的行
    - 依赖：C1
@@ -576,3 +578,4 @@ C2. **检查点：整体** —— 依赖：步骤 12、13
 | 2026-12-15 | 步骤 9：下载器直接挂在表单外（`SettingsForm` 的 `.background`），改成纯 SwiftUI | 分组表单的行只在屏幕上时才创建；提案记的退路直接采用。 |
 | 2026-12-15 | 步骤 9：`LegacyPreferencePane` 在这一步删掉，不等第 12 步 | 没有旧页可包后它会产生「never executed」警告。 |
 | 2026-12-15 | 步骤 9：Apple Music 令牌改用 `SecureField`；地区与歌词语言回车、失焦、离开页面时存，值变了才重建；名称恢复等授权期间又关掉时丢弃迟到的结果 | 旧代码每次都重建，且有这个竞态。 |
+| 2026-12-15 | C1：窗口内容宽度保持 820 pt，最小内容高度在第 12 步调大，并改掉「旧页换掉后再定」的注释 | 10 页截图里 820 宽合适；默认 452 高让快捷键与过滤页一打开就要滚动。 |
