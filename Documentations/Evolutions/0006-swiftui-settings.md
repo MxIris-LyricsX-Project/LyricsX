@@ -190,7 +190,9 @@
 | `LyricsXPackage/Sources/LyricsXSettings/Policies/FilterKeywordList.swift` · `FilterKeywordList`、`FilterKeywordListTests.swift` | 新增 | 编辑中的关键词行：每行身份、何时写回、何时被存储值替换、重置 | 「改完即存」可测 | 3 |
 | `LyricsX/Settings/Pages/ShortcutSettingsPage.swift` | 新增 | 快捷键页与重复拦截 | 页面、0005 后续项 | 4 |
 | `LyricsXPackage/Sources/LyricsXSettings/Policies/ShortcutConflictPolicy.swift` | 修改 | 加拒绝提示引用的标签（去掉结尾冒号） | 提示文字可测 | 4 |
-| `LyricsX/Settings/Controls/FontPickerButton.swift`、`ArchivedColor+SwiftUI.swift` | 新增 | 字体按钮、颜色绑定 | 控件 | 5 |
+| `LyricsX/Settings/Controls/FontPickerButton.swift` | 新增 | 字体按钮 | 控件 | 5 |
+| `LyricsXPackage/Sources/LyricsXSettings/ArchivedColor+SwiftUI.swift`、`Policies/DesktopLyricsFontFallbackPolicy.swift` 及测试 | 新增 | 颜色与 SwiftUI `Color` 的转换、换字体时回退列表的规则 | 可测 | 5 |
+| `LyricsX/Utility/Global.swift` | 修改 | 回退字体上限改为引用规则里的常量 | 一处定义 | 5 |
 | `LyricsX/Settings/Pages/DesktopLyricsSettingsPage.swift`、`LyricsWindowSettingsPage.swift` | 新增 | 两页 | 拆「显示」 | 5 |
 | `LyricsX/Settings/Pages/LyricsSourcesSettingsPage.swift` | 新增 | 歌词源页 | 页面 | 6 |
 | `LyricsX/Settings/Pages/GeneralSettingsPage.swift` | 新增 | 通用页 | 页面 | 7 |
@@ -321,7 +323,7 @@ struct FontPickerButton: View {
     init(fontName: Binding<String>, fontSize: Binding<Int>, onChange: ((_ oldFont: NSFont, _ newFont: NSFont) -> Void)? = nil)
 }
 
-// LyricsX/Settings/Controls/ArchivedColor+SwiftUI.swift
+// LyricsXPackage/Sources/LyricsXSettings/ArchivedColor+SwiftUI.swift
 extension Binding where Value == ArchivedColor {
     var color: Binding<Color> { get }                  // Color(nsColor: archived.color) / ArchivedColor(NSColor(newColor))
 }
@@ -440,11 +442,13 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
    - 验收：构建退出码 0；后台截图 shortcuts 页 → 10 个录制器；要你看：给两项录同一组合，第二次被拒并显示原因
    - 证据：Debug 构建 → 退出码 0；`LyricsXSettingsTests` → 退出码 0，`91 tests … passed`，含 `recordingAShortcutHeldByAnotherActionIsRefused`（占位实现下失败）。
      要你看：同 bundle ID 的 Debug 版在运行，没有截图——快捷键页 10 个录制器显示已录的快捷键；给两项录同一组合，第二次被拒，提示写出占用它的那一项
-5. **桌面歌词页与歌词窗口页（拆「显示」），撤掉旧的显示页** —— 步骤 5 的行
+5. **桌面歌词页与歌词窗口页（拆「显示」），撤掉旧的显示页**（完成） —— 步骤 5 的行
    - 依赖：步骤 1
    - 行为：colourPickersRoundTripArchivedColours；changingTheDesktopFontPushesTheOldOneToTheFallbacks；appleMusicWindowToggleIsDisabledBelowMacOS15
    - 验收：构建退出码 0；两页各一张后台截图；要你看：在字体面板里换字体、在颜色面板里改透明度，桌面歌词跟着变
-   - 证据：
+   - 证据（MacBook）：`xcodebuild … CODE_SIGNING_ALLOWED=NO build` → `BUILD SUCCEEDED`；`LyricsXSettingsTests` → 退出码 0，`99 tests … passed`（颜色往返 7 例与 4 条字体回退测试占位下失败）。
+     截图 desktopLyrics：侧栏 7 页、旧「显示」不在，三个开关、「字体: Optima-Regular - 24」、四个颜色；lyricsWindow 页由实现者截过。macOS 15 以下的禁用状态没有实测。
+     要你看：字体面板里换字体，桌面歌词跟着变、备用字体变成旧字体；颜色面板里改透明度，效果跟着变
 6. **歌词源页，撤掉旧的歌词源页** —— 步骤 6 的行
    - 依赖：步骤 1
    - 行为：dragReorderIsOnlyAvailableInModesUsingSourceOrder；togglingASourceRebuildsTheLyricsManager；orderingModeStillWritesTheLegacyKey
@@ -538,3 +542,6 @@ C2. **检查点：整体** —— 依赖：步骤 12、13
 | 2026-12-15 | 步骤 3：新增「Add Keyword」「Remove Keyword」两条文案（无障碍名称与悬停提示），其余沿用旧英文 | 只补简繁中文。 |
 | 2026-12-15 | 步骤 4：拒绝提示引用占用者的标签，去掉标签结尾的冒号；这段映射放进 `ShortcutConflictPolicy` 测试 | 标签沿用旧英文（带冒号）以保住译文。 |
 | 2026-12-15 | 步骤 4：「Show / Hide preferences window:」这一步不改措辞，改名放到第 11 步 | 现在改英文会丢掉其他语言的译文；第 11 步搬译文时改成 Settings 措辞，其他语言沿用原译文，与第 1 步的菜单项一致。 |
+| 2026-12-15 | 步骤 5：颜色转换与回退字体规则放进 `LyricsXSettings`（因此它 import SwiftUI，不重新导出） | 放在包里才有测试；回退判断照搬旧代码：字体名不同，或旧字体有 family 且 family 不同，上限 1。 |
+| 2026-12-15 | 步骤 5：带透明度的颜色照旧：桌面歌词的背景与阴影、歌词窗口的文字与高亮；「Hightlight:」改为「Highlight:」 | 与旧 storyboard 和 `AlphaColorWell` 一致；拼写修正算改了措辞的文案。 |
+| 2026-12-15 | 验证改到 MacBook 上做 | 用户要求不在本机测：构建、包测试、启动截图都在 MacBook 的同路径克隆里跑（`CODE_SIGNING_ALLOWED=NO`），未提交的改动经 `wip/swiftui-settings-step<N>` 临时分支同步；第 5 步的实现者在这之前已在本机截过图。 |

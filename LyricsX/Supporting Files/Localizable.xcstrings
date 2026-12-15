@@ -900,6 +900,23 @@
         }
       }
     },
+    "Background" : {
+      "comment" : "Desktop Lyrics settings page: label of the background colour.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "背景"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "背景"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "comment" : "Cancel AI lyrics translation settings.",
       "localizations" : {
@@ -1015,6 +1032,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "延遲顯示歌詞："
+          }
+        }
+      }
+    },
+    "Desktop Lyrics" : {
+      "comment" : "Title of the settings page for the desktop lyrics.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面歌詞"
+          }
+        }
+      }
+    },
+    "Disable lyrics when:" : {
+      "comment" : "Desktop Lyrics settings page: label of the switches that hide the lyrics.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏歌词:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下列狀況時隱藏歌詞："
           }
         }
       }
@@ -1315,6 +1366,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "把一條結果拖到 Finder 可存成歌詞檔案。"
+          }
+        }
+      }
+    },
+    "Draggable" : {
+      "comment" : "Desktop Lyrics settings page: switch that lets the lyrics be dragged.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许拖放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可拖放"
           }
         }
       }
@@ -1799,6 +1867,23 @@
         }
       }
     },
+    "Font:" : {
+      "comment" : "Desktop Lyrics and Lyrics Window settings pages: label of the font button.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字体:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字型："
+          }
+        }
+      }
+    },
     "Grant access in System Settings > Privacy & Security > Media & Apple Music, then try again." : {
       "comment" : "Alert body directing the user to System Settings to grant Apple Music access.",
       "localizations" : {
@@ -1896,6 +1981,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請在「系統設定 > 隱私權與安全性 > 媒體與 Apple Music」中授予權限，然後再試一次。"
+          }
+        }
+      }
+    },
+    "Highlight:" : {
+      "comment" : "Lyrics Window settings page: label of the highlighted line's colour.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高亮:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "強調："
           }
         }
       }
@@ -2010,6 +2112,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本機歌詞"
+          }
+        }
+      }
+    },
+    "Lyrics" : {
+      "comment" : "Desktop Lyrics settings page: label of the lyrics colour.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞"
           }
         }
       }
@@ -2377,6 +2496,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最完整的譯文（如 zh-Hant）"
+          }
+        }
+      }
+    },
+    "Mouse passing by" : {
+      "comment" : "Desktop Lyrics settings page: hide the lyrics while the pointer is over them.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鼠标经过时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當滑鼠經過時"
+          }
+        }
+      }
+    },
+    "Music is not playing" : {
+      "comment" : "Desktop Lyrics settings page: hide the lyrics while playback is paused.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停播放时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未播放音樂時"
           }
         }
       }
@@ -3310,6 +3463,23 @@
         }
       }
     },
+    "One line mode" : {
+      "comment" : "Desktop Lyrics settings page: switch that shows one line at a time.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单行模式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單行模式"
+          }
+        }
+      }
+    },
     "One of these values is too long." : {
       "comment" : "Error shown when an AI translation setting exceeds its size limit.",
       "localizations" : {
@@ -4068,6 +4238,23 @@
         }
       }
     },
+    "Progress" : {
+      "comment" : "Desktop Lyrics settings page: label of the karaoke progress colour.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進度"
+          }
+        }
+      }
+    },
     "Prompt" : {
       "comment" : "AI lyrics translation prompt setting.",
       "localizations" : {
@@ -4081,6 +4268,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "提示詞"
+          }
+        }
+      }
+    },
+    "Remove Font Fallback" : {
+      "comment" : "Desktop Lyrics settings page: button and tooltip that remove the fallback font.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除备用字体"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除備用字體"
           }
         }
       }
@@ -5033,6 +5237,23 @@
         }
       }
     },
+    "Shadow" : {
+      "comment" : "Desktop Lyrics settings page: label of the shadow colour.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阴影"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "陰影"
+          }
+        }
+      }
+    },
     "Shortcuts" : {
       "comment" : "Title of the settings page for the global keyboard shortcuts.",
       "localizations" : {
@@ -5628,6 +5849,23 @@
         }
       }
     },
+    "Taking a screenshot" : {
+      "comment" : "Desktop Lyrics settings page: hide the lyrics from screenshots.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "屏幕截图时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "螢幕截圖時"
+          }
+        }
+      }
+    },
     "Target language" : {
       "comment" : "AI lyrics translation target language setting.",
       "extractionState" : "stale",
@@ -5676,6 +5914,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在測試連線…"
+          }
+        }
+      }
+    },
+    "Text:" : {
+      "comment" : "Lyrics Window settings page: label of the text colour.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字："
           }
         }
       }
@@ -6516,6 +6771,40 @@
         }
       }
     },
+    "Use a higher-resolution cover in the Apple Music-style window" : {
+      "comment" : "Lyrics Window settings page: switch that looks up a larger cover for the Apple Music-style window.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Apple Music 风格的窗口中使用更高清的封面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Apple Music 風格的視窗中使用更高解析度的封面"
+          }
+        }
+      }
+    },
+    "Use Apple Music-style lyrics window" : {
+      "comment" : "Lyrics Window settings page: switch for the Apple Music-style lyrics window.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 Apple Music 风格的歌词窗口"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 Apple Music 風格的歌詞視窗"
+          }
+        }
+      }
+    },
     "Use HTTPS, or a loopback address such as http://localhost." : {
       "comment" : "Error shown when the AI translation endpoint is plaintext and not loopback.",
       "localizations" : {
@@ -6653,6 +6942,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "有效，已啟用 Apple Music 歌詞（地區：%@）。"
+          }
+        }
+      }
+    },
+    "Vertical mode" : {
+      "comment" : "Desktop Lyrics settings page: switch that sets the lyrics vertically.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "竖排模式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "竪排模式"
           }
         }
       }
