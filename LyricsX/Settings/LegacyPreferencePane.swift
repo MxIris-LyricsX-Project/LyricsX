@@ -14,7 +14,6 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
         case display
         case shortcut
         case source
-        case filter
         case lab
 
         /// The page this pane stands in for, and whose identifier it uses
@@ -25,7 +24,6 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
             case .display: .desktopLyrics
             case .shortcut: .shortcuts
             case .source: .lyricsSources
-            case .filter: .filter
             case .lab: .lab
             }
         }
@@ -37,7 +35,6 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
             case .display: "PreferenceDisplayViewController"
             case .shortcut: "PreferenceShortcutViewController"
             case .source: "PreferenceSourceViewController"
-            case .filter: "PreferenceFilterViewController"
             case .lab: "PreferenceLabViewController"
             }
         }
@@ -50,7 +47,6 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
             case .display: ("8JF-Og-z6E", "Display")
             case .shortcut: ("1GH-DC-cpo", "Shortcut")
             case .source: ("KTZ-mJ-lpY", "Source")
-            case .filter: ("lN1-gG-AVq", "Filter")
             case .lab: ("JPs-hn-m7d", "Lab")
             }
             return Bundle.main.localizedString(
@@ -67,7 +63,6 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
             case .display: "textformat"
             case .shortcut: "keyboard"
             case .source: "list.bullet"
-            case .filter: "line.3.horizontal.decrease"
             case .lab: "flask"
             }
         }

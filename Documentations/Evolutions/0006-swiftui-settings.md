@@ -187,6 +187,7 @@
 | `LyricsXPackage/Sources/LyricsXSettings/Policies/*` · `PreferredPlayerPolicy`、`ShortcutConflictPolicy`、`FilterKeywordPolicy`、`LanguageTagPolicy`、`LyricsSavingLocationOptions` | 新增 | 页面里的判断规则 | 可测 | 2 |
 | `LyricsXPackage/Tests/LyricsXSettingsTests/*Policy*Tests.swift` | 新增 | 规则测试 | 包测试是唯一关口 | 2 |
 | `LyricsX/Settings/Pages/FilterSettingsPage.swift` | 新增 | 过滤页 | 页面 | 3 |
+| `LyricsXPackage/Sources/LyricsXSettings/Policies/FilterKeywordList.swift` · `FilterKeywordList`、`FilterKeywordListTests.swift` | 新增 | 编辑中的关键词行：每行身份、何时写回、何时被存储值替换、重置 | 「改完即存」可测 | 3 |
 | `LyricsX/Settings/Pages/ShortcutSettingsPage.swift` | 新增 | 快捷键页与重复拦截 | 页面、0005 后续项 | 4 |
 | `LyricsX/Settings/Controls/FontPickerButton.swift`、`ArchivedColor+SwiftUI.swift` | 新增 | 字体按钮、颜色绑定 | 控件 | 5 |
 | `LyricsX/Settings/Pages/DesktopLyricsSettingsPage.swift`、`LyricsWindowSettingsPage.swift` | 新增 | 两页 | 拆「显示」 | 5 |
@@ -426,11 +427,12 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
    - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsXSettingsTests` → 退出码 0，上述测试名都在通过列表里
    - 证据：`swift test --filter LyricsXSettingsTests` → 退出码 0，`Test run with 82 tests … passed`（新增 23 个，六个命名测试都在通过列表里）；
      占位实现下六条行为全部失败；语言标签与保存位置另有与 `LyricsXFoundation` 逐项比对的一致性测试。
-3. **过滤页** —— 步骤 3 的行
+3. **过滤页**（完成） —— 步骤 3 的行
    - 依赖：步骤 1、2
    - 行为：filterKeywordEditsSaveImmediately；resetRestoresTheDefaultKeywords
    - 验收：构建退出码 0；后台截图 `-LyricsXOpenSettingsPage filter` → 开关、说明、关键词列表、三个按钮都在
-   - 证据：
+   - 证据：Debug 构建 → 退出码 0；`LyricsXSettingsTests` → 退出码 0，`89 tests … passed`，两条行为测试在 `FilterKeywordListTests`（占位实现下失败）。
+     要你看：同 bundle ID 的 Debug 版在运行，没有截图——过滤页的开关与说明、关键词列表、+ / − / Reset，以及表单里的列表能否选中、编辑
 4. **快捷键页** —— 步骤 4 的行
    - 依赖：步骤 1、2
    - 行为：tenRecordersShowTheStoredShortcuts；recordingAShortcutHeldByAnotherActionIsRefused
@@ -529,3 +531,6 @@ C2. **检查点：整体** —— 依赖：步骤 12、13
 | 2026-12-15 | 步骤 2：`ShortcutConflictPolicy` 改用有序名称数组加取值闭包，约束放宽为 `Equatable` | 同一组合被两项占着时结果确定（按页面顺序报第一个）。 |
 | 2026-12-15 | 步骤 2：语言标签与保存位置下标的规则在 `LyricsXSettings` 里各留一份，用一致性测试锁成与 `LyricsXFoundation` 一样 | 设置模块不依赖 `LyricsXFoundation`；照 `theEngineRuleMatchesLyricsTranslationEnginePolicy` 的先例。 |
 | 2026-12-15 | 步骤 2：保存位置选「其他…」时不立即写下标，等文件夹面板返回 | 旧页选中即由绑定写入下标 3，取消后界面显示默认目录、模型仍是 3，歌词实际存进旧的自定义目录；新页不再有这个不一致。 |
+| 2026-12-15 | 步骤 3：编辑中的关键词行做成包里的值类型 `FilterKeywordList` | 改完即存要求每改一次都写回，又不能把正在填的空行、刚敲的空格吞掉；把这套规则放进包里才能测。 |
+| 2026-12-15 | 步骤 3：「+」加空行并聚焦，不再加字面「keyword」 | 旧页加的「keyword」会立刻滤掉含它的歌词行；空行不写入，敲了字才存。 |
+| 2026-12-15 | 步骤 3：新增「Add Keyword」「Remove Keyword」两条文案（无障碍名称与悬停提示），其余沿用旧英文 | 只补简繁中文。 |

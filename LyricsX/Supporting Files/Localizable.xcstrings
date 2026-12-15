@@ -358,6 +358,23 @@
         }
       }
     },
+    "Add Keyword" : {
+      "comment" : "Filter settings page: button and tooltip that add a row to the keyword list.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加关键词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增關鍵字"
+          }
+        }
+      }
+    },
     "Added to the global offset while that player plays through that output. A positive offset shows lyrics earlier; every AirPlay output counts as one." : {
       "comment" : "Explanation at the top of the sheet of lyrics offsets per player and output device.",
       "localizations" : {
@@ -1557,6 +1574,23 @@
         }
       }
     },
+    "Enable lyrics filter" : {
+      "comment" : "Filter settings page: switch for the lyrics filter.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用歌词过滤"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "啟用歌詞過濾"
+          }
+        }
+      }
+    },
     "Endpoint" : {
       "comment" : "AI lyrics translation endpoint setting.",
       "localizations" : {
@@ -1604,6 +1638,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請輸入模型名稱。"
+          }
+        }
+      }
+    },
+    "Filter" : {
+      "comment" : "Title of the settings page for the lyrics filter.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌词过滤"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞過濾"
           }
         }
       }
@@ -1849,6 +1900,23 @@
         }
       }
     },
+    "Keyword" : {
+      "comment" : "Filter settings page: placeholder of a keyword row.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关键词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關鍵字"
+          }
+        }
+      }
+    },
     "Leave blank to keep the saved key" : {
       "comment" : "Placeholder for the secure AI translation API-key field when a key is already stored for this endpoint.",
       "localizations" : {
@@ -1942,6 +2010,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "第 %1$d 條歌詞，共 %2$d 條 · %3$@"
+          }
+        }
+      }
+    },
+    "Lyrics lines matching following rules will be ignored. Use \"/\" to start a regular expression." : {
+      "comment" : "Filter settings page: explanation under the switch for the lyrics filter.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "符合下列规则的歌词行将被过滤。使用 \"/\" 以启用正则表达式。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "符合下列規則的關鍵字將不會顯示在歌詞中，請使用 \"/\" 來定義正規表達式。"
           }
         }
       }
@@ -3949,6 +4034,23 @@
         }
       }
     },
+    "Remove Keyword" : {
+      "comment" : "Filter settings page: button and tooltip that remove the selected row from the keyword list.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除关键词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除關鍵字"
+          }
+        }
+      }
+    },
     "Remove saved key" : {
       "comment" : "Button that deletes the stored AI translation API key from the Keychain.",
       "localizations" : {
@@ -4385,6 +4487,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "需要 macOS 26 或更新版本"
+          }
+        }
+      }
+    },
+    "Reset" : {
+      "comment" : "Filter settings page: button that restores the default keywords.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置"
           }
         }
       }

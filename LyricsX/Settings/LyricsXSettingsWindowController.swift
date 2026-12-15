@@ -20,11 +20,27 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
     let pageIdentifiers: [SettingsPageIdentifier]
 
     init(navigator: SettingsNavigator? = nil) {
-        let legacyPanes = LegacyPreferencePane.Pane.allCases
-        pageIdentifiers = legacyPanes.map(\.pageIdentifier)
+        let pages = Self.makePages()
+        pageIdentifiers = pages.map(\.identifier)
         super.init(configuration: Self.configuration, navigator: navigator) {
-            for legacyPane in legacyPanes {
-                legacyPane.settingsPage
+            pages.map(\.page)
+        }
+    }
+
+    /// The sidebar's pages in `SettingsPageIdentifier` order: the SwiftUI
+    /// pages written so far, and the old panes standing in for the others.
+    private static func makePages() -> [(identifier: SettingsPageIdentifier, page: SettingsPage)] {
+        let legacyPanes = Dictionary(
+            uniqueKeysWithValues: LegacyPreferencePane.Pane.allCases.map { legacyPane in
+                (legacyPane.pageIdentifier, legacyPane)
+            }
+        )
+        return SettingsPageIdentifier.allCases.compactMap { identifier in
+            switch identifier {
+            case .filter:
+                (identifier, FilterSettingsPage.settingsPage)
+            default:
+                legacyPanes[identifier].map { legacyPane in (identifier, legacyPane.settingsPage) }
             }
         }
     }
