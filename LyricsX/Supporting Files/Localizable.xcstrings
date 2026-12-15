@@ -534,6 +534,40 @@
         }
       }
     },
+    "Allow writing changes back to lyrics beside the track" : {
+      "comment" : "General settings page: switch that lets edits be saved into the lyrics file beside the track.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许将修改写回音轨同目录歌词文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許將修改寫回音軌同目錄歌詞檔案"
+          }
+        }
+      }
+    },
+    "Always ignore saved lyrics and search again" : {
+      "comment" : "General settings page: switch that skips the lyrics LyricsX saved and searches again.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "总是忽略已保存的歌词，每次重新搜索"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "總是忽略已儲存的歌詞，每次重新搜尋"
+          }
+        }
+      }
+    },
     "API key" : {
       "comment" : "AI lyrics translation API-key setting.\nPlaceholder for the secure AI translation API-key field when no key is stored for this endpoint yet.",
       "localizations" : {
@@ -547,6 +581,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "API 金鑰"
+          }
+        }
+      }
+    },
+    "App" : {
+      "comment" : "General settings page: heading of the section about the app's language, login and updates.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
           }
         }
       }
@@ -896,6 +947,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "藝人"
+          }
+        }
+      }
+    },
+    "Auto" : {
+      "comment" : "General settings page: the preferred player choice that follows whichever player plays, and the language menu's choice of the system's language.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动选择"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動切換"
+          }
+        }
+      }
+    },
+    "Auto Chinese conversion:" : {
+      "comment" : "General settings page: label of the menu that converts lyrics between Simplified and Traditional Chinese.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动中文转换:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動中文轉換："
+          }
+        }
+      }
+    },
+    "Auto launch & quit with music player" : {
+      "comment" : "General settings page: switch that launches LyricsX with the preferred player and quits it with the player.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随播放器启动和退出"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動隨著音樂播放器開啟及關閉"
           }
         }
       }
@@ -1935,6 +2037,40 @@
         }
       }
     },
+    "General" : {
+      "comment" : "Title of the settings page for general settings.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一般"
+          }
+        }
+      }
+    },
+    "Global offset (ms):" : {
+      "comment" : "General settings page: label of the lyrics offset applied to every track, in milliseconds.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全局歌词偏移 (ms):"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全體歌詞時間軸偏移 (ms)："
+          }
+        }
+      }
+    },
     "Grant access in System Settings > Privacy & Security > Media & Apple Music, then try again." : {
       "comment" : "Alert body directing the user to System Settings to grant Apple Music access.",
       "localizations" : {
@@ -2036,6 +2172,23 @@
         }
       }
     },
+    "Hide Menu Bar Items" : {
+      "comment" : "General settings page: switch that hides LyricsX's menu bar items.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏菜单栏项目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏選單列項目"
+          }
+        }
+      }
+    },
     "Highlight:" : {
       "comment" : "Lyrics Window settings page: label of the highlighted line's colour.",
       "localizations" : {
@@ -2104,6 +2257,40 @@
         }
       }
     },
+    "Language (Requires Restart):" : {
+      "comment" : "General settings page: label of the menu that picks the app's language.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语言 (需要重启):"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語言 (需要重新啟動)："
+          }
+        }
+      }
+    },
+    "Launch at login" : {
+      "comment" : "General settings page: switch that opens LyricsX at login.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录时启动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在登入時啟動"
+          }
+        }
+      }
+    },
     "Leave blank to keep the saved key" : {
       "comment" : "Placeholder for the secure AI translation API-key field when a key is already stored for this endpoint.",
       "localizations" : {
@@ -2117,6 +2304,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "留空以保留已儲存的金鑰"
+          }
+        }
+      }
+    },
+    "Load lyrics from music file (order: embedded > beside)" : {
+      "comment" : "General settings page: switch that reads lyrics embedded in the track or saved beside it.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从音乐文件加载歌词（顺序：内嵌 > 同目录）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從音樂檔案載入歌詞（順序：內嵌 > 同目錄）"
           }
         }
       }
@@ -2214,6 +2418,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "第 %1$d 條歌詞，共 %2$d 條 · %3$@"
+          }
+        }
+      }
+    },
+    "Lyrics Files" : {
+      "comment" : "General settings page: heading of the section about where lyrics are saved and read from.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌词文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞檔案"
           }
         }
       }
@@ -2338,6 +2559,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "依播放器與輸出裝置的歌詞時間軸偏移"
+          }
+        }
+      }
+    },
+    "Lyrics saving path:" : {
+      "comment" : "General settings page: label of the menu that picks the folder lyrics are saved in.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌词文件保存地址:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞儲存路徑："
           }
         }
       }
@@ -2513,6 +2751,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "歌詞窗口"
+          }
+        }
+      }
+    },
+    "LyricsX (Default)" : {
+      "comment" : "General settings page: saving location menu item for LyricsX's own folder.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LyricsX (默认)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LyricsX (預設)"
           }
         }
       }
@@ -2834,6 +3089,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "該端點尚未儲存 API 金鑰。"
+          }
+        }
+      }
+    },
+    "No Conversion" : {
+      "comment" : "General settings page: Chinese conversion menu item that leaves lyrics as they are.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不转换"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不轉換"
           }
         }
       }
@@ -3582,6 +3854,23 @@
         }
       }
     },
+    "Other..." : {
+      "comment" : "General settings page: saving location menu item that opens a folder panel.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他..."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他⋯"
+          }
+        }
+      }
+    },
     "Output" : {
       "comment" : "Column header in the sheet of lyrics offsets per player and output device: the output device.",
       "localizations" : {
@@ -4222,6 +4511,23 @@
         }
       }
     },
+    "Prefer bilingual lyrics" : {
+      "comment" : "General settings page: switch that ranks lyrics with a translation higher.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "优先使用双语歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "優先使用雙語歌詞"
+          }
+        }
+      }
+    },
     "Prefer lyrics from the playing app's own service" : {
       "comment" : "Lyrics Sources settings page: switch for the playing app's own lyrics source bonus.",
       "localizations" : {
@@ -4235,6 +4541,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "優先使用正在播放的 App 自家的歌詞"
+          }
+        }
+      }
+    },
+    "Preferred music player" : {
+      "comment" : "General settings page: heading of the section that picks the music player to follow.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首选音乐播放器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "偏好的音樂播放器"
           }
         }
       }
@@ -4421,6 +4744,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "優先按歌詞源順序排序"
+          }
+        }
+      }
+    },
+    "Receive beta updates" : {
+      "comment" : "General settings page: switch that also offers beta releases as updates.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接收 Beta 版更新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接收 Beta 版更新"
           }
         }
       }
@@ -5181,6 +5521,23 @@
         }
       }
     },
+    "Search & Display" : {
+      "comment" : "General settings page: heading of the section about how lyrics are searched and shown.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索与显示"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋與顯示"
+          }
+        }
+      }
+    },
     "Search for lyrics from this source" : {
       "comment" : "Tooltip of the checkbox before each lyrics source on the Source settings pane.",
       "localizations" : {
@@ -5339,6 +5696,23 @@
         }
       }
     },
+    "Search result match the exact search term" : {
+      "comment" : "General settings page: explanation under the Strict Search switch.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索结果完全匹配关键词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋結果需要完全符合關鍵字"
+          }
+        }
+      }
+    },
     "Searching for other lyrics…" : {
       "comment" : "Transient message shown when the next-candidate shortcut has to run a search first, because nothing else was in the pool.",
       "localizations" : {
@@ -5475,6 +5849,23 @@
         }
       }
     },
+    "Show in Finder" : {
+      "comment" : "General settings page: help text of the button that opens the folder lyrics are saved in.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在访达中显示"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Finder 中顯示"
+          }
+        }
+      }
+    },
     "Show lyrics window:" : {
       "comment" : "Shortcuts settings page: label of a shortcut recorder.",
       "localizations" : {
@@ -5505,6 +5896,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "左右分欄"
+          }
+        }
+      }
+    },
+    "Simplified Chinese" : {
+      "comment" : "General settings page: Chinese conversion menu item that converts lyrics to Simplified Chinese.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转换为简体中文"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轉換為簡體中文"
           }
         }
       }
@@ -5705,6 +6113,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "跳到上一曲"
+          }
+        }
+      }
+    },
+    "Skips only lyrics LyricsX saved itself, not embedded, beside-track or hand-picked ones. Used anyway when a search finds nothing." : {
+      "comment" : "General settings page: explanation under the switch that ignores saved lyrics.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只跳过 LyricsX 自己保存的歌词，不影响内嵌歌词、音轨旁边的文件和你手动应用过的歌词。搜索一无所获时仍会读取已保存的歌词。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只略過 LyricsX 自己儲存的歌詞，不影響內嵌歌詞、音軌旁的檔案與你手動套用過的歌詞。搜尋一無所獲時仍會讀取已儲存的歌詞。"
           }
         }
       }
@@ -5947,6 +6372,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這首歌的請求次數已達上限，已停止。"
+          }
+        }
+      }
+    },
+    "Strict Search" : {
+      "comment" : "General settings page: switch that keeps only results matching the search term exactly.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精确搜索"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精確搜尋"
+          }
+        }
+      }
+    },
+    "Strip brackets from search title" : {
+      "comment" : "General settings page: switch that removes brackets from the title before searching.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索时去掉标题中的括号"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋時去掉標題中的括號"
+          }
+        }
+      }
+    },
+    "Strip brackets from the title before searching. Strict Search then matches the stripped title." : {
+      "comment" : "General settings page: explanation under the switch that strips brackets from the title.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索前去掉标题中的括号（()、[]、（）、【】）；与「精确搜索」一起开启时，按去掉括号后的标题进行匹配。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋前去掉標題中的括號（()、[]、（）、【】）；與「精確搜尋」一起開啟時，按去掉括號後的標題進行比對。"
           }
         }
       }
@@ -6687,6 +7163,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mac App Store 的版本不支援 Touch Bar 歌詞，請前往 Github 下載。"
+          }
+        }
+      }
+    },
+    "Traditional Chinese" : {
+      "comment" : "General settings page: Chinese conversion menu item that converts lyrics to Traditional Chinese.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转换为繁体中文"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轉換為正體中文"
+          }
+        }
+      }
+    },
+    "Traditional Chinese(Hong Kong)" : {
+      "comment" : "General settings page: Chinese conversion menu item that converts lyrics to Traditional Chinese as written in Hong Kong.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转换为繁体中文（香港）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轉換為正體中文（香港）"
+          }
+        }
+      }
+    },
+    "Traditional Chinese(Taiwan)" : {
+      "comment" : "General settings page: Chinese conversion menu item that converts lyrics to Traditional Chinese as written in Taiwan.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转换为繁体中文（台湾）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轉換為正體中文（台灣）"
           }
         }
       }

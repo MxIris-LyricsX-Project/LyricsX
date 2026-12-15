@@ -37,6 +37,8 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
         )
         return SettingsPageIdentifier.allCases.compactMap { identifier in
             switch identifier {
+            case .general:
+                (identifier, GeneralSettingsPage.settingsPage)
             case .desktopLyrics:
                 (identifier, DesktopLyricsSettingsPage.settingsPage)
             case .lyricsWindow:

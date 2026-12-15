@@ -10,14 +10,12 @@ import UIFoundationSettingsUI
 /// deletes this too.
 struct LegacyPreferencePane: NSViewControllerRepresentable {
     enum Pane: CaseIterable {
-        case general
         case lab
 
         /// The page this pane stands in for, and whose identifier it uses
         /// until that page is written.
         var pageIdentifier: SettingsPageIdentifier {
             switch self {
-            case .general: .general
             case .lab: .lab
             }
         }
@@ -25,7 +23,6 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
         /// The pane's scene in `Preferences.storyboard`.
         var storyboardIdentifier: String {
             switch self {
-            case .general: "PreferenceGeneralViewController"
             case .lab: "PreferenceLabViewController"
             }
         }
@@ -34,7 +31,6 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
         /// storyboard's own string table already translates it.
         var title: String {
             let (objectIdentifier, englishTitle) = switch self {
-            case .general: ("GaA-xG-8SL", "General")
             case .lab: ("JPs-hn-m7d", "Lab")
             }
             return Bundle.main.localizedString(
@@ -47,7 +43,6 @@ struct LegacyPreferencePane: NSViewControllerRepresentable {
         /// The old toolbar's symbol for the pane.
         var symbolName: String {
             switch self {
-            case .general: "gearshape"
             case .lab: "flask"
             }
         }

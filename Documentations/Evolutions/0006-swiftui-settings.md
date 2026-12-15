@@ -198,6 +198,8 @@
 | `LyricsXPackage/Sources/LyricsXFoundation/LyricsSourceList.swift` · `LyricsSourceList`、`LyricsSourceOrderingPolicy.swift` 及测试 | 新增 / 修改 | 源列表的合并、重排、开关；排序模式对应的旧键值 | 可测，复用已有排序与开关规则 | 6 |
 | `LyricsXPackage/Sources/LyricsXSettings/SettingsSnapshot.swift` · `lyricsSourceSwitchChanges`、`LyricsX/Component/AppController.swift` | 修改 | 开关歌词源时由 `AppController` 订阅快照重建歌词管理器 | 页面只写模型 | 6 |
 | `LyricsX/Settings/Pages/GeneralSettingsPage.swift` | 新增 | 通用页 | 页面 | 7 |
+| `LyricsX/Component/HelperLoginItem.swift`、`AppDelegate.swift` | 新增 / 修改 | Helper 登录项随「跟随播放器启动和退出」这项设置注册或注销（订阅快照） | 选「自动」时也会注销 | 7 |
+| `LyricsXPackage/Sources/LyricsXSettings/Policies/InterfaceLanguagePolicy.swift`、`SettingsSnapshot.swift` 及 `GeneralSettingsPageTests` | 新增 / 修改 | 界面语言菜单与写入值、`launchAndQuitWithPlayerChanges`、`preferredPlayerChoice` | 可测 | 7 |
 | `LyricsX/Settings/Pages/MenuBarSettingsPage.swift`、`LabSettingsPage.swift` | 新增 | 两页 | 拆「实验室」 | 8 |
 | `LyricsX/Settings/Pages/TranslationSettingsPage.swift`、`AppleMusicSettingsPage.swift`、`AppleMusicTokenStatusView.swift` | 新增 | 两页与令牌状态行 | 拆「实验室」 | 9 |
 | `LyricsX/Settings/Sheets/AITranslationSettingsSheet.swift`、`NowPlayingApplicationsSheet.swift`、`PlaybackRouteLyricsOffsetsSheet.swift` | 新增 | 三张弹出表 | 改写 | 10 |
@@ -458,11 +460,13 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
    - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`swift test --filter 'LyricsXFoundationTests|LyricsXSettingsTests'` → 退出码 0，`343 tests … passed`，三条行为测试占位下失败。
      截图 lyricsSources：侧栏 7 页，三个排序单选、拖拽说明、6 个歌词源各带序号与勾选框；两个加分开关与 Musixmatch 令牌框在首屏以下，辅助功能树里都在。
      要你看：拖动行能排序；切到「仅按匹配分数排序」后拖不动；「优先按歌词源顺序」下自家歌词加分变灰；粘贴 Musixmatch 令牌回车后存下
-7. **通用页，撤掉旧的通用页** —— 步骤 7 的行
+7. **通用页，撤掉旧的通用页**（完成） —— 步骤 7 的行
    - 依赖：步骤 2
    - 行为：choosingAPlayerAppliesPreferredPlayerPolicy；otherFolderStoresASecurityScopedBookmark；languageChoiceWritesAppleLanguages；loginItemFollowsLaunchAndQuit
    - 验收：构建退出码 0；后台截图；要你看：选 Spotify 时两项变灰并被清掉，「其他…」选文件夹后显示在菜单里
-   - 证据：
+   - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests` → 退出码 0，`107 tests … passed`，四条行为测试占位下失败。
+     截图 general：侧栏 7 页，首选播放器 6 个单选各带图标、跟随播放器启动和退出、歌词文件保存地址菜单与文件夹按钮；其余两组在辅助功能树里都在。
+     要你看：选 Spotify 时两项变灰并被关掉；「其他…」选文件夹后出现在菜单里并选中，取消则不变
 8. **菜单栏页与实验室页** —— 步骤 8 的行
    - 依赖：步骤 1
    - 行为：karaokeProgressRowIsDisabledBelowMacOS26；useAccentColorClearsTheCustomColour；searchPanelLayoutStillWritesUserDefaults
@@ -510,6 +514,7 @@ C2. **检查点：整体** —— 依赖：步骤 12、13
 
 ## 后续项
 
+- **通用页播放器名「iTunes」改叫「Music」**：要新英文文案，会丢掉其他语言的译文，等有译者时一起改。
 - **其他语言的新文案**：新页标题、Section 标题与改写过的说明只有简繁中文，等有译者再补。
 
 ## 决策日志
@@ -553,3 +558,7 @@ C2. **检查点：整体** —— 依赖：步骤 12、13
 | 2026-12-15 | 步骤 6：开关歌词源后的重建改由 `AppController` 订阅 `lyricsSourceSwitchChanges` | 页面只写模型，旧页里直接调用重建的耦合去掉；排序不触发重建，排名每次比较时读顺序。 |
 | 2026-12-15 | 步骤 6：Musixmatch 令牌框的页面模型 `LyricsSourceTokenField`（回车、失焦、离开页面时存，值变了才写钥匙串并重建） | 第 9 步的 Apple Music 令牌复用它。 |
 | 2026-12-15 | MacBook 到 GitHub 的 SSH 不通时，MacBook 改用匿名 HTTPS 取代码（命令行去掉 SSH 改写，不改任何配置） | 公开仓库读不需要凭据；网络设置不动。第 6 步的实现者曾经 SSH 直接把几 KB 的快照推到 MacBook 的检出。 |
+| 2026-12-15 | 步骤 7：Helper 登录项跟着设置本身注册或注销，由 `AppDelegate` 订阅快照 | 旧页选「自动」时关掉了设置却没注销登录项；最低系统 14，去掉 macOS 13 以下的分支。 |
+| 2026-12-15 | 步骤 7：「按播放器和输出设备…」暂时把旧的 AppKit 偏移表作为设置窗口的 sheet 弹出（`showPlaybackRouteLyricsOffsets()`） | 第 10 步只换这一个函数。 |
+| 2026-12-15 | 步骤 7：「其他…」用 `.fileImporter` 选文件夹，书签做不出来时设置不变；界面语言查不到名字时显示标识符，不再强制解包 | 旧页在书签失败时仍选中该文件夹却没存书签。 |
+| 2026-12-15 | 步骤 7：播放器名照旧显示「iTunes」，第一个 Section 标题沿用「Preferred music player」 | 改英文会丢掉其他语言的译文；把 iTunes 改叫 Music 留作后续项。 |

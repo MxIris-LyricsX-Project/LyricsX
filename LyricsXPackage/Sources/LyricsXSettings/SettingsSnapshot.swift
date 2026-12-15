@@ -104,6 +104,17 @@ public final class SettingsSnapshotReader: Sendable {
         changes(of: \.lyricsSources.disabledLyricsSources)
     }
 
+    /// Whether launching and quitting with the player is on, each time it
+    /// changes — nothing on subscribing. The app registers its helper as a
+    /// login item, or unregisters it, from each value, so the login item
+    /// follows the setting whatever writes it: the switch, or a preferred
+    /// player that turns it off.
+    public var launchAndQuitWithPlayerChanges: AnyPublisher<Bool, Never> {
+        publisher(for: \.general.launchAndQuitWithPlayer)
+            .dropFirst()
+            .eraseToAnyPublisher()
+    }
+
     private static func valueComparison<Value: Equatable>(
         for keyPath: KeyPath<SettingsSnapshot, Value>
     ) -> (SettingsSnapshot, SettingsSnapshot) -> Bool {

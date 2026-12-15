@@ -172,6 +172,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
                 sharedDefaults[.helperPreferredPlayerIndex] = preferredPlayerIndex
             }
             .store(in: &settingsObservations)
+        // The helper starts the app when the player launches only while it is
+        // a login item. Registering follows the setting rather than the
+        // switch, so choosing Automatic, which turns the setting off,
+        // unregisters it too.
+        settingsSnapshot.launchAndQuitWithPlayerChanges
+            .sink { launchAndQuitWithPlayer in
+                HelperLoginItem.setRegistered(launchAndQuitWithPlayer)
+            }
+            .store(in: &settingsObservations)
 
         updateController.updater.checkForUpdatesInBackground()
 

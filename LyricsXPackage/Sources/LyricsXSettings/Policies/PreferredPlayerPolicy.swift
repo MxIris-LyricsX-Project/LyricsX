@@ -52,3 +52,17 @@ public enum PreferredPlayerPolicy {
         }
     }
 }
+
+extension Settings.General {
+    /// The preferred player as the General page's player picker edits it:
+    /// setting it goes through ``PreferredPlayerPolicy/choosePlayer(atIndex:in:)``,
+    /// so what the player turns off is cleared in the same write, and no
+    /// subscriber sees the new player with the old options.
+    ///
+    /// A computed property rather than stored: the model keeps only
+    /// `preferredPlayerIndex`.
+    public var preferredPlayerChoice: Int {
+        get { preferredPlayerIndex }
+        set { PreferredPlayerPolicy.choosePlayer(atIndex: newValue, in: &self) }
+    }
+}

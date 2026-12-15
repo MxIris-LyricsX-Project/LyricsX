@@ -57,3 +57,18 @@ public struct LyricsSavingLocationOptions: Equatable, Sendable {
     private static let lyricsXFolderPopUpIndex = 0
     private static let userFolderPopUpIndex = 1
 }
+
+extension LyricsSavingLocationOptions {
+    /// Saves lyrics in `folderURL` from now on — the folder "Other…"'s panel
+    /// returned: stores a security-scoped bookmark of it, which is how the app
+    /// reaches the folder again after a relaunch, and selects it.
+    ///
+    /// - Throws: the error making the bookmark threw; the settings are then
+    ///   left as they were, where the old pane selected the folder and stored
+    ///   no bookmark for it.
+    public static func chooseOtherFolder(_ folderURL: URL, in general: inout Settings.General) throws {
+        let bookmark = try folderURL.bookmarkData(options: [.withSecurityScope])
+        general.lyricsCustomSavingPathBookmark = bookmark
+        general.lyricsSavingPathPopUpIndex = userFolderPopUpIndex
+    }
+}
