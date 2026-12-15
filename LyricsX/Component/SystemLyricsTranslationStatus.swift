@@ -20,7 +20,7 @@ extension SystemTranslationLanguagePair {
 }
 
 extension SystemLyricsTranslationError {
-    /// What the Lab pane's status line says about it.
+    /// What the Translation page's status line says about it.
     var statusDescription: String {
         switch self {
         case .languagesNotDownloaded(let pair):

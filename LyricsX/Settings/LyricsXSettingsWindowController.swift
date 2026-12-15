@@ -27,15 +27,9 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
         }
     }
 
-    /// The sidebar's pages in `SettingsPageIdentifier` order: the SwiftUI
-    /// pages written so far, and the old panes standing in for the others.
+    /// The sidebar's pages in `SettingsPageIdentifier` order.
     private static func makePages() -> [(identifier: SettingsPageIdentifier, page: SettingsPage)] {
-        let legacyPanes = Dictionary(
-            uniqueKeysWithValues: LegacyPreferencePane.Pane.allCases.map { legacyPane in
-                (legacyPane.pageIdentifier, legacyPane)
-            }
-        )
-        return SettingsPageIdentifier.allCases.compactMap { identifier in
+        SettingsPageIdentifier.allCases.map { identifier in
             switch identifier {
             case .general:
                 (identifier, GeneralSettingsPage.settingsPage)
@@ -43,18 +37,20 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
                 (identifier, DesktopLyricsSettingsPage.settingsPage)
             case .lyricsWindow:
                 (identifier, LyricsWindowSettingsPage.settingsPage)
-            case .filter:
-                (identifier, FilterSettingsPage.settingsPage)
+            case .menuBar:
+                (identifier, MenuBarSettingsPage.settingsPage)
             case .shortcuts:
                 (identifier, ShortcutSettingsPage.settingsPage)
             case .lyricsSources:
                 (identifier, LyricsSourcesSettingsPage.settingsPage)
-            case .menuBar:
-                (identifier, MenuBarSettingsPage.settingsPage)
+            case .filter:
+                (identifier, FilterSettingsPage.settingsPage)
+            case .translation:
+                (identifier, TranslationSettingsPage.settingsPage)
+            case .appleMusic:
+                (identifier, AppleMusicSettingsPage.settingsPage)
             case .lab:
                 (identifier, LabSettingsPage.settingsPage)
-            default:
-                legacyPanes[identifier].map { legacyPane in (identifier, legacyPane.settingsPage) }
             }
         }
     }

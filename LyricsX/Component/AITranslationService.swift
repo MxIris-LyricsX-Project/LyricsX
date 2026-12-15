@@ -657,7 +657,7 @@ final class OpenAICompatibleLyricsTranslator {
 }
 
 extension OpenAICompatibleLyricsTranslator {
-    /// Says what failed, for the Lab pane's status line, after a connection
+    /// Says what failed, for the Translation page's status line, after a connection
     /// test or a translation. One generic sentence sent the user hunting
     /// through three settings when the endpoint had answered 401.
     static func failureDescription(for error: Error) -> String {

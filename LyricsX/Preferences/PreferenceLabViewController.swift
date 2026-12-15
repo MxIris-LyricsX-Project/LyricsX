@@ -3,6 +3,7 @@ import Combine
 import LyricsXFoundation
 import LyricsXSettings
 import MusicKit
+import SwiftUI
 
 class PreferenceLabViewController: PreferenceViewController {
     @IBOutlet var enableTouchBarLyricsButton: NSButton!
@@ -84,7 +85,11 @@ class PreferenceLabViewController: PreferenceViewController {
             // In the pane from the start, so the system's download prompt has
             // a window to appear on the moment it is asked for.
             let downloader = SystemTranslationLanguageDownloader()
-            view.addSubview(downloader.hostingView)
+            let hostingView = NSHostingView(rootView: SystemTranslationLanguageDownloaderView(downloader: downloader))
+            // Sized by its frame alone: the hosted view has nothing to show.
+            hostingView.sizingOptions = []
+            hostingView.frame = NSRect(x: 0, y: 0, width: 1, height: 1)
+            view.addSubview(hostingView)
             systemTranslationLanguageDownloaderStorage = downloader
         }
 
@@ -680,7 +685,7 @@ class PreferenceLabViewController: PreferenceViewController {
         let value = sender.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else {
             // Blank stands for the default the placeholder shows.
-            settings.translation.lyricsTranslationTargetLanguage = Settings.Translation.default.lyricsTranslationTargetLanguage
+            settings.translation.lyricsTranslationTargetLanguage = LyricsXSettings.Settings.Translation.default.lyricsTranslationTargetLanguage
             return
         }
         guard let language = AILyricsTranslationPolicy.normalizedLanguageIdentifier(value) else {

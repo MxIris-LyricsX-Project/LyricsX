@@ -6,10 +6,7 @@ import LyricsXSettings
 /// session for contexts without UI, `init(installedSource:target:)`, is public
 /// from macOS 26.
 var isSystemLyricsTranslationAvailable: Bool {
-    if #available(macOS 26.0, *) {
-        return true
-    }
-    return false
+    LyricsTranslationSettingsPolicy.isSystemTranslationAvailableOnThisSystem
 }
 
 extension Settings.Translation {

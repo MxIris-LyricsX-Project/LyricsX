@@ -179,7 +179,7 @@
 | `LyricsX.xcodeproj/project.pbxproj` | 修改 | app target 链接 `UIFoundationSettingsUI` 产品；加 `LyricsX/Settings/` 下的文件（同步文件夹则无需） | 用上设置窗口 | 1 |
 | `LyricsX/Settings/LyricsXSettingsWindowController.swift` · `LyricsXSettingsWindowController` | 新增 | 子类、`showWindow` 激活、页面列表、`Setting` 类型别名 | 新窗口 | 1 |
 | `LyricsX/Settings/SettingsPageIdentifier.swift` · `SettingsPageIdentifier` | 新增 | 10 个页 id | 显式 id、启动参数用 | 1 |
-| `LyricsX/Settings/LegacyPreferencePane.swift` · `LegacyPreferencePane` | 新增，最后删除 | `NSViewControllerRepresentable` 包旧页 | 过渡 | 1、12 |
+| `LyricsX/Settings/LegacyPreferencePane.swift` · `LegacyPreferencePane` | 新增，最后删除 | `NSViewControllerRepresentable` 包旧页 | 过渡 | 1、9 |
 | `LyricsX/Component/AppDelegate.swift` | 修改 | 换控制器、启动参数打开指定页、菜单动作 | 入口 | 1 |
 | `LyricsX/Supporting Files/Base.lproj/Main.storyboard` | 修改 | 菜单项改「Settings…」、删 Preferences 占位；两条绑定删掉 | 入口、删代理层 | 1、12 |
 | `LyricsX/Supporting Files/mul.lproj/Main.xcstrings` | 修改 | 菜单项「Settings…」的英文与简繁中文 | 入口 | 1 |
@@ -204,7 +204,9 @@
 | `LyricsXPackage/Sources/LyricsXSettings/Policies/MenuBarKaraokeProgressPolicy.swift` 及测试、`ArchivedColor+SwiftUI.swift` | 新增 / 修改 | 卡拉OK进度行的可用性与「使用强调色」；可选颜色的绑定 | 可测，系统版本作为参数传入 | 8 |
 | `LyricsX/Settings/Pages/TranslationSettingsPage.swift`、`AppleMusicSettingsPage.swift`、`AppleMusicTokenStatusView.swift` | 新增 | 两页与令牌状态行 | 拆「实验室」 | 9 |
 | `LyricsX/Settings/Sheets/AITranslationSettingsSheet.swift`、`NowPlayingApplicationsSheet.swift`、`PlaybackRouteLyricsOffsetsSheet.swift` | 新增 | 三张弹出表 | 改写 | 10 |
-| `LyricsX/Preferences/SystemTranslationLanguageDownloader.swift` | 移动 | 挪到 `LyricsX/Settings/` | 跟着翻译页 | 9 |
+| `LyricsX/Preferences/SystemTranslationLanguageDownloader.swift` | 移动 | 挪到 `LyricsX/Settings/`，改成 `@Observable` 模型加 SwiftUI 视图，挂在表单外层 | 跟着翻译页 | 9 |
+| `LyricsXPackage/Sources/LyricsXFoundation/LyricsTranslationSettingsPolicy.swift`、`AppleMusicTokenStatus.swift`、`LyricsXSettings/Policies/AppleMusicNameRecoveryPolicy.swift` 及测试 | 新增 | 翻译页的可用性与按钮、令牌检查到状态行的映射、名称恢复的授权与回滚 | 可测，系统版本与授权状态作为参数传入 | 9 |
+| `LyricsX/Settings/LegacyPreferencePane.swift` | 删除 | 旧页全部有了新家 | 过渡结束 | 9 |
 | `LyricsX/Supporting Files/Localizable.xcstrings` | 修改 | 设置文案按英文原文作键并入，搬入现有译文 | 本地化 | 11 |
 | `/tmp` 下的一次性迁移脚本 | 新增，不入库 | 对象 ID → 原文 → 合并 | 本地化 | 11 |
 | `LyricsX/Supporting Files/Base.lproj/Preferences.storyboard`、`mul.lproj/Preferences.xcstrings`、`LyricsX/Preferences/*`、`LyricsX/View/FontSelectTextField.swift` | 删除 | 旧窗口 | 收尾 | 12 |
@@ -475,11 +477,13 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
    - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`swift test --filter 'LyricsXSettingsTests|LyricsSearchPanelLayoutTests'` → 退出码 0（117 + 5 个通过，新测试占位下失败）。
      截图 menuBar：三个开关与卡拉OK进度，进度关时颜色行与「使用强调色」变灰；lab：说明、系统正在播放与允许的 App、注音与假名、罗马音、触控栏、写入 iTunes，搜索面板布局在辅助功能树里。
      要你看：两个按钮弹出的 AppKit 表能打开；颜色面板开着时点「使用强调色」回到强调色并保持
-9. **翻译页与 Apple Music 页，撤掉旧的实验室页** —— 步骤 9 的行
+9. **翻译页与 Apple Music 页，撤掉旧的实验室页**（完成） —— 步骤 9 的行
    - 依赖：步骤 8
    - 行为：systemTranslationIsDisabledBelowMacOS26；downloaderStaysInTheViewTree；tokenStatusFollowsTheTokenCheck；nameRecoveryRollsBackWhenMusicKitIsDenied
    - 验收：构建退出码 0；两页后台截图；要你看：系统翻译缺语言时「下载…」弹出系统下载框；粘贴令牌后状态行变化
-   - 证据：
+   - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests` 等 → 退出码 0（120 + 20 个通过，新测试占位下失败）；打开翻译页时日志「The System Translation language downloader is in the page's view tree.」。
+     截图 translation：侧栏 10 页、旧实验室页已撤，显示语言、引擎、「配置…」、目标语言；appleMusic：名称恢复、令牌框、状态行、地区与歌词语言。
+     要你看：「下载…」弹出系统下载框；粘贴令牌后状态行变化并出现「再次检查」；名称恢复被拒时开关退回；「配置…」与「保存并测试」
 
 C1. **检查点：10 页都是 SwiftUI，旧的视图控制器不再被引用** —— 依赖：步骤 3–9
    - 验收：`rg 'LegacyPreferencePane\(' LyricsX` → 0 处；10 页各截一张图；要你看：逐页对照升级前的值
@@ -569,3 +573,6 @@ C2. **检查点：整体** —— 依赖：步骤 12、13
 | 2026-12-15 | 步骤 8：仍是 AppKit 的表经 `LyricsXSettingsWindowController.presentLegacySheet(_:)` 弹出，通用页与实验室页共用 | 第 10 步改写成 SwiftUI 时一起删。 |
 | 2026-12-15 | 步骤 8：没有自定义卡拉OK颜色时，取色器写回的若仍是强调色就不存 | 颜色面板的回写不把动态强调色固定成一个具体颜色。 |
 | 2026-12-15 | 步骤 8：「Write lyrics to iTunes:」的简体译文两处不一（半角 / 全角冒号），留给第 11 步裁决 | 现在两页共用快捷键页那一条。 |
+| 2026-12-15 | 步骤 9：下载器直接挂在表单外（`SettingsForm` 的 `.background`），改成纯 SwiftUI | 分组表单的行只在屏幕上时才创建；提案记的退路直接采用。 |
+| 2026-12-15 | 步骤 9：`LegacyPreferencePane` 在这一步删掉，不等第 12 步 | 没有旧页可包后它会产生「never executed」警告。 |
+| 2026-12-15 | 步骤 9：Apple Music 令牌改用 `SecureField`；地区与歌词语言回车、失焦、离开页面时存，值变了才重建；名称恢复等授权期间又关掉时丢弃迟到的结果 | 旧代码每次都重建，且有这个竞态。 |

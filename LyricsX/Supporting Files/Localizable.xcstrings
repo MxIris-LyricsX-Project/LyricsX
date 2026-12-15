@@ -602,6 +602,23 @@
         }
       }
     },
+    "Apple Music" : {
+      "comment" : "Title of the settings page for Apple Music lyrics and name recovery.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music"
+          }
+        }
+      }
+    },
     "Apple Music access is required to recover original song and artist names." : {
       "comment" : "Alert title when MusicAuthorization is denied or restricted for the MusicKit name recovery toggle.",
       "localizations" : {
@@ -998,6 +1015,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自動隨著音樂播放器開啟及關閉"
+          }
+        }
+      }
+    },
+    "Auto-detect (e.g. cn, us, jp)" : {
+      "comment" : "Apple Music settings page: placeholder of the region field, blank for the account's own region.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动检测（如 cn、us、jp）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動偵測（如 cn、us、jp）"
           }
         }
       }
@@ -2626,6 +2660,23 @@
         }
       }
     },
+    "Lyrics Language:" : {
+      "comment" : "Apple Music settings page: label of the field for the language Apple Music lyrics are asked in.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌词语言："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞語言："
+          }
+        }
+      }
+    },
     "Lyrics lines matching following rules will be ignored. Use \"/\" to start a regular expression." : {
       "comment" : "Filter settings page: explanation under the switch for the lyrics filter.",
       "localizations" : {
@@ -4199,6 +4250,23 @@
         }
       }
     },
+    "Paste media-user-token from music.apple.com" : {
+      "comment" : "Apple Music settings page: placeholder of the media-user-token field.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴 music.apple.com 的 media-user-token"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼上 music.apple.com 的 media-user-token"
+          }
+        }
+      }
+    },
     "Pause" : {
       "comment" : "Menu bar playback pause button",
       "localizations" : {
@@ -4965,6 +5033,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "接收 Beta 版更新"
+          }
+        }
+      }
+    },
+    "Recover original song and artist names via MusicKit (Apple Music only)" : {
+      "comment" : "Apple Music settings page: switch that looks tracks up in the Apple Music catalogue to recover their original names.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 MusicKit 恢复原始的歌曲和艺人名称（仅限 Apple Music 播放源）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透過 MusicKit 還原原始的歌曲與藝人名稱（僅限 Apple Music 播放源）"
           }
         }
       }
@@ -6614,6 +6699,23 @@
         }
       }
     },
+    "Storefront:" : {
+      "comment" : "Apple Music settings page: label of the field for the Apple Music region lyrics are asked in.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地区："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地區："
+          }
+        }
+      }
+    },
     "Strict Search" : {
       "comment" : "General settings page: switch that keeps only results matching the search term exactly.",
       "localizations" : {
@@ -6678,6 +6780,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "切換到下一條候選歌詞:"
+          }
+        }
+      }
+    },
+    "System default (e.g. zh-Hans, ja-JP)" : {
+      "comment" : "Apple Music settings page: placeholder of the lyrics language field, blank for the system's language.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随系统（如 zh-Hans、ja-JP）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟隨系統（如 zh-Hans、ja-JP）"
           }
         }
       }
@@ -7513,6 +7632,23 @@
         }
       }
     },
+    "Translation" : {
+      "comment" : "Title of the settings page for lyrics translation.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "翻译"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "翻譯"
+          }
+        }
+      }
+    },
     "Translation failed; existing lyrics were kept." : {
       "comment" : "Status shown when AI lyric translation fails.",
       "localizations" : {
@@ -7877,6 +8013,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用系統現在正在播放的程式"
+          }
+        }
+      }
+    },
+    "User Token:" : {
+      "comment" : "Apple Music settings page: label of the media-user-token field.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用户令牌："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用者權杖："
           }
         }
       }

@@ -3,7 +3,7 @@ import Foundation
 /// Where the check of the Apple Music `media-user-token` stands.
 ///
 /// `AppController` runs the check whenever it rebuilds the lyrics sources
-/// and publishes this value; the Lab pane shows it under the token field.
+/// and publishes this value; the Apple Music page shows it under the token field.
 /// The Apple Music lyrics source is in the search only while the check has
 /// found the token authorized.
 public enum AppleMusicTokenCheck: Hashable, Sendable {

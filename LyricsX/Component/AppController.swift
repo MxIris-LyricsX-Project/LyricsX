@@ -97,12 +97,12 @@ final class AppController: NSObject {
 
     /// The languages system translation found missing for the lyrics on
     /// screen: lines in them stay untranslated until they are downloaded, and
-    /// the Lab pane offers to download them. Nil when nothing waits on a
+    /// the Translation page offers to download them. Nil when nothing waits on a
     /// download. Set on the lyrics display queue.
     @Published private(set) var systemTranslationLanguagePairToDownload: SystemTranslationLanguagePair?
 
     /// Where the check of the Apple Music `media-user-token` stands, for the
-    /// Lab pane. Set on the main actor by `updateLyricsManager()`, which runs
+    /// Apple Music page. Set on the main actor by `updateLyricsManager()`, which runs
     /// the check and adds the Apple Music source only once it passes.
     @Published private(set) var appleMusicTokenCheck: AppleMusicTokenCheck = .noToken
 
@@ -346,7 +346,7 @@ final class AppController: NSObject {
         // Route A: official Apple Music syllable-lyrics via amp-api. Only
         // added once amp-api has accepted the user's `media-user-token` —
         // without that, every fetch would fail and pollute the result
-        // stream. The verdict is published for the Lab pane.
+        // stream. The verdict is published for the Apple Music page.
         guard #available(macOS 12.0, *),
               let token = LyricsSourceTokenStore.token(.appleMusicMediaUser)
         else {
@@ -367,7 +367,7 @@ final class AppController: NSObject {
 
         appleMusicTokenCheck = .finished(status)
         // The check above runs even with Apple Music switched off: its verdict
-        // is what the Lab pane shows under the token field.
+        // is what the Apple Music page shows under the token field.
         if appleMusicTokenCheck.includesAppleMusicLyrics, sourceSwitches.isEnabled(.appleMusic) {
             lyricsManager = LyricsProviders.Group(
                 providers: tokenFreeProviders + [LyricsProviders.Service.appleMusic.create(options)],
@@ -930,7 +930,7 @@ final class AppController: NSObject {
     }
 
     /// Reads the API key for `endpoint`, retrying a Keychain that is only
-    /// briefly unavailable. Returns nil, with the reason in the Lab pane, when
+    /// briefly unavailable. Returns nil, with the reason on the Translation page, when
     /// there is no key to use, and nil alone when the task is cancelled.
     private func aiLyricsTranslationAPIKey(for endpoint: URL) async -> String? {
         for attempt in 0 ..< 3 {
@@ -1047,7 +1047,7 @@ final class AppController: NSObject {
 
     private func startLyricsTranslation(for lyrics: Lyrics?) {
         guard settingsSnapshot.current.translation.resolvedLyricsTranslationEngine != .off else {
-            // The Lab pane owns the wording while translation is off, so the
+            // The Translation page owns the wording while translation is off, so the
             // task is cancelled without rewriting the status.
             cancelLyricsTranslation()
             return
