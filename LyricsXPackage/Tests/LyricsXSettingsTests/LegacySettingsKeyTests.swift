@@ -8,6 +8,14 @@ import Testing
 // silently resets; a key pointing at the wrong field moves a user's value
 // somewhere else.
 
+/// Fields added to the model after the move from `UserDefaults`, as
+/// `branch.field`. They never had a key there, so the legacy key table and
+/// the frozen declarations leave them out; a field added later goes here, not
+/// into the table.
+private let fieldsAddedAfterTheSettingsMigration: Set<String> = [
+    "general.settingsWindowStyle",
+]
+
 /// Every field of the snapshot, as `branch.field`, with its value described.
 private func fieldValues(of snapshot: SettingsSnapshot) -> [String: String] {
     var values: [String: String] = [:]
@@ -59,7 +67,9 @@ private func fieldsWritten(by key: LegacySettingsKey) throws -> [String] {
 
 @Test
 func theLegacyKeyTableCoversEveryFieldOnce() throws {
-    let allFields = Set(fieldValues(of: SettingsSnapshot()).keys)
+    let modelFields = Set(fieldValues(of: SettingsSnapshot()).keys)
+    #expect(modelFields.isSuperset(of: fieldsAddedAfterTheSettingsMigration), "a field listed as added later is not in the model")
+    let allFields = modelFields.subtracting(fieldsAddedAfterTheSettingsMigration)
     #expect(allFields.count == 66)
     #expect(LegacySettingsKey.all.count == 66)
     #expect(Set(LegacySettingsKey.all.map(\.name)).count == 66)

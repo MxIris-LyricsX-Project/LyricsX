@@ -190,7 +190,8 @@
     `SettingsTextFieldStoringTests` 相应改为逐个控件检查。
   - 经典样式切走的页会保留视图，再切回来时 `onAppear` 会再跑：页面模型的 `start()` 已经能重复调用（都先判断是否已启动），
     `load()` 每次出现都重读，与旧窗口每次出现都刷新一致。切页时 `onDisappear` 是否照常触发要在第 16 步实测，结论写进实测结果；
-    不触发的话，离开页面时存文字改由 `SettingsNavigator.currentPageID` 的变化驱动。
+    实测（第 16 步）：切走的页照常跑 `onDisappear`，切回来 `onAppear` 再跑一次（新页的 `onAppear` 先于旧页的 `onDisappear` 约 3 ms）；
+    关窗再开时两者都不跑，与侧栏样式一样靠 `onSettingsWindowClose` / `onSettingsWindowReopen`。
   - 新守卫：两种样式显示的设置字段要一样多，侧栏样式里加了一项，经典样式里没加就变红。
 
 ### 页面写法
@@ -644,6 +645,8 @@ public enum SettingsWindowPageMapping {
     public static func classicPane(holding page: SettingsPageIdentifier) -> ClassicSettingsPaneIdentifier
     /// The sidebar page a classic pane opens on when the style switches back.
     public static func sidebarPage(for pane: ClassicSettingsPaneIdentifier) -> SettingsPageIdentifier
+    /// A sidebar page or classic pane id, as `-LyricsXOpenSettingsPage` takes it, read as the sidebar page.
+    public static func page(named name: String) -> SettingsPageIdentifier?
 }
 
 // LyricsX/Settings/LyricsXSettingsWindowController.swift
@@ -861,7 +864,7 @@ C2. **检查点：整体**（完成） —— 依赖：步骤 12、13
    - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（155 + 362 个）；新守卫在旧代码上 4 个全红，
      逐个删掉控件的存储时机（回车、离开、关窗、焦点）守卫都变红。10 页前后截图对比没做：MacBook 锁屏；改动前后的构建已存在 MacBook 的
      `/tmp/claude-0006/step15-before/`、`step15-after/`，解锁后补。要你看：侧栏 10 页与改动前一样
-16. **样式设置与切换，经典样式先放 6 个空壳页** —— 步骤 16 的行
+16. **样式设置与切换，经典样式先放 6 个空壳页**（完成，截图待补） —— 步骤 16 的行
    - 依赖：步骤 15
    - 行为：settingsWindowStyleDefaultsToSidebar；aFileWithoutTheStyleReadsAsSidebar；anUnknownStyleReadsAsSidebar；
      everySidebarPageHasAClassicPane；everyClassicPaneLeadsBackToASidebarPage；aPaneMappedBackAndForthStaysTheSame；
@@ -869,7 +872,9 @@ C2. **检查点：整体**（完成） —— 依赖：步骤 12、13
    - 验收：`LyricsXSettingsTests` 退出码 0、上述测试在通过列表里；`-LyricsXSettingsWindowStyle toolbar -LyricsXOpenSettingsPage display` 截图 →
      工具栏 6 个标签、标题「Display」、Display 选中；临时日志确认经典样式切页时页面的 `onAppear` / `onDisappear` 各在什么时候跑（结论写进实测结果，
      必要时按「两种窗口样式」一节改用 navigator 驱动）；要你看：在通用页切换样式，窗口按新样式重开并停在通用页
-   - 证据：
+   - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（167 + 362 个），读源码守卫与字段数测试在旧代码上变红；
+     经典样式启动 `display` 的日志：标题 Display、选中 display；临时定时器切页与写样式（测完已删）→ 切页跑 `onDisappear` / `onAppear`，改样式后旧窗口撤下、新窗口停在 shortcuts。
+     MacBook 锁屏没截图，构建存在 `/tmp/claude-0006/step16-after/`。要你看：工具栏 6 个标签、中文下 Display 图标是「Aa」、在通用页切换样式
 17. **经典通用页** —— 步骤 17 的行
    - 依赖：步骤 16
    - 行为：classicGeneralPaneShowsTheOldLayout；choosingAPlayerIconSelectsItsRadioButton
@@ -1017,3 +1022,5 @@ C4. **检查点：两种样式整体** —— 依赖：步骤 22、23
 | 2026-12-16 | 共用控件在第 15 步只按侧栏样式的外观抽出；字体框、过滤词列表与源列表的经典外观挪到用到它们的第 18–20 步 | 第 15 步的验收是侧栏样式截图不变，没人用的外观在这一步验不到。 |
 | 2026-12-16 | 第 15 步：多抽一个 `LyricsSourceOrderingModePicker`；`AppleMusicTokenStatusView` 挪进 `Controls/`；文本框只许写在 `Controls/` 里，页面不再有 `storePendingEdits()` | 排序模式要连带写旧键，属于带规则的控件；文本框都在控件里，存储时机的守卫才能逐个控件检查。 |
 | 2026-12-16 | 第 15 步的截图对比推迟到 MacBook 解锁后补，先接着做后面的步骤 | MacBook 锁屏，截不了图；代码与测试已通过，改动前后的构建都留着。 |
+| 2026-12-16 | 第 16 步：经典样式切页时页面的 `onDisappear` / `onAppear` 照常触发，存文字不改由 navigator 驱动；加 `SettingsWindowPageMapping.page(named:)` 给启动参数解析两种 id | 实测见提议方案「两种窗口样式」。 |
+| 2026-12-16 | 第 16 步：`SettingsWindowStyle` 留着自定义解码 | MetaCodable 的 `@Default` 在字段上已把解码失败退回默认，类型自己的解码让它在别处解码也不抛错。 |

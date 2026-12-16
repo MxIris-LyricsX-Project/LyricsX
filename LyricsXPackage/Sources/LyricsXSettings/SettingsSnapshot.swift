@@ -115,6 +115,15 @@ public final class SettingsSnapshotReader: Sendable {
             .eraseToAnyPublisher()
     }
 
+    /// The settings window's style each time it changes — nothing on
+    /// subscribing. The app builds the window again in each style it is
+    /// sent, because the window reads its style once, as it is built.
+    public var settingsWindowStyleChanges: AnyPublisher<SettingsWindowStyle, Never> {
+        publisher(for: \.general.settingsWindowStyle)
+            .dropFirst()
+            .eraseToAnyPublisher()
+    }
+
     private static func valueComparison<Value: Equatable>(
         for keyPath: KeyPath<SettingsSnapshot, Value>
     ) -> (SettingsSnapshot, SettingsSnapshot) -> Bool {

@@ -2720,6 +2720,23 @@
         }
       }
     },
+    "Display" : {
+      "comment" : "Title of the classic settings window's pane for the desktop lyrics and the lyrics window.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示"
+          }
+        }
+      }
+    },
     "Display language must be a valid language tag, such as zh-Hans or ja." : {
       "comment" : "Validation feedback for the preferred lyric display language.",
       "localizations" : {
@@ -10623,6 +10640,23 @@
         }
       }
     },
+    "Settings window style:" : {
+      "comment" : "General settings page: label of the menu that picks the settings window's style, a sidebar or the classic toolbar.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置窗口样式："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定視窗樣式："
+          }
+        }
+      }
+    },
     "Shadow" : {
       "comment" : "Desktop Lyrics settings page: label of the shadow colour.",
       "localizations" : {
@@ -10720,6 +10754,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "陰影"
+          }
+        }
+      }
+    },
+    "Shortcut" : {
+      "comment" : "Title of the classic settings window's pane for the global keyboard shortcuts.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷鍵"
           }
         }
       }
@@ -11377,6 +11428,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "左右分欄"
+          }
+        }
+      }
+    },
+    "Sidebar" : {
+      "comment" : "General settings page: the settings window style with a sidebar of pages.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "侧栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "側邊欄"
           }
         }
       }
@@ -13243,6 +13311,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "切換音樂播放"
+          }
+        }
+      }
+    },
+    "Toolbar" : {
+      "comment" : "General settings page: the classic settings window style, with the panes as toolbar tabs.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工具栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工具列"
           }
         }
       }

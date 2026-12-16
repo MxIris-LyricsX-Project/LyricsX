@@ -6,8 +6,8 @@ import SwiftUI
 import UIFoundationSettingsUI
 
 /// The General page: the preferred player, where lyrics are saved and read
-/// from, how they are searched and shown, the global offset, and the app's
-/// language, login and update options.
+/// from, how they are searched and shown, the global offset, the app's
+/// language, login and update options, and the settings window's style.
 ///
 /// It holds what the old General pane held. Choosing a player clears what it
 /// turns off (`preferredPlayerChoice`, through `PreferredPlayerPolicy`,
@@ -98,6 +98,9 @@ struct GeneralSettingsPage: View {
                 }
                 Toggle("Hide Menu Bar Items", isOn: $general.hideMenuBarItems)
                 Toggle("Receive beta updates", isOn: $general.receiveBetaUpdates)
+                SettingsWindowStylePicker {
+                    Text("Settings window style:")
+                }
             }
         }
     }

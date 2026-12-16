@@ -11,10 +11,13 @@ import UIFoundationSettingsUI
 /// Spelled with the module name because SwiftUI has a `Settings` of its own.
 typealias Setting<Value> = AppSettings<LyricsXSettings.Settings, Value>
 
-/// The settings window: a sidebar of pages beside the selected page.
+/// The settings window, in either of its styles: a sidebar of ten pages
+/// beside the selected page, or the old window's six panes as toolbar tabs.
 ///
 /// `AppDelegate` holds the only one, and opens it from the status menu, the
-/// global shortcut and the Dock.
+/// global shortcut and the Dock. The style is read once, here: when the
+/// setting changes, `AppDelegate` replaces the controller with one in the new
+/// style.
 @Loggable(subsystem: "com.JH.LyricsX.diagnostics", category: "SettingsWindow")
 final class LyricsXSettingsWindowController: SettingsWindowController {
     /// Posted, with the controller as its object, when the settings window is
@@ -27,63 +30,102 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
     /// `onSettingsWindowReopen(perform:)`.
     static let didReopenNotification = Notification.Name("LyricsXSettingsWindowDidReopen")
 
-    /// The pages in the sidebar, in order.
-    let pageIdentifiers: [SettingsPageIdentifier]
+    /// The style the window was built in.
+    let style: SettingsWindowStyle
 
     private var windowCloseObservation: AnyCancellable?
 
     /// Whether the window has closed since it was last shown.
     private var isWindowClosed = false
 
-    init(navigator: SettingsNavigator? = nil) {
-        let pages = Self.makePages()
-        pageIdentifiers = pages.map(\.identifier)
-        super.init(configuration: Self.configuration, navigator: navigator) {
-            pages.map(\.page)
+    init(style: SettingsWindowStyle, navigator: SettingsNavigator? = nil) {
+        self.style = style
+        let pages = switch style {
+        case .sidebar:
+            Self.makeSidebarPages()
+        case .toolbar:
+            Self.makeClassicPanes()
+        }
+        super.init(configuration: Self.configuration(for: style), navigator: navigator) {
+            pages
         }
     }
 
     /// The sidebar's pages in `SettingsPageIdentifier` order.
-    private static func makePages() -> [(identifier: SettingsPageIdentifier, page: SettingsPage)] {
+    private static func makeSidebarPages() -> [SettingsPage] {
         SettingsPageIdentifier.allCases.map { identifier in
             switch identifier {
             case .general:
-                (identifier, GeneralSettingsPage.settingsPage)
+                GeneralSettingsPage.settingsPage
             case .desktopLyrics:
-                (identifier, DesktopLyricsSettingsPage.settingsPage)
+                DesktopLyricsSettingsPage.settingsPage
             case .lyricsWindow:
-                (identifier, LyricsWindowSettingsPage.settingsPage)
+                LyricsWindowSettingsPage.settingsPage
             case .menuBar:
-                (identifier, MenuBarSettingsPage.settingsPage)
+                MenuBarSettingsPage.settingsPage
             case .shortcuts:
-                (identifier, ShortcutSettingsPage.settingsPage)
+                ShortcutSettingsPage.settingsPage
             case .lyricsSources:
-                (identifier, LyricsSourcesSettingsPage.settingsPage)
+                LyricsSourcesSettingsPage.settingsPage
             case .filter:
-                (identifier, FilterSettingsPage.settingsPage)
+                FilterSettingsPage.settingsPage
             case .translation:
-                (identifier, TranslationSettingsPage.settingsPage)
+                TranslationSettingsPage.settingsPage
             case .appleMusic:
-                (identifier, AppleMusicSettingsPage.settingsPage)
+                AppleMusicSettingsPage.settingsPage
             case .lab:
-                (identifier, LabSettingsPage.settingsPage)
+                LabSettingsPage.settingsPage
             }
         }
     }
 
-    private static var configuration: SettingsConfiguration {
-        SettingsConfiguration(
-            title: NSLocalizedString("Settings", comment: "Title of the settings window."),
-            // The 185 pt sidebar beside a 635 pt page: all ten pages were
-            // checked at this width and lay out without crowding (proposal
-            // 0006, checkpoint C1), so it stays.
-            contentWidth: 820,
-            // The tallest page of fixed length, Shortcuts, needs 449 pt for
-            // its ten recorders (a 409 pt section and the form's 20 pt insets
-            // above and below); Filter needs 427 pt. Both open without
-            // scrolling; the longer pages scroll.
-            minimumContentHeight: 450
-        )
+    /// The classic style's panes in `ClassicSettingsPaneIdentifier` order,
+    /// the old window's toolbar order.
+    private static func makeClassicPanes() -> [SettingsPage] {
+        ClassicSettingsPaneIdentifier.allCases.map { identifier in
+            switch identifier {
+            case .general:
+                ClassicGeneralSettingsPane.settingsPage
+            case .display:
+                ClassicDisplaySettingsPane.settingsPage
+            case .shortcut:
+                ClassicShortcutSettingsPane.settingsPage
+            case .filter:
+                ClassicFilterSettingsPane.settingsPage
+            case .lab:
+                ClassicLabSettingsPane.settingsPage
+            case .source:
+                ClassicSourceSettingsPane.settingsPage
+            }
+        }
+    }
+
+    private static func configuration(for style: SettingsWindowStyle) -> SettingsConfiguration {
+        let title = NSLocalizedString("Settings", comment: "Title of the settings window.")
+        switch style {
+        case .sidebar:
+            return SettingsConfiguration(
+                title: title,
+                // The 185 pt sidebar beside a 635 pt page: all ten pages were
+                // checked at this width and lay out without crowding (proposal
+                // 0006, checkpoint C1), so it stays.
+                contentWidth: 820,
+                // The tallest page of fixed length, Shortcuts, needs 449 pt for
+                // its ten recorders (a 409 pt section and the form's 20 pt insets
+                // above and below); Filter needs 427 pt. Both open without
+                // scrolling; the longer pages scroll.
+                minimumContentHeight: 450
+            )
+        case .toolbar:
+            return SettingsConfiguration(
+                title: title,
+                style: .toolbar,
+                // A pane is `contentWidth` less the 185 pt sidebar UIFoundation
+                // still counts in this style: 615 pt, the old window's widest
+                // pane, Lab. Each pane sets the window's height.
+                contentWidth: 800
+            )
+        }
     }
 
     override func windowDidLoad() {
@@ -139,15 +181,30 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
         }
     }
 
-    /// Opens the window on `page`, or on the page it was last on when the
-    /// sidebar has no such page.
+    /// Opens the window on `page`, or, in the classic style, on the pane
+    /// holding the page's settings.
     func show(page: SettingsPageIdentifier) {
-        if pageIdentifiers.contains(page) {
+        switch style {
+        case .sidebar:
             navigator.navigate(to: page.rawValue)
-        } else {
-            #log(.error, "The settings window has no page \(page.rawValue, privacy: .public)")
+        case .toolbar:
+            navigator.navigate(to: SettingsWindowPageMapping.classicPane(holding: page).rawValue)
         }
         showWindow(nil)
+    }
+
+    /// The page on screen, or the one the window shows when it opens; in the
+    /// classic style, the sidebar page the pane on screen leads back to. A
+    /// window built in the other style opens on it through `show(page:)`.
+    var currentPage: SettingsPageIdentifier {
+        switch style {
+        case .sidebar:
+            navigator.currentPageID.flatMap(SettingsPageIdentifier.init(rawValue:)) ?? .general
+        case .toolbar:
+            navigator.currentPageID
+                .flatMap(ClassicSettingsPaneIdentifier.init(rawValue:))
+                .map(SettingsWindowPageMapping.sidebarPage(for:)) ?? .general
+        }
     }
 }
 
