@@ -907,12 +907,14 @@ C2. **检查点：整体**（完成） —— 依赖：步骤 12、13
    - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（177 + 362 个），三条读源码守卫实现前变红；
      以英文后台启动 source 页，标题 Source，按锁屏 0.9 倍换算内容高约 413（旧窗口 408），日志无约束冲突。构建在 `/tmp/claude-0006/step20-after/`。
      要你看：表头 Priority / Source 与下面两列对齐、行号与交替底色；换排序模式后行号变灰且拖不动、开关仍能点；侧栏歌词源页外观不变
-21. **经典实验室页** —— 步骤 21 的行
+21. **经典实验室页**（完成，截图待补） —— 步骤 21 的行
    - 依赖：步骤 16
    - 行为：classicLabPaneScrollsPastTheCap；translationDownloaderIsMountedOnTheClassicLabPane
    - 验收：构建退出码 0；顶部与滚到底各截一张，对照旧窗口的清单；日志里有下载器挂上的那一条；
      要你看：「Download…」弹系统下载框，令牌状态行与「Check Again」，「Configure…」表
-   - 证据：
+   - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（182 + 362 个），四条经典 Lab 守卫实现前变红；
+     以英文后台启动 lab 页，日志（`log stream --level debug`）有「The System Translation language downloader is in the page's view tree.」，窗口高在 782 封顶处。构建在 `/tmp/claude-0006/step21-after/`。
+     要你看：顶部说明与行序、卡拉OK颜色行的缩进、滚到底的两个盒子；「Download…」弹系统下载框、令牌状态行与「Check Again」、「Configure…」表
 
 C3. **检查点：经典样式 6 页齐了** —— 依赖：步骤 17–21
    - 验收：`bothStylesShowTheSameSettings` 守卫通过；6 页英文与简体中文各截一张；要你看：两种样式下改同一项，另一种样式里看到的值一致
@@ -1040,3 +1042,4 @@ C4. **检查点：两种样式整体** —— 依赖：步骤 22、23
 | 2026-12-16 | 第 18 步：换字体时推回退列表的规则收进共用的 `DesktopLyricsFontPicker`；「Karaoke」「Window」的译文照旧窗口目录取（简体「逐行」与繁体「卡拉OK」不一致，照搬） | 规则只调用一处；第 22 步搬旧译文时不冲突。 |
 | 2026-12-16 | 第 19 步：过滤页说明用侧栏页已有的整句键，一个 `Text`；Reset 留在 `FilterKeywordListEditor` 里，经典外观把它放到右下角 | 旧 storyboard 里就是一句话；清空选中等逻辑只留一份。 |
 | 2026-12-16 | 第 20 步：经典源表的表头手画在 `List` 上方，不用 SwiftUI `Table` | `Table` 的行拖拽只能走 `dropDestination`，会和侧栏的 `onMove` 分成两条拖拽路径。 |
+| 2026-12-16 | 第 21 步：经典 Lab 页只在自己是选中的标签时随窗口再打开重查令牌 | 经典样式保留切走的页，不这样的话切走的 Lab 页在每次重开窗口时都会查一次网络。 |

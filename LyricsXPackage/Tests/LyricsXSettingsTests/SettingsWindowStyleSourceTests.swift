@@ -98,3 +98,75 @@ func debugLaunchArgumentPicksTheStyle() throws {
     let openPage = try ApplicationSource.functionBody(named: "openSettingsPageNamedAtLaunch", in: source)
     #expect(openPage.firstMatch(of: /guard let (\w+) = SettingsWindowPageMapping\.page\(named: (\w+)\) else/) != nil, "-LyricsXOpenSettingsPage does not take the classic panes' ids")
 }
+
+// MARK: - Both styles show the same settings
+
+/// What a layout shows, read from the files of one style: every settings
+/// field it binds (`$general.strictSearchEnabled`, through the file's
+/// `@Setting` declarations, as `general.strictSearchEnabled`), every shared
+/// control from `Controls/` that holds settings of its own, told apart by the
+/// key path or token it is made with, and the login item switch. A control
+/// that is handed a binding (`RadioButton`, `FontPickerButton`) shows the
+/// field bound at the call, which the first rule already counts.
+private func settingsShown(inFilesUnder directory: String) throws -> [String: Set<String>] {
+    var settingsControls: Set<String> = []
+    for path in try ApplicationSource.swiftFiles(in: "LyricsX/Settings/Controls") {
+        let controls = try ApplicationSource.text(of: path)
+        for declaration in controls.matches(of: /\bstruct\s+(\w+)/) {
+            let name = String(declaration.output.1)
+            if !(try ApplicationSource.typeBody(named: name, in: controls)).contains("@Binding") {
+                settingsControls.insert(name)
+            }
+        }
+    }
+
+    var shown: [String: Set<String>] = [:]
+    for path in try ApplicationSource.swiftFiles(in: directory) {
+        let layout = try ApplicationSource.text(of: path)
+        let fileName = URL(filePath: path).lastPathComponent
+        var settingKeyPaths: [String: String] = [:]
+        for declaration in layout.matches(of: /@Setting\(\\\.([\w.]+)\)\s*(?:private\s+)?var\s+(\w+)/) {
+            settingKeyPaths[String(declaration.output.2)] = String(declaration.output.1)
+        }
+        for binding in layout.matches(of: /\$(\w+)((?:\.\w+)*)/) {
+            guard let keyPath = settingKeyPaths[String(binding.output.1)] else { continue }
+            // The branch and the field; `.color` and the like are views of it.
+            let field = (keyPath + binding.output.2).split(separator: ".").prefix(2).joined(separator: ".")
+            shown["setting \(field)", default: []].insert(fileName)
+        }
+        for control in settingsControls {
+            // Simple word boundaries: Unicode's take
+            // `TranslationSettingsControls.DisplayLanguageField` for one word.
+            let callPattern = try Regex(#"\b"# + control + #"(?=\s*[({])"#).wordBoundaryKind(.simple)
+            for call in layout.matches(of: callPattern) {
+                let made = layout[call.range.upperBound...].prefixMatch(of: /\(\s*(\\\.\w+|token:\s*\.\w+)/)
+                shown["control \(control)" + (made.map { "(\($0.output.1))" } ?? ""), default: []].insert(fileName)
+            }
+        }
+        if layout.contains("LaunchAtLogin.Toggle") {
+            shown["control LaunchAtLogin.Toggle", default: []].insert(fileName)
+        }
+    }
+    return shown
+}
+
+/// The classic style rebuilds the old window's six panes around the same
+/// settings the sidebar style's ten pages show: a setting added to a sidebar
+/// page and forgotten in the classic panes — or the other way round — turns
+/// this red, naming it and where it is shown.
+@Test
+func bothStylesShowTheSameSettings() throws {
+    let sidebar = try settingsShown(inFilesUnder: "LyricsX/Settings/Pages")
+    let classic = try settingsShown(inFilesUnder: "LyricsX/Settings/ClassicPanes")
+
+    // The scan has to find the settings at all.
+    #expect(sidebar.count >= 60, "the scan found only \(sidebar.keys.sorted()) on the sidebar pages")
+    for known in ["setting general.strictSearchEnabled", "setting menuBar.touchBarLyricsEnabled", "control TargetLanguageField", "control LyricsSourceTokenTextField(token: .musixmatch)"] {
+        #expect(sidebar[known] != nil, "the scan missed \(known) on the sidebar pages")
+    }
+
+    let onlySidebar = sidebar.filter { classic[$0.key] == nil }.map { "\($0.key) (\($0.value.sorted().joined(separator: ", ")))" }.sorted()
+    let onlyClassic = classic.filter { sidebar[$0.key] == nil }.map { "\($0.key) (\($0.value.sorted().joined(separator: ", ")))" }.sorted()
+    #expect(onlySidebar.isEmpty, "shown in the sidebar style only: \(onlySidebar)")
+    #expect(onlyClassic.isEmpty, "shown in the classic style only: \(onlyClassic)")
+}
