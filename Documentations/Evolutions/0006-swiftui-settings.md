@@ -3,7 +3,7 @@
 - **状态**: In Progress
 - **作者**: JH
 - **创建日期**: 2026-08-11
-- **最后更新**: 2026-12-15
+- **最后更新**: 2026-12-16
 - **所属愿景**: 无
 - **关联提案**: [0005 换快捷键库](0005-keyboard-shortcuts-library-swap.md)（设置迁移第一步，留下「同一组合录给两项」的拦截）；[0036 设置存储迁到 PersistentSettings](0036-settings-persistent-storage.md)（第二步，本提案用它的模型，并删掉它为旧窗口留的绑定代理层）
 - **实现分支 / PR**: `feature/swiftui-settings`
@@ -16,6 +16,8 @@
 从 6 个工具栏标签重新分成 10 页，「实验室」里与实验无关的翻译、Apple Music、菜单栏等搬到各自的页。
 3 张弹出表一起改成 SwiftUI。设置的含义、默认值和存储都不变；菜单项与窗口标题改叫「Settings / 设置…」。
 做完后删掉旧 storyboard、旧视图控制器和 0036 为旧窗口留的绑定代理层。
+「通用」里加一个「设置窗口样式」：默认是新的侧栏样式，也可以选回旧窗口的工具栏样式——6 个工具栏标签、旧的分组与排布，用 SwiftUI 重建，
+两种样式改的是同一份设置。
 
 ## 动机
 
@@ -32,6 +34,8 @@
   能在录制时拒绝。
 - **大部分新文案只有简繁中文译文。** 设置相关代码里的 76 个 `NSLocalizedString` 键，除简繁中文外每种语言只译了 23 个。
   重写时把所有设置文案收进一个按英文原文作键的目录，以后补译文只有一处。
+- **老用户熟悉旧窗口的排布。** 10 页侧栏把很多项换了位置；用了多年工具栏样式的人要重新找。UIFoundation 的设置窗口已支持经典的工具栏标签样式
+  （UIFoundation 提案 0047），只要用 SwiftUI 把旧的 6 页重建出来，就能让用户自己选，而设置的读写、规则与弹出表两种样式共用。
 
 ## 前期调研
 
@@ -89,6 +93,44 @@
   `manager.convert`）；`convert` 要用户真在面板里选了才生效，命令行模拟不出来，实现时当「要你看」验收；证据：同一脚本，
   `font: the panel's action reaches an explicit target` PASS。
 
+以下两条为经典样式而查（2026-12-16）：
+
+- **UIFoundation 的工具栏样式**（UIFoundation 提案 0047，`Documentations/Evolutions/0047-settings-toolbar-style.md`，已合进 main、
+  **还没有发版 tag**，0.53.1 之后的第一个提交起都不在任何 tag 里）：
+  - 开关是 `SettingsConfiguration.style`（`.sidebar` 默认 / `.toolbar`），控制器构造时读一次，之后不变；换样式要重建控制器。
+  - `SettingsWindowController` 的工具栏样式用内部的 `SettingsTabViewController : NSTabViewController`（`tabStyle = .toolbar`），
+    窗口 `toolbarStyle = .preference`、不可缩放、没有 `.fullSizeContentView`；每页一个 `NSHostingController`，窗口按该页的理想高度伸缩，
+    顶边不动；窗口标题是当前页的标题。
+  - 页宽固定为 `contentWidth − sidebarWidth`；页高取页面的理想高度，上限是屏幕可见高度减去标题栏与工具栏，超出时在页里滚动。
+  - 工具栏图标只画单色模板图：`.symbol` / `.plainSymbol` 画裸 SF Symbol，`.image` 取剪影；不是系统符号的名字退回同名资源图。
+  - 位置记忆：侧栏样式的保存名不变，工具栏样式另用 `<类型名>.toolbar`，只恢复左上角。
+  - 切走的页保留视图（`NSTabViewController` 留着子控制器），侧栏样式切页则重建详情区。没有后退 / 前进按钮，`showsNavigationControls` 不起作用。
+  - 0.53.1 之后 main 上还有一处与 LyricsX 相关的改动：`NSToolbar` 构建器只对起了完整名字的工具栏开自动保存（搜索面板的两个工具栏都起了名字）。
+- **旧窗口的界面**（`0de42b3b` 上的 `Preferences.storyboard` 与 `LyricsX/Preferences/*`，逐控件盘点）：
+  - 窗口：`NSTabViewController` 的工具栏标签，顺序 General、Display、Shortcut、Filter、Lab、Source；图标 `gearshape`、`textformat`、
+    `keyboard`、`line.3.horizontal.decrease`、`flask`、`list.bullet`。`textformat` 按 app 的语言会画成「格式」，旧代码用
+    `withLocale(Locale(identifier: "en"))` 固定成 "Aa"（macOS 14 起有 `withLocale`，15 起才有按文字的变体）。
+  - 尺寸：切页时按该页的 fitting size 改窗口高度、顶边不动、不做动画；宽约 600–615 pt。英文下窗口 General 611×870、Display 600×486、
+    Shortcut 600×464、Filter 600×496、Lab 615 宽且高度封顶为 General 页的内容高（量不到时 782 pt），超出在页里滚动（`PreferenceWindowSizing.md`）。
+  - 排布：General、Shortcut、Lab 是 `NSGridView` 两列——左列标签右对齐、右列控件左对齐，整行复选框放在右列（General 列宽 200 + 354，
+    Shortcut 300 + 250，Lab 150 + 350）；子选项与说明文字和上一行左对齐，不缩进。Display 与 Filter、Source 是绝对布局。
+  - General：顶部「Preferred music player」盒子里 6 个 52 pt 播放器图标各配一个单选钮横排（点图标等于点单选钮）；下面依次是随播放器启动退出、
+    「Lyrics saving path:」弹出菜单与 Finder 图标按钮、忽略已存歌词与说明、从音乐文件加载、写回、「Language (Requires Restart):」、
+    「Global offset (ms):」与「Per Player & Output…」；分隔线；严格搜索与说明、去掉标题括号与说明、偏好双语、「Auto Chinese conversion:」；
+    分隔线；开机启动、隐藏菜单栏项、接收 beta 更新。
+  - Display：页里套一个顶部标签的 `NSTabView`，分「Karaoke」「Window」。Karaoke：Draggable、One line mode、Vertical mode、
+    「Disable lyrics when:」后接鼠标经过 / 不在播放 / 截屏三项；分隔线；「Font:」只读字体框（右端嵌字体面板按钮）、「Font Fallback: %@」与移除按钮、
+    4 个颜色井横排、下面各一个标签（Background、Lyrics、Progress、Shadow）。Window：「Font:」、「Text:」、「Hightlight:」（原文拼错）。
+  - Shortcut：10 行「标签: 录制器」。Filter：开关、两行说明、单列无表头的关键词表（560×260，交替底色）、表下 + / −、右下角 Reset。
+  - Lab：顶部居中两行说明；系统级正在播放与「Customize allows applications」、日文注音、来源假名、罗马音、Touch Bar 与「Customize TouchBar」、
+    「Write lyrics to iTunes:」三项、菜单栏四项与卡拉OK颜色行、Apple Music 风格窗口、封面相似加分、高清封面、「Search Lyrics layout:」、
+    「Musixmatch Lyrics:」；「Lyrics translation」盒子（显示语言、引擎与「Configure…」、目标语言、状态行与「Download…」）；
+    「Apple Music」盒子（名称恢复、「User Token:」与状态行、「Storefront:」、「Lyrics Language:」）。
+  - Source：排序模式 3 个单选钮、说明、两列带表头的源表（Priority 行号 / Source 开关，560×216，可拖拽）、播放器自家源加分与缩进 16 pt 的说明。
+  - 三张弹出表是代码搭的，0006 第 10 步已改写成 SwiftUI，两种样式共用。
+  - 文案：旧窗口里有一批只在旧排布里出现的文字（分组与行标签、「Karaoke」「Window」、颜色井标签、表头、Lab 顶部说明等），
+    它们的译文在 `0de42b3b` 的 `mul.lproj/Preferences.xcstrings`（按对象 ID 作键），第 11 步只搬了新页用到的文案。
+
 ## 提议方案
 
 ### 窗口
@@ -116,6 +158,40 @@
 | `translation` | 翻译 | 显示语言、引擎、AI 设置（弹出表）、目标语言、状态与下载 |
 | `appleMusic` | Apple Music | 名称恢复、令牌与状态、地区、歌词语言 |
 | `lab` | 实验室 | 系统级正在播放与允许的 App（弹出表）、日文注音与假名、罗马音、Touch Bar、写入「音乐」、搜索面板布局 |
+
+### 两种窗口样式
+
+- **一项新设置**：`general.settingsWindowStyle`，`.sidebar`（默认，上面的 10 页）或 `.toolbar`（经典样式，下面的 6 页）。存在
+  `Settings.json` 里，与其他设置一样；不认识的值读成 `.sidebar`，新版写下的值降级后也打得开窗口。
+- **开关在哪**：两种样式的「通用」页都有一个弹出菜单「Settings window style:」，选项「Sidebar」「Toolbar」。侧栏样式放在「App」组，
+  经典样式放在最后一组（开机启动等三项之后）。
+- **切换即生效**：`AppDelegate` 订阅这项设置，变了就在下一轮主队列里重建设置窗口：先关旧窗口（照常结束编辑、各页存下正在编辑的文字），
+  按新样式建新的 `LyricsXSettingsWindowController`，旧窗口开着的话新窗口接着打开，停在对应的页上（见详细设计的对应表）。
+  不在原窗口里拆装工具栏：UIFoundation 的样式只在构造时读一次。
+- **对应的页**：`show(page:)` 与 `-LyricsXOpenSettingsPage` 照旧收侧栏的 10 个 id；经典样式下换成装着那项设置的那一页
+  （如 `translation` → Lab）。Debug 的 `-LyricsXOpenSettingsPage` 也收经典样式 6 页的 id；另有 Debug 启动参数
+  `-LyricsXSettingsWindowStyle toolbar|sidebar`，只决定这次启动用哪种样式、不写设置，给后台截图用。
+- **经典样式的窗口**：UIFoundation 的 `.toolbar` 样式，页宽固定 615 pt（旧窗口最宽的 Lab 页；`contentWidth` 设为 185 + 615 = 800），
+  窗口按每页的理想高度伸缩、不可缩放，标题跟着当前页，菜单项与快捷键照旧叫 Settings。位置按 UIFoundation 的工具栏样式保存名单独记，
+  第一次打开居中；不沿用旧窗口记在「Preferences」下的位置。
+- **经典样式的 6 页**：顺序、标签、图标、分组、行的次序与文字照旧窗口（逐控件的清单见前期调研），用 SwiftUI 重建：
+  - 两列的页（General、Shortcut、Lab 和两个盒子）用 `Grid`：左列 `gridColumnAlignment(.trailing)` 的标签，右列控件，列宽照旧；
+    整行复选框与说明文字放在右列；分隔线是跨两列的 `Divider`。分组盒子用 `GroupBox`。不用 `Form(.columns)`：它定不了列宽。
+  - Display 页里套一个 `TabView`（Karaoke / Window），在工具栏样式的页里它落成 `NSTabView` 的顶部标签，与旧窗口一样。
+  - General 顶部的播放器盒子：6 列「图标按钮 + 单选钮」横排，点图标等于选它。先用 `Picker(.radioGroup)` 加 `horizontalRadioGroupLayout()`，
+    图标摆不到单选钮上方时，改用 `NSViewRepresentable` 包 `NSButton(radioButtonWithTitle:target:action:)`，6 个共用一个选中值。
+  - 字体框照旧画成只读文本框、右端嵌字体面板按钮：`FontPickerButton` 加一种外观，字体面板的接线不变。颜色井照旧横排、下面各一个标签。
+  - Lab 页内容在 `ScrollView` 里，高度封顶 782 pt（旧窗口量不到 General 页时的回退值），超出在页里滚动。
+  - 工具栏图标沿用旧的 6 个符号；`textformat` 用固定成英文的符号图片（`.image`），免得中文界面画成「格式」。
+- **两种样式共用一套规则与控件**：
+  - 设置的读写、联动规则、弹出表、页面模型都只有一份。带状态、带规则或要按时机存储的控件从现在的 10 页里抽成与排布无关的共用视图
+    （放 `LyricsX/Settings/Controls/`，清单见详细设计），两种样式都用它们；只绑一个字段的开关与菜单，两种样式各写一行。
+  - 文本框的存储时机（回车、失焦、离开页面、关窗）随共用控件走，不再写在页面的 `storePendingEdits()` 里，
+    `SettingsTextFieldStoringTests` 相应改为逐个控件检查。
+  - 经典样式切走的页会保留视图，再切回来时 `onAppear` 会再跑：页面模型的 `start()` 已经能重复调用（都先判断是否已启动），
+    `load()` 每次出现都重读，与旧窗口每次出现都刷新一致。切页时 `onDisappear` 是否照常触发要在第 16 步实测，结论写进实测结果；
+    不触发的话，离开页面时存文字改由 `SettingsNavigator.currentPageID` 的变化驱动。
+  - 新守卫：两种样式显示的设置字段要一样多，侧栏样式里加了一项，经典样式里没加就变红。
 
 ### 页面写法
 
@@ -150,6 +226,10 @@
 - 现有译文用一次性脚本搬过去：`Preferences.xcstrings` 按对象 ID 存的有效条目先经 storyboard 换成英文原文，再按原文合并到新键；
   `Localizable.xcstrings` 里已有的设置键保留。18 个语言区都保留；过期条目丢掉；冲突的几组列出来由用户裁决。**脚本写好先给用户看，用户同意再跑**。
 - 新增或改了措辞的文案（页标题、Section 标题、搬家后改短的说明）只补简繁中文。
+- 经典样式：同一个控件两种样式用同一个英文键，一份译文；只在旧排布里出现的文字（分组与行标签、子标签名、颜色井标签、表头、Lab 顶部说明）
+  用旧窗口的英文原文作键，译文从 `0de42b3b` 的 `Preferences.xcstrings` 按第 11 步同样的办法搬过来（一次性脚本，**先给用户看再跑**）。
+  旧窗口的拼写错误「Hightlight:」不复原，用第 11 步已改好的「Highlight:」；快捷键标签用 Settings 措辞，与侧栏样式一致。
+  新增的「Settings window style:」「Sidebar」「Toolbar」只补简繁中文。
 
 ### 收尾清理
 
@@ -167,7 +247,11 @@
 ### 非目标
 
 - **不改设置的含义、默认值与存储**：模型是 0036 的，这里只换界面。
-- **不新增设置项**：只搬家和改写；有意的行为变化逐条列在「影响 › 用户可见变化」。
+- **不新增设置项**：只搬家和改写，唯一的例外是选窗口样式的那一项；有意的行为变化逐条列在「影响 › 用户可见变化」。
+- **经典样式不追求与 storyboard 像素一致**：页、分组、行的次序与文字照旧，间距与控件尺寸按 SwiftUI 的默认。
+- **经典样式不带回旧窗口的行为**：过滤词改完即存、「+」加空行、选 Swinsian 时的禁用、选「自动」时注销登录项等有意的变化，两种样式一样。
+- **弹出表不分两种样式**：三张 SwiftUI 表两种样式共用，不照旧表的外观再做一套。
+- **不在打开的窗口里原地换样式**：UIFoundation 的样式在构造时定下，切换时关掉重建。
 - **不走 `NSHostingSceneRepresentation`**：那要 macOS 26，低版本还得保留另一条路径。
 - **不给其他语言补新文案的译文**：项目惯例只补简繁中文。
 - **不接入 AppKitPlus**：与本次迁移无关。
@@ -226,6 +310,28 @@
 | `Documentations/Internal/PreferenceWindowSizing.md` | 修改 | 改成指向新说明的短指针，写明全文从 git 历史取回 | 旧窗口已删，0018、0020 还链到它 | 13 |
 | `README.md`、`AGENTS.md`、`Documentations/LyricsTranslation.md`、`Glossary.md` 与几份实现说明、代码注释 | 修改 | 「Preferences > Lab > …」等旧路径改成新页名 | 文档随改动同步 | 13 |
 | `Documentations/README.md`、`Documentations/Evolutions/README.md` | 修改 | 登记 | 索引 | 13 |
+| UIFoundation 仓库 | 打 tag | 在含 0047 的 main 提交上打 `0.54.0` | 工具栏样式还没发版 | 14 |
+| `LyricsXPackage/Package.swift`、`LyricsX.xcodeproj/project.pbxproj`（UIFoundation 包引用）、两份 `Package.resolved`（工程与父仓库 workspace） | 修改 | UIFoundation 改 `from: "0.54.0"`，只动 UIFoundation 一行 | 用上工具栏样式 | 14 |
+| `LyricsX/Settings/Controls/*`（新增 `LyricsSavingLocationPicker`、`GlobalLyricsOffsetEditor`、`InterfaceLanguagePicker`、`DesktopLyricsFontFallbackRow`、`MenuBarKaraokeColorRow`、`ConflictCheckedShortcutRecorder`、`LyricsSourceListEditor`、`FilterKeywordListEditor`、`LyricsSourceTokenTextField`、`TranslationSettingsControls`、`AppleMusicSettingsControls`、`NowPlayingApplicationsButton`、`SearchLyricsPanelLayoutPicker`） | 新增 | 从 10 页里抽出的共用控件，各自带存储时机与弹出表 | 两种样式共用一份逻辑 | 15 |
+| `LyricsX/Settings/Controls/FontPickerButton.swift` | 修改 | 加一种「只读字体框」外观 | 经典样式的字体框 | 15 |
+| `LyricsX/Settings/Pages/*` | 修改 | 改用共用控件，外观与行为不变 | 同上 | 15 |
+| `LyricsXPackage/Tests/LyricsXSettingsTests/SettingsTextFieldStoringTests.swift` | 修改 | 逐个控件检查存储时机，覆盖两种样式 | 存储时机随控件走 | 15 |
+| `LyricsXPackage/Sources/LyricsXSettings/SettingsWindowStyle.swift` · `SettingsWindowStyle`、`Settings+Branches.swift` · `General.settingsWindowStyle`、`SettingsSnapshot.swift` · `settingsWindowStyleChanges` | 新增 / 修改 | 样式设置、宽容的解码、变化的 publisher | 新设置 | 16 |
+| `LyricsX/Settings/SettingsPageIdentifier.swift` → `LyricsXPackage/Sources/LyricsXSettings/SettingsPageIdentifier.swift` · `SettingsPageIdentifier`、`ClassicSettingsPaneIdentifier`、`Policies/SettingsWindowPageMapping.swift` | 移动 / 新增 | 两套页 id 与双向对应 | 切换后停在对应页，可测 | 16 |
+| `LyricsXPackage/Tests/LyricsXSettingsTests/SettingsWindowStyleTests.swift`、`LegacySettingsKeyTests.swift` 等按字段数写死的测试 | 新增 / 修改 | 默认值、未知值、对应表；「迁移之后新增的字段」名单加上 `settingsWindowStyle` | 可测 | 16 |
+| `LyricsX/Settings/LyricsXSettingsWindowController.swift` | 修改 | `init(style:)` 按样式选配置与页；`currentPage`；`show(page:)` 经对应表 | 两种样式 | 16 |
+| `LyricsX/Component/AppDelegate.swift` | 修改 | 订阅样式变化、重建窗口；Debug 启动参数 `-LyricsXSettingsWindowStyle`，`-LyricsXOpenSettingsPage` 收两套 id | 切换即生效 | 16 |
+| `LyricsX/Settings/Controls/SettingsWindowStylePicker.swift` | 新增 | 「Settings window style:」弹出菜单，两种样式的通用页都放 | 开关 | 16 |
+| `LyricsX/Settings/ClassicPanes/ClassicGeneralSettingsPane.swift` | 新增 | 经典通用页（播放器盒子与两列网格） | 经典样式 | 16、17 |
+| `LyricsX/Settings/ClassicPanes/ClassicDisplaySettingsPane.swift` | 新增 | 经典显示页（Karaoke / Window 子标签） | 经典样式 | 16、18 |
+| `LyricsX/Settings/ClassicPanes/ClassicShortcutSettingsPane.swift`、`ClassicFilterSettingsPane.swift` | 新增 | 经典快捷键页与过滤页 | 经典样式 | 16、19 |
+| `LyricsX/Settings/ClassicPanes/ClassicSourceSettingsPane.swift` | 新增 | 经典歌词源页（带表头的两列源表） | 经典样式 | 16、20 |
+| `LyricsX/Settings/ClassicPanes/ClassicLabSettingsPane.swift` | 新增 | 经典实验室页（两个分组盒子、封顶滚动） | 经典样式 | 16、21 |
+| `LyricsX/Settings/Controls/RadioButton.swift` | 新增（按需） | `NSViewRepresentable` 包单选钮，`Picker` 摆不出图标在上的样子时才加 | 播放器盒子 | 17 |
+| `LyricsXPackage/Tests/LyricsXSettingsTests/SettingsWindowStyleSourceTests.swift` | 新增 | 读源码的守卫：`AppDelegate` 随样式重建窗口；两种样式显示的设置字段一样 | 接线与两套界面不走样 | 16、C3 |
+| `LyricsX/Supporting Files/Localizable.xcstrings`、`LyricsXSettingsTests/Fixtures/SettingsTranslationLocales.json` | 修改 | 经典样式独有文案与搬来的译文；冻结清单重录 | 本地化 | 22 |
+| `/tmp` 下的一次性迁移脚本 | 新增，不入库 | 从 `0de42b3b` 的 `Preferences.xcstrings` 取经典样式独有文案的译文 | 本地化 | 22 |
+| `Documentations/Internal/SettingsWindow.md`、`SettingsStorage.md`、`CLAUDE.md`、`README.md` | 修改 | 两种样式、经典 6 页、切换与启动参数、手工检查清单；新字段 | 文档随改动同步 | 23 |
 
 ## 架构图
 
@@ -252,6 +358,42 @@ Preferences.xcstrings (object-ID keys)          -       Localizable.xcstrings (E
 SwiftUI control ──Binding──> AppSettings ──> Settings.store.value.<branch>.<field> = …
   └─ Settings.<branch>.didSet ─> SettingsChangeRelay ─> snapshot ─> publishers ─> desktop lyrics, menu bar, AppController …
   └─ SettingsStore auto-save ─1 s─> Settings.json
+```
+
+两种窗口样式（第 14–23 步）：
+
+```text
+AppDelegate
+~ settingsWindowController                                   rebuilt when general.settingsWindowStyle changes
+~   LyricsXSettingsWindowController(style:)
+      .sidebar ─> SettingsConfiguration(style: .sidebar, contentWidth: 820)    10 SettingsPage   LyricsX/Settings/Pages/
++     .toolbar ─> SettingsConfiguration(style: .toolbar, contentWidth: 800)     6 SettingsPage   LyricsX/Settings/ClassicPanes/
+                    (UIFoundation 0.54.0 SettingsTabViewController, page width 615)
+
+~ Pages/*SettingsPage ───────┐
++ ClassicPanes/*SettingsPane ┼─> + Controls/ shared controls (state, rules, storing, sheets)
+                             └─> @Setting(\.branch) ─> Settings.store (unchanged)
+
+LyricsXSettings
++ SettingsWindowStyle                         .sidebar (default) | .toolbar; unknown value -> .sidebar
+~ Settings.General.settingsWindowStyle
+~ SettingsSnapshot.settingsWindowStyleChanges
+~ SettingsPageIdentifier                      moved from the app target
++ ClassicSettingsPaneIdentifier               general, display, shortcut, filter, lab, source
++ SettingsWindowPageMapping                   page <-> pane
+```
+
+切换样式：
+
+```text
+SettingsWindowStylePicker (General page / General pane)
+  └─ settings.general.settingsWindowStyle = .toolbar
+       └─ settingsSnapshot.settingsWindowStyleChanges
+            └─ AppDelegate.rebuildSettingsWindow(for:)                 next main-queue turn
+                 page = old.currentPage                                 a pane maps back to its sidebar page
+                 old.close()                                            editing ends, pages store what is typed
+                 settingsWindowController = LyricsXSettingsWindowController(style: .toolbar)
+                 if old was visible: settingsWindowController.show(page:)   pane via SettingsWindowPageMapping
 ```
 
 ## 界面原型图
@@ -297,6 +439,81 @@ SwiftUI control ──Binding──> AppSettings ──> Settings.store.value.<b
 - PreferenceWindowController : AutoActivateWindowController
 -   PreferenceTabViewController : NSTabViewController (toolbar)
 -     6 Preference*ViewController (storyboard) + 3 AppKit sheets
+```
+
+经典样式（以「General」页为例；宽 615 pt，高随内容）：
+
+```text
+┌─ ~ LyricsXSettingsWindowController (style .toolbar) ── title: "General" ── not resizable ───┐
+│  + [gearshape General] [Aa Display] [keyboard Shortcut] [≡ Filter] [flask Lab] [• Source]   │
+├─────────────────────────────────────────────────────────────────────────────────────────────┤
+│ + ClassicGeneralSettingsPane : View                                                          │
+│ ┌ GroupBox "Preferred music player" ──────────────────────────────────────────────────────┐ │
+│ │  [icon]     [icon]     [icon]     [icon]     [icon]      [icon]      Button → select   │ │
+│ │ (•)Auto   ( )iTunes  ( )Spotify  ( )Vox   ( )Audirvana ( )Swinsian   radio, one value  │ │
+│ └─────────────────────────────────────────────────────────────────────────────────────────┘ │
+│ Grid  col 0: 200 pt trailing labels │ col 1: 354 pt controls                                 │
+│                                     │ [x] Auto launch & quit with music player               │
+│             Lyrics saving path:     │ [LyricsX (Default) ▾] [folder]   LyricsSavingLocationPicker │
+│                                     │ [ ] Always ignore saved lyrics…  + caption             │
+│                                     │ [x] Load lyrics from music file…                       │
+│                                     │ [ ] Allow writing changes back…                        │
+│   Language (Requires Restart):      │ [Auto ▾]                         InterfaceLanguagePicker │
+│             Global offset (ms):     │ [   0   ] [Per Player & Output…]  GlobalLyricsOffsetEditor │
+│ ─────────────────────────────────── Divider (2 columns) ──────────────────────────────────── │
+│                                     │ [x] Strict Search + caption · [x] Strip brackets + caption │
+│                                     │ [x] Prefer bilingual lyrics                            │
+│        Auto Chinese conversion:     │ [No Conversion ▾]                                      │
+│ ─────────────────────────────────── Divider (2 columns) ──────────────────────────────────── │
+│                                     │ [ ] Launch at login · [ ] Hide Menu Bar Items · [ ] Receive beta updates │
+│ +         Settings window style:    │ [Toolbar ▾]                      SettingsWindowStylePicker │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+经典样式的「Lab」页（内容封顶 782 pt，超出滚动）：
+
+```text
+┌─ "Lab" ─────────────────────────────────────────────────────────────────────────────────────┐
+│ + ClassicLabSettingsPane : View   ScrollView, max height 782                                 │
+│      Here are some experimental features that may not be stable…   (centered)               │
+│ Grid  col 0: 150 pt trailing │ col 1: 350 pt                                                 │
+│                              │ [x] Use system wide now playing application                   │
+│                              │ [Customize allows applications]    NowPlayingApplicationsButton │
+│                              │ [x] furigana · [x] source kana · [x] romaji                   │
+│                              │ [x] Enable Touch Bar lyrics · [Customize TouchBar]            │
+│      Write lyrics to iTunes: │ [x] With translation · [ ] Convert to plain LRC · [x] Automatically │
+│                              │ [x] Combine menubar icon… · [x] playback controls · [ ] hide when paused │
+│                              │ [ ] Show karaoke progress… · [■■] [Use Accent Color]  MenuBarKaraokeColorRow │
+│                              │ [ ] Apple Music-style window · [ ] cover boost · [ ] high-res cover │
+│        Search Lyrics layout: │ [Side by Side ▾]                    SearchLyricsPanelLayoutPicker │
+│           Musixmatch Lyrics: │ [Enter usertoken            ]       LyricsSourceTokenTextField │
+│ ┌ GroupBox "Lyrics translation" ─ Grid 138 │ 338 ────────────────────────────────────────┐ │
+│ │ Display language: [        ] · Translation: [Off ▾][Configure…] · Target language: [  ] │ │
+│ │                   status text (small)  [Download…]      TranslationSettingsControls    │ │
+│ └─────────────────────────────────────────────────────────────────────────────────────────┘ │
+│ ┌ GroupBox "Apple Music" ─ Grid 138 │ 338 ───────────────────────────────────────────────┐ │
+│ │ [ ] Recover original names via MusicKit · User Token: [   ] + AppleMusicTokenStatusView │ │
+│ │ Storefront: [   ] · Lyrics Language: [   ]                AppleMusicSettingsControls   │ │
+│ └─────────────────────────────────────────────────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+经典样式的层级树（`·` 表示同一行里的几项）：
+
+```text
++ LyricsXSettingsWindowController(style: .toolbar) : SettingsWindowController     configuration contentWidth 800 (page width 615)
++   SettingsTabViewController (UIFoundation, NSTabViewController .toolbar)          navigator: SettingsNavigator
++     SettingsPage "general"  ClassicGeneralSettingsPane     @Setting(\.general)
++       GroupBox  6 × (Button icon · radio)                  $general.preferredPlayerChoice
++       Grid      Toggle … · LyricsSavingLocationPicker · InterfaceLanguagePicker · GlobalLyricsOffsetEditor → .sheet PlaybackRouteLyricsOffsetsSheet
++                 Divider · Toggle × 3 + captions · Picker (Chinese conversion) · Divider · LaunchAtLogin.Toggle · Toggle × 2 · SettingsWindowStylePicker
++     SettingsPage "display"  ClassicDisplaySettingsPane     @Setting(\.desktopLyrics), @Setting(\.lyricsWindow)
++       TabView   "Karaoke": Grid Toggle × 3 · "Disable lyrics when:" Toggle × 3 · Divider · FontPickerButton(.field) · DesktopLyricsFontFallbackRow · HStack 4 × (ColorPicker · Text)
++                 "Window":  Grid FontPickerButton(.field) · ColorPicker "Text:" · ColorPicker "Highlight:"
++     SettingsPage "shortcut" ClassicShortcutSettingsPane    Grid 10 × (Text label · ConflictCheckedShortcutRecorder)
++     SettingsPage "filter"   ClassicFilterSettingsPane      @Setting(\.filter); Toggle · Text × 2 · FilterKeywordListEditor(.classic) · Button "Reset"
++     SettingsPage "lab"      ClassicLabSettingsPane         ScrollView · Grid (see the wireframe) · GroupBox × 2 · SystemTranslationLanguageDownloader in the background
++     SettingsPage "source"   ClassicSourceSettingsPane      @Setting(\.lyricsSources); Picker(.radioGroup) · Text · LyricsSourceListEditor(showsPriorityColumn: true) · Toggle + caption
 ```
 
 ## 详细设计
@@ -396,6 +613,83 @@ public struct LyricsSavingLocationOptions: Equatable, Sendable {
 `-LyricsXOpenSettingsPage <id>`（`#if DEBUG`）：`applicationDidFinishLaunching` 末尾读 `UserDefaults.standard.string(forKey: "LyricsXOpenSettingsPage")`
 （命令行参数进参数域），有值就 `settingsWindowController.show(page:)`。
 
+### 两种窗口样式
+
+```swift
+// LyricsXPackage/Sources/LyricsXSettings/SettingsWindowStyle.swift
+public enum SettingsWindowStyle: String, CaseIterable, Codable, Sendable {
+    case sidebar
+    case toolbar
+    public init(from decoder: any Decoder) throws      // a value this build does not know reads as .sidebar
+}
+
+// Settings+Branches.swift, Settings.General
+@Default(SettingsWindowStyle.sidebar)
+public var settingsWindowStyle: SettingsWindowStyle
+
+// SettingsSnapshot.swift
+public var settingsWindowStyleChanges: AnyPublisher<SettingsWindowStyle, Never>   // dropFirst + removeDuplicates
+
+// LyricsXPackage/Sources/LyricsXSettings/SettingsPageIdentifier.swift (moved from the app target)
+public enum SettingsPageIdentifier: String, CaseIterable, Sendable {
+    case general, desktopLyrics, lyricsWindow, menuBar, shortcuts, lyricsSources, filter, translation, appleMusic, lab
+}
+public enum ClassicSettingsPaneIdentifier: String, CaseIterable, Sendable {
+    case general, display, shortcut, filter, lab, source           // the old window's toolbar order
+}
+
+// Policies/SettingsWindowPageMapping.swift
+public enum SettingsWindowPageMapping {
+    /// The classic pane that holds the page's settings.
+    public static func classicPane(holding page: SettingsPageIdentifier) -> ClassicSettingsPaneIdentifier
+    /// The sidebar page a classic pane opens on when the style switches back.
+    public static func sidebarPage(for pane: ClassicSettingsPaneIdentifier) -> SettingsPageIdentifier
+}
+
+// LyricsX/Settings/LyricsXSettingsWindowController.swift
+final class LyricsXSettingsWindowController: SettingsWindowController {
+    let style: SettingsWindowStyle
+    init(style: SettingsWindowStyle, navigator: SettingsNavigator? = nil)   // .toolbar: contentWidth 800, the 6 classic panes
+    var currentPage: SettingsPageIdentifier { get }                         // a classic pane maps back to its sidebar page
+    func show(page: SettingsPageIdentifier)                                 // .toolbar: the pane holding the page
+}
+```
+
+页的对应：
+
+| 侧栏页 | 经典页 | 经典页切回侧栏时 |
+|---|---|---|
+| `general` | `general` | `general` |
+| `desktopLyrics`、`lyricsWindow` | `display` | `desktopLyrics` |
+| `shortcuts` | `shortcut` | `shortcuts` |
+| `filter` | `filter` | `filter` |
+| `lyricsSources` | `source` | `lyricsSources` |
+| `menuBar`、`translation`、`appleMusic`、`lab` | `lab` | `lab` |
+
+共用控件（`LyricsX/Settings/Controls/`）。每个只画控件本身，标签由所在的排布给；文本框的存储时机（回车、失焦、`onDisappear`、
+`onSettingsWindowClose`）都在控件里：
+
+| 控件 | 装着什么 |
+|---|---|
+| `LyricsSavingLocationPicker` | 保存位置菜单、「其他…」的文件夹面板与书签、Finder 按钮、`BookmarkResolutionCache` |
+| `GlobalLyricsOffsetEditor` | 全局偏移输入框（`GlobalLyricsOffsetField`）与「Per Player & Output…」表 |
+| `InterfaceLanguagePicker` | 界面语言菜单与 `SelectedLanguage` / `AppleLanguages` 的写入 |
+| `FontPickerButton(style:)` | 现有字体按钮，加 `.field` 外观（只读字体框，右端嵌按钮） |
+| `DesktopLyricsFontFallbackRow` | 回退字体说明与移除按钮，列表为空时不显示 |
+| `MenuBarKaraokeColorRow` | 卡拉OK颜色与「Use Accent Color」（`MenuBarKaraokeProgressPolicy`） |
+| `ConflictCheckedShortcutRecorder` | 一个录制器加重复拦截；10 项的名字与标签放一张共用的表 |
+| `LyricsSourceListEditor(showsPriorityColumn:)` | 源列表的拖拽排序与逐行开关；经典样式带表头与行号列 |
+| `FilterKeywordListEditor(style:)` | 关键词列表、+ / −、改完即存（`FilterKeywordList`）；经典样式无表头、交替底色 |
+| `LyricsSourceTokenTextField` | Musixmatch 与 Apple Music 令牌框（钥匙串） |
+| `TranslationSettingsControls` | 显示语言框、引擎菜单与「Configure…」表、目标语言框、状态行与「Download…」，共用 `TranslationSettingsPageModel`；下载器由所在页挂在表单或网格外层 |
+| `AppleMusicSettingsControls` | 名称恢复开关（`AppleMusicNameRecoverySwitch`）、地区与歌词语言框（`AppleMusicOverrideField`） |
+| `NowPlayingApplicationsButton` | 「Customize allows applications」与它的表 |
+| `SearchLyricsPanelLayoutPicker` | 搜索面板布局菜单（`UserDefaults`，KVO） |
+| `SettingsWindowStylePicker` | 「Settings window style:」菜单 |
+
+切换时机：`AppDelegate` 在 `applicationDidFinishLaunching` 里订阅 `settingsWindowStyleChanges`，收到后 `DispatchQueue.main.async` 再重建——
+菜单的点击还在旧窗口的事件处理里，当场关窗会在 SwiftUI 更新中途拆掉视图。Debug 的 `-LyricsXSettingsWindowStyle` 只影响启动时建的那个控制器。
+
 ### 本地化迁移脚本（一次性，`/tmp`，先给用户看）
 
 ```text
@@ -425,15 +719,21 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
   - Apple Music 令牌框改为密码框；地区与歌词语言回车、失焦或离开页面时才存，值没变不重建歌词源；
   - 窗口位置记忆重置一次，升级后第一次打开居中；快捷键页的「显示 / 隐藏偏好设置窗口」改叫「设置窗口」。
 - 文案调整后的个别说明、新的页标题与 Section 标题只有英文与简繁中文；其他语言里已有的译文照搬。
+- 「通用」里多一项「Settings window style:」，可以选回工具栏样式：6 个工具栏标签，分组与排布同旧窗口，窗口高度随页变化、不可缩放。
+  切换后窗口立刻按新样式重开，停在对应的页。两种样式改的是同一份设置，上面的行为变化两种样式都有。
+- 工具栏样式的窗口位置单独记，第一次打开居中；它的 Lab 页超过 782 pt 时在页里滚动。
 
 ### 可发现性
 
 页面重新分组后，原先藏在「实验室」里的翻译与 Apple Music 设置在侧栏里直接可见；没有设置项的默认值变化。
+习惯旧排布的用户要知道「通用」里有样式开关：发布说明写明。
 
 ### 发布
 
 - 不新增权限或 entitlement；app 多链接 `UIFoundationSettingsUI`（静态），发版前照常手动跑一次 CI 试运行。
-- 发布说明写一句「设置窗口改版，部分设置换了位置」，再按上面「有意的行为变化」挑用户会注意到的几条（快捷键重复被拒、改完即存、选「自动」注销登录项），与 0005、0036 要写的两条放在一起。
+- UIFoundation 要先发 0.54.0（工具栏样式）；发版前照 CLAUDE.md 的依赖顺序核对 `Package.resolved` 只动了 UIFoundation。
+- 发布说明写一句「设置窗口改版，部分设置换了位置」，再按上面「有意的行为变化」挑用户会注意到的几条（快捷键重复被拒、改完即存、选「自动」注销登录项），
+  加一句「在通用里可以换回旧的工具栏样式」，与 0005、0036 要写的两条放在一起。
 
 ## 落地步骤
 
@@ -540,6 +840,80 @@ C2. **检查点：整体**（完成） —— 依赖：步骤 12、13
      10 页逐一启动截图：窗口 820×502，各页内容齐全、简体中文，过滤页一屏放下。
      要你看：`Documentations/Internal/SettingsWindow.md` 的 25 条手工检查
 
+以下为经典样式（工具栏）的步骤。构建、测试与截图照前面各步在 MacBook 上做。旧窗口的对照：1.10.0 正式版（`com.JH.LyricsX`，
+与 Debug 版的设置互不影响）没有打开指定设置页的启动参数，切页要点击，所以只截得到它的 General 页——启动后再 `open` 一次，
+`applicationShouldHandleReopen` 会打开偏好设置窗口；其余 5 页对照前期调研的逐控件清单与 `0de42b3b` 的 storyboard，并列进「要你看」。
+
+14. **UIFoundation 发 0.54.0，依赖跟上** —— 步骤 14 的行
+   - 依赖：无
+   - 行为：settingsConfigurationTakesTheToolbarStyle（能编译即证明）；searchPanelToolbarsStillWork（0.54.0 改了工具栏自动保存）
+   - 验收：UIFoundation 在含 0047 的 main 提交上打 `0.54.0` 并推送（照它自己的发版规矩）；两份 `Package.resolved` 的 diff 只有 UIFoundation 一行；
+     Debug 构建与 `LyricsXSettingsTests|LyricsXFoundationTests` 退出码 0；`ToolbarSearchFieldProbes` 通过
+   - 证据：
+15. **共用控件抽出来，侧栏样式不变** —— 步骤 15 的行
+   - 依赖：步骤 14
+   - 行为：sidebarPagesLookAsBefore；textFieldControlsStoreWhenEditingEnds（守卫改为逐个控件，旧写法下删掉任一时机会变红）；
+     sharedControlsOwnTheirSheets
+   - 验收：10 页以 `-LyricsXOpenSettingsPage` 截图，与第 15 步之前的截图逐张对比没有差别；`LyricsXSettingsTests` 退出码 0
+   - 证据：
+16. **样式设置与切换，经典样式先放 6 个空壳页** —— 步骤 16 的行
+   - 依赖：步骤 15
+   - 行为：settingsWindowStyleDefaultsToSidebar；aFileWithoutTheStyleReadsAsSidebar；anUnknownStyleReadsAsSidebar；
+     everySidebarPageHasAClassicPane；everyClassicPaneLeadsBackToASidebarPage；aPaneMappedBackAndForthStaysTheSame；
+     appDelegateRebuildsTheSettingsWindowWhenTheStyleChanges；debugLaunchArgumentPicksTheStyle
+   - 验收：`LyricsXSettingsTests` 退出码 0、上述测试在通过列表里；`-LyricsXSettingsWindowStyle toolbar -LyricsXOpenSettingsPage display` 截图 →
+     工具栏 6 个标签、标题「Display」、Display 选中；临时日志确认经典样式切页时页面的 `onAppear` / `onDisappear` 各在什么时候跑（结论写进实测结果，
+     必要时按「两种窗口样式」一节改用 navigator 驱动）；要你看：在通用页切换样式，窗口按新样式重开并停在通用页
+   - 证据：
+17. **经典通用页** —— 步骤 17 的行
+   - 依赖：步骤 16
+   - 行为：classicGeneralPaneShowsTheOldLayout；choosingAPlayerIconSelectsItsRadioButton
+   - 验收：构建退出码 0；经典 general 页与 1.10.0 的 General 页同语言截图并排，分组、行序、文字一致；要你看：点播放器图标选中对应单选钮
+   - 证据：
+18. **经典显示页** —— 步骤 18 的行
+   - 依赖：步骤 16
+   - 行为：classicDisplayPaneHasKaraokeAndWindowTabs；fontFieldOpensTheFontPanel
+   - 验收：构建退出码 0；两个子标签各截一张，对照旧窗口的清单；要你看：字体框打开字体面板、换字体后桌面歌词跟着变
+   - 证据：
+19. **经典快捷键页与过滤页** —— 步骤 19 的行
+   - 依赖：步骤 16
+   - 行为：classicShortcutPaneListsTenRecorders；classicFilterPaneEditsTheSameKeywords
+   - 验收：构建退出码 0；两页各截一张，对照旧窗口的清单；要你看：快捷键重复照样被拒，过滤词在一种样式里改、另一种样式里看到
+   - 证据：
+20. **经典歌词源页** —— 步骤 20 的行
+   - 依赖：步骤 16
+   - 行为：classicSourcePaneShowsPriorityNumbers；dragIsDisabledOutsideSourceOrderModes
+   - 验收：构建退出码 0；截图对照旧窗口的清单；要你看：拖拽排序、切排序模式后行号变灰且拖不动
+   - 证据：
+21. **经典实验室页** —— 步骤 21 的行
+   - 依赖：步骤 16
+   - 行为：classicLabPaneScrollsPastTheCap；translationDownloaderIsMountedOnTheClassicLabPane
+   - 验收：构建退出码 0；顶部与滚到底各截一张，对照旧窗口的清单；日志里有下载器挂上的那一条；
+     要你看：「Download…」弹系统下载框，令牌状态行与「Check Again」，「Configure…」表
+   - 证据：
+
+C3. **检查点：经典样式 6 页齐了** —— 依赖：步骤 17–21
+   - 验收：`bothStylesShowTheSameSettings` 守卫通过；6 页英文与简体中文各截一张；要你看：两种样式下改同一项，另一种样式里看到的值一致
+   - 证据：
+
+22. **经典样式的本地化** —— 步骤 22 的行
+   - 依赖：C3
+   - 行为：everyClassicPaneStringHasAnEnglishSourceKey（`SettingsLocalizationTests` 读 `ClassicPanes/` 与 `Controls/`）；
+     classicOnlyStringsCarryTheOldTranslations
+   - 验收：脚本与报告先给用户看，同意后再跑；报告 → 搬入条数、冲突、缺失；冻结清单重录后读 fixture 的 diff，只有新增的行；
+     以日语打开经典 Lab 页截图
+   - 证据：
+23. **文档** —— 步骤 23 的行
+   - 依赖：步骤 22
+   - 行为：settingsWindowNoteDescribesBothStyles；manualChecklistCoversTheClassicStyle
+   - 验收：文档里提到的类型、文件、启动参数逐个 `rg` 能在代码里找到
+   - 证据：
+
+C4. **检查点：两种样式整体** —— 依赖：步骤 22、23
+   - 验收：Debug 与 Release 构建、`LyricsXSettingsTests|LyricsXFoundationTests` 退出码 0；两种样式各页截图；
+     要你看：`SettingsWindow.md` 手工检查清单里经典样式的几条
+   - 证据：
+
 ## 实测结果
 
 - 构建与测试都在 MacBook Pro（M2 Pro，macOS 27.2.1，Xcode 27.2）上跑，用户要求不在常用那台上测；构建不签名（`CODE_SIGNING_ALLOWED=NO`）。
@@ -549,6 +923,9 @@ C2. **检查点：整体**（完成） —— 依赖：步骤 12、13
 - 改动规模：约 130 个文件，Swift 新增约 6300 行，删掉旧窗口约 3900 行 Swift 与 2 万行 storyboard 和字符串目录。
 - 整体自审 3 轮（每轮 app 侧与包和文档各一位审查者）：第 1 轮 9 条（修 8 条，1 条后来推翻改修），第 2 轮 14 条全修，第 3 轮 14 条修 11 条、不修 1 条、基线问题 1 条记后续项、1 条由主会话改提案；第 3 轮的修复没有再审。
 - 没做的：界面交互（点击、输入、拖拽、系统面板与弹出框）都要人手，见 `Documentations/Internal/SettingsWindow.md` 的手工检查清单；macOS 15 以下的禁用状态只有规则测试，没在旧系统上看过。
+- 以上是第 1–13 步（侧栏样式）的结果。2026-12-16 在公司那台的 Debug 与 1.10.0 正式版两份真实配置上重跑 `realDefaults` 探针（MacBook）：
+  搬走的 9 个与 16 个键全部 0 不一致。
+- 经典样式（第 14–23 步）：实现后填写。
 
 ## 后续项
 
@@ -625,3 +1002,9 @@ C2. **检查点：整体**（完成） —— 依赖：步骤 12、13
 | 2026-12-15 | 提案「影响 › 用户可见变化」补全有意的行为变化 | 原先只列四处，实际还有六处，见该节。 |
 | 2026-12-15 | 自审第 3 轮：页面只解析保存目录、不续期书签；窗口再次显示时重查 Apple Music 令牌（`onSettingsWindowReopen`）；过滤页接上关窗提交；窗口开着表时快捷键只把它带到最前（`SettingsWindowToggle`）；关窗时取消 AI 连接测试；源码守卫统一去注释读源码、查属性默认值、按字段配对 | 录制冻结清单时整份重生成登记为不修；界面语言名取法与基线相同，记为后续项。 |
 | 2026-12-15 | 实现完成，待用户看过后收尾 | 功能分支已推送，并在本地合进 LyricsX 的 develop（不推送）；文档同步见第 13 步与三轮自审的修复。 |
+| 2026-12-16 | 加经典样式：「通用」里可选回旧窗口的工具栏样式，旧的 6 页用 SwiftUI 重建；新增第 14–23 步与 C3、C4，回到实现 | 用户要求保留旧窗口的样式、由用户自己选；UIFoundation 0047 已支持工具栏样式。按用户要求加进本提案，没有另起一份（批准后扩大范围本应另起），落地步骤因此超过 20 个。 |
+| 2026-12-16 | 经典样式的取舍：默认仍是侧栏；切换即重建窗口；两种样式共用规则、控件与弹出表，只是排布不同；不带回旧窗口的行为 | 新样式是本提案的方向，经典样式给习惯旧排布的人；UIFoundation 的样式只在构造时读一次；逻辑只留一份，免得两种样式的行为分叉。 |
+| 2026-12-16 | 经典页用 `Grid` 而不用 `Form(.columns)` | 旧窗口两列的列宽是定死的（200 + 354 等），`Form(.columns)` 定不了列宽。 |
+| 2026-12-16 | 用户批准加经典样式的修订，从第 14 步接着实现 | 状态仍是 In Progress，功能分支不变。 |
+| 2026-12-16 | 可选工序（经典样式）：每步交给 subagent、照提案跑验收并写证据；UIFoundation 0.54.0 现在就发 | 8 步加 2 个检查点，一个会话装不下；经典页能和 1.10.0 的旧窗口截图对照。现在发版，LyricsX 直接依赖 `from: "0.54.0"`，不用临时钉提交再改回。 |
+| 2026-12-16 | 旧窗口的对照截图只做 General 页，其余 5 页对照清单并列进「要你看」 | 1.10.0 没有打开指定设置页的启动参数，切页要点击，而本次不做交互式界面操作。 |
