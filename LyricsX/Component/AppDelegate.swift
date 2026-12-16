@@ -34,6 +34,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
 
     private var localLyricsMenuController: LocalLyricsMenuController?
 
+    /// The status menu items that switch the menu bar lyrics and the desktop
+    /// lyrics on and off. Their items do not retain them.
+    private var statusMenuSwitches: [MenuItemSwitch] = []
+
     private lazy var updateController = SPUStandardUpdaterController(updaterDelegate: self, userDriverDelegate: self)
 
     var firstLaunchForShouldHanlderReopen: Bool = true
@@ -94,12 +98,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         activeLyricsHUD = nil
     }
 
-    lazy var preferencesWindowController: PreferenceWindowController = .create()
+    lazy var settingsWindowController = LyricsXSettingsWindowController()
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
-        // Before any binding names it: the colour wells in Preferences.storyboard
-        // and the colour bindings `bind(_:toSetting:)` makes.
-        SecureColorUnarchiveTransformer.register()
         UserDefaultsMigrator.shared.migrateFromSandboxIfNeeded()
         // Both migrations read raw persisted values, so they have to run before
         // `register(defaults:)` puts fallbacks in front of them.
@@ -119,6 +120,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         MenuBarLyricsController.shared.statusBarMenu = statusBarMenu
         statusBarMenu.delegate = self
         localLyricsMenuController = LocalLyricsMenuController(statusBarMenu: statusBarMenu)
+        // SettingsAccess is main-actor isolated, and this delegate method
+        // always runs on the main thread.
+        MainActor.assumeIsolated { setUpStatusMenuSwitches() }
 
         // The stepper only says which way to step: it rests at 0, a click moves
         // it to 1 or -1, and `lyricsOffsetStepperClicked(_:)` takes that step
@@ -172,6 +176,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
                 sharedDefaults[.helperPreferredPlayerIndex] = preferredPlayerIndex
             }
             .store(in: &settingsObservations)
+        // The helper starts the app when the player launches only while it is
+        // a login item. Registering follows the setting rather than the
+        // switch, so choosing Automatic, which turns the setting off,
+        // unregisters it too.
+        settingsSnapshot.launchAndQuitWithPlayerChanges
+            .sink { launchAndQuitWithPlayer in
+                HelperLoginItem.setRegistered(launchAndQuitWithPlayer)
+            }
+            .store(in: &settingsObservations)
 
         updateController.updater.checkForUpdatesInBackground()
 
@@ -199,14 +212,34 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
                 openLyricsHUD()
             }
         }
+
+        #if DEBUG
+        openSettingsPageNamedAtLaunch()
+        #endif
     }
+
+    #if DEBUG
+    /// Opens the settings window on the page the `-LyricsXOpenSettingsPage`
+    /// launch argument names, so a page can be checked from a screenshot
+    /// without clicking through the menu bar. Debug builds only.
+    private func openSettingsPageNamedAtLaunch() {
+        guard let pageName = UserDefaults.standard.string(forKey: "LyricsXOpenSettingsPage") else {
+            return
+        }
+        guard let page = SettingsPageIdentifier(rawValue: pageName) else {
+            #log(.error, "-LyricsXOpenSettingsPage names no settings page: \(pageName, privacy: .public)")
+            return
+        }
+        settingsWindowController.show(page: page)
+    }
+    #endif
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         if firstLaunchForShouldHanlderReopen {
             firstLaunchForShouldHanlderReopen = false
             return false
         }
-        preferencesWindowController.showWindow(nil)
+        settingsWindowController.showWindow(nil)
         return true
     }
 
@@ -264,6 +297,32 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         }
     }
 
+    /// Gives the status menu's two switches their checkmarks from the
+    /// settings, and has choosing one flip its setting.
+    @MainActor
+    private func setUpStatusMenuSwitches() {
+        guard let menuBarLyricsItem = statusBarMenu.item(withTag: StatusMenuItemTag.menuBarLyricsEnabled),
+              let desktopLyricsItem = statusBarMenu.item(withTag: StatusMenuItemTag.desktopLyricsEnabled)
+        else {
+            #log(.error, "The status menu has no menu bar lyrics or desktop lyrics item.")
+            return
+        }
+        statusMenuSwitches = [
+            MenuItemSwitch(
+                menuItem: menuBarLyricsItem,
+                isOn: settingsSnapshot.publisher(for: \.menuBar.menuBarLyricsEnabled)
+            ) { [settings] in
+                settings.menuBar.menuBarLyricsEnabled.toggle()
+            },
+            MenuItemSwitch(
+                menuItem: desktopLyricsItem,
+                isOn: settingsSnapshot.publisher(for: \.desktopLyrics.desktopLyricsEnabled)
+            ) { [settings] in
+                settings.desktopLyrics.desktopLyricsEnabled.toggle()
+            },
+        ]
+    }
+
     @MainActor
     private func setupShortcuts() {
         performOnKeyDown(of: .toggleMenuBarLyrics) { [settings] in settings.menuBar.menuBarLyricsEnabled.toggle() }
@@ -275,7 +334,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         performOnKeyDown(of: .wrongLyrics) { [unowned self] in wrongLyrics(nil) }
         performOnKeyDown(of: .nextLyricsCandidate) { [unowned self] in nextLyricsCandidate(nil) }
         performOnKeyDown(of: .searchLyrics) { [unowned self] in searchLyrics(nil) }
-        performOnKeyDown(of: .togglePreferences) { [unowned self] in togglePreferences(nil) }
+        performOnKeyDown(of: .togglePreferences) { [unowned self] in toggleSettings(nil) }
     }
 
     /// Runs `action` every time the shortcut named `shortcutName` is pressed,
@@ -353,16 +412,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    @IBAction func showPreferences(_ sender: Any?) {
-        preferencesWindowController.showWindow(nil)
+    @IBAction func showSettings(_ sender: Any?) {
+        settingsWindowController.showWindow(nil)
     }
 
-    @objc func togglePreferences(_ sender: Any?) {
-        if preferencesWindowController.window?.isVisible ?? false {
-            preferencesWindowController.close()
-        } else {
-            preferencesWindowController.showWindow(nil)
-        }
+    @objc func toggleSettings(_ sender: Any?) {
+        settingsWindowController.toggle()
     }
 
     @IBAction func checkUpdateAction(_ sender: Any) {
@@ -648,4 +703,10 @@ extension AppDelegate: SPUUpdaterDelegate {
     func allowedChannels(for updater: SPUUpdater) -> Set<String> {
         return settingsSnapshot.current.general.receiveBetaUpdates ? ["beta"] : []
     }
+}
+
+/// The tags `Main.storyboard` gives the status menu's switch items.
+private enum StatusMenuItemTag {
+    static let menuBarLyricsEnabled = 100
+    static let desktopLyricsEnabled = 101
 }

@@ -148,7 +148,7 @@ ad-hoc 签名，再用 `open -n -W` 启动；宿主把测量结果写成 JSON �
 
 - **没有歌词，显示占位文字。** 换歌时 `AppController` 先把歌词清空，所以新歌的前奏、找不到歌词的歌都是占位文字。
   原来这里什么也不做，菜单栏一直停在上一首的最后一句：上游会清空，2024 年 9 月改用占位文字时清空那一行被注释掉了。
-- **开着「暂停时隐藏菜单栏歌词」时暂停，显示占位文字。** 这个开关在实验室页，键是 `MenuBarHidesLyricsWhenPaused`，
+- **开着「暂停时隐藏菜单栏歌词」时暂停，显示占位文字。** 这个开关在设置的「菜单栏」页，字段是 `menuBar.menuBarHidesLyricsWhenPaused`，
   默认关，所以默认暂停时菜单栏保留当前那一句。暂停本身既不换歌词也不换行，所以控制器还跟着播放状态和这个设置的变化
   重新判断，继续播放时换回当前行。
 - **菜单栏不看桌面歌词的「隐藏歌词：暂停播放时」。** 1.9.0-rc.2 曾让菜单栏也跟着这个设置走，可它放在桌面歌词的选项卡里、
@@ -160,15 +160,15 @@ ad-hoc 签名，再用 `open -n -W` 启动；宿主把测量结果写成 JSON �
 
 ### 卡拉OK进度
 
-实验室页的「Show karaoke progress in menu bar lyrics」（键 `MenuBarKaraokeProgressEnabled`，默认关）打开后，
+设置「菜单栏」页的「Show karaoke progress in menu bar lyrics」（字段 `menuBar.menuBarKaraokeProgressEnabled`，默认关）打开后，
 有逐字时间标签的行把已唱的部分画成系统强调色，未唱的部分照旧。只有行时间的歌词没有进度，和桌面歌词一样。
 
 - **颜色**：勾选框下面那一行可以另选颜色（`Settings.json` 的 `menuBar.menuBarKaraokeProgressColor`，`ArchivedColor?`，
   包着 keyed archive 的 `NSColor`），「Use Accent Color」把它写成 `nil`、回到强调色。`nil` 就是强调色，所以这个字段默认是 `nil`：
   给一个固定颜色就跟不上系统设置了。
-  这一行由代码插进实验室页的网格，缩进到勾选框文字的位置；缩进用一个占位视图而不是 stack view 的 edge insets，
-  因为从右到左的语言里 stack view 会镜像子视图，却不镜像 insets。颜色选择框正被颜色面板驱动时，偏好变化的回调不去改它的颜色，
-  否则会把面板刚发来的颜色再推回面板。
+  设置页上是一个 `ColorPicker`，经 `Binding<ArchivedColor?>.color(fallback:)` 读写：没选颜色时显示强调色，
+  取色器写回的若仍是强调色就不存，否则颜色面板一开就会把动态的强调色固定成当时的颜色（`MenuBarKaraokeProgressPolicy`
+  决定这一行哪些控件可用，见[设置窗口](SettingsWindow.md)）。
 
 - **进度怎么算**：`LyricsXFoundation` 的 `KaraokeLineTiming` 从行的 `attachments.timetag` 算出某一时刻已唱了几个字符：
   一个标签表示那个字符从这一刻开始唱，两个标签之间按时间线性增长，第一个之前、最后一个之后保持不动；
@@ -196,7 +196,7 @@ ad-hoc 签名，再用 `open -n -W` 启动；宿主把测量结果写成 JSON �
   主线程只读这一份。原先主线程直接读 `screenLyrics`，既是跨线程读，也可能把这一行的文字和下一行的进度凑在一起。
 - **文字相同的连续两行**：关着进度时，菜单栏把它们当成同一行，不重新滚动（原有行为）。开着进度时第二行有自己的时间，
   视图收到另一行的时间就从头滚动，否则长句第二遍的进度会从左边看不见的地方开始。
-- **只在 macOS 26 及以上**：更早的系统用 MarqueeLabel，`setKaraokeTiming` 是空实现，实验室页的勾选框不可用、
+- **只在 macOS 26 及以上**：更早的系统用 MarqueeLabel，`setKaraokeTiming` 是空实现，「菜单栏」页的开关不可用、
   提示「Requires macOS 26 or later」。
 - **开销**：进度每走一步都是一轮截图往返，和长句滚动的每一帧一样，所以开关默认关。实测见下文「验证」。
 
@@ -224,8 +224,8 @@ LyricsXPackage/
 ```
 
 App 端：`MenuBarLyricsController` 按系统版本选视图（唯一一处 `#available`），经私有协议 `MenuBarLyricsMarquee`
-转发文字、卡拉OK时间、播放状态和帧率偏好；`Global.swift` 声明隐藏偏好 `menuBarLyricsScrollFramesPerSecond`、暂停开关 `menuBarHidesLyricsWhenPaused`
-和卡拉OK开关 `menuBarKaraokeProgressEnabled`。显示哪一行由
+转发文字、卡拉OK时间、播放状态和帧率偏好；`Global.swift` 声明隐藏偏好 `menuBarLyricsScrollFramesPerSecond`；暂停开关 `menuBar.menuBarHidesLyricsWhenPaused`
+和卡拉OK开关 `menuBar.menuBarKaraokeProgressEnabled` 在 `Settings` 里。显示哪一行由
 `LyricsXFoundation` 里的 `MenuBarLyricsLinePolicy` 决定，测试是 `LyricsXFoundationTests` 里的
 `MenuBarLyricsLinePolicyTests.swift`。
 

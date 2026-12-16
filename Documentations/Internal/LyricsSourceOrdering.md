@@ -111,15 +111,17 @@ return a > b
 
 几处容易改错的地方：
 
-- **存的是关掉的源，不是开着的源**（`DisabledLyricsSources`）。空列表就是全开，LyricsKit 以后新加的源
+- **存的是关掉的源，不是开着的源**（`lyricsSources.disabledLyricsSources`）。空列表就是全开，LyricsKit 以后新加的源
   默认也开着；反过来存的话，新源会悄悄地对所有老用户关闭。
-- **存 `ServiceID.rawValue`，不是显示名。** 优先级列表 `LyricsSourcePriorityOrder` 存的是显示名，
+- **存 `ServiceID.rawValue`，不是显示名。** 优先级列表 `lyricsSources.lyricsSourcePriorityOrder` 存的是显示名，
   那是历史做法；显示名是界面文字，一旦改了，按它存的开关就对不上了，源会悄悄重新打开。
   设置页的行仍是显示名，靠 `ServiceID.allCases` 映射回去。
 - **读不懂的值原样保留。** 更新的版本写入的未知源标识符，在旧版本里切换别的源时不会被抹掉。
 - **表在三种排序模式下都可以点。** 原来「只按匹配分数」模式下整张表 `isEnabled = false`，
-  而这正是默认模式，复选框放进去就点不了。现在只是序号淡化、`writeRowsWith` 拒绝拖动。
-- **Apple Music 关掉时 token 检查照做**：实验室页的状态行要它的结果；检查通过后还要开着才装进去。
+  而这正是默认模式，复选框放进去就点不了。现在只是序号淡化、行拖不动：设置页的列表只在
+  `LyricsSourceList.canReorder(in:)` 为真（用源顺序的两种模式）时才挂上 `.onMove`，
+  `moveSources(fromOffsets:toOffset:in:)` 在不用顺序的模式里也不改顺序。
+- **Apple Music 关掉时 token 检查照做**：「Apple Music」设置页的令牌状态行要它的结果；检查通过后还要开着才装进去。
 - **管不到已保存的歌词。** 歌词库 `.lrcx` 不记录来源（`[by:]` 是歌词作者），没法判断某个文件来自哪个源，
   所以关掉一个源不会让已经存下来的它的歌词消失；要重新搜，用「忽略已保存的歌词」或手动搜索。
 - **生效时机是下一次搜索。** 切换后立即重建 `lyricsManager`，但正在跑的搜索沿用旧的那组源，
@@ -131,7 +133,7 @@ return a > b
 
 歌在 QQ 音乐、网易云音乐、酷狗音乐或「音乐」里播放时，同一家歌词源（QQMusic、NetEase、Kugou、Apple Music）
 的结果在 `effectiveQuality` 里加 `PlayerLyricsSourcePolicy.matchBonus`（0.1）。理由是那个 App 的歌词按它正在放的
-这一版录音对的时间轴，别家同名的歌词可能来自另一个版本。开关是歌词源页的 `PlayerLyricsSourceBoostEnabled`，
+这一版录音对的时间轴，别家同名的歌词可能来自另一个版本。开关在设置的「歌词源」页，字段是 `lyricsSources.playerLyricsSourceBoostEnabled`，
 默认开（`Settings.LyricsSources` 的字段默认值）。
 
 几处容易改错的地方：

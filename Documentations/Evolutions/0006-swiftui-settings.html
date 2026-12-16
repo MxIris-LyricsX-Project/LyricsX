@@ -166,7 +166,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
   <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">0006</span></p>
   <h1><span class="proposal-number">0006</span> 设置界面迁移到 SwiftUI</h1>
   <dl class="meta">
-    <div><dt>状态</dt><dd><span class="status status-accepted">Accepted</span></dd></div>
+    <div><dt>状态</dt><dd><span class="status status-in-progress">In Progress</span></dd></div>
     <div><dt>最后更新</dt><dd>2026-12-15</dd></div>
     <div><dt>项目类型</dt><dd>App（macOS 菜单栏应用）</dd></div>
     <div><dt>原文</dt><dd><code>0006-swiftui-settings.md</code></dd></div>
@@ -277,29 +277,52 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <tr><td><code>LyricsX.xcodeproj/project.pbxproj</code></td><td>修改</td><td>app target 链接 <code>UIFoundationSettingsUI</code> 产品；加 <code>LyricsX/Settings/</code> 下的文件（同步文件夹则无需）</td><td>用上设置窗口</td><td>1</td></tr>
 <tr><td><code>LyricsX/Settings/LyricsXSettingsWindowController.swift</code> · <code>LyricsXSettingsWindowController</code></td><td>新增</td><td>子类、<code>showWindow</code> 激活、页面列表、<code>Setting</code> 类型别名</td><td>新窗口</td><td>1</td></tr>
 <tr><td><code>LyricsX/Settings/SettingsPageIdentifier.swift</code> · <code>SettingsPageIdentifier</code></td><td>新增</td><td>10 个页 id</td><td>显式 id、启动参数用</td><td>1</td></tr>
-<tr><td><code>LyricsX/Settings/LegacyPreferencePane.swift</code> · <code>LegacyPreferencePane</code></td><td>新增，最后删除</td><td><code>NSViewControllerRepresentable</code> 包旧页</td><td>过渡</td><td>1、12</td></tr>
+<tr><td><code>LyricsX/Settings/LegacyPreferencePane.swift</code> · <code>LegacyPreferencePane</code></td><td>新增，最后删除</td><td><code>NSViewControllerRepresentable</code> 包旧页</td><td>过渡</td><td>1、9</td></tr>
 <tr><td><code>LyricsX/Component/AppDelegate.swift</code></td><td>修改</td><td>换控制器、启动参数打开指定页、菜单动作</td><td>入口</td><td>1</td></tr>
 <tr><td><code>LyricsX/Supporting Files/Base.lproj/Main.storyboard</code></td><td>修改</td><td>菜单项改「Settings…」、删 Preferences 占位；两条绑定删掉</td><td>入口、删代理层</td><td>1、12</td></tr>
+<tr><td><code>LyricsX/Supporting Files/mul.lproj/Main.xcstrings</code></td><td>修改</td><td>菜单项「Settings…」的英文与简繁中文</td><td>入口</td><td>1</td></tr>
+<tr><td><code>LyricsX/Supporting Files/Base.lproj/Preferences.storyboard</code></td><td>修改，最后删除</td><td>6 个页加 <code>storyboardIdentifier</code>，好让 <code>LegacyPreferencePane</code> 单独实例化</td><td>过渡</td><td>1、12</td></tr>
 <tr><td><code>LyricsXPackage/Sources/LyricsXSettings/Policies/*</code> · <code>PreferredPlayerPolicy</code>、<code>ShortcutConflictPolicy</code>、<code>FilterKeywordPolicy</code>、<code>LanguageTagPolicy</code>、<code>LyricsSavingLocationOptions</code></td><td>新增</td><td>页面里的判断规则</td><td>可测</td><td>2</td></tr>
 <tr><td><code>LyricsXPackage/Tests/LyricsXSettingsTests/*Policy*Tests.swift</code></td><td>新增</td><td>规则测试</td><td>包测试是唯一关口</td><td>2</td></tr>
 <tr><td><code>LyricsX/Settings/Pages/FilterSettingsPage.swift</code></td><td>新增</td><td>过滤页</td><td>页面</td><td>3</td></tr>
+<tr><td><code>LyricsXPackage/Sources/LyricsXSettings/Policies/FilterKeywordList.swift</code> · <code>FilterKeywordList</code>、<code>FilterKeywordListTests.swift</code></td><td>新增</td><td>编辑中的关键词行：每行身份、何时写回、何时被存储值替换、重置</td><td>「改完即存」可测</td><td>3</td></tr>
 <tr><td><code>LyricsX/Settings/Pages/ShortcutSettingsPage.swift</code></td><td>新增</td><td>快捷键页与重复拦截</td><td>页面、0005 后续项</td><td>4</td></tr>
-<tr><td><code>LyricsX/Settings/Controls/FontPickerButton.swift</code>、<code>ArchivedColor+SwiftUI.swift</code></td><td>新增</td><td>字体按钮、颜色绑定</td><td>控件</td><td>5</td></tr>
+<tr><td><code>LyricsXPackage/Sources/LyricsXSettings/Policies/ShortcutConflictPolicy.swift</code></td><td>修改</td><td>加拒绝提示引用的标签（去掉结尾冒号）</td><td>提示文字可测</td><td>4</td></tr>
+<tr><td><code>LyricsX/Settings/Controls/FontPickerButton.swift</code></td><td>新增</td><td>字体按钮</td><td>控件</td><td>5</td></tr>
+<tr><td><code>LyricsXPackage/Sources/LyricsXSettings/ArchivedColor+SwiftUI.swift</code>、<code>Policies/DesktopLyricsFontFallbackPolicy.swift</code> 及测试</td><td>新增</td><td>颜色与 SwiftUI <code>Color</code> 的转换、换字体时回退列表的规则</td><td>可测</td><td>5</td></tr>
+<tr><td><code>LyricsXPackage/Sources/LyricsXSettings/Policies/AppleMusicLyricsWindowSwitchPolicy.swift</code> 及测试</td><td>新增</td><td>Apple Music 风格窗口开关的 macOS 15 门槛</td><td>可测（自审后补）</td><td>5</td></tr>
+<tr><td><code>LyricsXPackage/Tests/LyricsXSettingsTests/ApplicationSource.swift</code>、<code>LabSettingsPageTests</code>、<code>LyricsSourceOrderingModeLegacyKeyTests</code> 等</td><td>新增 / 修改</td><td>读 app 源码锁住接线的守卫：状态菜单两项、歌词源开关触发重建、登录项、旧排序键、布局写入 <code>UserDefaults</code>；真实数据探针恢复走 <code>SettingsAccess.load</code></td><td>自审后补</td><td>6–8、12</td></tr>
+<tr><td><code>LyricsX/Utility/Global.swift</code></td><td>修改</td><td>回退字体上限改为引用规则里的常量</td><td>一处定义</td><td>5</td></tr>
 <tr><td><code>LyricsX/Settings/Pages/DesktopLyricsSettingsPage.swift</code>、<code>LyricsWindowSettingsPage.swift</code></td><td>新增</td><td>两页</td><td>拆「显示」</td><td>5</td></tr>
 <tr><td><code>LyricsX/Settings/Pages/LyricsSourcesSettingsPage.swift</code></td><td>新增</td><td>歌词源页</td><td>页面</td><td>6</td></tr>
+<tr><td><code>LyricsXPackage/Sources/LyricsXFoundation/LyricsSourceList.swift</code> · <code>LyricsSourceList</code>、<code>LyricsSourceOrderingPolicy.swift</code> 及测试</td><td>新增 / 修改</td><td>源列表的合并、重排、开关；排序模式对应的旧键值</td><td>可测，复用已有排序与开关规则</td><td>6</td></tr>
+<tr><td><code>LyricsXPackage/Sources/LyricsXSettings/SettingsSnapshot.swift</code> · <code>lyricsSourceSwitchChanges</code>、<code>LyricsX/Component/AppController.swift</code></td><td>修改</td><td>开关歌词源时由 <code>AppController</code> 订阅快照重建歌词管理器</td><td>页面只写模型</td><td>6</td></tr>
 <tr><td><code>LyricsX/Settings/Pages/GeneralSettingsPage.swift</code></td><td>新增</td><td>通用页</td><td>页面</td><td>7</td></tr>
+<tr><td><code>LyricsX/Component/HelperLoginItem.swift</code>、<code>AppDelegate.swift</code></td><td>新增 / 修改</td><td>Helper 登录项随「跟随播放器启动和退出」这项设置注册或注销（订阅快照）</td><td>选「自动」时也会注销</td><td>7</td></tr>
+<tr><td><code>LyricsXPackage/Sources/LyricsXSettings/Policies/InterfaceLanguagePolicy.swift</code>、<code>SettingsSnapshot.swift</code> 及 <code>GeneralSettingsPageTests</code></td><td>新增 / 修改</td><td>界面语言菜单与写入值、<code>launchAndQuitWithPlayerChanges</code>、<code>preferredPlayerChoice</code></td><td>可测</td><td>7</td></tr>
 <tr><td><code>LyricsX/Settings/Pages/MenuBarSettingsPage.swift</code>、<code>LabSettingsPage.swift</code></td><td>新增</td><td>两页</td><td>拆「实验室」</td><td>8</td></tr>
+<tr><td><code>LyricsXPackage/Sources/LyricsXSettings/Policies/MenuBarKaraokeProgressPolicy.swift</code> 及测试、<code>ArchivedColor+SwiftUI.swift</code></td><td>新增 / 修改</td><td>卡拉OK进度行的可用性与「使用强调色」；可选颜色的绑定</td><td>可测，系统版本作为参数传入</td><td>8</td></tr>
 <tr><td><code>LyricsX/Settings/Pages/TranslationSettingsPage.swift</code>、<code>AppleMusicSettingsPage.swift</code>、<code>AppleMusicTokenStatusView.swift</code></td><td>新增</td><td>两页与令牌状态行</td><td>拆「实验室」</td><td>9</td></tr>
 <tr><td><code>LyricsX/Settings/Sheets/AITranslationSettingsSheet.swift</code>、<code>NowPlayingApplicationsSheet.swift</code>、<code>PlaybackRouteLyricsOffsetsSheet.swift</code></td><td>新增</td><td>三张弹出表</td><td>改写</td><td>10</td></tr>
-<tr><td><code>LyricsX/Preferences/SystemTranslationLanguageDownloader.swift</code></td><td>移动</td><td>挪到 <code>LyricsX/Settings/</code></td><td>跟着翻译页</td><td>9</td></tr>
+<tr><td><code>LyricsXPackage/Sources/LyricsXFoundation/AILyricsTranslationSettingsForm.swift</code>、<code>LyricsXSettings/Policies/NowPlayingApplicationListPolicy.swift</code>、<code>PlaybackRouteLyricsOffsets.swift</code> 及测试</td><td>新增 / 修改</td><td>AI 设置表单的校验、按主机读写密钥与连接测试；允许的 App 去重与即改即存；偏移的原位编辑与多选删除</td><td>可测，钥匙串用内存替身</td><td>10</td></tr>
+<tr><td><code>LyricsX/Settings/NowPlayingApplication.swift</code>、<code>LyricsX/Component/AITranslationService.swift</code>、<code>PlaybackRouteLyricsOffsetController.swift</code></td><td>新增 / 修改</td><td>从旧表文件搬出模型；钥匙串适配；偏移的批量写入</td><td>新表不依赖 <code>Preferences/</code></td><td>10</td></tr>
+<tr><td><code>LyricsX/Preferences/SystemTranslationLanguageDownloader.swift</code></td><td>移动</td><td>挪到 <code>LyricsX/Settings/</code>，改成 <code>@Observable</code> 模型加 SwiftUI 视图，挂在表单外层</td><td>跟着翻译页</td><td>9</td></tr>
+<tr><td><code>LyricsXPackage/Sources/LyricsXFoundation/LyricsTranslationSettingsPolicy.swift</code>、<code>AppleMusicTokenStatus.swift</code>、<code>LyricsXSettings/Policies/AppleMusicNameRecoveryPolicy.swift</code> 及测试</td><td>新增</td><td>翻译页的可用性与按钮、令牌检查到状态行的映射、名称恢复的授权与回滚</td><td>可测，系统版本与授权状态作为参数传入</td><td>9</td></tr>
+<tr><td><code>LyricsX/Settings/LegacyPreferencePane.swift</code></td><td>删除</td><td>旧页全部有了新家</td><td>过渡结束</td><td>9</td></tr>
 <tr><td><code>LyricsX/Supporting Files/Localizable.xcstrings</code></td><td>修改</td><td>设置文案按英文原文作键并入，搬入现有译文</td><td>本地化</td><td>11</td></tr>
 <tr><td><code>/tmp</code> 下的一次性迁移脚本</td><td>新增，不入库</td><td>对象 ID → 原文 → 合并</td><td>本地化</td><td>11</td></tr>
+<tr><td><code>LyricsXPackage/Tests/LyricsXSettingsTests/SettingsLocalizationTests.swift</code></td><td>新增</td><td>设置页每条文案都有英文原文键与简繁中文；旧窗口的译文都已搬过来；快捷键标签用 Settings 措辞</td><td>本地化可测</td><td>11</td></tr>
 <tr><td><code>LyricsX/Supporting Files/Base.lproj/Preferences.storyboard</code>、<code>mul.lproj/Preferences.xcstrings</code>、<code>LyricsX/Preferences/*</code>、<code>LyricsX/View/FontSelectTextField.swift</code></td><td>删除</td><td>旧窗口</td><td>收尾</td><td>12</td></tr>
 <tr><td><code>LyricsXPackage/Sources/LyricsXSettings/SettingsBindingValues.swift</code>、<code>LegacySettingsKey.swift</code>（绑定部分）</td><td>删除 / 修改</td><td>绑定代理层</td><td>0036 后续项</td><td>12</td></tr>
 <tr><td><code>LyricsX/Controller/KaraokeLyricsController.swift</code>、<code>LyricsX/LyricsHUD/LyricsHUDViewController.swift</code>、<code>LyricsX/Controller/TouchBarLyricsController.swift</code>、<code>LyricsX/Utility/Observation.swift</code></td><td>修改</td><td>代码绑定改订阅快照 publisher</td><td>删代理层</td><td>12</td></tr>
+<tr><td><code>LyricsXPackage/Sources/LyricsXFoundation/MenuItemSwitch.swift</code>、<code>LyricsXSettings/SettingsSnapshot.swift</code> · <code>colorPublisher(for:)</code>、<code>AppDelegate.swift</code></td><td>新增 / 修改</td><td>状态菜单两项的勾选来自快照、点击写回设置；颜色订阅</td><td>取代 Main.storyboard 的两条绑定</td><td>12</td></tr>
+<tr><td><code>OldSettingsWindowRemovalTests.swift</code>、<code>SettingsSubscriptionTests.swift</code></td><td>新增</td><td>旧窗口与绑定不再存在的守卫；原 14 处绑定都改成订阅</td><td>可测</td><td>12</td></tr>
+<tr><td><code>LyricsX/Controller/AutoActivateWindowController.swift</code></td><td>删除</td><td>只有旧设置窗口用</td><td>收尾</td><td>12</td></tr>
 <tr><td><code>CLAUDE.md</code></td><td>修改</td><td>Preferences 一节改为 Settings；Localization 一节去掉 Crowdin / BartyCrouch</td><td>指令随改动同步</td><td>13</td></tr>
 <tr><td><code>Documentations/Internal/SettingsWindow.md</code></td><td>新增</td><td>实现说明：分页、页面写法、启动参数、手工检查清单</td><td>维护者</td><td>13</td></tr>
 <tr><td><code>Documentations/Internal/SettingsStorage.md</code></td><td>修改</td><td>删掉「过渡期的旧设置窗口」一节</td><td>代理层已删</td><td>13</td></tr>
+<tr><td><code>Documentations/Internal/PreferenceWindowSizing.md</code></td><td>修改</td><td>改成指向新说明的短指针，写明全文从 git 历史取回</td><td>旧窗口已删，0018、0020 还链到它</td><td>13</td></tr>
+<tr><td><code>README.md</code>、<code>AGENTS.md</code>、<code>Documentations/LyricsTranslation.md</code>、<code>Glossary.md</code> 与几份实现说明、代码注释</td><td>修改</td><td>「Preferences &gt; Lab &gt; …」等旧路径改成新页名</td><td>文档随改动同步</td><td>13</td></tr>
 <tr><td><code>Documentations/README.md</code>、<code>Documentations/Evolutions/README.md</code></td><td>修改</td><td>登记</td><td>索引</td><td>13</td></tr>
 </tbody></table></div>
 </section>
@@ -357,7 +380,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <p>在一条功能分支上分步做：第一步新窗口先用 <code>NSViewControllerRepresentable</code> 包住旧的 6 个页，之后每做完一页新页就把它加进侧栏， 旧页的内容全部有了新家才把旧页撤掉；过渡期新旧两页可能显示同一项设置，两边写的是同一个模型。这层包装只在功能分支上存在。</p>
 <h3>非目标</h3>
 <ul><li><strong>不改设置的含义、默认值与存储</strong>：模型是 0036 的，这里只换界面。
-</li><li><strong>不新增设置项</strong>：只搬家和改写；有意的行为变化只有四处，见「影响 › 用户可见变化」。
+</li><li><strong>不新增设置项</strong>：只搬家和改写；有意的行为变化逐条列在「影响 › 用户可见变化」。
 </li><li><strong>不走 <code>NSHostingSceneRepresentation</code></strong>：那要 macOS 26，低版本还得保留另一条路径。
 </li><li><strong>不给其他语言补新文案的译文</strong>：项目惯例只补简繁中文。
 </li><li><strong>不接入 AppKitPlus</strong>：与本次迁移无关。
@@ -403,7 +426,7 @@ struct FontPickerButton: View {
     init(fontName: Binding&lt;String&gt;, fontSize: Binding&lt;Int&gt;, onChange: ((_ oldFont: NSFont, _ newFont: NSFont) -&gt; Void)? = nil)
 }
 
-// LyricsX/Settings/Controls/ArchivedColor+SwiftUI.swift
+// LyricsXPackage/Sources/LyricsXSettings/ArchivedColor+SwiftUI.swift
 extension Binding where Value == ArchivedColor {
     var color: Binding&lt;Color&gt; { get }                  // Color(nsColor: archived.color) / ArchivedColor(NSColor(newColor))
 }
@@ -411,22 +434,40 @@ extension Binding where Value == ArchivedColor? {
     func color(fallback: NSColor) -&gt; Binding&lt;Color&gt;    // menu bar karaoke colour: nil shows the accent colour
 }</code></pre>
 <h3>规则（<code>LyricsXSettings</code>，有测试）</h3>
-<pre><code>public enum PreferredPlayerPolicy {
-    /// What choosing `playerIndex` disables and clears: Auto (-1) clears launch-and-quit;
-    /// Spotify (1), Audirvana (3), Swinsian (4) clear loading and writing back lyrics beside the track.
+<pre><code>public struct PreferredPlayerAdjustments: Equatable, Sendable {
+    public var disablesLaunchAndQuitWithPlayer: Bool
+    public var disablesLyricsBesideTrack: Bool
+}
+public enum PreferredPlayerPolicy {
+    public static let automaticPlayerIndex = -1
+    /// Automatic (and an index no player has) disables launch-and-quit;
+    /// Spotify (1), Audirvana (3), Swinsian (4) disable loading and writing back lyrics beside the track.
     public static func adjustments(forPlayerIndex playerIndex: Int) -&gt; PreferredPlayerAdjustments
+    /// Sets the index and clears what it disables; what stays enabled keeps its value.
+    public static func choosePlayer(atIndex playerIndex: Int, in general: inout Settings.General)
 }
 public enum ShortcutConflictPolicy {
-    /// The name already holding `shortcut` among `names`, other than `recordingName`.
-    public static func conflictingName&lt;Name: Hashable&gt;(for shortcut: some Hashable, recordingName: Name, existingShortcuts: [Name: AnyHashable]) -&gt; Name?
+    /// The first of `names`, in page order, other than `recordingName`, already holding `shortcut`.
+    public static func conflictingName&lt;Name: Equatable, Shortcut: Equatable&gt;(
+        for shortcut: Shortcut, recordingName: Name, among names: [Name], shortcutForName: (Name) -&gt; Shortcut?
+    ) -&gt; Name?
 }
 public enum FilterKeywordPolicy {
     public static func normalized(_ keywords: [String]) -&gt; [String]   // trims, drops empty lines, keeps order and duplicates the user typed
 }
+public enum LanguageTagEntry: Equatable, Sendable { case blank, languageTag(String), invalid }
 public enum LanguageTagPolicy {
-    public static func normalizedLanguageTag(_ text: String) -&gt; String?   // the Lab pane&#x27;s current validation, moved
+    public static func entry(for text: String) -&gt; LanguageTagEntry   // blank means &quot;use the default&quot;
+    public static func normalizedLanguageTag(_ text: String) -&gt; String?
+}
+public struct LyricsSavingLocationOptions: Equatable, Sendable {
+    public enum Option: Hashable, Sendable { case lyricsXFolder, userFolder(URL), otherFolder }
+    public let options: [Option]                 // userFolder only while the bookmark resolves
+    public let selectedOption: Option            // where lyrics are actually saved
+    public init(storedPopUpIndex: Int, customFolderURL: URL?)
+    public static func storedPopUpIndex(for option: Option) -&gt; Int?   // nil for otherFolder until the panel returns
 }</code></pre>
-<p>快捷键冲突的判断放在规则里，<code>KeyboardShortcuts.Shortcut</code> 只在 app 侧拿来比较（规则对可哈希值泛型，不让设置模块依赖 KeyboardShortcuts）。</p>
+<p>快捷键冲突的判断放在规则里，<code>KeyboardShortcuts.Shortcut</code> 只在 app 侧拿来比较（规则对 <code>Equatable</code> 泛型，不让设置模块依赖 KeyboardShortcuts）。 语言标签与保存位置下标的规则在 <code>LyricsXFoundation</code> 里另有一份（<code>AILyricsTranslationPolicy.normalizedLanguageIdentifier</code>、<code>LyricsSavingLocation(popUpIndex:)</code>）， <code>LyricsXSettings</code> 不依赖它，由一致性测试把两份锁成一样。</p>
 <h3>启动参数</h3>
 <p><code>-LyricsXOpenSettingsPage &lt;id&gt;</code>（<code>#if DEBUG</code>）：<code>applicationDidFinishLaunching</code> 末尾读 <code>UserDefaults.standard.string(forKey: &quot;LyricsXOpenSettingsPage&quot;)</code> （命令行参数进参数域），有值就 <code>settingsWindowController.show(page:)</code>。</p>
 <h3>本地化迁移脚本（一次性，<code>/tmp</code>，先给用户看）</h3>
@@ -486,9 +527,14 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
 </li><li>菜单项与窗口标题从「Preferences / 偏好设置」改为「Settings / 设置」，⌘, 与全局快捷键照旧。
 </li><li>有意的行为变化：
 <ul><li>同一组合录给两项快捷键时录制会被拒绝并说明被谁占用（以前两个动作都触发）；
-</li><li>过滤词与允许的 App 列表改完即存（以前要关页面或点关闭）；
+</li><li>过滤词与允许的 App 列表改完即存（以前要关页面或点关闭）；允许的 App 列表不再收重复项；
+</li><li>过滤页的「+」加一个空行并聚焦（以前加字面「keyword」，会立刻滤掉含这个词的歌词行）；
 </li><li>选 Swinsian 时「从音乐文件加载歌词」在页面初次显示时也是禁用的（以前只在切换后才禁用）；
-</li><li>窗口位置记忆重置一次，升级后第一次打开居中。
+</li><li>首选播放器选「自动」时会注销 Helper 登录项（以前关掉了设置却没注销）；
+</li><li>歌词保存位置选「其他…」后取消，或书签做不出来时，设置保持原样（以前界面显示默认目录、实际仍存进旧的自定义目录）；
+</li><li>字体面板只显示字体、字号与集合三项（旧代码本意如此，但一直没生效）；
+</li><li>Apple Music 令牌框改为密码框；地区与歌词语言回车、失焦或离开页面时才存，值没变不重建歌词源；
+</li><li>窗口位置记忆重置一次，升级后第一次打开居中；快捷键页的「显示 / 隐藏偏好设置窗口」改叫「设置窗口」。
 </li></ul>
 </li><li>文案调整后的个别说明、新的页标题与 Section 标题只有英文与简繁中文；其他语言里已有的译文照搬。
 </li></ul>
@@ -496,116 +542,126 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
 <p>页面重新分组后，原先藏在「实验室」里的翻译与 Apple Music 设置在侧栏里直接可见；没有设置项的默认值变化。</p>
 <h3>发布</h3>
 <ul><li>不新增权限或 entitlement；app 多链接 <code>UIFoundationSettingsUI</code>（静态），发版前照常手动跑一次 CI 试运行。
-</li><li>发布说明写一句「设置窗口改版，部分设置换了位置」，与 0005、0036 要写的两条放在一起。
+</li><li>发布说明写一句「设置窗口改版，部分设置换了位置」，再按上面「有意的行为变化」挑用户会注意到的几条（快捷键重复被拒、改完即存、选「自动」注销登录项），与 0005、0036 要写的两条放在一起。
 </li></ul>
 </section>
 
 <section id="steps">
   <h2>落地步骤</h2>
-<ol class="step-list"><li><strong>新窗口外壳，先包住旧的 6 个页</strong> —— 改动地图步骤 1 的各行
+<ol class="step-list"><li><strong>新窗口外壳，先包住旧的 6 个页</strong>（完成） —— 改动地图步骤 1 的各行
 <ul><li>依赖：无
 </li><li>行为：settingsWindowOpensFromMenuShortcutAndDock；settingsWindowActivatesTheApp；debugLaunchArgumentOpensAPage；eachLegacyPaneShowsInsideTheNewWindow
 </li><li>验收：Debug 构建退出码 0；后台启动 Debug app 带 <code>-LyricsXOpenSettingsPage general</code>，peekaboo 只截设置窗口 → 看到侧栏与旧通用页 （本机若开着同 bundle ID 的 Debug 版就改为要你看）；要你看：⌘, 与 Dock 重新打开都能打开、窗口到最前
-</li><li>证据：
+</li><li>证据：<code>swift-xcode-build build --workspace … --configuration Debug</code> → 退出码 0；<code>LyricsXSettingsTests</code> → 退出码 0，59 个测试通过（两个 storyboard 的绑定守卫）； 四条行为都在 app target 里、没有测试 seam，由构建与界面验收覆盖；产物里 zh-Hans 菜单为「设置…」、窗口标题「设置」。 要你看：同 bundle ID 的 Debug 版在运行，没有启动截图——<code>-LyricsXOpenSettingsPage general</code> 应看到侧栏 6 页、右边旧通用页；⌘,、Dock、全局快捷键都能打开并带到最前
 </li></ul>
-</li><li><strong>页面规则抽进 <code>LyricsXSettings</code> 并写测试</strong> —— 改动地图步骤 2 的各行
+</li><li><strong>页面规则抽进 <code>LyricsXSettings</code> 并写测试</strong>（完成） —— 改动地图步骤 2 的各行
 <ul><li>依赖：无
 </li><li>行为：autoPlayerClearsLaunchAndQuit；playersWithoutTrackFilesClearBesideTrackOptions（含 Swinsian）；aShortcutHeldByAnotherNameConflicts； filterKeywordsDropEmptyLinesAndKeepOrder；invalidLanguageTagsAreRejected；savingLocationOptionsShowTheUserFolderOnlyWithABookmark
 </li><li>验收：<code>LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsXSettingsTests</code> → 退出码 0，上述测试名都在通过列表里
-</li><li>证据：
+</li><li>证据：<code>swift test --filter LyricsXSettingsTests</code> → 退出码 0，<code>Test run with 82 tests … passed</code>（新增 23 个，六个命名测试都在通过列表里）； 占位实现下六条行为全部失败；语言标签与保存位置另有与 <code>LyricsXFoundation</code> 逐项比对的一致性测试。
 </li></ul>
-</li><li><strong>过滤页</strong> —— 步骤 3 的行
+</li><li><strong>过滤页</strong>（完成） —— 步骤 3 的行
 <ul><li>依赖：步骤 1、2
 </li><li>行为：filterKeywordEditsSaveImmediately；resetRestoresTheDefaultKeywords
 </li><li>验收：构建退出码 0；后台截图 <code>-LyricsXOpenSettingsPage filter</code> → 开关、说明、关键词列表、三个按钮都在
-</li><li>证据：
+</li><li>证据：Debug 构建 → 退出码 0；<code>LyricsXSettingsTests</code> → 退出码 0，<code>89 tests … passed</code>，两条行为测试在 <code>FilterKeywordListTests</code>（占位实现下失败）。 要你看：同 bundle ID 的 Debug 版在运行，没有截图——过滤页的开关与说明、关键词列表、+ / − / Reset，以及表单里的列表能否选中、编辑
 </li></ul>
-</li><li><strong>快捷键页</strong> —— 步骤 4 的行
+</li><li><strong>快捷键页</strong>（完成） —— 步骤 4 的行
 <ul><li>依赖：步骤 1、2
-</li><li>行为：tenRecordersShowTheStoredShortcuts；recordingAShortcutHeldByAnotherActionIsRefused
+</li><li>行为：tenRecordersShowTheStoredShortcuts（app 里的视图，没有测试 seam，由截图与「要你看」覆盖）；recordingAShortcutHeldByAnotherActionIsRefused
 </li><li>验收：构建退出码 0；后台截图 shortcuts 页 → 10 个录制器；要你看：给两项录同一组合，第二次被拒并显示原因
-</li><li>证据：
+</li><li>证据：Debug 构建 → 退出码 0；<code>LyricsXSettingsTests</code> → 退出码 0，<code>91 tests … passed</code>，含 <code>recordingAShortcutHeldByAnotherActionIsRefused</code>（占位实现下失败）。 要你看：同 bundle ID 的 Debug 版在运行，没有截图——快捷键页 10 个录制器显示已录的快捷键；给两项录同一组合，第二次被拒，提示写出占用它的那一项
 </li></ul>
-</li><li><strong>桌面歌词页与歌词窗口页（拆「显示」），撤掉旧的显示页</strong> —— 步骤 5 的行
+</li><li><strong>桌面歌词页与歌词窗口页（拆「显示」），撤掉旧的显示页</strong>（完成） —— 步骤 5 的行
 <ul><li>依赖：步骤 1
 </li><li>行为：colourPickersRoundTripArchivedColours；changingTheDesktopFontPushesTheOldOneToTheFallbacks；appleMusicWindowToggleIsDisabledBelowMacOS15
 </li><li>验收：构建退出码 0；两页各一张后台截图；要你看：在字体面板里换字体、在颜色面板里改透明度，桌面歌词跟着变
-</li><li>证据：
+</li><li>证据（MacBook）：<code>xcodebuild … CODE_SIGNING_ALLOWED=NO build</code> → <code>BUILD SUCCEEDED</code>；<code>LyricsXSettingsTests</code> → 退出码 0，<code>99 tests … passed</code>（颜色往返 7 例与 4 条字体回退测试占位下失败）。 截图 desktopLyrics：侧栏 7 页、旧「显示」不在，三个开关、「字体: Optima-Regular - 24」、四个颜色；lyricsWindow 页由实现者截过。macOS 15 以下的禁用状态由自审后补的 <code>AppleMusicLyricsWindowSwitchPolicyTests</code> 覆盖，没有实机看过。 要你看：字体面板里换字体，桌面歌词跟着变、备用字体变成旧字体；颜色面板里改透明度，效果跟着变
 </li></ul>
-</li><li><strong>歌词源页，撤掉旧的歌词源页</strong> —— 步骤 6 的行
+</li><li><strong>歌词源页，撤掉旧的歌词源页</strong>（完成） —— 步骤 6 的行
 <ul><li>依赖：步骤 1
 </li><li>行为：dragReorderIsOnlyAvailableInModesUsingSourceOrder；togglingASourceRebuildsTheLyricsManager；orderingModeStillWritesTheLegacyKey
 </li><li>验收：构建退出码 0；后台截图；要你看：拖动排序、切换排序模式后拖动被禁用
-</li><li>证据：
+</li><li>证据（MacBook）：Debug 构建 <code>BUILD SUCCEEDED</code>；<code>swift test --filter &#x27;LyricsXFoundationTests|LyricsXSettingsTests&#x27;</code> → 退出码 0，<code>343 tests … passed</code>，三条行为测试占位下失败。 截图 lyricsSources：侧栏 7 页，三个排序单选、拖拽说明、6 个歌词源各带序号与勾选框；两个加分开关与 Musixmatch 令牌框在首屏以下，辅助功能树里都在。 要你看：拖动行能排序；切到「仅按匹配分数排序」后拖不动；「优先按歌词源顺序」下自家歌词加分变灰；粘贴 Musixmatch 令牌回车后存下
 </li></ul>
-</li><li><strong>通用页，撤掉旧的通用页</strong> —— 步骤 7 的行
+</li><li><strong>通用页，撤掉旧的通用页</strong>（完成） —— 步骤 7 的行
 <ul><li>依赖：步骤 2
 </li><li>行为：choosingAPlayerAppliesPreferredPlayerPolicy；otherFolderStoresASecurityScopedBookmark；languageChoiceWritesAppleLanguages；loginItemFollowsLaunchAndQuit
 </li><li>验收：构建退出码 0；后台截图；要你看：选 Spotify 时两项变灰并被清掉，「其他…」选文件夹后显示在菜单里
-</li><li>证据：
+</li><li>证据（MacBook）：Debug 构建 <code>BUILD SUCCEEDED</code>；<code>LyricsXSettingsTests</code> → 退出码 0，<code>107 tests … passed</code>，四条行为测试占位下失败。 截图 general：侧栏 7 页，首选播放器 6 个单选各带图标、跟随播放器启动和退出、歌词文件保存地址菜单与文件夹按钮；其余两组在辅助功能树里都在。 要你看：选 Spotify 时两项变灰并被关掉；「其他…」选文件夹后出现在菜单里并选中，取消则不变
 </li></ul>
-</li><li><strong>菜单栏页与实验室页</strong> —— 步骤 8 的行
+</li><li><strong>菜单栏页与实验室页</strong>（完成） —— 步骤 8 的行
 <ul><li>依赖：步骤 1
 </li><li>行为：karaokeProgressRowIsDisabledBelowMacOS26；useAccentColorClearsTheCustomColour；searchPanelLayoutStillWritesUserDefaults
 </li><li>验收：构建退出码 0；两页后台截图
-</li><li>证据：
+</li><li>证据（MacBook）：Debug 构建 <code>BUILD SUCCEEDED</code>；<code>swift test --filter &#x27;LyricsXSettingsTests|LyricsSearchPanelLayoutTests&#x27;</code> → 退出码 0（117 + 5 个通过，菜单栏规则的新测试占位下失败）；<code>searchPanelLayoutStillWritesUserDefaults</code> 由自审后补的 <code>LabSettingsPageTests</code> 覆盖。 截图 menuBar：三个开关与卡拉OK进度，进度关时颜色行与「使用强调色」变灰；lab：说明、系统正在播放与允许的 App、注音与假名、罗马音、触控栏、写入 iTunes，搜索面板布局在辅助功能树里。 要你看：两个按钮弹出的 AppKit 表能打开；颜色面板开着时点「使用强调色」回到强调色并保持
 </li></ul>
-</li><li><strong>翻译页与 Apple Music 页，撤掉旧的实验室页</strong> —— 步骤 9 的行
+</li><li><strong>翻译页与 Apple Music 页，撤掉旧的实验室页</strong>（完成） —— 步骤 9 的行
 <ul><li>依赖：步骤 8
-</li><li>行为：systemTranslationIsDisabledBelowMacOS26；downloaderStaysInTheViewTree；tokenStatusFollowsTheTokenCheck；nameRecoveryRollsBackWhenMusicKitIsDenied
+</li><li>行为：systemTranslationIsDisabledBelowMacOS26；downloaderStaysInTheViewTree（源码守卫 <code>theDownloaderStaysInTheTranslationPagesViewTree</code>，自审后补）；tokenStatusFollowsTheTokenCheck；nameRecoveryRollsBackWhenMusicKitIsDenied
 </li><li>验收：构建退出码 0；两页后台截图；要你看：系统翻译缺语言时「下载…」弹出系统下载框；粘贴令牌后状态行变化
-</li><li>证据：
+</li><li>证据（MacBook）：Debug 构建 <code>BUILD SUCCEEDED</code>；<code>LyricsXSettingsTests</code> 等 → 退出码 0（120 + 20 个通过，新测试占位下失败）；打开翻译页时日志「The System Translation language downloader is in the page&#x27;s view tree.」。 截图 translation：侧栏 10 页、旧实验室页已撤，显示语言、引擎、「配置…」、目标语言；appleMusic：名称恢复、令牌框、状态行、地区与歌词语言。 要你看：「下载…」弹出系统下载框；粘贴令牌后状态行变化并出现「再次检查」；名称恢复被拒时开关退回；「配置…」与「保存并测试」
 </li></ul>
-</li><li>C1. <strong>检查点：10 页都是 SwiftUI，旧的视图控制器不再被引用</strong> —— 依赖：步骤 3–9
+</li><li>C1. <strong>检查点：10 页都是 SwiftUI，旧的视图控制器不再被引用</strong>（完成） —— 依赖：步骤 3–9
 <ul><li>验收：<code>rg &#x27;LegacyPreferencePane\(&#x27; LyricsX</code> → 0 处；10 页各截一张图；要你看：逐页对照升级前的值
-</li><li>证据：
+</li><li>证据（MacBook）：<code>rg &#x27;LegacyPreferencePane\(&#x27; LyricsX</code> → 0 处；<code>LyricsXFoundationTests|LyricsXSettingsTests</code> → 退出码 0（353 + 120 个通过）；Debug 构建 <code>BUILD SUCCEEDED</code>。 10 页逐一以 <code>-LyricsXOpenSettingsPage</code> 启动截图，侧栏 10 页、每页内容齐全、简体中文；窗口默认 820×452，快捷键与过滤页要滚动。 要你看：在你自己的设置上逐页对照升级前的值
 </li></ul>
-</li><li><strong>三张弹出表改 SwiftUI</strong> —— 步骤 10 的行
+</li><li><strong>三张弹出表改 SwiftUI</strong>（完成） —— 步骤 10 的行
 <ul><li>依赖：C1
 </li><li>行为：aiSettingsSaveAndTestRunsTheConnectionTest；apiKeyIsStoredPerEndpointHost；nowPlayingAppListSavesOnEachChange；routeOffsetsEditInPlace
 </li><li>验收：构建退出码 0；要你看：三张表各打开一次、改一项、关闭后再打开仍在
-</li><li>证据：
+</li><li>证据（MacBook）：Debug 构建 <code>BUILD SUCCEEDED</code>；<code>LyricsXFoundationTests|LyricsXSettingsTests</code> → 退出码 0（362 + 123 个通过，新测试占位下失败）；<code>presentLegacySheet</code> 已无引用。 要你看：AI 设置换主机后密钥框清空、非 HTTPS 报错、「保存并测试」后翻译页报结果；允许的 App 增删即存；偏移表改一行留在原位、改成 0 消失、多选删除
 </li></ul>
-</li><li><strong>本地化迁移</strong> —— 步骤 11 的行
+</li><li><strong>本地化迁移</strong>（完成） —— 步骤 11 的行
 <ul><li>依赖：步骤 10
-</li><li>行为：everySettingsStringHasAnEnglishSourceKey；existingTranslationsCarryOver
+</li><li>行为：everySettingsStringHasAnEnglishSourceKey；existingTranslationsCarryOver（第 12 步删掉旧目录后改为 carriedOverTranslationsStayInTheCatalog）；theSettingsWindowShortcutLabelSaysSettings（「Show / Hide preferences window:」改为 Settings 措辞，其他语言沿用原译文，与菜单项一样）
 </li><li>验收：脚本与冲突清单先给用户看，用户同意后再跑；跑完的报告 → 搬入条数、冲突、缺失；以中文运行截图一页（<code>-AppleLanguages &#x27;(zh-Hans)&#x27;</code>）
-</li><li>证据：
+</li><li>证据：用户批准后运行，<code>--write</code> 前的报告：14 种语言各补 81 条共 1134 条，冲突 7 处全部有裁决，0 处留空；写入后逐项核对只新增译文、没有改动已有译文。 MacBook：<code>LyricsXFoundationTests|LyricsXSettingsTests</code> → 退出码 0（362 + 126 个），<code>existingTranslationsCarryOver</code> 写入前缺 1134 条、写入后通过；Debug 构建 <code>BUILD SUCCEEDED</code>。 截图：MacBook 本身是简体中文（C1 的 10 张）；另以 <code>-AppleLanguages &#x27;(ja)&#x27;</code> 打开快捷键页，搬过来的日语标签都在，只有新页标题是英文
 </li></ul>
-</li><li><strong>删旧窗口与绑定代理层</strong> —— 步骤 12 的行
+</li><li><strong>删旧窗口与绑定代理层</strong>（完成） —— 步骤 12 的行
 <ul><li>依赖：步骤 11
 </li><li>行为：noStoryboardOrViewControllerOfTheOldWindowRemains；statusMenuTogglesFollowTheModel；karaokeAndLyricsWindowStyleFollowTheModel
 </li><li>验收：构建与 <code>LyricsXSettingsTests</code> 退出码 0；<code>rg &#x27;SettingsBindingValues|bind\(.*toSetting:|Preferences.storyboard&#x27; LyricsX LyricsXPackage</code> → 0 处； 要你看：状态菜单两个勾选、桌面歌词颜色与字体、歌词窗口字体随设置变化
-</li><li>证据：
+</li><li>证据（MacBook）：Debug 构建 <code>BUILD SUCCEEDED</code>；<code>LyricsXSettingsTests|LyricsXFoundationTests</code> → 退出码 0（111 + 362 个，守卫与接线测试在旧代码上失败）；<code>rg &#x27;SettingsBindingValues|bind\(.*toSetting:|Preferences.storyboard&#x27; LyricsX LyricsXPackage</code> → 0 处。 截图 shortcuts：窗口 820×502，10 个录制器不用滚动。 要你看：状态菜单两个勾选跟着设置与快捷键变、点击能切换；桌面歌词颜色、字体、竖排、注音、可拖动，歌词窗口字体与颜色跟着设置变
 </li></ul>
-</li><li><strong>文档</strong> —— 步骤 13 的行
+</li><li><strong>文档</strong>（完成） —— 步骤 13 的行
 <ul><li>依赖：步骤 12
 </li><li>行为：claudeMdDescribesTheSettingsWindow；implementationNoteListsTheManualChecks
 </li><li>验收：文档里提到的类型、文件、启动参数都能在代码里找到（<code>rg</code> 逐个核对）
-</li><li>证据：
+</li><li>证据：新实现说明与 CLAUDE.md、AGENTS.md、Documentations 改动行里的 229 个反引号名字逐个 <code>rg</code>：都在代码里，或是文件名、测试文件、有意提到的外部名称； 顺带改正 CLAUDE.md 旧有的一处错名（<code>AITranslationService</code> 是文件不是类型）。<code>SettingsWindow.md</code> 的手工检查清单 25 条，取自各步的「要你看」
 </li></ul>
-</li><li>C2. <strong>检查点：整体</strong> —— 依赖：步骤 12、13
+</li><li>C2. <strong>检查点：整体</strong>（完成） —— 依赖：步骤 12、13
 <ul><li>验收：Debug 与 Release 构建、<code>LyricsXSettingsTests</code> 退出码 0；10 页截图；要你看：实现说明里的手工检查清单逐项过一遍
-</li><li>证据：
+</li><li>证据（MacBook，<code>CODE_SIGNING_ALLOWED=NO</code>）：Debug 与 Release 构建 <code>BUILD SUCCEEDED</code>；<code>LyricsXSettingsTests|LyricsXFoundationTests</code> → 退出码 0（111 + 362 个）。 10 页逐一启动截图：窗口 820×502，各页内容齐全、简体中文，过滤页一屏放下。 要你看：<code>Documentations/Internal/SettingsWindow.md</code> 的 25 条手工检查
 </li></ul>
 </li></ol>
 </section>
 
 <section id="results">
   <h2>实测结果</h2>
-<p>实现后填写。</p>
+<ul><li>构建与测试都在 MacBook Pro（M2 Pro，macOS 27.2.1，Xcode 27.2）上跑，用户要求不在常用那台上测；构建不签名（<code>CODE_SIGNING_ALLOWED=NO</code>）。
+</li><li>最终代码上：Debug 与 Release 构建 <code>BUILD SUCCEEDED</code>；<code>swift test --filter &#x27;LyricsXFoundationTests|LyricsXSettingsTests&#x27;</code> 退出码 0，<code>LyricsXSettingsTests</code> 153 个、<code>LyricsXFoundationTests</code> 362 个全部通过（开工前分别是 59 个与 343 个）。
+</li><li>10 页以 <code>-LyricsXOpenSettingsPage</code> 逐一启动截图（C2）：窗口 820×502，各页内容齐全；另以日语启动看过快捷键页，搬过来的译文生效。
+</li><li>本地化迁移：14 种语言各补 81 条共 1134 条，已有译文一条没改。
+</li><li>改动规模：约 130 个文件，Swift 新增约 6300 行，删掉旧窗口约 3900 行 Swift 与 2 万行 storyboard 和字符串目录。
+</li><li>整体自审 3 轮（每轮 app 侧与包和文档各一位审查者）：第 1 轮 9 条（修 8 条，1 条后来推翻改修），第 2 轮 14 条全修，第 3 轮 14 条修 11 条、不修 1 条、基线问题 1 条记后续项、1 条由主会话改提案；第 3 轮的修复没有再审。
+</li><li>没做的：界面交互（点击、输入、拖拽、系统面板与弹出框）都要人手，见 <code>Documentations/Internal/SettingsWindow.md</code> 的手工检查清单；macOS 15 以下的禁用状态只有规则测试，没在旧系统上看过。
+</li></ul>
 </section>
 
 <section id="follow-ups">
   <h2>后续项</h2>
-<ul><li><strong>其他语言的新文案</strong>：新页标题、Section 标题与改写过的说明只有简繁中文，等有译者再补。
+<ul><li><strong>通用页播放器名「iTunes」改叫「Music」</strong>：要新英文文案，会丢掉其他语言的译文，等有译者时一起改。
+</li><li><strong>只剩测试在用的两个类型</strong>：<code>StatusMessageRowView</code>（<code>LyricsXFoundation</code>）与 <code>SecureColorUnarchiveTransformer</code> 在旧设置窗口删掉后没有 app 用处，连同测试删除或另找用途。
+</li><li><strong>带地区的界面语言名</strong>：<code>InterfaceLanguagePolicy.displayName(for:)</code> 与旧页一样把连字符后的部分当文字代码，以后加 <code>pt-BR</code> 这类本地化时菜单会显示标识符；旧页在这里会强制解包崩溃，现在只是退回标识符。
+</li><li><strong>其他语言的新文案</strong>：新页标题、Section 标题与改写过的说明只有简繁中文，等有译者再补。
 </li></ul>
 </section>
 
 <section id="log">
   <h2>决策日志</h2>
   <details>
-    <summary>15 条，最近一条：分页与弹出表由用户定</summary>
+    <summary>64 条，最近一条：分页与弹出表由用户定</summary>
     <div class="details-body">
 <div class="table-wrap"><table><thead><tr><th>日期</th><th>变更</th><th>说明</th></tr></thead><tbody>
 <tr><td>2026-08-11</td><td>Created as Draft</td><td>起因：用户要求把设置页迁到 SwiftUI，参照 RuntimeViewer 的设计模型。</td></tr>
@@ -623,6 +679,55 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
 <tr><td>2026-12-15</td><td>三张弹出表一起改写成 SwiftUI</td><td>用户定的。否掉了「保留 AppKit、只从 SwiftUI 页弹出」：那样设置里仍留约 1240 行 AppKit 界面，以后还要再迁一次。</td></tr>
 <tr><td>2026-12-15</td><td>页面放 app target，规则抽进 <code>LyricsXSettings</code> 测试；迁移期间用 <code>NSViewControllerRepresentable</code> 包旧页，只在功能分支上存在</td><td>页面依赖大量 app 服务；视图没有自动化测试，规则有；中间每一步都能用。</td></tr>
 <tr><td>2026-12-15</td><td>风险：表单里的拖拽排序、下载器嵌进表单</td><td>两项都要真的点才能验证，实现时验收；拖拽在表单里不行就把歌词源列表换成独立的 <code>List</code> 或包 AppKit 表格，下载器不弹就改为在翻译页外层挂载。</td></tr>
+<tr><td>2026-12-15</td><td>可选工序（实现）：每步交给 subagent、照提案跑验收并写证据</td><td>13 步加 2 个检查点，一个会话装不下；每步都有现成的验收命令，界面能用 Debug 启动参数后台截图。</td></tr>
+<tr><td>2026-12-15</td><td>Accepted</td><td>用户批准，开始实现；功能分支 <code>feature/swiftui-settings</code>，从 develop 切出。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 1：旧页借用将来接手它的新页 id（旧「显示」用 <code>desktopLyrics</code>），侧栏照最终顺序排</td><td>启动参数从第一步起就用最终 id；第 8 步新的 <code>lab</code> 页加进来时，旧实验室页要换一个临时 id，免得撞。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 1：菜单动作改名 <code>showSettings(_:)</code>、<code>toggleSettings(_:)</code>，快捷键名 <code>.togglePreferences</code> 不变</td><td>快捷键名就是它的存储键，改名会丢掉用户录好的快捷键。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 1：内容宽度暂定 820 pt</td><td>旧页最宽 615 pt 加 185 pt 侧栏；新页全部替换后再定。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 1：菜单标题只改英文与简繁中文，其他语言保留原来「偏好设置」的译文</td><td>照非目标，不给其他语言补新译文；旧译文意思仍对。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 2：旧页不改为调用新规则</td><td>旧页在第 7、9 步删除；首选播放器规则在那之前暂时有两份，Swinsian 的不一致由第 7 步的新页修掉。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 2：<code>ShortcutConflictPolicy</code> 改用有序名称数组加取值闭包，约束放宽为 <code>Equatable</code></td><td>同一组合被两项占着时结果确定（按页面顺序报第一个）。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 2：语言标签与保存位置下标的规则在 <code>LyricsXSettings</code> 里各留一份，用一致性测试锁成与 <code>LyricsXFoundation</code> 一样</td><td>设置模块不依赖 <code>LyricsXFoundation</code>；照 <code>theEngineRuleMatchesLyricsTranslationEnginePolicy</code> 的先例。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 2：保存位置选「其他…」时不立即写下标，等文件夹面板返回</td><td>旧页选中即由绑定写入下标 3，取消后界面显示默认目录、模型仍是 3，歌词实际存进旧的自定义目录；新页不再有这个不一致。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 3：编辑中的关键词行做成包里的值类型 <code>FilterKeywordList</code></td><td>改完即存要求每改一次都写回，又不能把正在填的空行、刚敲的空格吞掉；把这套规则放进包里才能测。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 3：「+」加空行并聚焦，不再加字面「keyword」</td><td>旧页加的「keyword」会立刻滤掉含它的歌词行；空行不写入，敲了字才存。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 3：新增「Add Keyword」「Remove Keyword」两条文案（无障碍名称与悬停提示），其余沿用旧英文</td><td>只补简繁中文。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 4：拒绝提示引用占用者的标签，去掉标签结尾的冒号；这段映射放进 <code>ShortcutConflictPolicy</code> 测试</td><td>标签沿用旧英文（带冒号）以保住译文。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 4：「Show / Hide preferences window:」这一步不改措辞，改名放到第 11 步</td><td>现在改英文会丢掉其他语言的译文；第 11 步搬译文时改成 Settings 措辞，其他语言沿用原译文，与第 1 步的菜单项一致。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 5：颜色转换与回退字体规则放进 <code>LyricsXSettings</code>（因此它 import SwiftUI，不重新导出）</td><td>放在包里才有测试；回退判断照搬旧代码：字体名不同，或旧字体有 family 且 family 不同，上限 1。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 5：带透明度的颜色照旧：桌面歌词的背景与阴影、歌词窗口的文字与高亮；「Hightlight:」改为「Highlight:」</td><td>与旧 storyboard 和 <code>AlphaColorWell</code> 一致；拼写修正算改了措辞的文案。</td></tr>
+<tr><td>2026-12-15</td><td>验证改到 MacBook 上做</td><td>用户要求不在本机测：构建、包测试、启动截图都在 MacBook 的同路径克隆里跑（<code>CODE_SIGNING_ALLOWED=NO</code>），未提交的改动经 <code>wip/swiftui-settings-step&lt;N&gt;</code> 临时分支同步；第 5 步的实现者在这之前已在本机截过图。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 6：源列表用表单里独立的 bordered <code>List</code>，不直接在 <code>SettingsForm</code> 的行上 <code>.onMove</code></td><td>实测设置表单在辅助功能树里只是滚动区，没有表格拖拽可接；与过滤页的列表一致。提案记的风险据此落地。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 6：开关歌词源后的重建改由 <code>AppController</code> 订阅 <code>lyricsSourceSwitchChanges</code></td><td>页面只写模型，旧页里直接调用重建的耦合去掉；排序不触发重建，排名每次比较时读顺序。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 6：Musixmatch 令牌框的页面模型 <code>LyricsSourceTokenField</code>（回车、失焦、离开页面时存，值变了才写钥匙串并重建）</td><td>第 9 步的 Apple Music 令牌复用它。</td></tr>
+<tr><td>2026-12-15</td><td>MacBook 到 GitHub 的 SSH 不通时，MacBook 改用匿名 HTTPS 取代码（命令行去掉 SSH 改写，不改任何配置）</td><td>公开仓库读不需要凭据；网络设置不动。第 6 步的实现者曾经 SSH 直接把几 KB 的快照推到 MacBook 的检出。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 7：Helper 登录项跟着设置本身注册或注销，由 <code>AppDelegate</code> 订阅快照</td><td>旧页选「自动」时关掉了设置却没注销登录项；最低系统 14，去掉 macOS 13 以下的分支。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 7：「按播放器和输出设备…」暂时把旧的 AppKit 偏移表作为设置窗口的 sheet 弹出（<code>showPlaybackRouteLyricsOffsets()</code>）</td><td>第 10 步只换这一个函数。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 7：「其他…」用 <code>.fileImporter</code> 选文件夹，书签做不出来时设置不变；界面语言查不到名字时显示标识符，不再强制解包</td><td>旧页在书签失败时仍选中该文件夹却没存书签。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 7：播放器名照旧显示「iTunes」，第一个 Section 标题沿用「Preferred music player」</td><td>改英文会丢掉其他语言的译文；把 iTunes 改叫 Music 留作后续项。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 8：旧实验室页临时用 <code>translation</code> 的 id，第 9 步撤掉；过渡期侧栏有两个「实验室」</td><td>照第 1 步「借将来接手者的 id」。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 8：仍是 AppKit 的表经 <code>LyricsXSettingsWindowController.presentLegacySheet(_:)</code> 弹出，通用页与实验室页共用</td><td>第 10 步改写成 SwiftUI 时一起删。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 8：没有自定义卡拉OK颜色时，取色器写回的若仍是强调色就不存</td><td>颜色面板的回写不把动态强调色固定成一个具体颜色。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 8：「Write lyrics to iTunes:」的简体译文两处不一（半角 / 全角冒号），留给第 11 步裁决</td><td>现在两页共用快捷键页那一条。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 9：下载器直接挂在表单外（<code>SettingsForm</code> 的 <code>.background</code>），改成纯 SwiftUI</td><td>分组表单的行只在屏幕上时才创建；提案记的退路直接采用。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 9：<code>LegacyPreferencePane</code> 在这一步删掉，不等第 12 步</td><td>没有旧页可包后它会产生「never executed」警告。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 9：Apple Music 令牌改用 <code>SecureField</code>；地区与歌词语言回车、失焦、离开页面时存，值变了才重建；名称恢复等授权期间又关掉时丢弃迟到的结果</td><td>旧代码每次都重建，且有这个竞态。</td></tr>
+<tr><td>2026-12-15</td><td>C1：窗口内容宽度保持 820 pt，最小内容高度在第 12 步调大，并改掉「旧页换掉后再定」的注释</td><td>10 页截图里 820 宽合适；默认 452 高让快捷键与过滤页一打开就要滚动。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 10：旧的三个 AppKit 表文件留到第 12 步删</td><td>旧通用页与旧实验室页还在编译并引用它们。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 10：AI 设置的三项一次写回、校验红字放在底部按钮旁；偏移多选删除一次写入；「添加当前播放」照旧不设超时</td><td>与旧行为一致或更稳；超时不在本提案范围。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 11：迁移脚本经用户批准后运行；「Write lyrics to iTunes:」的阿拉伯、德、法、荷、葡语用旧快捷键页的译文</td><td>用户定的：更贴近原意，和已定的简体译文同源。「Font:」的葡语取真正翻译过的那条。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 11：改名映射还带上旧窗口标题「Preferences」→「Settings」与「Hightlight:」→「Highlight:」；快捷键标签改为「Show / Hide settings window:」</td><td>意思没变的改名保住其他语言的旧译文，与第 1 步的菜单项一致。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 12：最小内容高度 450 pt，<code>contentWidth: 820</code> 的注释写明理由</td><td>快捷键页实测要 449 pt，过滤页 427 pt。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 12：状态菜单两项由 <code>MenuItemSwitch</code>（放 <code>LyricsXFoundation</code>）按 storyboard 已有的 tag 找到，勾选来自快照、点击写回设置</td><td>Main.storyboard 不再绑定任何设置。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 12：<code>StatusMessageRowView</code>、<code>SecureColorUnarchiveTransformer</code> 只剩各自的测试，这一步不删</td><td>记为后续项。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 12：<code>LegacySettingsKey</code> 只留迁移与比对要用的部分；<code>existingTranslationsCarryOver</code> 改为 <code>carriedOverTranslationsStayInTheCatalog</code></td><td>旧目录已删，测试改为核对新目录里的译文仍在。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 13：旧尺寸说明 <code>PreferenceWindowSizing.md</code> 改成短指针，不删</td><td>0018 与 0020 链到它，提案不改。术语表不加新词：代码没有引入项目自造的术语。</td></tr>
+<tr><td>2026-12-15</td><td>步骤 13：历史记录不改（<code>docs/superpowers/</code>、其他提案、<code>ReleaseNotes/</code>、<code>ReviewDecisions.md</code>、<code>Reviews/CodebaseAudits/</code>）</td><td>它们记的是当时的状态。</td></tr>
+<tr><td>2026-12-15</td><td>自审第 1 轮：两位审查者分看 app 侧与包和文档；修了缺测试的两条行为、只测抄本的接线（改为读源码的守卫）、真实数据探针丢掉的 <code>load</code> 路径、缩写命名、过时的注释与文档，以及本分支留下的无用声明</td><td><code>carriedOverTranslationsStayInTheCatalog</code> 只守数量，登记为不修。</td></tr>
+<tr><td>2026-12-15</td><td>自审第 2 轮：书签只在存的数据变了时解析；全局偏移与各文本框在关窗时也提交（<code>onSettingsWindowClose</code>）；页面模型的构造器不做事、页面出现时才启动；名称恢复开关显示存着的设置；删掉旧窗口留下的图片资源与无人用的「Lyrics translation」文案；译文测试改为逐键核对冻结清单</td><td>推翻第 1 轮「只守数量」的不修裁决：Crowdin 已于 2026-06 删除，只核对语言在不在不会冻结译文。</td></tr>
+<tr><td>2026-12-15</td><td>提案「影响 › 用户可见变化」补全有意的行为变化</td><td>原先只列四处，实际还有六处，见该节。</td></tr>
+<tr><td>2026-12-15</td><td>自审第 3 轮：页面只解析保存目录、不续期书签；窗口再次显示时重查 Apple Music 令牌（<code>onSettingsWindowReopen</code>）；过滤页接上关窗提交；窗口开着表时快捷键只把它带到最前（<code>SettingsWindowToggle</code>）；关窗时取消 AI 连接测试；源码守卫统一去注释读源码、查属性默认值、按字段配对</td><td>录制冻结清单时整份重生成登记为不修；界面语言名取法与基线相同，记为后续项。</td></tr>
+<tr><td>2026-12-15</td><td>实现完成，待用户看过后收尾</td><td>功能分支已推送，并在本地合进 LyricsX 的 develop（不推送）；文档同步见第 13 步与三轮自审的修复。</td></tr>
 </tbody></table></div>
     </div>
   </details>

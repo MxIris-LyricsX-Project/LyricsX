@@ -5,7 +5,7 @@
 
 ## 一句话
 
-歌词库默认在 `~/Music/LyricsX`，也可以在偏好设置里换成自定义目录，目录靠一个 security-scoped 书签记住。
+歌词库默认在 `~/Music/LyricsX`，也可以在设置的「通用」页换成自定义目录，目录靠一个 security-scoped 书签记住。
 文件名是「歌名 - 歌手.lrcx」，超过文件系统上限时缩短；自定义目录被移动或改名后，书签会跟过去并当场更新。
 
 ## 过长的文件名会被缩短
@@ -30,6 +30,13 @@ APFS 一个文件名最多 255 个 UTF-16 单元（按分解形式数），HFS+�
 目录忘掉。解析可能发生在任何线程上，存回则交给主线程，由 `SettingsAccess.replaceCustomSavingPathBookmark` 写，
 而且只在设置里存的还是那份旧书签时才写：期间用户换了或清掉了目录、或别的读取已经续期过，都不会被盖掉。
 
+解析与续期在 `LyricsXSettings` 的 `LyricsCustomSavingDirectory` 里：存储读写经 `directoryURL(resolving:)`，过期就续期；
+设置的「通用」页只显示目录，经 `displayedDirectoryURL(resolving:)`，**只解析、从不续期**。页面盯着它显示的书签，在页面里续期会写回书签、
+页面随之刷新、再解析新书签，系统若一直报过期就成了自己触发自己的写入循环。页面每次刷新都要算保存位置菜单，所以经
+`BookmarkResolutionCache.lyricsCustomSavingDirectory()`（`BookmarkResolutionCacheTests`）只在存的书签变了时才解析一次，
+和旧窗口只解析一次一样；读写歌词续期后存回的新书签算一次变化，再解析一次就记住了。`LyricsCustomSavingDirectoryTests` 用一个真的
+被改名的目录锁住两边：读写会续期，页面的解析不写设置。续期的写入经 `withEscapedDependencies` 带上调用方的依赖到主线程。
+
 ## 读库里的文件时，从子文件 URL 开始访问是可以的
 
 体检时怀疑：读歌词库时，`AppController` 把「书签目录 + 文件名」拼出的子文件 URL 当作 security-scoped URL 传给
@@ -43,6 +50,6 @@ APFS 一个文件名最多 255 个 UTF-16 单元（按分解形式数），HFS+�
 
 书签的解析与更新在 app target 里，没有测试宿主：
 
-1. 在偏好设置里把歌词保存位置换成一个自定义目录，播一首歌让歌词存进去。
+1. 在设置的「通用」页把歌词保存位置换成一个自定义目录，播一首歌让歌词存进去。
 2. 退出 LyricsX，在 Finder 里把那个目录改名。
-3. 重新打开 LyricsX，再播那首歌：直接读到改名后目录里的歌词，不重新搜索；偏好设置里显示的是新名字。
+3. 重新打开 LyricsX，再播那首歌：直接读到改名后目录里的歌词，不重新搜索；「通用」页的保存位置菜单里显示的是新名字。

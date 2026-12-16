@@ -129,7 +129,7 @@ public enum AILyricsTranslationPolicy {
 
     /// The language to translate into, for either engine. An empty stored
     /// value means none was ever set, so the default applies — the one the
-    /// Lab pane shows as the field's placeholder.
+    /// Translation page shows as the field's placeholder.
     public static func resolvedTargetLanguage(_ stored: String) -> String {
         let stored = stored.trimmingCharacters(in: .whitespacesAndNewlines)
         return stored.isEmpty ? defaultTargetLanguage : stored

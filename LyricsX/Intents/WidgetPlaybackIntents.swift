@@ -4,7 +4,7 @@ import AppIntents
 // music player, so these have to run in the app. Adopting `AudioPlaybackIntent`
 // gets them there without opening the app. `openAppWhenRun` used to do it by
 // opening LyricsX, and opening an app that is already running is a reopen,
-// which `applicationShouldHandleReopen` answers with the preferences window.
+// which `applicationShouldHandleReopen` answers with the settings window.
 //
 // WidgetKit reloads the widget when `perform()` returns and reads whatever the
 // app has written for it by then, so each of these returns only once the

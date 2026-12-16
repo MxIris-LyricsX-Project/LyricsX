@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import LyricsXFoundation
 
-// The Lab pane shows where the Apple Music token check stands (issue #223:
+// The Apple Music settings page shows where the token check stands (issue #223:
 // nothing told a user whether the pasted media-user-token worked). The same
 // check decides whether Apple Music lyrics are searched at all.
 

@@ -861,3 +861,30 @@ Finder 的文件名（`LyricsStoragePolicyTests` 里有回归测试）。下面�
 `UserDefaults` 与文件各自的修改时间并逐键合并，为极少数人引入一条很难测全的路径，不值得。实现说明「已知降级」里写明了。
 
 **若理由失效**：有用户报告来回切版本丢了设置，再考虑在旧域的修改时间晚于 `Settings.json` 时重新迁移一次。
+
+---
+
+## 2026-12-15 · 设置界面迁移到 SwiftUI（提案 0006，自审）
+
+### `carriedOverTranslationsStayInTheCatalog` 只核对数量，不逐键锁译文 —— 已修（第二轮审查改判）
+
+**发现内容**：`SettingsLocalizationTests` 里的 `carriedOverTranslationsStayInTheCatalog` 只要求至少 81 个设置文案带有简繁中文以外的译文，
+外加三个改名键各自仍有译文；哪一个键的哪一种语言丢了，它看不出来（当时实际有 104 个键带这类译文，丢掉二十几个都不会变红）。
+
+**裁决：已修。** 第一轮判「不修」的两条理由都不成立：一是「之后译者（Crowdin）的正常修改会让逐键检查变红」——Crowdin 的配置在
+2026-06 已经删掉，译文没有自动同步进来的途径；二是「逐键锁死会把译文冻在搬过来那一刻」——只核对每个键有哪些语言、不比译文内容，
+就不冻结任何一条译文，改译文照样自由。旧目录删了也不妨碍：从当前目录生成一份冻结清单
+（`LyricsXSettingsTests/Fixtures/SettingsTranslationLocales.json`，键 → 有译文的语言），测试逐键核对这些语言都还在；
+有意增删文案时用 `LYRICSX_RECORD_SETTINGS_TRANSLATION_LOCALES=1` 重录并看 diff。删掉「Add Current Playing」的德语译文时，
+它报出 `Add Current Playing: de` 并变红。
+
+### 冻结译文清单的重录会整份重写 fixture —— 不修（第三轮审查）
+
+**发现内容**：`SettingsLocalizationTests` 的重录模式（`LYRICSX_RECORD_SETTINGS_TRANSLATION_LOCALES=1`）按当前目录重新生成整份
+`SettingsTranslationLocales.json`，而不是只更新有意增删的那几个键；重录前已经丢了的译文会跟着从清单里消失，测试从此不再替它报警。
+
+**裁决：不修。** 重录是有意的一步，不会在普通测试里发生；它丢掉的东西在 fixture 的 diff 里就是被删掉的行，和改动一起审。
+只重录指定的键要多一条只为这个用途的代码路径（指定哪些键、怎么合并），收益很小。测试里的录制说明、`Issue.record` 的提示、
+`SettingsWindow.md` 与 `CLAUDE.md` 都写明提交前要读 fixture 的 diff。
+
+**若理由失效**：有人重录后丢了译文却没在 diff 里发现，就改成只重录命令行指定的键，其余键原样保留。

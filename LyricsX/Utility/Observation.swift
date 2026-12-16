@@ -1,6 +1,4 @@
 import AppKit
-import LyricsXFoundation
-import LyricsXSettings
 
 private class NotificationObservationToken {
     var center: NotificationCenter?
@@ -71,34 +69,6 @@ extension NSObject {
 
 protocol KeyPathBinding {}
 
-extension NSObject {
-    /// Binds `binding` to the preference `key`, through the live
-    /// `SettingsBindingValues`: the binding shows the setting, follows every
-    /// change to it, and writes back what the control changes.
-    ///
-    /// A colour preference is bound through `SecureColorUnarchiveTransformer`,
-    /// so the bound property gets an `NSColor` rather than the archive. Main
-    /// thread only, as every binding to the settings is.
-    func bind(
-        _ binding: NSBindingName,
-        toSetting key: SettingsBindingKey,
-        options: [NSBindingOption: Any] = [:]
-    ) {
-        var options = options
-        if key.holdsArchivedColor {
-            SecureColorUnarchiveTransformer.register()
-            options[.valueTransformerName] = SecureColorUnarchiveTransformer.name
-        }
-        // `awakeFromNib`, where most bindings are made, is not isolated to the
-        // main actor, though it runs on the main thread.
-        let bindingValues = MainActor.assumeIsolated {
-            @Dependency(\.settings) var settings
-            return settings.bindingValues
-        }
-        bind(binding, to: bindingValues, withKeyPath: key.rawValue, options: options)
-    }
-}
-
 extension KeyPathBinding where Self: NSObject {
     func bind<Target, Value>(
         _ binding: KeyPath<Self, Value>,
@@ -116,16 +86,6 @@ extension KeyPathBinding where Self: NSObject {
         options: [NSBindingOption: Any] = [:]
     ) {
         bind(NSBindingName(binding._kvcKeyPathString!), to: observable, withKeyPath: keyPath._kvcKeyPathString!, options: options)
-    }
-
-    /// Binds the property at `binding` to the preference `key`; see
-    /// `bind(_:toSetting:options:)`.
-    func bind<Value>(
-        _ binding: KeyPath<Self, Value>,
-        toSetting key: SettingsBindingKey,
-        options: [NSBindingOption: Any] = [:]
-    ) {
-        bind(NSBindingName(binding._kvcKeyPathString!), toSetting: key, options: options)
     }
 }
 

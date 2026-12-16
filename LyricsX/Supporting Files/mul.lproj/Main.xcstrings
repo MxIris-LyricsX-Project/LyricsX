@@ -362,7 +362,7 @@
       }
     },
     "CWo-Qx-2Ut.title" : {
-      "comment" : "Class = \"NSMenuItem\"; title = \"Preferences...\"; ObjectID = \"CWo-Qx-2Ut\";",
+      "comment" : "Class = \"NSMenuItem\"; title = \"Settings…\"; ObjectID = \"CWo-Qx-2Ut\";",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ar" : {
@@ -374,7 +374,7 @@
         "base" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preferences..."
+            "value" : "Settings…"
           }
         },
         "de" : {
@@ -386,7 +386,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Preferences..."
+            "value" : "Settings…"
           }
         },
         "es" : {
@@ -464,13 +464,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "偏好设置..."
+            "value" : "设置…"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "偏好設定⋯"
+            "value" : "設定⋯"
           }
         }
       }

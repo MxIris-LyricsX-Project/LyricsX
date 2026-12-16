@@ -5,11 +5,12 @@ import Testing
 // Migrates a real installation's settings: a `defaults export` of the app's
 // domain, read as the dictionary `persistentDomain(forName:)` returns. Every
 // moved key it holds has to come out of the migration as the value it went
-// in as. Runs only when pointed at an export:
+// in as, both from the migration itself and from a launch's load. Runs only
+// when pointed at an export:
 //
 //     defaults export dev.JH.LyricsX /tmp/settings-domain.plist
 //     LYRICSX_SETTINGS_MIGRATION_DOMAIN=/tmp/settings-domain.plist \
-//         swift test --filter RealDefaultsMigrationProbe
+//         swift test --filter "LyricsXSettingsTests.realDefaults"
 
 private let exportedDomainPath = ProcessInfo.processInfo.environment["LYRICSX_SETTINGS_MIGRATION_DOMAIN"]
 
@@ -64,13 +65,14 @@ func realDefaultsMigrationProbe() throws {
     #expect(outcome.skippedKeys.isEmpty)
 }
 
-// The same export, migrated the way the app does it — through SettingsAccess.load
-// from a defaults domain — and read back through the Cocoa Bindings proxy under
-// the old key names: every bound key the export holds must read back as the
-// value UserDefaults held, which is what the preferences window shows.
+// The same export, loaded the way the app loads it at launch: through
+// `SettingsAccess.load` from a defaults domain, into a `Settings.json` of the
+// probe's own. Every moved key the export holds has to read back as the
+// value `UserDefaults` held from the model the settings pages bind to, from
+// the snapshot the rest of the app reads, and from the file that was written.
 @MainActor
 @Test(.enabled(if: exportedDomainPath != nil, "set LYRICSX_SETTINGS_MIGRATION_DOMAIN to a `defaults export` plist"))
-func realDefaultsBindingReadBackProbe() throws {
+func realDefaultsLoadProbe() throws {
     let exportURL = URL(filePath: try #require(exportedDomainPath))
     let data = try Data(contentsOf: exportURL)
     let domain = try #require(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
@@ -79,21 +81,35 @@ func realDefaultsBindingReadBackProbe() throws {
     defer { fixture.cleanUp() }
     let settings = fixture.makeSettings()
     let result = fixture.load(into: settings)
+    guard case .migrated(_, let skippedKeys) = result else {
+        Issue.record("loading an export with no Settings.json beside it did not migrate: \(result)")
+        return
+    }
+    #expect(skippedKeys.isEmpty)
 
+    let storedSettings = try #require(try fixture.storedSettings(), "the migration wrote no Settings.json")
+    let readings: [(reader: String, snapshot: SettingsSnapshot)] = [
+        ("model", SettingsSnapshot(settings.current)),
+        ("snapshot", settings.snapshot.current),
+        ("file", SettingsSnapshot(storedSettings)),
+    ]
     var mismatches: [String] = []
     var comparedKeyCount = 0
-    for bindingKey in SettingsBindingKey.allCases {
-        guard let storedValue = domain[bindingKey.rawValue] else { continue }
+    for key in LegacySettingsKey.all {
+        guard let storedValue = domain[key.name] else { continue }
         comparedKeyCount += 1
-        let boundValue = settings.bindingValues.value(forKey: bindingKey.rawValue)
-        if !isUnchanged(storedValue, migratedValue: boundValue) {
-            mismatches.append("\(bindingKey.rawValue): stored \(storedValue), bound \(boundValue.map { "\($0)" } ?? "nil")")
+        for reading in readings {
+            let loadedValue = key.legacyValue(reading.snapshot)
+            if !isUnchanged(storedValue, migratedValue: loadedValue) {
+                mismatches.append("\(key.name) (\(reading.reader)): stored \(storedValue), loaded \(loadedValue.map { "\($0)" } ?? "nil")")
+            }
         }
     }
-    print("binding read-back: \(exportURL.lastPathComponent), load result \(result), \(comparedKeyCount) bound keys compared")
-    print("binding mismatches: \(mismatches.count)")
+    print("load: \(exportURL.lastPathComponent), result \(result), \(comparedKeyCount) moved keys compared in the model, the snapshot and the file")
+    print("load mismatches: \(mismatches.count)")
     for mismatch in mismatches {
         print("  \(mismatch)")
     }
+    #expect(comparedKeyCount > 0, "the export holds none of the moved keys")
     #expect(mismatches.isEmpty)
 }

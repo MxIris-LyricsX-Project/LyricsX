@@ -5,7 +5,6 @@ import LyricsXFoundation
 import LyricsXSettings
 import MusicPlayer
 
-let fontNameFallbackCountMax = 1
 // 7 days. after this period of time since the app built, the app is not considered as "in review".
 let masReviewPeriodLimit: TimeInterval = 60 * 60 * 24 * 7
 
@@ -22,8 +21,6 @@ let lyricsXSharedSuiteName = "com.JH.LyricsX.shared"
 let lyricsXHelperIdentifier = "com.JH.LyricsXHelper"
 let lyricsXErrorDomain = "com.JH.LyricsX"
 #endif
-
-let crowdinProjectURL = URL(string: "https://crowdin.com/project/lyricsx")!
 
 let defaults = UserDefaults.standard
 // Two distinct shared channels, deliberately kept separate:
@@ -101,8 +98,8 @@ extension NSStoryboard.SceneIdentifier {
 
 // MARK: - User Defaults
 
-// Only what stays in `UserDefaults`. The preferences the settings window, the
-// status menu and the Lab pane change live in `Settings` (LyricsXSettings),
+// Only what stays in `UserDefaults`. The preferences the settings window and
+// the status menu change live in `Settings` (LyricsXSettings),
 // stored in `Settings.json`; read them through `@Dependency(\.settings)` on
 // the main thread and `@Dependency(\.settingsSnapshot)` anywhere else. Their
 // old keys are not declared here, so nothing reads a value frozen at the
@@ -129,9 +126,9 @@ extension UserDefaults.DefaultsKeys {
 
     // Running state: what the app remembers about itself between launches,
     // not a choice made in the settings.
-    /// The Lab pane's line about the last translation, written from wherever
-    /// a translation ends. The stored name dates from when AI translation was
-    /// the only engine.
+    /// The Translation settings page's line about the last translation,
+    /// written from wherever a translation ends. The stored name dates from
+    /// when AI translation was the only engine.
     static let lyricsTranslationStatus = Key<String>("AILyricsTranslationStatus")
     static let isShowLyricsHUD = Key<Bool>("isShowLyricsHUD")
     static let appleMusicLyricsWindowPinned = Key<Bool>("AppleMusicLyricsWindowPinned")
@@ -174,8 +171,9 @@ extension UserDefaults.DefaultsKeys {
     static let aiLyricsTranslationEnabled = Key<Bool>("AILyricsTranslationEnabled")
     /// Superseded by the ordering mode in `Settings`, which `UserDefaultsMigrator`
     /// seeds from it once. Unlike the other old keys it is still written,
-    /// kept in step with the mode by the Source pane, so a downgraded build
-    /// lands on the nearest equivalent.
+    /// kept in step with the mode by the Lyrics Sources settings page
+    /// (`LyricsSourceOrderingMode.legacySourcePriorityEnabled`), so a
+    /// downgraded build lands on the nearest equivalent.
     static let lyricsSourcePriorityEnabled = Key<Bool>("LyricsSourcePriorityEnabled")
     /// Where the Musixmatch token sat in plain text before it moved to the
     /// Keychain. Only `LyricsSourceTokenStore` reads it, to move a token still here.
@@ -184,9 +182,9 @@ extension UserDefaults.DefaultsKeys {
     /// Keychain. Only `LyricsSourceTokenStore` reads it, to move a token still here.
     static let appleMusicMediaUserToken = Key<String?>("AppleMusicMediaUserToken")
 
-    // The system's keys: the General pane's language choice sets the app's
-    // `AppleLanguages`, which AppKit reads at launch, and remembers the choice
-    // beside it.
+    // The system's keys: the General settings page's language choice sets
+    // the app's `AppleLanguages`, which AppKit reads at launch, and remembers
+    // the choice beside it.
     static let appleLanguages = Key<[String]>("AppleLanguages")
     static let selectedLanguage = Key<String?>("SelectedLanguage")
 
@@ -200,10 +198,10 @@ extension UserDefaults.DefaultsKeys {
     /// runtime, so `defaults write` takes effect on the next frame.
     static let menuBarLyricsScrollFramesPerSecond = Key<Int>("MenuBarLyricsScrollFramesPerSecond")
     /// A `LyricsSearchPanelLayout` raw value, read and written through that
-    /// type; picked in the Lab pane, which writes it here rather than into
-    /// `Settings` because the panel follows a `defaults write` at once. A
-    /// switch for comparing the two layouts, removed with the layout that
-    /// loses.
+    /// type; picked on the Lab settings page, which writes it here rather
+    /// than into `Settings` because the panel follows a `defaults write` at
+    /// once. A switch for comparing the two layouts, removed with the layout
+    /// that loses.
     static let lyricsSearchPanelLayout = Key<String?>(LyricsSearchPanelLayout.userDefaultsKey)
 }
 

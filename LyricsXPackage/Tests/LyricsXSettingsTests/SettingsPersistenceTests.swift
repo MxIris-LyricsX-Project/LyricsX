@@ -71,3 +71,11 @@ func aColourSurvivesTheFileUnchanged() throws {
     #expect(decoded.menuBarKaraokeProgressColor?.archivedData == settings.menuBarKaraokeProgressColor?.archivedData)
     #expect(decoded.menuBarKaraokeProgressColor?.color == .systemPink)
 }
+
+@Test
+func aProcessWithoutABundleIdentifierKeepsOutOfTheAppsDirectories() {
+    let directoryName = Settings.applicationDirectoryName(bundleIdentifier: nil)
+    #expect(directoryName != "com.JH.LyricsX")
+    #expect(directoryName != "dev.JH.LyricsX")
+    #expect(Settings.applicationDirectoryName(bundleIdentifier: "dev.JH.LyricsX") == "dev.JH.LyricsX")
+}

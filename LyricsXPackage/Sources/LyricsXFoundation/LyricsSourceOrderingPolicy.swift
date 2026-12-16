@@ -26,6 +26,14 @@ public enum LyricsSourceOrderingMode: Int, Sendable, CaseIterable {
     public var usesSourcePriorityOrder: Bool {
         self != .qualityOnly
     }
+
+    /// What the superseded `LyricsSourcePriorityEnabled` checkbox is set to
+    /// alongside this mode, so a downgraded build that still reads it lands on
+    /// the nearest equivalent. The tie-break mode has no spelling there; "off"
+    /// is the closer of the two, since quality decides there as well.
+    public var legacySourcePriorityEnabled: Bool {
+        self == .sourceFirst
+    }
 }
 
 /// The one place that decides which of two lyrics candidates ranks higher.

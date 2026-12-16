@@ -266,23 +266,9 @@
                     <items>
                         <menuItem title="Enable Menu Bar Lyrics" tag="100" id="Z7d-yp-uRx">
                             <modifierMask key="keyEquivalentModifierMask"/>
-                            <connections>
-                                <binding destination="YC0-xP-lPo" name="value" keyPath="values.MenuBarLyricsEnabled" id="5Nx-Xy-p8O">
-                                    <dictionary key="options">
-                                        <bool key="NSValidatesImmediately" value="YES"/>
-                                    </dictionary>
-                                </binding>
-                            </connections>
                         </menuItem>
                         <menuItem title="Enable Karaoke Lyrics" tag="101" id="GGU-uz-d9h">
                             <modifierMask key="keyEquivalentModifierMask"/>
-                            <connections>
-                                <binding destination="YC0-xP-lPo" name="value" keyPath="values.DesktopLyricsEnabled" id="duP-0I-KVe">
-                                    <dictionary key="options">
-                                        <bool key="NSValidatesImmediately" value="YES"/>
-                                    </dictionary>
-                                </binding>
-                            </connections>
                         </menuItem>
                         <menuItem title="Show Lyrics Window" tag="102" id="kyJ-kV-2Du">
                             <modifierMask key="keyEquivalentModifierMask"/>
@@ -360,9 +346,9 @@
                             </menu>
                         </menuItem>
                         <menuItem isSeparatorItem="YES" id="Gb0-Hc-403"/>
-                        <menuItem title="Preferences..." tag="300" keyEquivalent="," id="CWo-Qx-2Ut">
+                        <menuItem title="Settings…" tag="300" keyEquivalent="," id="CWo-Qx-2Ut">
                             <connections>
-                                <action selector="showPreferences:" target="Ady-hI-5gd" id="812-pU-k1J"/>
+                                <action selector="showSettings:" target="Ady-hI-5gd" id="812-pU-k1J"/>
                             </connections>
                         </menuItem>
                         <menuItem isSeparatorItem="YES" id="Lhf-nJ-oOF"/>
@@ -465,17 +451,8 @@
                     </connections>
                 </customView>
                 <customObject id="Ady-hI-5gd" userLabel="First Responder" customClass="NSResponder" sceneMemberID="firstResponder"/>
-                <customObject id="YC0-xP-lPo" customClass="SettingsBindingController"/>
             </objects>
             <point key="canvasLocation" x="75" y="655"/>
-        </scene>
-        <!--Preferences-->
-        <scene sceneID="TYy-pe-r3R">
-            <objects>
-                <controllerPlaceholder storyboardName="Preferences" id="W7f-Zh-TfF" sceneMemberID="viewController"/>
-                <customObject id="lbA-5G-Vwy" userLabel="First Responder" customClass="NSResponder" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="668" y="197"/>
         </scene>
         <!--Lyrics HUD Accessory-->
         <scene sceneID="WWo-Fn-ADk">

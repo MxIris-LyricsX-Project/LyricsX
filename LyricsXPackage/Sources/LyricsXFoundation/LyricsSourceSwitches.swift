@@ -1,6 +1,6 @@
 import Foundation
 
-/// Which lyrics sources the user has switched off on the Source pane.
+/// Which lyrics sources the user has switched off on the Lyrics Sources settings page.
 ///
 /// A source switched off is never created for the lyrics search, so neither
 /// the automatic search nor the search panel hears from it. Every source is on

@@ -90,6 +90,23 @@ public struct PlaybackRouteLyricsOffsets: Equatable, Sendable {
     public mutating func removeOffset(for route: PlaybackRoute) {
         entries.removeAll { $0.route == route }
     }
+
+    /// Changes the offset of the entry for `route`, as a row of the offsets
+    /// table is edited: the entry keeps its place and the names stored with
+    /// it, which are all the table has for a player or device that is gone.
+    /// An offset of 0 removes the entry. A route without an entry is left
+    /// alone, since the table edits only the rows it shows.
+    public mutating func changeOffset(ofEntryFor route: PlaybackRoute, to offset: Int) {
+        guard let entry = entries.first(where: { $0.route == route }) else { return }
+        setOffset(offset, for: route, playerName: entry.playerName, outputDeviceName: entry.outputDeviceName)
+    }
+
+    /// Removes the offsets set for `routes`, as the table's remove button
+    /// does with the selected rows.
+    public mutating func removeOffsets(for routes: some Sequence<PlaybackRoute>) {
+        let routes = Set(routes)
+        entries.removeAll { routes.contains($0.route) }
+    }
 }
 
 extension PlaybackRouteLyricsOffsets: Codable {

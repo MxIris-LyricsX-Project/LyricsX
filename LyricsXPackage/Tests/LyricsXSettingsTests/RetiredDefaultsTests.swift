@@ -8,17 +8,6 @@ import Testing
 // one nothing reads; a default left registered for it is a second default
 // that can drift from the model's.
 
-/// `LyricsX/`, from this file's place in the repository.
-private let applicationRepositoryURL = URL(filePath: #filePath)
-    .deletingLastPathComponent() // RetiredDefaultsTests.swift
-    .deletingLastPathComponent() // LyricsXSettingsTests
-    .deletingLastPathComponent() // Tests
-    .deletingLastPathComponent() // LyricsXPackage
-
-private func applicationSource(_ relativePath: String) throws -> String {
-    try String(contentsOf: applicationRepositoryURL.appending(path: relativePath), encoding: .utf8)
-}
-
 /// The two moved preferences the app still writes into `sharedDefaults`, the
 /// suite LyricsXHelper reads them from under their old names. Declared for
 /// that suite, not for `UserDefaults.standard`.
@@ -26,7 +15,7 @@ private let keysMirroredForTheHelper: Set<String> = ["LaunchAndQuitWithPlayer", 
 
 @Test
 func movedKeysAreDeclaredOnlyInLyricsXSettings() throws {
-    let globalSource = try applicationSource("LyricsX/Utility/Global.swift")
+    let globalSource = try ApplicationSource.text(of: "LyricsX/Utility/Global.swift")
     let declarations = globalSource.matches(of: /static let (\w+) = Key<[^\n]*>\("(\w+)"/).map {
         (propertyName: String($0.output.1), keyName: String($0.output.2))
     }
@@ -49,7 +38,7 @@ func registeredDefaultsCoverOnlyKeptKeys() throws {
     let movedKeyNames = Set(movedKeyDeclarationsBeforeSettingsMigration.values)
 
     // The plist: no moved key, and neither of the two inset keys nothing read.
-    let plistURL = applicationRepositoryURL.appending(path: "LyricsX/Supporting Files/UserDefaults.plist")
+    let plistURL = ApplicationSource.repositoryURL.appending(path: "LyricsX/Supporting Files/UserDefaults.plist")
     let plist = try #require(
         PropertyListSerialization.propertyList(from: Data(contentsOf: plistURL), format: nil) as? [String: Any]
     )
@@ -57,12 +46,9 @@ func registeredDefaultsCoverOnlyKeptKeys() throws {
     #expect(registeredKeys.intersection(movedKeyNames).isEmpty)
     #expect(registeredKeys.isDisjoint(with: ["DesktopLyricsInsetBottom", "DesktopLyricsInsetBottomEnabled"]))
 
-    // The registration in code: from `func registerUserDefaults()` to the
-    // end of its body.
-    let delegateSource = try applicationSource("LyricsX/Component/AppDelegate.swift")
-    let functionStart = try #require(delegateSource.range(of: "func registerUserDefaults()"))
-    let functionEnd = try #require(delegateSource.range(of: "\n    }\n", range: functionStart.upperBound..<delegateSource.endIndex))
-    let functionBody = delegateSource[functionStart.upperBound..<functionEnd.lowerBound]
+    // The registration in code.
+    let delegateSource = try ApplicationSource.text(of: "LyricsX/Component/AppDelegate.swift")
+    let functionBody = try ApplicationSource.functionBody(named: "registerUserDefaults", in: delegateSource)
     let keysRegisteredInCode = Set(functionBody.matches(of: /\.(\w+):/).map { String($0.output.1) })
     // The pattern still finds what stays.
     #expect(keysRegisteredInCode.contains("desktopLyricsXPositionFactor"))

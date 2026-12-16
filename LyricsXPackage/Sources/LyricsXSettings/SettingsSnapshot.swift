@@ -96,6 +96,25 @@ public final class SettingsSnapshotReader: Sendable {
             .eraseToAnyPublisher()
     }
 
+    /// One signal each time a lyrics source is switched on or off. The app
+    /// rebuilds its lyrics manager from it, because a source switched off is
+    /// never created for the search; reordering sources sends nothing, since
+    /// ranking reads the order each time it compares two candidates.
+    public var lyricsSourceSwitchChanges: AnyPublisher<Void, Never> {
+        changes(of: \.lyricsSources.disabledLyricsSources)
+    }
+
+    /// Whether launching and quitting with the player is on, each time it
+    /// changes — nothing on subscribing. The app registers its helper as a
+    /// login item, or unregisters it, from each value, so the login item
+    /// follows the setting whatever writes it: the switch, or a preferred
+    /// player that turns it off.
+    public var launchAndQuitWithPlayerChanges: AnyPublisher<Bool, Never> {
+        publisher(for: \.general.launchAndQuitWithPlayer)
+            .dropFirst()
+            .eraseToAnyPublisher()
+    }
+
     private static func valueComparison<Value: Equatable>(
         for keyPath: KeyPath<SettingsSnapshot, Value>
     ) -> (SettingsSnapshot, SettingsSnapshot) -> Bool {
@@ -122,30 +141,21 @@ public final class SettingsSnapshotReader: Sendable {
     }
 }
 
-/// Carries each change of the live model to the snapshot reader, and then to
-/// the Cocoa Bindings proxy the old settings window binds to.
+/// Carries each change of the live model to the snapshot reader.
 ///
 /// Attached only to the model the store adopted; see `Settings.changeRelay`.
 @MainActor
 final class SettingsChangeRelay {
     let snapshotReader: SettingsSnapshotReader
 
-    let bindingValues: SettingsBindingValues
-
-    init(snapshotReader: SettingsSnapshotReader, bindingValues: SettingsBindingValues) {
+    init(snapshotReader: SettingsSnapshotReader) {
         self.snapshotReader = snapshotReader
-        self.bindingValues = bindingValues
     }
 
-    /// `snapshot` is the live model as it is after the write.
-    ///
-    /// In this order: the snapshot reader stores it, its publishers send it,
-    /// and only then do the bindings hear of it — so a binding, or a
-    /// subscriber a control's change sets off, reads the new value wherever it
-    /// looks.
+    /// `snapshot` is the live model as it is after the write. The snapshot
+    /// reader stores it before its publishers send it, so a subscriber reads
+    /// the new value wherever it looks.
     func settingsDidChange(_ snapshot: SettingsSnapshot) {
-        let previousSnapshot = snapshotReader.replace(with: snapshot)
-        guard previousSnapshot != snapshot else { return }
-        bindingValues.snapshotDidChange(from: previousSnapshot, to: snapshot)
+        snapshotReader.replace(with: snapshot)
     }
 }

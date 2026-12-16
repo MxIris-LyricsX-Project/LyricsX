@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import LyricsXFoundation
 import LyricsXSettings
 import TouchBarHelper
@@ -9,6 +10,8 @@ class TouchBarLyricsController: TouchBarSystemModalController {
 
     private var lyricsItem = TouchBarLyricsItem(identifier: .lyrics)
 
+    private var cancelBag = Set<AnyCancellable>()
+
     override func touchBarDidLoad() {
         touchBar?.defaultItemIdentifiers = [.currentArtwork, .fixedSpaceSmall, .playbackControl, .fixedSpaceSmall, .lyrics, .flexibleSpace, .otherItemsProxy]
         touchBar?.customizationIdentifier = .main
@@ -17,7 +20,10 @@ class TouchBarLyricsController: TouchBarSystemModalController {
         systemTrayItem = NSCustomTouchBarItem(identifier: .systemTrayItem)
         systemTrayItem?.view = NSButton(image: #imageLiteral(resourceName: "status_bar_icon"), target: self, action: #selector(present))
 
-        lyricsItem.bind(\.progressColor, toSetting: .desktopLyricsProgressColor)
+        @Dependency(\.settingsSnapshot) var settingsSnapshot
+        settingsSnapshot.colorPublisher(for: \.desktopLyrics.desktopLyricsProgressColor)
+            .assign(to: \.progressColor, on: lyricsItem)
+            .store(in: &cancelBag)
 
         observeNotification(name: NSApplication.willBecomeActiveNotification) { [weak self] _ in
             guard let self = self else { return }

@@ -49,14 +49,24 @@ class LyricsHUDViewController: NSViewController, NSWindowDelegate, ScrollLyricsV
         }
         lyricsScrollView.setupTextContents(lyrics: AppController.shared.currentLyrics)
 
-        lyricsScrollView.bind(\.fontName, toSetting: .lyricsWindowFontName)
-        lyricsScrollView.bind(\.fontSize, toSetting: .lyricsWindowFontSize)
-        lyricsScrollView.bind(\.textColor, toSetting: .lyricsWindowTextColor)
-        lyricsScrollView.bind(\.highlightColor, toSetting: .lyricsWindowHighlightColor)
-
         // A local: `awakeFromNib` is not isolated to the main actor, and a
         // stored property of this view controller is.
         @Dependency(\.settingsSnapshot) var settingsSnapshot
+        // Each publisher sends the current value first, then every change, on
+        // the main thread, where preferences are written.
+        settingsSnapshot.publisher(for: \.lyricsWindow.lyricsWindowFontName)
+            .assign(to: \.fontName, on: lyricsScrollView)
+            .store(in: &cancelBag)
+        settingsSnapshot.publisher(for: \.lyricsWindow.lyricsWindowFontSize)
+            .map { CGFloat($0) }
+            .assign(to: \.fontSize, on: lyricsScrollView)
+            .store(in: &cancelBag)
+        settingsSnapshot.colorPublisher(for: \.lyricsWindow.lyricsWindowTextColor)
+            .assign(to: \.textColor, on: lyricsScrollView)
+            .store(in: &cancelBag)
+        settingsSnapshot.colorPublisher(for: \.lyricsWindow.lyricsWindowHighlightColor)
+            .assign(to: \.highlightColor, on: lyricsScrollView)
+            .store(in: &cancelBag)
         settingsSnapshot.publisher(for: \.lyricsWindow.lyricsWindowFontSize)
             .sink { [unowned self] lyricsWindowFontSize in
                 let fontSize = CGFloat(lyricsWindowFontSize)

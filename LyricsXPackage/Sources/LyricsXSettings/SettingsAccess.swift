@@ -31,19 +31,12 @@ public final class SettingsAccess {
     /// The latest settings as plain values, readable from any queue.
     public nonisolated let snapshot: SettingsSnapshotReader
 
-    /// What the old AppKit settings window's Cocoa Bindings, and the code
-    /// bindings beside it, bind to: the preferences under their old
-    /// `UserDefaults` names. Goes when the settings window moves to SwiftUI.
-    public let bindingValues: SettingsBindingValues
-
     init(store: SettingsStore<Settings>, snapshot: SettingsSnapshotReader = SettingsSnapshotReader(), settingsFileURL: URL? = nil) {
         self.store = store
         self.snapshot = snapshot
         self.settingsFileURL = settingsFileURL
-        bindingValues = SettingsBindingValues(snapshotReader: snapshot)
-        changeRelay = SettingsChangeRelay(snapshotReader: snapshot, bindingValues: bindingValues)
+        changeRelay = SettingsChangeRelay(snapshotReader: snapshot)
         attachChangeRelay(to: store.value, detachingFrom: nil)
-        bindingValues.settingsAccess = self
     }
 
     /// The store's current model. Replacing it moves the snapshot over to the

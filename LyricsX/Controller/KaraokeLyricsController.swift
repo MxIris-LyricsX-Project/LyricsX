@@ -74,18 +74,41 @@ class KaraokeLyricsWindowController: NSWindowController {
     }
 
     private func addObserver() {
-        lyricsView.bind(\.textColor, toSetting: .desktopLyricsColor)
-        lyricsView.bind(\.progressColor, toSetting: .desktopLyricsProgressColor)
-        lyricsView.bind(\.shadowColor, toSetting: .desktopLyricsShadowColor)
-        lyricsView.bind(\.backgroundColor, toSetting: .desktopLyricsBackgroundColor)
-        lyricsView.bind(\.isVertical, toSetting: .desktopLyricsVerticalMode, options: [.nullPlaceholder: false])
-        lyricsView.bind(\.drawFurigana, toSetting: .desktopLyricsEnableFurigana, options: [.nullPlaceholder: false])
-        lyricsView.bind(\.useSourceFurigana, toSetting: .desktopLyricsUseSourceKana, options: [.nullPlaceholder: true])
-        lyricsView.bind(\.drawRomajin, toSetting: .desktopLyricsEnableRomajin, options: [.nullPlaceholder: false])
-        lyricsView.bind(\.isDraggable, toSetting: .desktopLyricsDraggable, options: [.nullPlaceholder: false])
-
-        let negateOption = [NSBindingOption.valueTransformerName: NSValueTransformerName.negateBooleanTransformerName]
-        window?.contentView?.bind(.hidden, toSetting: .desktopLyricsEnabled, options: negateOption)
+        // Each publisher sends the current value first, then every change, on
+        // the main thread, where preferences are written. Assigning retains the
+        // view, which the window controller owns anyway.
+        settingsSnapshot.colorPublisher(for: \.desktopLyrics.desktopLyricsColor)
+            .assign(to: \.textColor, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.colorPublisher(for: \.desktopLyrics.desktopLyricsProgressColor)
+            .assign(to: \.progressColor, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.colorPublisher(for: \.desktopLyrics.desktopLyricsShadowColor)
+            .assign(to: \.shadowColor, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.colorPublisher(for: \.desktopLyrics.desktopLyricsBackgroundColor)
+            .assign(to: \.backgroundColor, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.publisher(for: \.desktopLyrics.desktopLyricsVerticalMode)
+            .assign(to: \.isVertical, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.publisher(for: \.desktopLyrics.desktopLyricsEnableFurigana)
+            .assign(to: \.drawFurigana, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.publisher(for: \.desktopLyrics.desktopLyricsUseSourceKana)
+            .assign(to: \.useSourceFurigana, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.publisher(for: \.desktopLyrics.desktopLyricsEnableRomajin)
+            .assign(to: \.drawRomajin, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.publisher(for: \.desktopLyrics.desktopLyricsDraggable)
+            .assign(to: \.isDraggable, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.publisher(for: \.desktopLyrics.desktopLyricsEnabled)
+            .sink { [unowned self] desktopLyricsEnabled in
+                self.window?.contentView?.isHidden = !desktopLyricsEnabled
+            }
+            .store(in: &cancelBag)
 
         settingsSnapshot.publisher(for: \.desktopLyrics.disableLyricsWhenSreenShot)
             .sink { [unowned self] disableLyricsWhenSreenShot in
@@ -127,9 +150,9 @@ class KaraokeLyricsWindowController: NSWindowController {
         window?.saveFrame(usingName: KaraokeLyricsWindowController.windowFrame)
     }
 
-    // Mirrors the Cocoa bindings / setting subscriptions set above. Those
-    // main-thread invalidations can tear down `inlineProgress`, so these
-    // preference publishes re-install it after the bindings settle.
+    // Mirrors the setting subscriptions set above. Their main-thread
+    // invalidations can tear down `inlineProgress`, so these preference
+    // publishes re-install it after the view's properties settle.
     private var displayRefreshPreferenceChanges: AnyPublisher<Void, Never> {
         settingsSnapshot.changes(
             of: \.desktopLyrics.desktopLyricsEnabled,
@@ -168,10 +191,10 @@ class KaraokeLyricsWindowController: NSWindowController {
         guard !pendingDisplayPreferenceRefresh else { return }
         pendingDisplayPreferenceRefresh = true
 
-        // KVO for UserDefaults and Cocoa bindings can be delivered in the same
-        // turn. Refresh after the main-thread bindings have invalidated
-        // KaraokeLabel caches so the newly installed progress animation is not
-        // immediately removed by font/color/layout updates.
+        // The subscriptions above and this one hear of a change in the same
+        // turn. Refresh after they have set the view's properties and
+        // invalidated KaraokeLabel caches, so the newly installed progress
+        // animation is not immediately removed by font/color/layout updates.
         DispatchQueue.main.async { [weak self] in
             DispatchQueue.lyricsDisplay.async { [weak self] in
                 guard let self = self else { return }

@@ -67,7 +67,7 @@ The app uses a **Combine-driven reactive architecture** with shared singletons:
 - **`Component/`** — Core singletons: `AppController` (central lyrics search/management hub), `AppDelegate`, `SelectedPlayer` (player adapter). `AppController` listens for track changes via Combine publishers, runs async lyrics searches (`AsyncSequence`), and distributes results to display layers.
 - **`Controller/`** — Display controllers: `KaraokeLyricsController` (desktop karaoke overlay), `MenuBarLyricsController` (menu bar text), `TouchBarLyricsController`
 - **`LyricsHUD/`** — Floating lyrics panel (`LyricsHUDViewController`)
-- **`Preferences/`** — Preference pane ViewControllers (General, Display, Filter, Shortcut, Source, Lab)
+- **`Settings/`** — The settings window: SwiftUI pages on UIFoundation's `SettingsWindowController` (`LyricsXSettingsWindowController`); see `Documentations/Internal/SettingsWindow.md`
 - **`View/`** — Custom views: `KaraokeLabel`, `KaraokeLyricsView`, `ScrollLyricsView`
 - **`Utility/`** — Global constants (`Global.swift`), extensions, Combine utilities (`CXExtensions/`)
 
@@ -80,9 +80,8 @@ The app uses a **Combine-driven reactive architecture** with shared singletons:
 
 ### Localization
 
-- Managed via `.xcstrings` (Xcode String Catalogs) and legacy `.strings` files
-- BartyCrouch (`.bartycrouch.toml`) syncs storyboard strings
-- Crowdin (`crowdin.yml`) for collaborative translation
+- Managed via `.xcstrings` (Xcode String Catalogs); BartyCrouch and Crowdin were removed in 2026-06
+- Settings strings live in `Localizable.xcstrings`, keyed by their English source text; new strings get `zh-Hans` and `zh-Hant` only, inserted by hand (see `CLAUDE.md`)
 
 ### Local Development with Dependencies
 

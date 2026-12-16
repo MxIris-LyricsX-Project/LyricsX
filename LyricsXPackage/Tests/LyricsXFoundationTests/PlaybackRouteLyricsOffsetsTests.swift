@@ -70,6 +70,40 @@ struct PlaybackRouteLyricsOffsetsTests {
         #expect(offsets.entries.map(\.route) == [qqMusicOnSpeakers])
     }
 
+    // The settings sheet's table edits a row's offset where it is: the row
+    // keeps its place and the names it was saved with, even while that player
+    // or device is gone, and an offset of 0 takes the row away.
+    @Test("a row of the offsets table is edited in place")
+    func routeOffsetsEditInPlace() {
+        var offsets = PlaybackRouteLyricsOffsets()
+        offsets.setOffset(2205, for: qqMusicOnAirPlay, playerName: "QQ音乐", outputDeviceName: "隔空播放")
+        offsets.setOffset(100, for: qqMusicOnSpeakers, playerName: "QQ音乐", outputDeviceName: "MacBook Pro 扬声器")
+        offsets.setOffset(-300, for: netEaseOnAirPlay, playerName: "网易云音乐", outputDeviceName: "隔空播放")
+
+        offsets.changeOffset(ofEntryFor: qqMusicOnSpeakers, to: 150)
+        #expect(offsets.entries.map(\.route) == [qqMusicOnAirPlay, qqMusicOnSpeakers, netEaseOnAirPlay])
+        #expect(offsets.entries[1] == .init(route: qqMusicOnSpeakers, playerName: "QQ音乐", outputDeviceName: "MacBook Pro 扬声器", offset: 150))
+        #expect(offsets.offset(for: qqMusicOnSpeakers) == 150)
+
+        offsets.changeOffset(ofEntryFor: qqMusicOnAirPlay, to: 0)
+        #expect(offsets.entries.map(\.route) == [qqMusicOnSpeakers, netEaseOnAirPlay])
+
+        // A route the table does not show is not added by an edit.
+        offsets.changeOffset(ofEntryFor: qqMusicOnAirPlay, to: 2205)
+        #expect(offsets.entries.map(\.route) == [qqMusicOnSpeakers, netEaseOnAirPlay])
+    }
+
+    @Test("removing the selected rows leaves the others alone")
+    func removingSelectedRowsLeavesOthers() {
+        var offsets = PlaybackRouteLyricsOffsets()
+        offsets.setOffset(2205, for: qqMusicOnAirPlay, playerName: "QQ音乐", outputDeviceName: "AirPlay")
+        offsets.setOffset(100, for: qqMusicOnSpeakers, playerName: "QQ音乐", outputDeviceName: "MacBook Pro 扬声器")
+        offsets.setOffset(-300, for: netEaseOnAirPlay, playerName: "网易云音乐", outputDeviceName: "AirPlay")
+
+        offsets.removeOffsets(for: [qqMusicOnAirPlay, netEaseOnAirPlay])
+        #expect(offsets.entries.map(\.route) == [qqMusicOnSpeakers])
+    }
+
     @Test("the stored offsets come back as they were saved")
     func storedDataRoundTrips() {
         var offsets = PlaybackRouteLyricsOffsets()

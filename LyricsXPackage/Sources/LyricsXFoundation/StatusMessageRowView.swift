@@ -3,9 +3,13 @@ import AppKit
 /// A row that reports where something stands: a symbol or a spinner, a
 /// message of up to two lines, and a button that can sit beside it.
 ///
-/// The Lab pane puts one under the Apple Music token field. The row knows
-/// nothing about what it reports; the caller passes the words in, already
-/// localized.
+/// The row knows nothing about what it reports; the caller passes the words
+/// in, already localized.
+///
+/// The old Lab pane put one under the Apple Music token field. Since the
+/// settings window moved to SwiftUI (proposal 0006), whose Apple Music page
+/// draws its own row, nothing in the app uses it; it stays with its tests
+/// until it is deleted or finds a use.
 public final class StatusMessageRowView: NSView {
     /// What sits before the message.
     public enum Indicator: Hashable {

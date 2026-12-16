@@ -3,10 +3,7 @@ import Foundation
 /// One preference that moved from `UserDefaults` into ``Settings``: the key it
 /// was stored under there, and how a value stored under it becomes the field's.
 ///
-/// ``all`` lists every moved key once. The migration copies through it, and
-/// the Cocoa Bindings proxy the old settings window binds to,
-/// ``SettingsBindingValues``, reads and writes through it under the same
-/// names.
+/// ``all`` lists every moved key once; the migration copies through it.
 struct LegacySettingsKey: Sendable {
     /// The `UserDefaults` key, such as `DesktopLyricsColor`.
     let name: String
@@ -18,28 +15,16 @@ struct LegacySettingsKey: Sendable {
 
     /// The field's value as `UserDefaults` would hold it: an `NSNumber` for a
     /// number or a switch, the archive for a colour, `nil` for an empty
-    /// optional.
+    /// optional. The inverse of ``migrate``, which the migration's tests and
+    /// the real-defaults probe read a migrated value back through.
     let legacyValue: @Sendable (_ snapshot: SettingsSnapshot) -> Any?
 
-    /// Puts a value a Cocoa binding hands over into the field: what
-    /// ``migrate`` takes, or `nil` (also `NSNull`) — the null placeholder —
-    /// which empties an optional field and is refused by any other.
-    let assignBindingValue: @Sendable (_ bindingValue: Any?, _ snapshot: inout SettingsSnapshot) -> BindingValueAssignment
-
-    /// Whether the field holds a colour, which `UserDefaults` held — and a
-    /// binding reads and writes — as a keyed archive.
-    let holdsArchivedColor: Bool
-
-    /// Whether the field holds different values in the two snapshots.
-    let valueDiffers: @Sendable (_ firstSnapshot: SettingsSnapshot, _ secondSnapshot: SettingsSnapshot) -> Bool
-
-    private init<Value: Equatable & Sendable>(
+    private init<Value: Sendable>(
         _ name: String,
         _ keyPath: WritableKeyPath<SettingsSnapshot, Value> & Sendable,
         _ conversion: LegacyValueConversion<Value>
     ) {
         self.name = name
-        holdsArchivedColor = conversion.holdsArchivedColor
         migrate = { storedValue, snapshot in
             guard let value = conversion.decode(storedValue) else { return false }
             snapshot[keyPath: keyPath] = value
@@ -47,21 +32,6 @@ struct LegacySettingsKey: Sendable {
         }
         legacyValue = { snapshot in
             conversion.encode(snapshot[keyPath: keyPath])
-        }
-        assignBindingValue = { bindingValue, snapshot in
-            let value: Value
-            if let bindingValue, !(bindingValue is NSNull) {
-                guard let decodedValue = conversion.decode(bindingValue) else { return .refusedForItsType }
-                value = decodedValue
-            } else {
-                guard let emptyValue = conversion.emptyValue else { return .refusedAsEmpty }
-                value = emptyValue
-            }
-            snapshot[keyPath: keyPath] = value
-            return .assigned
-        }
-        valueDiffers = { firstSnapshot, secondSnapshot in
-            firstSnapshot[keyPath: keyPath] != secondSnapshot[keyPath: keyPath]
         }
     }
 
@@ -145,19 +115,6 @@ struct LegacySettingsKey: Sendable {
         LegacySettingsKey("WriteiTunesWithTranslation", \.lab.writeiTunesWithTranslation, .bool),
         LegacySettingsKey("WriteiTunesConvertToPlainLRC", \.lab.writeiTunesConvertToPlainLRC, .bool),
     ]
-
-    /// ``all`` by ``name``.
-    static let named: [String: LegacySettingsKey] = Dictionary(uniqueKeysWithValues: all.map { ($0.name, $0) })
-}
-
-/// What became of a value a Cocoa binding handed to ``LegacySettingsKey/assignBindingValue``.
-enum BindingValueAssignment: Sendable, Equatable {
-    case assigned
-    /// `nil` for a field that cannot be empty; ``SettingsBindingValues`` puts
-    /// the field's default back, as `NSUserDefaultsController` did by removing the key.
-    case refusedAsEmpty
-    /// A value of a type the field cannot take; the field is left alone.
-    case refusedForItsType
 }
 
 /// How a value `UserDefaults` held becomes a field's value, and back.
@@ -167,23 +124,6 @@ enum BindingValueAssignment: Sendable, Equatable {
 struct LegacyValueConversion<Value: Sendable>: Sendable {
     let decode: @Sendable (Any) -> Value?
     let encode: @Sendable (Value) -> Any?
-    /// The value `nil` stands for, for a field that can be empty; `nil` for
-    /// one that cannot.
-    let emptyValue: Value?
-    /// Whether the value is a colour, kept as a keyed archive.
-    let holdsArchivedColor: Bool
-
-    init(
-        decode: @escaping @Sendable (Any) -> Value?,
-        encode: @escaping @Sendable (Value) -> Any?,
-        emptyValue: Value? = nil,
-        holdsArchivedColor: Bool = false
-    ) {
-        self.decode = decode
-        self.encode = encode
-        self.emptyValue = emptyValue
-        self.holdsArchivedColor = holdsArchivedColor
-    }
 }
 
 extension LegacyValueConversion where Value == Bool {
@@ -239,8 +179,7 @@ extension LegacyValueConversion where Value == String? {
     static var optionalString: Self {
         Self(
             decode: { storedValue in (storedValue as? String).map { .some($0) } },
-            encode: { $0 },
-            emptyValue: .some(nil)
+            encode: { $0 }
         )
     }
 }
@@ -258,8 +197,7 @@ extension LegacyValueConversion where Value == Data? {
     static var optionalData: Self {
         Self(
             decode: { storedValue in (storedValue as? Data).map { .some($0) } },
-            encode: { $0 },
-            emptyValue: .some(nil)
+            encode: { $0 }
         )
     }
 }
@@ -274,8 +212,7 @@ extension LegacyValueConversion where Value == ArchivedColor {
                 let archivedColor = ArchivedColor(archivedData: data)
                 return archivedColor.color == nil ? nil : archivedColor
             },
-            encode: { $0.archivedData },
-            holdsArchivedColor: true
+            encode: { $0.archivedData }
         )
     }
 }
@@ -284,9 +221,7 @@ extension LegacyValueConversion where Value == ArchivedColor? {
     static var optionalColour: Self {
         Self(
             decode: { storedValue in LegacyValueConversion<ArchivedColor>.colour.decode(storedValue).map { .some($0) } },
-            encode: { $0?.archivedData },
-            emptyValue: .some(nil),
-            holdsArchivedColor: true
+            encode: { $0?.archivedData }
         )
     }
 }

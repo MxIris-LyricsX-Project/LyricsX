@@ -27,6 +27,7 @@
 		E9C5763F2DEDF539009107B5 /* LyricsXWidgetShared in Frameworks */ = {isa = PBXBuildFile; productRef = E9C5763E2DEDF539009107B5 /* LyricsXWidgetShared */; };
 		E9EF0D512D6F5ECD00D45E0F /* UIFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = E9EF0D502D6F5ECD00D45E0F /* UIFoundation */; };
 		E9EF0D532D6F5ECD00D45E0F /* UIFoundationToolbox in Frameworks */ = {isa = PBXBuildFile; productRef = E9EF0D522D6F5ECD00D45E0F /* UIFoundationToolbox */; };
+		E90006A12F00000100000001 /* UIFoundationSettingsUI in Frameworks */ = {isa = PBXBuildFile; productRef = E90006A12F00000100000002 /* UIFoundationSettingsUI */; };
 		F00DA0010A0A0A0A0A0A0A01 /* MSDisplayLink in Frameworks */ = {isa = PBXBuildFile; productRef = F00DA0030A0A0A0A0A0A0A03 /* MSDisplayLink */; };
 /* End PBXBuildFile section */
 
@@ -173,6 +174,7 @@
 				E9C5763F2DEDF539009107B5 /* LyricsXWidgetShared in Frameworks */,
 				BBB03F2D232FB3AF00A3879E /* GenericID in Frameworks */,
 				E9EF0D532D6F5ECD00D45E0F /* UIFoundationToolbox in Frameworks */,
+				E90006A12F00000100000001 /* UIFoundationSettingsUI in Frameworks */,
 				F00DA0010A0A0A0A0A0A0A01 /* MSDisplayLink in Frameworks */,
 			);
 		};
@@ -309,6 +311,7 @@
 				E967A20B2D2AD6DB00982E06 /* LaunchAtLogin */,
 				E9EF0D502D6F5ECD00D45E0F /* UIFoundation */,
 				E9EF0D522D6F5ECD00D45E0F /* UIFoundationToolbox */,
+				E90006A12F00000100000002 /* UIFoundationSettingsUI */,
 				E9C5763C2DEDF539009107B5 /* LyricsXFoundation */,
 				68893440E8BA406483887D4C /* LyricsXSettings */,
 				0AF1A0010B0B0B0B0B0B0B01 /* AppleMusicLyricsPanel */,
@@ -783,6 +786,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = E9EF0D4F2D6F5ECD00D45E0F /* XCRemoteSwiftPackageReference "UIFoundation" */;
 			productName = UIFoundationToolbox;
+		};
+		E90006A12F00000100000002 /* UIFoundationSettingsUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E9EF0D4F2D6F5ECD00D45E0F /* XCRemoteSwiftPackageReference "UIFoundation" */;
+			productName = UIFoundationSettingsUI;
 		};
 		F00DA0030A0A0A0A0A0A0A03 /* MSDisplayLink */ = {
 			isa = XCSwiftPackageProductDependency;

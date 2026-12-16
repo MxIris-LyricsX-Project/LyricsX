@@ -109,7 +109,7 @@
 
 ## 使用说明
 
-- [Lyrics translation](LyricsTranslation.md) —— 面向用户，英文，README 链到这里：实验室页的两种翻译引擎怎么选；
+- [Lyrics translation](LyricsTranslation.md) —— 面向用户，英文，README 链到这里：设置窗口翻译页的两种翻译引擎怎么选；
   系统翻译要求 macOS 26、只用已下载的语言、缺语言时怎么下载、哪些语言对不支持；AI 翻译怎么设置、会把什么发给端点、
   API key 怎么保管、请求的限制与重试；以及目标语言和显示语言各管什么、外语行在 macOS 26 和 27 上的不同结果。
   原名 `AITranslation.md`。
@@ -131,10 +131,8 @@
 - [读歌词文本的正则](Internal/LyricsTextPatterns.md) —— LyricsKit 的 8 个歌词格式正则改成 RegexBuilder 后为什么必须按
   Unicode 标量匹配、字符类为什么用内置的，原实现怎么保留一个版本、怎么切回去（命令在这里），差分测试的参照为什么冻结
   在测试里，以及下一版要删什么。
-- [设置窗口的尺寸](Internal/PreferenceWindowSizing.md) —— 切 tab 时窗口为什么会沿用上一页的
-  尺寸，补的约束优先级为什么必须卡在 500 和 750 之间，量的为什么是选中页而不是 controller
-  自己的 view，切 tab 为什么没有动画（试过的三种写法各自怎么失败的），grid 里的输入框为什么必须
-  给定宽度，Lab 页为什么改成可滚动、高度上限怎么定，以及怎么离屏检查一页的布局。
+- [设置窗口的尺寸（旧窗口，已删除）](Internal/PreferenceWindowSizing.md) —— 只剩一个指针：讲 storyboard 旧窗口切 tab 定尺寸的那篇
+  随 0006 作废，留着让旧提案的链接不断，全文怎么从 git 历史里取出来写在里面。
 - [Apple Music 26.6 歌词动画](Internal/AppleMusicLyricsAnimation.md) —— TTML 的 word/syllable timing
   如何经过 LRCX 保存，行内 factor 与可切换的结构化 emphasis 策略、按音节字形坐标线性推进的扫光与可切换的旧扫光、
   扫光与抬高共用的 0.1 秒提前量、Apple Music 真实的逐行 cascade 与
@@ -172,6 +170,9 @@
 - [按播放器与输出设备的歌词偏移](Internal/PlaybackRouteLyricsOffset.md) —— 为什么按组合而不是按设备存（QQ 音乐对
   AirPlay 写死减 2.205 秒、网易云不补偿），播放器为什么按 bundle ID 认，AirPlay 设备为什么不能按 UID 认
   （每次连接都换一个，CoreAudio 里也没有接收端的名字）以及怎么复查，偏移为什么放在锁里，设置入口为什么不另起一行。
+- [设置窗口](Internal/SettingsWindow.md) —— SwiftUI 设置窗口怎么搭：10 个页与它们的 id、怎么写一页（`@Setting`、`SettingsForm`、
+  规则进 `LyricsXSettings` 写测试、不在模型里的状态放哪）、三张弹出表、Debug 启动参数 `-LyricsXOpenSettingsPage` 与后台截图、
+  设置文案的本地化规矩、窗口尺寸为什么是 820 × 450，以及改完窗口后逐页手工检查的清单。
 - [设置的存储](Internal/SettingsStorage.md) —— 偏好存在 `Settings.json` 的哪里、哪些键为什么还留在 `UserDefaults`；
   为什么只在主线程写、后台读加锁快照、快照为什么在 `didSet` 里同步刷新又只挂在 store 采用的模型上；首次启动怎么迁移、
   降级会怎样、文件读不出时怎么办，默认值写进文件的后果，以后加一个设置要改哪几处，以及怎么用真实数据探针验证迁移。

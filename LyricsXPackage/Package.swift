@@ -156,9 +156,12 @@ let package = Package(
             name: "LyricsXSettingsTests",
             dependencies: [
                 "LyricsXSettings",
-                // Only for checking the migration's translation-engine rule
-                // against LyricsTranslationEnginePolicy; LyricsXSettings itself
-                // does not depend on it.
+                // For the tests that meet LyricsXFoundation's types: the
+                // rules both modules keep a copy of, checked to agree (the
+                // translation engine, language tags, saving locations), the
+                // Lyrics Sources page's list and ordering mode, the status
+                // menu's MenuItemSwitch and the Search Lyrics panel's layout.
+                // LyricsXSettings itself does not depend on it.
                 "LyricsXFoundation",
             ],
             resources: [

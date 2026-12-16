@@ -83,6 +83,16 @@ appcast。Sparkle 的契约：
 - 去重键仍是 `<sparkle:shortVersionString>`（完整的 tag 版本）。重跑同一个版本会打出新的 zip，
   所以已有的那一条会整条换成新包的签名和长度，不再只刷新说明。
 
+## 设置窗口改成 SwiftUI 之后
+
+上面「修改清单」里的客户端部分（`Global.swift` 的键、`Preferences.storyboard` 的勾选框与 `values.ReceiveBetaUpdates` 绑定、
+`Preferences.xcstrings` 的译文）记的是当初的改法，如今都已不在。channel 机制本身不变：
+
+- 开关是设置「通用」页的「Receive beta updates」，存在设置模型的 `general.receiveBetaUpdates`
+  （[设置的存储](Internal/SettingsStorage.md)，提案 0036），升级时从 `UserDefaults` 的 `ReceiveBetaUpdates` 迁移过来。
+- `allowedChannels(for:)` 读设置快照里的这个字段；`AppDelegate` 订阅它的变化，一改就在后台检查一次更新。
+- 文案在 `Localizable.xcstrings`，原来的译文随提案 0006 搬了过来。
+
 ## 验证
 
 - `python3 Scripts/release/update-appcast.py` 用 `IS_PRERELEASE=true`

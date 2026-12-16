@@ -1,7 +1,7 @@
 import Testing
 @testable import LyricsXFoundation
 
-// The Source pane lets the user switch single lyrics sources off. A source
+// The Lyrics Sources settings page lets the user switch single lyrics sources off. A source
 // switched off is never created for the search, so its lyrics stop arriving
 // from the automatic search, the search panel and the next-candidate refill.
 // What is stored is the list of switched-off sources, so every source —

@@ -2,7 +2,9 @@ import AppKit
 import Testing
 @testable import LyricsXFoundation
 
-// The row under the Apple Music token field in the Lab pane. Its first
+// The row the old Lab pane put under the Apple Music token field; since
+// proposal 0006 no part of the app uses it, and it stays with these tests
+// until it is deleted or finds a use. Its first
 // version took the message's width from its own last layout pass and fed it
 // back as the wrapping width, so the message's width and its line breaks kept
 // changing each other: opening the Lab pane in Chinese raised AppKit's

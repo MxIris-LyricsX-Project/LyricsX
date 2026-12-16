@@ -1,12 +1,12 @@
 import AppKit
+import Combine
 
 /// A colour kept as the keyed archive `UserDefaults` held for it.
 ///
-/// The app stored colours through GenericID's keyed-archive transformer, and
-/// its colour bindings read them back through a value transformer. Keeping the
-/// archive itself — base64 in `Settings.json` — rather than the colour's
-/// components keeps its colour space and catalog name, lets the migration copy
-/// the bytes unchanged, and leaves those transformers as they are.
+/// The app stored colours through GenericID's keyed-archive transformer.
+/// Keeping the archive itself — base64 in `Settings.json` — rather than the
+/// colour's components keeps its colour space and catalog name, and lets the
+/// migration copy the bytes unchanged.
 public struct ArchivedColor: Codable, Sendable, Equatable {
     /// An `NSKeyedArchiver` archive whose root object is an `NSColor`.
     public let archivedData: Data
@@ -35,5 +35,17 @@ public struct ArchivedColor: Codable, Sendable, Equatable {
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.singleValueContainer()
         try container.encode(archivedData)
+    }
+}
+
+extension SettingsSnapshotReader {
+    /// The colour at `keyPath` now, then each time it changes, sent on the
+    /// thread that wrote it (the main thread): what a view that draws in the
+    /// colour subscribes to. An archive that holds no colour sends nothing,
+    /// so the view keeps the colour it has.
+    public func colorPublisher(for keyPath: KeyPath<SettingsSnapshot, ArchivedColor>) -> AnyPublisher<NSColor, Never> {
+        publisher(for: keyPath)
+            .compactMap(\.color)
+            .eraseToAnyPublisher()
     }
 }

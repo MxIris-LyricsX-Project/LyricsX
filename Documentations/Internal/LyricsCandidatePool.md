@@ -40,7 +40,7 @@
 ### 三、为什么需要 `LyricsSelectionOverrideTable`，而不是直接写文件
 
 自动加载有固定顺序：音频文件内嵌歌词 → 音轨旁边的 `.lrcx` / `.lrc` → 保存目录，前两层只在
-「读取音轨旁边的歌词」（`LoadLyricsBesideTrack`，默认关）打开时才读。
+「读取音轨旁边的歌词」（`general.loadLyricsBesideTrack`，默认关）打开时才读。
 用户切换后的那条会 `persist()` 到保存目录，也就是**顺序最末**。下次播放时前两者仍然优先，
 用户的选择只活一次播放。
 

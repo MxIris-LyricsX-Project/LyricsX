@@ -63,7 +63,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         // Opening an already-running app delivers a reopen event, which the
-        // main app answers by showing its preferences window. Quit instead.
+        // main app answers by showing its settings window. Quit instead.
         if let hostBundleIdentifier = Bundle(url: hostApplicationURL)?.bundleIdentifier,
            !NSRunningApplication.runningApplications(withBundleIdentifier: hostBundleIdentifier).isEmpty {
             NSApp.terminate(nil)

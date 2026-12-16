@@ -124,5 +124,6 @@ JPEG 报出来的 `size` 是 600×600。所有尺寸比较都走 `longestPixelEd
 
 ## 开关
 
-`HighResolutionPanelArtworkEnabled`，默认开，在 Lab 偏好页。关掉之后 `resolve` 第一行就返回，
+设置的「歌词窗口」页上的「Use a higher-resolution cover in the Apple Music-style window」，
+字段是 `lyricsSources.highResolutionPanelArtworkEnabled`，默认开。关掉之后 `resolve` 第一行就返回，
 面板退回只用播放器给的那张图。
