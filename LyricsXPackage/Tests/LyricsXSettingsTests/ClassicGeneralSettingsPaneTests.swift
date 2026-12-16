@@ -85,11 +85,11 @@ func classicGeneralPaneShowsTheOldLayout() throws {
 
     // The player box first, above the grid.
     #expect(appearInOrder([
-        "VStack(alignment: .leading, spacing: 16) { GroupBox {",
+        "VStack(alignment: .leading, spacing: Self.playerBoxToGridSpacing) { GroupBox {",
         "playerColumn(",
         "ForEach(Self.playerIndices",
         #"} label: { Text("Preferred music player") }"#,
-        "Grid(alignment: .leadingFirstTextBaseline",
+        "Grid(alignment: .leading, horizontalSpacing: Self.columnSpacing, verticalSpacing: Self.rowSpacing) {",
     ], in: body))
 
     let checkboxRow = "GridRow { emptyLabel "
@@ -124,4 +124,54 @@ func classicGeneralPaneShowsTheOldLayout() throws {
     #expect(body.matches(of: /\bGridRow \{/).count == rowCount, "the grid has rows the old pane did not")
     #expect(body.matches(of: /\bDivider\(\)/).count == 2, "the grid does not have the old pane's two dividers")
     #expect(body.matches(of: /Divider\(\) \.gridCellColumns\(2\)/).count == 2, "a divider does not span both columns")
+}
+
+// The old pane's grid gave every row a fixed height and placed its cells at
+// the row's centre or top (`hBJ-hq-S4u` in the old window's storyboard),
+// 6 pt apart, a label 17 pt from its control. Without the heights the rows
+// close up on each other, which is what the classic pane first did.
+
+/// The old grid's rows from top to bottom, then the row the old pane did not
+/// have, the settings window's style, as tall as the pop-up rows above it.
+private let oldGeneralGridRows: [(height: Double, isPlacedAtTop: Bool)] = [
+    (30, false), (30, false), (20, false), (48, true), (20, true), (20, true), (30, false), (30, false),
+    (20, false),
+    (20, false), (20, true), (20, false), (36, true), (30, false), (30, false),
+    (20, false),
+    (30, false), (30, false), (30, false),
+    (30, false),
+]
+
+@Test
+func classicGeneralPaneKeepsTheOldRowHeightsAndSpacing() throws {
+    let pane = try classicGeneralPaneSource()
+    var constants: [String: Double] = [:]
+    for match in pane.matches(of: /static let (\w+): CGFloat = (\d+(?:\.\d+)?)\b/) {
+        constants[String(match.output.1)] = Double(match.output.2)
+    }
+    func value(of constantName: Substring) -> Double? {
+        constants[String(constantName)]
+    }
+
+    let body = String(try ApplicationSource.closureBody(startingWith: "var body: some View {", in: pane))
+    let gridStart = try #require(body.range(of: "Grid(alignment:"), "the pane has no grid")
+    let grid = body[gridStart.lowerBound...]
+    let gridHeader = try #require(
+        grid.firstMatch(of: /^Grid\(alignment: \.leading, horizontalSpacing: Self\.(\w+), verticalSpacing: Self\.(\w+)\)/),
+        "the grid does not centre its rows' cells or does not name its spacing"
+    )
+    #expect(value(of: gridHeader.output.1) == 17, "a label is not 17 pt from its control")
+    #expect(value(of: gridHeader.output.2) == 6, "the rows are not the old 6 pt apart")
+
+    let rows = grid.matches(of: /\.classicGridRowHeight\(Self\.(\w+)(, yPlacement: \.top)?\)/).map {
+        (height: value(of: $0.output.1) ?? -1, isPlacedAtTop: $0.output.2 != nil)
+    }
+    #expect(rows.map(\.height) == oldGeneralGridRows.map(\.height), "the rows are not the old rows' heights")
+    #expect(rows.map(\.isPlacedAtTop) == oldGeneralGridRows.map(\.isPlacedAtTop), "the rows do not place their cells as the old rows did")
+    let rowCount = grid.matches(of: /\bGridRow \{/).count + grid.matches(of: /\bDivider\(\)/).count
+    #expect(rowCount == rows.count, "\(rowCount - rows.count) rows have no height of their own")
+
+    #expect(body.contains("VStack(alignment: .leading, spacing: Self.playerBoxToGridSpacing)"))
+    #expect(constants["playerBoxToGridSpacing"] == 10, "the grid is not 10 pt under the box")
+    #expect(constants["topMargin"] == 24 && constants["sideMargin"] == 20 && constants["bottomMargin"] == 20, "the pane's margins are not the old ones")
 }

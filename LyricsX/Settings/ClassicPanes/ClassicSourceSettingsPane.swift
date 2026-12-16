@@ -34,6 +34,24 @@ struct ClassicSourceSettingsPane: View {
         String(localized: "classicSettings.lyricsSource", defaultValue: "Source", comment: "Classic settings window: title of the pane for the lyrics sources and header of its table's column of sources, in the old window's wording (the search panel's \"Source\" column has a key of its own).")
     }
 
+    // The old pane's measurements, from the Source scene of
+    // the old window's storyboard at 0de42b3b. The controls keep SwiftUI's
+    // sizes — the three radio buttons too, whose spacing the radio group
+    // sets (6 pt in the old pane) — and the space between them is the old
+    // pane's.
+
+    /// The radio buttons 24 pt below the pane's top, the last note 24 pt
+    /// above its bottom, everything 20 pt from the sides.
+    private static let verticalMargin: CGFloat = 24
+    private static let sideMargin: CGFloat = 20
+
+    /// The note 8 pt under the radio buttons, the table 16 pt under the note,
+    /// the switch 16 pt under the table and its note 4 pt under it.
+    private static let modesToNoteSpacing: CGFloat = 8
+    private static let noteToTableSpacing: CGFloat = 16
+    private static let tableToSwitchSpacing: CGFloat = 16
+    private static let switchToNoteSpacing: CGFloat = 4
+
     @Setting(\.lyricsSources)
     private var lyricsSources
 
@@ -45,25 +63,25 @@ struct ClassicSourceSettingsPane: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 8)
+                    .padding(.top, Self.modesToNoteSpacing)
                 LyricsSourceListEditor(showsPriorityColumn: true)
-                    .padding(.top, 16)
+                    .padding(.top, Self.noteToTableSpacing)
                 Toggle("Prefer lyrics from the playing app's own service", isOn: $lyricsSources.playerLyricsSourceBoostEnabled)
                     // Ranking by source order first compares scores only between
                     // lyrics of one source, and those all get the playing app's
                     // bonus or none of them do, so in that mode the switch changes
                     // nothing.
                     .disabled(orderingMode == .sourceFirst)
-                    .padding(.top, 16)
+                    .padding(.top, Self.tableToSwitchSpacing)
                 Text("While QQ Music, NetEase Cloud Music, Kugou or Music plays, lyrics from its own service score 0.1 higher.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 16)
-                    .padding(.top, 4)
+                    .padding(.top, Self.switchToNoteSpacing)
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 24)
+            .padding(.horizontal, Self.sideMargin)
+            .padding(.vertical, Self.verticalMargin)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
     }

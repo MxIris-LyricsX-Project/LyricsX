@@ -56,8 +56,31 @@ struct ClassicLabSettingsPane: View {
     private static let boxLabelColumnWidth: CGFloat = 138
     private static let boxControlColumnWidth: CGFloat = 338
 
-    /// The old pane's margins around the grid.
+    // The old pane's vertical layout, from its grid (`jUN-mS-kOf` in
+    // the old window's storyboard at 0de42b3b), the Apple Music box's grid
+    // (`AMB-Gd-001`) and the translation box the old Lab pane
+    // built in code to match it. The controls keep SwiftUI's sizes; the space
+    // between them is the old pane's.
+
+    /// The old pane's margins around the grid, which the pane kept when it
+    /// moved the grid into a scroll view.
     private static let contentInsets = EdgeInsets(top: 20, leading: 75, bottom: 20, trailing: 20)
+
+    /// Every row of the grid — the note at the top and the two boxes
+    /// included — had 5 pt of top padding, and the rows were 8 pt apart:
+    /// 13 pt between rows, 5 pt above the first.
+    private static let rowTopPadding: CGFloat = 5
+    private static let rowSpacing: CGFloat = 8 + rowTopPadding
+
+    /// The Musixmatch row was 30 pt tall, its label and field centred in it.
+    private static let musixmatchRowHeight: CGFloat = 30
+
+    /// Inside each box: its grid 8 pt from the box's top and bottom, rows
+    /// 6 pt apart, and the rows of a label and a field or pop-up button 28 pt
+    /// tall with both centred.
+    private static let boxVerticalInset: CGFloat = 8
+    private static let boxRowSpacing: CGFloat = 6
+    private static let boxFieldRowHeight: CGFloat = 28
 
     /// How far the karaoke colour row is indented: to where a checkbox's
     /// title starts, less the colour well's own margin, as the old pane
@@ -141,13 +164,13 @@ struct ClassicLabSettingsPane: View {
             for: menuBar,
             isAvailable: MenuBarKaraokeProgressPolicy.isAvailableOnThisSystem
         )
-        return VStack(spacing: 16) {
+        return VStack(spacing: Self.rowSpacing) {
             Text("Here are some experimental features that may not be stable enough, and may be removed in the future.")
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
 
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Self.columnSpacing, verticalSpacing: 8) {
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Self.columnSpacing, verticalSpacing: Self.rowSpacing) {
                 GridRow {
                     emptyLabel
                     control {
@@ -287,12 +310,14 @@ struct ClassicLabSettingsPane: View {
                         .labelsHidden()
                     }
                 }
+                .classicGridRowHeight(Self.musixmatchRowHeight)
             }
 
             translationBox
             appleMusicBox
         }
         .frame(width: Self.labelColumnWidth + Self.columnSpacing + Self.controlColumnWidth)
+        .padding(.top, Self.rowTopPadding)
         .padding(Self.contentInsets)
     }
 
@@ -300,7 +325,7 @@ struct ClassicLabSettingsPane: View {
 
     private var translationBox: some View {
         GroupBox {
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Self.columnSpacing, verticalSpacing: 6) {
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Self.columnSpacing, verticalSpacing: Self.boxRowSpacing) {
                 GridRow {
                     boxLabel(Text("Display language:"))
                     boxControl {
@@ -310,12 +335,14 @@ struct ClassicLabSettingsPane: View {
                         .labelsHidden()
                     }
                 }
+                .classicGridRowHeight(Self.boxFieldRowHeight)
                 GridRow {
                     boxLabel(Text("Translation:"))
                     boxControl {
                         TranslationSettingsControls.EnginePicker(model: translationModel)
                     }
                 }
+                .classicGridRowHeight(Self.boxFieldRowHeight)
                 GridRow {
                     boxLabel(Text("Target language:"))
                     boxControl {
@@ -325,6 +352,7 @@ struct ClassicLabSettingsPane: View {
                         .labelsHidden()
                     }
                 }
+                .classicGridRowHeight(Self.boxFieldRowHeight)
                 GridRow {
                     emptyLabel
                     boxControl {
@@ -332,7 +360,7 @@ struct ClassicLabSettingsPane: View {
                     }
                 }
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, Self.boxVerticalInset)
             .frame(maxWidth: .infinity, alignment: .leading)
         } label: {
             Text("Lyrics translation")
@@ -341,7 +369,7 @@ struct ClassicLabSettingsPane: View {
 
     private var appleMusicBox: some View {
         GroupBox {
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Self.columnSpacing, verticalSpacing: 6) {
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Self.columnSpacing, verticalSpacing: Self.boxRowSpacing) {
                 GridRow {
                     emptyLabel
                     boxControl {
@@ -359,6 +387,7 @@ struct ClassicLabSettingsPane: View {
                         .labelsHidden()
                     }
                 }
+                .classicGridRowHeight(Self.boxFieldRowHeight)
                 GridRow {
                     emptyLabel
                     boxControl {
@@ -374,6 +403,7 @@ struct ClassicLabSettingsPane: View {
                         .labelsHidden()
                     }
                 }
+                .classicGridRowHeight(Self.boxFieldRowHeight)
                 GridRow {
                     boxLabel(Text("Lyrics Language:"))
                     boxControl {
@@ -383,8 +413,9 @@ struct ClassicLabSettingsPane: View {
                         .labelsHidden()
                     }
                 }
+                .classicGridRowHeight(Self.boxFieldRowHeight)
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, Self.boxVerticalInset)
             .frame(maxWidth: .infinity, alignment: .leading)
         } label: {
             Text("Apple Music")
