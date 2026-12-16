@@ -1,4 +1,3 @@
-import AppKit
 import LyricsXSettings
 import SwiftUI
 import UIFoundationSettingsUI
@@ -7,11 +6,10 @@ import UIFoundationSettingsUI
 /// lyric line hides, and the line's karaoke progress with its colour.
 ///
 /// It holds the menu bar switches the old Lab pane had. The karaoke progress
-/// needs macOS 26; below it the row is off-limits and says so. Which of the
-/// row's controls can be used, and what "Use Accent Color" does, are
-/// `MenuBarKaraokeProgressPolicy`'s; the colour picker goes through
-/// `Binding<ArchivedColor?>.color(fallback:)`, which shows the accent colour
-/// while none is picked. Both are tested in `LyricsXSettingsTests`.
+/// needs macOS 26; below it the switch is off-limits and says so. Whether the
+/// switch can be used is `MenuBarKaraokeProgressPolicy`'s, tested in
+/// `LyricsXSettingsTests`; the colour row is a shared control
+/// (`MenuBarKaraokeColorRow`) that follows the same policy.
 struct MenuBarSettingsPage: View {
     static var settingsPage: SettingsPage {
         SettingsPage(
@@ -46,26 +44,10 @@ struct MenuBarSettingsPage: View {
                     }
                 }
                 .disabled(!karaokeProgressControlStates.isProgressToggleEnabled)
-                LabeledContent("Karaoke progress color") {
-                    HStack {
-                        ColorPicker(
-                            "Karaoke progress color",
-                            selection: $menuBar.menuBarKaraokeProgressColor.color(fallback: .controlAccentColor),
-                            supportsOpacity: false
-                        )
-                        .labelsHidden()
-                        Button("Use Accent Color", action: useAccentColor)
-                            .disabled(!karaokeProgressControlStates.isUseAccentColorEnabled)
-                    }
+                MenuBarKaraokeColorRow {
+                    Text("Karaoke progress color")
                 }
-                .disabled(!karaokeProgressControlStates.isColorPickerEnabled)
             }
         }
-    }
-
-    private func useAccentColor() {
-        var editedMenuBar = menuBar
-        MenuBarKaraokeProgressPolicy.useAccentColor(in: &editedMenuBar)
-        menuBar = editedMenuBar
     }
 }

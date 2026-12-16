@@ -312,8 +312,8 @@
 | `Documentations/README.md`、`Documentations/Evolutions/README.md` | 修改 | 登记 | 索引 | 13 |
 | UIFoundation 仓库 | 打 tag | 在含 0047 的 main 提交上打 `0.54.0` | 工具栏样式还没发版 | 14 |
 | `LyricsXPackage/Package.swift`、`LyricsX.xcodeproj/project.pbxproj`（UIFoundation 包引用）、两份 `Package.resolved`（工程与父仓库 workspace） | 修改 | UIFoundation 改 `from: "0.54.0"`，只动 UIFoundation 一行 | 用上工具栏样式 | 14 |
-| `LyricsX/Settings/Controls/*`（新增 `LyricsSavingLocationPicker`、`GlobalLyricsOffsetEditor`、`InterfaceLanguagePicker`、`DesktopLyricsFontFallbackRow`、`MenuBarKaraokeColorRow`、`ConflictCheckedShortcutRecorder`、`LyricsSourceListEditor`、`FilterKeywordListEditor`、`LyricsSourceTokenTextField`、`TranslationSettingsControls`、`AppleMusicSettingsControls`、`NowPlayingApplicationsButton`、`SearchLyricsPanelLayoutPicker`） | 新增 | 从 10 页里抽出的共用控件，各自带存储时机与弹出表 | 两种样式共用一份逻辑 | 15 |
-| `LyricsX/Settings/Controls/FontPickerButton.swift` | 修改 | 加一种「只读字体框」外观 | 经典样式的字体框 | 15 |
+| `LyricsX/Settings/Controls/*`（新增 `LyricsSavingLocationPicker`、`GlobalLyricsOffsetEditor`、`InterfaceLanguagePicker`、`DesktopLyricsFontFallbackRow`、`MenuBarKaraokeColorRow`、`ConflictCheckedShortcutRecorder`、`LyricsSourceOrderingModePicker`、`LyricsSourceListEditor`、`FilterKeywordListEditor`、`LyricsSourceTokenTextField`、`TranslationSettingsControls`、`AppleMusicSettingsControls`、`NowPlayingApplicationsButton`、`SearchLyricsPanelLayoutPicker`；`AppleMusicTokenStatusView` 从 `Pages/` 挪来） | 新增 | 从 10 页里抽出的共用控件，各自带存储时机与弹出表；经典样式才用的外观（列表的经典样式、行号列）在用到它的第 19、20 步再加 | 两种样式共用一份逻辑 | 15 |
+| `LyricsX/Settings/Controls/FontPickerButton.swift` | 修改 | 加一种「只读字体框」外观 | 经典样式的字体框 | 18 |
 | `LyricsX/Settings/Pages/*` | 修改 | 改用共用控件，外观与行为不变 | 同上 | 15 |
 | `LyricsXPackage/Tests/LyricsXSettingsTests/SettingsTextFieldStoringTests.swift` | 修改 | 逐个控件检查存储时机，覆盖两种样式 | 存储时机随控件走 | 15 |
 | `LyricsXPackage/Sources/LyricsXSettings/SettingsWindowStyle.swift` · `SettingsWindowStyle`、`Settings+Branches.swift` · `General.settingsWindowStyle`、`SettingsSnapshot.swift` · `settingsWindowStyleChanges` | 新增 / 修改 | 样式设置、宽容的解码、变化的 publisher | 新设置 | 16 |
@@ -678,6 +678,7 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
 | `DesktopLyricsFontFallbackRow` | 回退字体说明与移除按钮，列表为空时不显示 |
 | `MenuBarKaraokeColorRow` | 卡拉OK颜色与「Use Accent Color」（`MenuBarKaraokeProgressPolicy`） |
 | `ConflictCheckedShortcutRecorder` | 一个录制器加重复拦截；10 项的名字与标签放一张共用的表 |
+| `LyricsSourceOrderingModePicker` | 排序模式单选，连带写旧键 `LyricsSourcePriorityEnabled` |
 | `LyricsSourceListEditor(showsPriorityColumn:)` | 源列表的拖拽排序与逐行开关；经典样式带表头与行号列 |
 | `FilterKeywordListEditor(style:)` | 关键词列表、+ / −、改完即存（`FilterKeywordList`）；经典样式无表头、交替底色 |
 | `LyricsSourceTokenTextField` | Musixmatch 与 Apple Music 令牌框（钥匙串） |
@@ -852,12 +853,14 @@ C2. **检查点：整体**（完成） —— 依赖：步骤 12、13
    - 证据（MacBook）：UIFoundation `0.54.0` 已推送；工程、父仓库 workspace 两份 `Package.resolved` 只动 UIFoundation 两行，`-resolvePackageDependencies` 后不变；Debug 构建 `BUILD SUCCEEDED`；
      `LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（153 + 362 个），`ToolbarSearchFieldProbes` → 退出码 0。`anUnreadableFileIsMovedAsideAndTheOldValuesMigrated` 只升依赖时变红，补 `resumeSaving()` 后通过；
      `SettingsConfiguration(style: .toolbar)` 在 MacBook 上 `swiftc -typecheck` 通过（换成不存在的样式名时报错），长期由第 16 步的使用覆盖
-15. **共用控件抽出来，侧栏样式不变** —— 步骤 15 的行
+15. **共用控件抽出来，侧栏样式不变**（完成，截图对比待补） —— 步骤 15 的行
    - 依赖：步骤 14
    - 行为：sidebarPagesLookAsBefore；textFieldControlsStoreWhenEditingEnds（守卫改为逐个控件，旧写法下删掉任一时机会变红）；
      sharedControlsOwnTheirSheets
    - 验收：10 页以 `-LyricsXOpenSettingsPage` 截图，与第 15 步之前的截图逐张对比没有差别；`LyricsXSettingsTests` 退出码 0
-   - 证据：
+   - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（155 + 362 个）；新守卫在旧代码上 4 个全红，
+     逐个删掉控件的存储时机（回车、离开、关窗、焦点）守卫都变红。10 页前后截图对比没做：MacBook 锁屏；改动前后的构建已存在 MacBook 的
+     `/tmp/claude-0006/step15-before/`、`step15-after/`，解锁后补。要你看：侧栏 10 页与改动前一样
 16. **样式设置与切换，经典样式先放 6 个空壳页** —— 步骤 16 的行
    - 依赖：步骤 15
    - 行为：settingsWindowStyleDefaultsToSidebar；aFileWithoutTheStyleReadsAsSidebar；anUnknownStyleReadsAsSidebar；
@@ -1011,3 +1014,6 @@ C4. **检查点：两种样式整体** —— 依赖：步骤 22、23
 | 2026-12-16 | 可选工序（经典样式）：每步交给 subagent、照提案跑验收并写证据；UIFoundation 0.54.0 现在就发 | 8 步加 2 个检查点，一个会话装不下；经典页能和 1.10.0 的旧窗口截图对照。现在发版，LyricsX 直接依赖 `from: "0.54.0"`，不用临时钉提交再改回。 |
 | 2026-12-16 | 旧窗口的对照截图只做 General 页，其余 5 页对照清单并列进「要你看」 | 1.10.0 没有打开指定设置页的启动参数，切页要点击，而本次不做交互式界面操作。 |
 | 2026-12-16 | 第 14 步：`SettingsAccess.load` 读不出设置文件时，挪开旧文件后调 `store.resumeSaving()` | UIFoundation 0.54.0 读不出存储时会暂停保存，不恢复就再也不写盘；0036 的注释与 `SettingsStorage.md` 早已写明越过 0.53.1 要补这一句。 |
+| 2026-12-16 | 共用控件在第 15 步只按侧栏样式的外观抽出；字体框、过滤词列表与源列表的经典外观挪到用到它们的第 18–20 步 | 第 15 步的验收是侧栏样式截图不变，没人用的外观在这一步验不到。 |
+| 2026-12-16 | 第 15 步：多抽一个 `LyricsSourceOrderingModePicker`；`AppleMusicTokenStatusView` 挪进 `Controls/`；文本框只许写在 `Controls/` 里，页面不再有 `storePendingEdits()` | 排序模式要连带写旧键，属于带规则的控件；文本框都在控件里，存储时机的守卫才能逐个控件检查。 |
+| 2026-12-16 | 第 15 步的截图对比推迟到 MacBook 解锁后补，先接着做后面的步骤 | MacBook 锁屏，截不了图；代码与测试已通过，改动前后的构建都留着。 |

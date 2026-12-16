@@ -171,7 +171,7 @@ func appDelegateRegistersTheLoginItemOnEachLaunchAndQuitChange() throws {
 /// source.
 @Test
 func theGeneralPageResolvesTheSavingFolderOncePerBookmarkWithoutRenewingIt() throws {
-    let source = try ApplicationSource.text(of: "LyricsX/Settings/Pages/GeneralSettingsPage.swift")
+    let source = try ApplicationSource.text(of: "LyricsX/Settings/Controls/LyricsSavingLocationPicker.swift")
     #expect(source.firstMatch(of: /lyricsCustomSavingPath(?!\w)/) == nil, "the page resolves the bookmark on every read")
     #expect(source.firstMatch(of: /directoryURL\(resolving:/) == nil, "the page resolves the bookmark through what renews it")
     #expect(

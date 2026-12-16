@@ -270,12 +270,13 @@ func carriedOverTranslationsStayInTheCatalog() throws {
     #expect(missingTranslations.isEmpty, "settings strings that lost translations: \(missingTranslations)")
 }
 
-/// The Shortcuts page names the settings window "settings", as the menu item
-/// and the window title do; the other languages keep the old label's
-/// translations (checked by `carriedOverTranslationsStayInTheCatalog`).
+/// The shortcut labels both window styles show name the settings window
+/// "settings", as the menu item and the window title do; the other languages
+/// keep the old label's translations (checked by
+/// `carriedOverTranslationsStayInTheCatalog`).
 @Test
 func theSettingsWindowShortcutLabelSaysSettings() throws {
-    let pageSource = try ApplicationSource.text(of: "LyricsX/Settings/Pages/ShortcutSettingsPage.swift")
+    let pageSource = try ApplicationSource.text(of: "LyricsX/Settings/Controls/ConflictCheckedShortcutRecorder.swift")
     #expect(pageSource.contains(#"(.togglePreferences, String(localized: "Show / Hide settings window:""#))
     #expect(!pageSource.localizedCaseInsensitiveContains("preferences window"))
 

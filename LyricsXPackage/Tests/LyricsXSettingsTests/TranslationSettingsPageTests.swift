@@ -36,6 +36,7 @@ func leavingTheTranslationPageOrClosingTheWindowStopsTheConnectionTest() throws 
             "\(modifierName) does not stop the connection test"
         )
     }
-    let stop = try ApplicationSource.functionBody(named: "stopConnectionTest", in: source)
+    let modelSource = try ApplicationSource.text(of: "LyricsX/Settings/Controls/TranslationSettingsControls.swift")
+    let stop = try ApplicationSource.functionBody(named: "stopConnectionTest", in: modelSource)
     #expect(stop.contains("aiConnectionTestTask?.cancel()"), "stopConnectionTest() does not cancel the test")
 }

@@ -6,9 +6,10 @@ import UIFoundationSettingsUI
 /// and fallback font, their four colours, and when they hide.
 ///
 /// It holds what the old Display pane's Karaoke tab held. Changing the font
-/// makes the old one the fallback (`DesktopLyricsFontFallbackPolicy`), and the
-/// colours go through `Binding<ArchivedColor>.color`, which reads and writes
-/// them without loss; both are tested in `LyricsXSettingsTests`.
+/// makes the old one the fallback (`DesktopLyricsFontFallbackPolicy`), which
+/// `DesktopLyricsFontFallbackRow` shows and removes, and the colours go
+/// through `Binding<ArchivedColor>.color`, which reads and writes them without
+/// loss; both are tested in `LyricsXSettingsTests`.
 struct DesktopLyricsSettingsPage: View {
     static var settingsPage: SettingsPage {
         SettingsPage(
@@ -44,18 +45,7 @@ struct DesktopLyricsSettingsPage: View {
                         )
                     }
                 }
-                if let fallbackFontName = desktopLyrics.desktopLyricsFontNameFallback.first {
-                    LabeledContent {
-                        Button("Remove Font Fallback", systemImage: "xmark.circle.fill") {
-                            desktopLyrics.desktopLyricsFontNameFallback.removeAll()
-                        }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
-                        .help("Remove Font Fallback")
-                    } label: {
-                        Text("Font Fallback: \(fallbackFontName)")
-                    }
-                }
+                DesktopLyricsFontFallbackRow()
             }
 
             Section {

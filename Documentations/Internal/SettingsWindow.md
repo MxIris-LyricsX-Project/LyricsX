@@ -21,10 +21,35 @@ LyricsX/Settings/
 ├── SettingsPageIdentifier.swift            # the page ids, in sidebar order
 ├── SystemTranslationLanguageDownloader.swift  # System Translation's download prompt (macOS 26), kept in the Translation page's tree
 ├── NowPlayingApplication.swift             # an app's name and icon, for the two sheets that list apps
-├── Pages/                                  # one SwiftUI view per page, plus AppleMusicTokenStatusView
+├── Pages/                                  # one SwiftUI view per page: the sidebar style's layout of the controls
 ├── Sheets/                                 # AITranslationSettingsSheet, NowPlayingApplicationsSheet, PlaybackRouteLyricsOffsetsSheet
-└── Controls/FontPickerButton.swift         # "name - size" button driving the system font panel
+└── Controls/                               # the shared controls both window styles lay out (table below)
 ```
+
+带状态、带规则、要按时机存储或会弹出表的控件放在 `Controls/`，与排布无关，页面只负责排布：
+
+| 控件 | 装着什么 |
+|---|---|
+| `FontPickerButton` | 「字体名 - 字号」按钮与系统字体面板的接线 |
+| `LyricsSavingLocationPicker` | 保存位置菜单、「Other…」的文件夹面板与书签、Finder 按钮、`BookmarkResolutionCache` |
+| `GlobalLyricsOffsetEditor` | 全局偏移输入框（`GlobalLyricsOffsetField`）与「Per Player & Output…」表 |
+| `InterfaceLanguagePicker` | 界面语言菜单与 `SelectedLanguage` / `AppleLanguages` 的写入 |
+| `DesktopLyricsFontFallbackRow` | 回退字体说明与移除按钮，列表为空时不显示 |
+| `MenuBarKaraokeColorRow` | 卡拉OK颜色与「Use Accent Color」（`MenuBarKaraokeProgressPolicy`），标签随取色器一起变灰 |
+| `ConflictCheckedShortcutRecorder` | 一个录制器加重复拦截；10 项的名字与标签是 `SettingsShortcutActions.all` |
+| `LyricsSourceOrderingModePicker` | 三个排序模式单选钮，连带写旧的 `LyricsSourcePriorityEnabled` |
+| `LyricsSourceListEditor` | 源列表的拖拽排序与逐行开关 |
+| `FilterKeywordListEditor` | 关键词列表、+ / − / Reset、改完即存（`FilterKeywordList`） |
+| `LyricsSourceTokenTextField` | Musixmatch 与 Apple Music 令牌框（钥匙串，`LyricsSourceTokenField`） |
+| `TranslationSettingsControls` | `DisplayLanguageField`、`EnginePicker`（含「Configure…」表）、`TargetLanguageField`、`StatusRow`，共用 `TranslationSettingsPageModel` |
+| `AppleMusicSettingsControls` | `NameRecoveryToggle`（`AppleMusicNameRecoverySwitch`）、`OverrideTextField`（地区与歌词语言，`AppleMusicOverrideField`） |
+| `AppleMusicTokenStatusView` | 令牌框下面的状态行，数据来自排布持有的 `AppleMusicSettingsPageModel` |
+| `NowPlayingApplicationsButton` | 「Customize allows applications」与它的表 |
+| `SearchLyricsPanelLayoutPicker` | 搜索面板布局菜单（`SearchLyricsPanelLayoutChoice`，`UserDefaults`，KVO） |
+
+控件只画控件本身，行的标签由排布给：要标签的控件像 SwiftUI 的 `Picker`、`TextField` 一样收一个 `label` 闭包
+（`InterfaceLanguagePicker { Text("Language (Requires Restart):") }`），侧栏样式照原样显示，要把标签放在别处的排布加 `.labelsHidden()`；
+其余的由排布包一层 `LabeledContent`。只绑一个字段的开关与菜单不抽，各排布各写一行。
 
 `LyricsX/` 是文件系统同步的文件夹，新文件不用改 `project.pbxproj`。
 
@@ -68,28 +93,31 @@ LyricsX/Settings/
    `LyricsTranslationSettingsPolicy` 的 `isSystemTranslationAvailable`），测试才能覆盖低版本。规则只用设置模型的放 `LyricsXSettings/Policies/`，要用 `LyricsXFoundation`
    类型的放 `LyricsXFoundation`；`LyricsXSettings` 不依赖 `LyricsXFoundation`，两边都需要的规则各留一份，由一致性测试锁成一样
    （语言标签、保存位置下标）。视图本身没有自动化测试。
-5. **不在模型里的状态放页面自己的 `@Observable` 模型**：
-   - 留在 `UserDefaults` 的：搜索面板布局（`SearchLyricsPanelLayoutChoice`，KVO 跟着键走，`defaults write` 改了页面也跟着变）、
-     翻译状态行（`TranslationSettingsPageModel`）；界面语言只有通用页一处用，直接放 `@State`，改了写 `SelectedLanguage` 与 `AppleLanguages`。
+5. **不在模型里的状态放 `@Observable` 模型**，由用它的共用控件放在 `@State` 里；几个控件共用的（翻译的
+   `TranslationSettingsPageModel`、Apple Music 令牌检查的 `AppleMusicSettingsPageModel`）由页面持有、传给控件：
+   - 留在 `UserDefaults` 的：搜索面板布局（`SearchLyricsPanelLayoutChoice`，KVO 跟着键走，`defaults write` 改了菜单也跟着变）、
+     翻译状态行（`TranslationSettingsPageModel`）；界面语言直接放 `InterfaceLanguagePicker` 的 `@State`，改了写 `SelectedLanguage` 与 `AppleLanguages`。
    - 钥匙串里的令牌：`LyricsSourceTokenField`（Musixmatch 与 Apple Music 共用），AI 密钥经 `AILyricsTranslationSettingsForm`。
    - 来自 app 服务的：令牌检查（`AppleMusicSettingsPageModel`）、偏移表（`PlaybackRouteLyricsOffsetsSheetModel`）、
      允许的 App 表的名字与图标（`NowPlayingApplicationsSheetModel`）。
    - 文本框正在编辑的文字：全局偏移（`GlobalLyricsOffsetField`）、地区与歌词语言（`AppleMusicOverrideField`）。
-   - **模型的构造器只设初值，不干活。** 页面把模型放在 `@State` 里，SwiftUI 每次生成页面的视图值都会求一遍初值、只留第一次的，
-     所以读钥匙串、读设置或 `UserDefaults`、订阅、建下载器、取 app 的服务都放进 `start()` / `load()`，由页面在 `onAppear` 里调，只做一次。
+   - **模型的构造器只设初值，不干活。** 页面或控件把模型放在 `@State` 里，SwiftUI 每次生成视图值都会求一遍初值、只留第一次的，
+     所以读钥匙串、读设置或 `UserDefaults`、订阅、建下载器、取 app 的服务都放进 `start()` / `load()`，由持有它的视图在 `onAppear` 里调，只做一次。
      存储属性的默认值和构造器一起跑，同样只能是普通的值；要用 app 的服务就写成计算属性（偏移表模型的 `routeController`）。
      用 `onAppear` 而不用 `.task`：它在第一帧之前跑，文本框不会先空一下再填上。`SettingsPageModelStartTests` 读源码锁住这一条：
-     它找出 `LyricsX/Settings/` 里所有放进 `@State` 的类，查每个构造器（含 `init?`、`convenience init`）和每个存储属性的默认值。
+     它找出 `LyricsX/Settings/` 里所有放进 `@State` 的类（声明处给初值的，以及控件按参数经 `State(initialValue:)` 建的），
+     查每个构造器（含 `init?`、`convenience init`）和每个存储属性的默认值。
 6. **页面只写模型，不直接触发副作用。** 开关歌词源要重建歌词管理器、改「跟随播放器启动退出」要注册或注销 Helper 登录项，
    这些由订阅快照的一方做（`AppController` 订阅 `lyricsSourceSwitchChanges`，`AppDelegate` 订阅 `launchAndQuitWithPlayerChanges`），
    所以无论从设置页、状态菜单还是快捷键改，结果都一样。旧页面在页面里直接调用，选「自动」时就漏了注销登录项。
-7. 文本框沿用旧页面的存储时机：回车、失焦、离开页面、关窗时才存（`onSubmit`、`onChange(of:` 焦点`)`、`onDisappear`、
-   `onSettingsWindowClose`），值变了才写。页面把要存的都放进一个 `storePendingEdits()`，`onDisappear` 与 `onSettingsWindowClose`
-   都调它。关窗要单独接：关窗只是把窗口收起来，页面还在，文本框既不失焦也不消失；窗口控制器在窗口将要关闭时先结束编辑
-   （输入法里没确认的字也就进了绑定），再发通知，`onSettingsWindowClose` 在通知发出时同步执行。`SettingsTextFieldStoringTests`
-   读源码逐个文本框锁住这几条：自己的 `onSubmit` 或外层视图（如整个表单）上的一个、带 `@FocusState` 的 `.focused` 与跟着它的
-   `onChange`、页面的 `onDisappear` 与 `onSettingsWindowClose`，以及 `storePendingEdits()` 存了这个框（按它的焦点 case 或绑定的模型认）。
-   过滤词改完即存，不用接回车和失焦，但离开页面与关窗照样调 `storePendingEdits()` 立即写一次：每次改动由 `onChange` 在页面下一次刷新时写，
+7. 文本框沿用旧页面的存储时机：回车、失焦、离开、关窗时才存（`onSubmit`、`onChange(of:` 焦点`)`、`onDisappear`、
+   `onSettingsWindowClose`），值变了才写。**这四个时机都写在文本框所在的共用控件里**，不写在页面上：两种样式排布同一个控件，
+   哪一种都不会漏接。关窗要单独接：关窗只是把窗口收起来，页面还在，文本框既不失焦也不消失；窗口控制器在窗口将要关闭时先结束编辑
+   （输入法里没确认的字也就进了绑定），再发通知，`onSettingsWindowClose` 在通知发出时同步执行。分组表单只创建屏幕上的行，
+   控件所在的行滚出屏幕时 `onDisappear` 也会跑，这时存一次无妨。`SettingsTextFieldStoringTests` 读源码锁住这几条：它扫
+   `LyricsX/Settings/` 下所有文件（弹出表除外），找到每个文本框所在的视图类型，要求回车的动作存的是这个框绑定的模型，
+   且离开、关窗与该类型自己的 `@FocusState` 的变化都跑同一个动作；文本框只许出现在 `Controls/` 里。
+   过滤词改完即存，不用接回车和失焦，但离开与关窗照样立即写一次：每次改动由 `onChange` 在下一次刷新时写，
    关窗时结束编辑交出的字赶不上已经离开屏幕的窗口的刷新。允许的 App 列表在弹出表里，每次改动立即存。
    关窗时页面不消失，所以页面在 `onDisappear` 里做的收尾也要接到 `onSettingsWindowClose`：翻译页两处都停掉 AI 连接测试。
    反过来，窗口再打开时页面也不会再出现一次，`onAppear` 不跑；每次出现都要做的事接到 `onSettingsWindowReopen`：Apple Music 页
@@ -99,7 +127,9 @@ LyricsX/Settings/
 
 ## 弹出表
 
-三张表都从页面用 `.sheet(isPresented:)` 弹出，各自存自己的值。表开着时设置窗口关不掉：关闭按钮与 ⌘W 被窗口模态的表挡住，
+三张表都由打开它的共用控件用 `.sheet(isPresented:)` 弹出（`GlobalLyricsOffsetEditor`、`TranslationSettingsControls.EnginePicker`、
+`NowPlayingApplicationsButton`），保存位置的文件夹面板也由 `LyricsSavingLocationPicker` 弹出，页面自己不弹任何东西
+（`SharedSettingsControlsTests`）。各表自己存自己的值。表开着时设置窗口关不掉：关闭按钮与 ⌘W 被窗口模态的表挡住，
 全局快捷键按 `SettingsWindowToggle` 此时只把窗口带到最前（`SettingsWindowToggleTests`），所以表里的文本框不用接关窗：
 
 - `AITranslationSettingsSheet`（翻译页「Configure…」）：端点、模型、API 密钥、提示词。密钥按端点的主机存钥匙串，换主机后密钥框清空；
@@ -164,13 +194,15 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
   页面经 `onSettingsWindowReopen` 收到。两个 modifier 都订阅通知而不是用 `onReceive`，是为了让动作在通知发出时就做完，
   不等一个已经离开屏幕的窗口下一次刷新。四是全局快捷键走 `toggle()`：窗口上开着表时不关窗口，只带到最前，
   这样「表开着时窗口关不掉」在每条路径上都成立。所有系统版本都走这一个控制器，不用 macOS 26 才有的 `NSHostingSceneRepresentation`。
-- **歌词保存位置的书签每份只解析一次，而且页面从不续期。** 通用页每次刷新都要算保存位置菜单，解析 security-scoped 书签是文件系统操作，
-  所以页面把 `BookmarkResolutionCache.lyricsCustomSavingDirectory()` 放在 `@State` 里，存的书签变了才再解析。这个缓存经
-  `LyricsCustomSavingDirectory.displayedDirectoryURL(resolving:)` 只解析不续期：页面盯着书签，在这里续期会写回书签、页面刷新、
+- **歌词保存位置的书签每份只解析一次，而且界面从不续期。** 保存位置菜单每次刷新都要算，解析 security-scoped 书签是文件系统操作，
+  所以 `LyricsSavingLocationPicker` 把 `BookmarkResolutionCache.lyricsCustomSavingDirectory()` 放在 `@State` 里，存的书签变了才再解析。这个缓存经
+  `LyricsCustomSavingDirectory.displayedDirectoryURL(resolving:)` 只解析不续期：控件盯着书签，在这里续期会写回书签、控件刷新、
   再解析新书签，系统一直报过期时就是一个自己触发的写入循环。续期照旧只发生在读写歌词的地方（`lyricsCustomSavingPath`），
-  续期后的新书签算一次变化，页面再解析一次。选项与旧代码一样只有 `.withSecurityScope`（`LyricsCustomSavingDirectoryTests`）。
+  续期后的新书签算一次变化，控件再解析一次。选项与旧代码一样只有 `.withSecurityScope`（`LyricsCustomSavingDirectoryTests`）。
 - **Apple Music 名称恢复开关全窗口共用一个 `AppleMusicNameRecoverySwitch`。** 开关显示存着的设置，只在等 MusicKit 授权时显示用户拨到的值；
   离开页面再回来时，新页面接着显示那次请求，请求结束后显示存下的结果；最后一次拨动算数，不论是在哪一个页面上拨的。
+- **共用控件抽出来，页面只排布。** 两种窗口样式（侧栏与经典工具栏）排同一套控件：设置的读写、联动规则、存储时机和弹出表都只有一份，
+  换一种排布不会漏掉哪一条。控件不知道自己在哪种样式里，标签由排布给。
 - **页面放 app target，规则放包里。** 页面大量依赖 app 的服务（令牌检查、翻译状态、歌词管理器重建、MusicKit、登录项、MediaRemote），
   放进包要再造一层注入接口；规则放包里才有测试。
 - **两个可编辑列表是表单里独立的 bordered `List`，不是表单的行。** 表单的行没有拖拽可接（辅助功能树里它只是一个滚动区），
@@ -214,10 +246,11 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
   页面规则的测试按规则命名（`PreferredPlayerPolicyTests`、`FilterKeywordListTests`、`ShortcutConflictPolicyTests`、`GeneralSettingsPageTests`、
   `MenuBarKaraokeProgressPolicyTests`、`AppleMusicLyricsWindowSwitchPolicyTests`、`LyricsSourceListTests`、`LyricsTranslationSettingsPolicyTests`、
   `AILyricsTranslationSettingsFormTests`、`BookmarkResolutionCacheTests`……），另有 `SettingsLocalizationTests`、`OldSettingsWindowRemovalTests`、
-  `SettingsSubscriptionTests`、`SettingsTextFieldStoringTests`、`SettingsPageModelStartTests`、`TranslationSettingsPageTests`。
+  `SettingsSubscriptionTests`、`SettingsTextFieldStoringTests`、`SharedSettingsControlsTests`、`SettingsPageModelStartTests`、`TranslationSettingsPageTests`。
 - 页面、`AppDelegate`、`AppController` 在 app target 里，它们把设置接到哪里由读源码的测试锁住（`ApplicationSource`）：状态菜单两个勾选
   各读写哪项设置、开关歌词源后重建歌词管理器、Helper 登录项跟着设置注册、排序模式连带写旧的勾选键与从它播种、
-  搜索面板布局写进 `UserDefaults`、歌词窗口页按规则禁用 Apple Music 风格窗口、文本框在回车失焦离页关窗时存、模型构造器与默认值不干活、
+  搜索面板布局写进 `UserDefaults`、歌词窗口页按规则禁用 Apple Music 风格窗口、文本框只在共用控件里且在回车失焦离开关窗时存、
+  弹出表与文件夹面板只由共用控件弹出、模型构造器与默认值不干活、
   系统翻译下载器挂在表单外层、通用页按不续期的书签缓存解析保存目录、Apple Music 页显示存着的名称恢复设置并在窗口再打开时重查令牌、
   关窗停掉翻译页的连接测试、快捷键开着表时不关窗口。`ApplicationSource.text(of:)` 读 Swift 文件时一律去掉注释，只写在注释里的接线不算数；
   找函数按完整函数名，数括号时跳过注释和字符串；视图表达式把尾随闭包（含 `} label: {`）和链在视图上的 modifier 分开，
