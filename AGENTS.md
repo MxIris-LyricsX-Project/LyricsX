@@ -67,7 +67,7 @@ The app uses a **Combine-driven reactive architecture** with shared singletons:
 - **`Component/`** — Core singletons: `AppController` (central lyrics search/management hub), `AppDelegate`, `SelectedPlayer` (player adapter). `AppController` listens for track changes via Combine publishers, runs async lyrics searches (`AsyncSequence`), and distributes results to display layers.
 - **`Controller/`** — Display controllers: `KaraokeLyricsController` (desktop karaoke overlay), `MenuBarLyricsController` (menu bar text), `TouchBarLyricsController`
 - **`LyricsHUD/`** — Floating lyrics panel (`LyricsHUDViewController`)
-- **`Settings/`** — The settings window: SwiftUI pages on UIFoundation's `SettingsWindowController` (`LyricsXSettingsWindowController`); see `Documentations/Internal/SettingsWindow.md`
+- **`Settings/`** — The settings window: SwiftUI pages on UIFoundation's `SettingsWindowController` (`LyricsXSettingsWindowController`), in two styles the user picks — the sidebar's ten pages (`Pages/`) or the old window's six toolbar tabs (`ClassicPanes/`) — that lay out the same shared controls (`Controls/`); a setting added to one style goes into the other too. See `Documentations/Internal/SettingsWindow.md`
 - **`View/`** — Custom views: `KaraokeLabel`, `KaraokeLyricsView`, `ScrollLyricsView`
 - **`Utility/`** — Global constants (`Global.swift`), extensions, Combine utilities (`CXExtensions/`)
 

@@ -5,6 +5,8 @@ Lyrics translation is an opt-in feature that fills in translations for the lyric
 - **System Translation** translates on this Mac with the system's Translation framework. It needs macOS 26 or later, costs nothing, and sends nothing anywhere.
 - **AI (OpenAI-compatible)** sends lines to an OpenAI-compatible chat-completions endpoint you configure.
 
+The Settings paths on this page are those of the sidebar style of the Settings window. In the classic toolbar style, which Settings window style on the General page switches to, every translation setting is in the Lyrics translation box on the Lab tab.
+
 One engine runs at a time. Both translate into the target language set on the same page, zh-Hans when the field is left blank, and only lines without a translation in that language are translated; a translation that names no language counts as one. The target language is separate from the display language set on the same page: the target language decides which language is generated, while the display language decides which of the translations a file carries is shown in the desktop lyrics, the Apple Music-style window, the widget, and the iTunes export, and in the lyrics window when it is Chinese. Leaving the display language blank shows the translation that covers the most lines, ties going to the language code that sorts first; a line without that translation falls back to one that names no language.
 
 Translations are saved with the lyrics. Lyrics embedded in a track, or read from a file beside it while writing back to that file is off, are saved to the lyrics library instead, and the translations are read back from that copy the next time the track plays, so those lines are not translated again.

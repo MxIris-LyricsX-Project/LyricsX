@@ -336,7 +336,7 @@
 | `LyricsXPackage/Tests/LyricsXSettingsTests/SettingsWindowStyleSourceTests.swift` | 新增 | 读源码的守卫：`AppDelegate` 随样式重建窗口；两种样式显示的设置字段一样 | 接线与两套界面不走样 | 16、C3 |
 | `LyricsX/Supporting Files/Localizable.xcstrings`、`LyricsXSettingsTests/Fixtures/SettingsTranslationLocales.json` | 修改 | 经典样式独有文案与搬来的译文；冻结清单重录 | 本地化 | 22 |
 | `/tmp` 下的一次性迁移脚本 | 新增，不入库 | 从 `0de42b3b` 的 `Preferences.xcstrings` 取经典样式独有文案的译文 | 本地化 | 22 |
-| `Documentations/Internal/SettingsWindow.md`、`SettingsStorage.md`、`CLAUDE.md`、`README.md` | 修改 | 两种样式、经典 6 页、切换与启动参数、手工检查清单；新字段 | 文档随改动同步 | 23 |
+| `Documentations/Internal/SettingsWindow.md`、`SettingsStorage.md`、`PreferenceWindowSizing.md`、`CLAUDE.md`、`AGENTS.md`、`README.md`、`Documentations/LyricsTranslation.md`、`Glossary.md`、`Documentations/README.md` | 修改 | 两种样式、经典 6 页、切换与启动参数、手工检查清单；新字段；经典样式下翻译设置在 Lab | 文档随改动同步 | 23 |
 
 ## 架构图
 
@@ -931,11 +931,12 @@ C3. **检查点：经典样式 6 页齐了**（完成，截图待补） —— �
    - 证据：用户看过并批准后运行脚本：dry-run 报 5 个键 × 14 种语言共 70 条、冲突 14 处（目录原样保留）、11 个键无旧译文，`--write` 后目录只增不删；
      冻结清单重录 +108 行、0 删除，另冻结 `ClassicOnlyTranslationLocales.json`。MacBook：`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（185 + 362 个），Debug 构建成功，
      产物 `ja.lproj` 里 Display=表示、Shortcut=ショートカット、`classicSettings.lyricsSource`=取得元。锁屏没截图，构建在 `/tmp/claude-0006/step22-after/`。要你看：以日语打开经典 Lab 页
-23. **文档** —— 步骤 23 的行
+23. **文档**（完成） —— 步骤 23 的行
    - 依赖：步骤 22
    - 行为：settingsWindowNoteDescribesBothStyles；manualChecklistCoversTheClassicStyle
    - 验收：文档里提到的类型、文件、启动参数逐个 `rg` 能在代码里找到
-   - 证据：
+   - 证据：文档改动行里的 234 个反引号名字逐个 `rg` / `find`：208 个直接命中代码，其余 26 个是测试名、命名模式、提交号或有意提到的外部名称，都已核对；
+     `SettingsWindow.md` 手工检查清单加「两种样式」4 条、「经典样式」12 条
 
 C4. **检查点：两种样式整体** —— 依赖：步骤 22、23
    - 验收：Debug 与 Release 构建、`LyricsXSettingsTests|LyricsXFoundationTests` 退出码 0；两种样式各页截图；

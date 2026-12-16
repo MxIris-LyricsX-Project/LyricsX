@@ -7,6 +7,7 @@
 
 设置窗口和状态菜单能改的 66 个偏好，从 `UserDefaults` 搬进了包模块 `LyricsXSettings` 的模型 `Settings`
 （UIFoundation 的 `PersistentSettings`），存成一个 JSON 文件。升级后第一次启动自动迁移，用户看不到变化。
+此后新加的字段不经迁移、只有默认值，目前只有一个：设置窗口样式 `general.settingsWindowStyle`（0006 加的）。
 设置窗口的页面直接读写这个模型，见[设置窗口](SettingsWindow.md)。
 
 不在这次范围里的：数据表、运行状态、旧键、系统的键、隐藏开关，都留在 `UserDefaults`（见下文「什么留在 `UserDefaults`」）。
@@ -134,11 +135,15 @@ UIFoundation 从 0.54.0 起，读不出时会暂停保存、直到 `resumeSaving
    （漏了的分支照样编码，但只改它时永远不触发保存）、`SettingsSnapshot` 的字段与初始化、`SettingsAccess.apply(_:)`。
 3. 不要在 `Global.swift` 声明 GenericID 键，也不要往 `UserDefaults.plist` 或 `registerUserDefaults()` 里加默认值；
    `movedKeysAreDeclaredOnlyInLyricsXSettings` 与 `registeredDefaultsCoverOnlyKeptKeys` 只管迁走的键，新键得靠自觉。
-4. 要在设置窗口里改它，在对应的页面加控件、把判断规则写进 `LyricsXSettings` 并测试、文案加进 `Localizable.xcstrings`，
-   见[设置窗口](SettingsWindow.md)「怎么写一页」。`LegacySettingsKey.all` 只列从 `UserDefaults` 迁来的键，新字段不加。
+4. 要在设置窗口里改它，两种样式的页面都要加控件（`bothStylesShowTheSameSettings` 会提醒）、把判断规则写进 `LyricsXSettings` 并测试、
+   文案加进 `Localizable.xcstrings`，见[设置窗口](SettingsWindow.md)「怎么写一页」。`LegacySettingsKey.all` 只列从 `UserDefaults` 迁来的键，新字段不加。
 5. 测试里有几处按「迁走的 66 个」写死：`theLegacyKeyTableCoversEveryFieldOnce` 数字段总数，`eachLegacyKeyIsTheOneGlobalSwiftDeclared`
-   在冻结的旧声明清单里找每个字段。新字段不属于迁移，给这几处加一份「迁移之后新增的字段」名单，不要改冻结清单。
-6. 后台要读的，经 `\.settingsSnapshot`；主线程读写经 `\.settings`。
+   在冻结的旧声明清单里找每个字段，`everyRegisteredKeyHasAFieldDefault` 数默认值表。新字段不属于迁移：把它的 `branch.field`
+   加进 `LegacySettingsKeyTests.swift` 的 `fieldsAddedAfterTheSettingsMigration`（`theLegacyKeyTableCoversEveryFieldOnce` 先减掉这份名单再数），
+   不要改冻结清单；它的默认值另写测试（如 `settingsWindowStyleDefaultsToSidebar`）。
+6. 枚举字段要读得出不认识的值：新版本加了一个 case、写进文件后降级，旧版本读到它不该让整份设置读不出。字段的 `@Default` 已把解码失败退回默认值，
+   类型自己的 `init(from:)` 也把未知值读成默认值，在别处解码才不抛错（`SettingsWindowStyle` 照此写，`anUnknownStyleReadsAsSidebar` 锁住）。
+7. 后台要读的，经 `\.settingsSnapshot`；主线程读写经 `\.settings`。
 
 ## 验证
 
