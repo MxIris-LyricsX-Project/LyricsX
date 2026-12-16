@@ -922,3 +922,12 @@ Finder 的文件名（`LyricsStoragePolicyTests` 里有回归测试）。下面�
 两处盲区写在守卫的注释里，构造不出现存的漏报。
 
 **若理由失效**：页面里出现 `Binding(get:set:)` 绑定的设置，或某个共用控件的经典外观单独显示设置字段时，扩守卫的识别规则。
+
+### 经典页滚动容器的守卫不管链在后面的 modifier —— 不修（第三轮审查）
+
+**发现内容**：`everyClassicPaneScrollsWhenTheScreenIsTooShort` 只查每个经典页的 `body` 返回 `ClassicSettingsPaneScrollView`，
+链在它后面的 `.fixedSize(horizontal: false, vertical: true)` 或固定的 `.frame(height:)` 照样放行；那样小屏幕上内容又会被裁掉。
+
+**裁决：不修。** 现有 6 页都没有这类写法，构造不出现存的漏报；给守卫加 modifier 白名单要随每个新 modifier 改测试，收益很小。
+
+**若理由失效**：某个经典页需要在滚动容器外加限制高度的 modifier 时，把守卫改成只放行已知的 modifier。

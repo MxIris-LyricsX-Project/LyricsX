@@ -113,8 +113,8 @@ func everySidebarPageHasAClassicPane(page: SettingsPageIdentifier, pane: Classic
     #expect(SettingsWindowPageMapping.classicPane(holding: page) == pane)
 }
 
-/// A classic pane switched back to the sidebar opens the first sidebar page
-/// it holds the settings of.
+/// A classic pane switched back to the sidebar opens the sidebar page named
+/// after it (Lab opens Lab), or Desktop Lyrics for Display.
 @Test(arguments: [
     (ClassicSettingsPaneIdentifier.general, SettingsPageIdentifier.general),
     (.display, .desktopLyrics),

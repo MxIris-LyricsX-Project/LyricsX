@@ -25,7 +25,9 @@ public enum SettingsWindowPageMapping {
     }
 
     /// The sidebar page a classic pane opens on when the style switches back:
-    /// the first of the pages whose settings it holds.
+    /// the page named after it — Lab opens the Lab page, although it also
+    /// holds the Menu Bar, Translation and Apple Music settings — or, for
+    /// Display, the first of the two pages it was split into.
     public static func sidebarPage(for pane: ClassicSettingsPaneIdentifier) -> SettingsPageIdentifier {
         switch pane {
         case .general:
