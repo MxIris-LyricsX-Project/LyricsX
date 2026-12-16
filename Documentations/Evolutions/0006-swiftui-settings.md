@@ -315,7 +315,8 @@
 | UIFoundation 仓库 | 打 tag | 在含 0047 的 main 提交上打 `0.54.0` | 工具栏样式还没发版 | 14 |
 | `LyricsXPackage/Package.swift`、`LyricsX.xcodeproj/project.pbxproj`（UIFoundation 包引用）、两份 `Package.resolved`（工程与父仓库 workspace） | 修改 | UIFoundation 改 `from: "0.54.0"`，只动 UIFoundation 一行 | 用上工具栏样式 | 14 |
 | `LyricsX/Settings/Controls/*`（新增 `LyricsSavingLocationPicker`、`GlobalLyricsOffsetEditor`、`InterfaceLanguagePicker`、`DesktopLyricsFontFallbackRow`、`MenuBarKaraokeColorRow`、`ConflictCheckedShortcutRecorder`、`LyricsSourceOrderingModePicker`、`LyricsSourceListEditor`、`FilterKeywordListEditor`、`LyricsSourceTokenTextField`、`TranslationSettingsControls`、`AppleMusicSettingsControls`、`NowPlayingApplicationsButton`、`SearchLyricsPanelLayoutPicker`；`AppleMusicTokenStatusView` 从 `Pages/` 挪来） | 新增 | 从 10 页里抽出的共用控件，各自带存储时机与弹出表；经典样式才用的外观（列表的经典样式、行号列）在用到它的第 19、20 步再加 | 两种样式共用一份逻辑 | 15 |
-| `LyricsX/Settings/Controls/FontPickerButton.swift` | 修改 | 加一种「只读字体框」外观 | 经典样式的字体框 | 18 |
+| `LyricsX/Settings/Controls/FontPickerButton.swift` | 修改 | 加一种「只读字体框」外观（`NSTextField` 包装，右端嵌按钮） | 经典样式的字体框 | 18 |
+| `LyricsX/Settings/Controls/DesktopLyricsFontPicker.swift` | 新增 | 桌面歌词字体与回退列表规则，两种样式共用 | 规则只调用一处 | 18 |
 | `LyricsX/Settings/Pages/*` | 修改 | 改用共用控件，外观与行为不变 | 同上 | 15 |
 | `LyricsXPackage/Tests/LyricsXSettingsTests/SettingsTextFieldStoringTests.swift` | 修改 | 逐个控件检查存储时机，覆盖两种样式 | 存储时机随控件走 | 15 |
 | `LyricsXPackage/Sources/LyricsXSettings/SettingsWindowStyle.swift` · `SettingsWindowStyle`、`Settings+Branches.swift` · `General.settingsWindowStyle`、`SettingsSnapshot.swift` · `settingsWindowStyleChanges` | 新增 / 修改 | 样式设置、宽容的解码、变化的 publisher | 新设置 | 16 |
@@ -680,6 +681,7 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
 | `GlobalLyricsOffsetEditor` | 全局偏移输入框（`GlobalLyricsOffsetField`）与「Per Player & Output…」表 |
 | `InterfaceLanguagePicker` | 界面语言菜单与 `SelectedLanguage` / `AppleLanguages` 的写入 |
 | `FontPickerButton(style:)` | 现有字体按钮，加 `.field` 外观（只读字体框，右端嵌按钮） |
+| `DesktopLyricsFontPicker(style:)` | 桌面歌词的字体按钮或字体框，换字体时把旧字体推进回退列表（`DesktopLyricsFontFallbackPolicy`） |
 | `DesktopLyricsFontFallbackRow` | 回退字体说明与移除按钮，列表为空时不显示 |
 | `MenuBarKaraokeColorRow` | 卡拉OK颜色与「Use Accent Color」（`MenuBarKaraokeProgressPolicy`） |
 | `ConflictCheckedShortcutRecorder` | 一个录制器加重复拦截；10 项的名字与标签放一张共用的表 |
@@ -884,11 +886,13 @@ C2. **检查点：整体**（完成） —— 依赖：步骤 12、13
    - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（168 + 362 个），`choosingAPlayerIconSelectsItsRadioButton`（读源码守卫）实现前变红；
      经典 general 页以英文后台启动，窗口宽与侧栏样式同比例（锁屏下量到的尺寸都是实际的约 0.9 倍），日志无约束冲突。MacBook 锁屏没截图，构建在 `/tmp/claude-0006/step17-after/`。
      要你看：与 1.10.0 的 General 页并排——盒子里图标在上、单选钮在下，行序、两条分隔线、三段说明；点图标选中单选钮，选 Auto 后「Auto launch & quit」变灰并关掉
-18. **经典显示页** —— 步骤 18 的行
+18. **经典显示页**（完成，截图待补） —— 步骤 18 的行
    - 依赖：步骤 16
    - 行为：classicDisplayPaneHasKaraokeAndWindowTabs；fontFieldOpensTheFontPanel
    - 验收：构建退出码 0；两个子标签各截一张，对照旧窗口的清单；要你看：字体框打开字体面板、换字体后桌面歌词跟着变
-   - 证据：
+   - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（172 + 362 个），两条行为测试与两条一致性守卫实现前变红；
+     经典 display 页以英文后台启动，标题 Display、日志无约束冲突。MacBook 锁屏没截图，构建在 `/tmp/claude-0006/step18-after/`。
+     要你看：Karaoke 与 Window 两个子标签的排布；字体框的按钮打开字体面板，换字体后桌面歌词跟着变、旧字体进 Font Fallback 行
 19. **经典快捷键页与过滤页** —— 步骤 19 的行
    - 依赖：步骤 16
    - 行为：classicShortcutPaneListsTenRecorders；classicFilterPaneEditsTheSameKeywords
@@ -1029,3 +1033,4 @@ C4. **检查点：两种样式整体** —— 依赖：步骤 22、23
 | 2026-12-16 | 第 16 步：经典样式切页时页面的 `onDisappear` / `onAppear` 照常触发，存文字不改由 navigator 驱动；加 `SettingsWindowPageMapping.page(named:)` 给启动参数解析两种 id | 实测见提议方案「两种窗口样式」。 |
 | 2026-12-16 | 第 16 步：`SettingsWindowStyle` 留着自定义解码 | MetaCodable 的 `@Default` 在字段上已把解码失败退回默认，类型自己的解码让它在别处解码也不抛错。 |
 | 2026-12-16 | 第 17 步：播放器单选钮用 `RadioButton`（AppKit 单选钮的 SwiftUI 包装） | `Picker(.radioGroup)` 摆不出图标在单选钮上方的样子。 |
+| 2026-12-16 | 第 18 步：换字体时推回退列表的规则收进共用的 `DesktopLyricsFontPicker`；「Karaoke」「Window」的译文照旧窗口目录取（简体「逐行」与繁体「卡拉OK」不一致，照搬） | 规则只调用一处；第 22 步搬旧译文时不冲突。 |

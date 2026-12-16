@@ -4914,6 +4914,23 @@
         }
       }
     },
+    "Karaoke" : {
+      "comment" : "Classic settings window, Display pane: tab with the desktop lyrics' settings.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "卡拉OK"
+          }
+        }
+      }
+    },
     "Kept in the Keychain and bound to this endpoint's host, so changing the host means saving the key again." : {
       "comment" : "Help text under the AI translation API-key setting.",
       "localizations" : {
@@ -11095,6 +11112,23 @@
         }
       }
     },
+    "Show Fonts" : {
+      "comment" : "Help and accessibility label of the button at the end of the classic settings window's font field, which opens the font panel.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示字体"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示字體"
+          }
+        }
+      }
+    },
     "Show in Finder" : {
       "comment" : "General settings page: help text of the button that opens the folder lyrics are saved in.",
       "localizations" : {
@@ -14752,6 +14786,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 QQ 音樂、網易雲音樂、酷狗音樂或「音樂」裡播放時，來自同一家的歌詞加 0.1 分。"
+          }
+        }
+      }
+    },
+    "Window" : {
+      "comment" : "Classic settings window, Display pane: tab with the lyrics window's settings.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗口"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "視窗"
           }
         }
       }

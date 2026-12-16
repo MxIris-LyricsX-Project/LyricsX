@@ -6,7 +6,7 @@ import UIFoundationSettingsUI
 /// and fallback font, their four colours, and when they hide.
 ///
 /// It holds what the old Display pane's Karaoke tab held. Changing the font
-/// makes the old one the fallback (`DesktopLyricsFontFallbackPolicy`), which
+/// makes the old one the fallback (`DesktopLyricsFontPicker`), which
 /// `DesktopLyricsFontFallbackRow` shows and removes, and the colours go
 /// through `Binding<ArchivedColor>.color`, which reads and writes them without
 /// loss; both are tested in `LyricsXSettingsTests`.
@@ -34,16 +34,7 @@ struct DesktopLyricsSettingsPage: View {
 
             Section {
                 LabeledContent("Font:") {
-                    FontPickerButton(
-                        fontName: $desktopLyrics.desktopLyricsFontName,
-                        fontSize: $desktopLyrics.desktopLyricsFontSize
-                    ) { oldFont, newFont in
-                        desktopLyrics.desktopLyricsFontNameFallback = DesktopLyricsFontFallbackPolicy.fallbackFontNames(
-                            desktopLyrics.desktopLyricsFontNameFallback,
-                            afterChangingFrom: oldFont,
-                            to: newFont
-                        )
-                    }
+                    DesktopLyricsFontPicker()
                 }
                 DesktopLyricsFontFallbackRow()
             }
