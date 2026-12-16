@@ -112,8 +112,9 @@
 再照「没有文件」那样从 `UserDefaults` 迁移并保存——那里是升级前的值，比默认值更接近用户的设置。不弹窗，只记日志；
 改名失败也只记日志，照样迁移保存。
 
-UIFoundation 0.53.1 读不出时不暂停保存，所以这里不调 `resumeSaving()`。它的下一个版本读不出时会暂停保存、直到 `resumeSaving()`：
-依赖越过 0.53.1 时要在这里补上这一句，否则之后再也不写盘。`anUnreadableFileIsMovedAsideAndTheOldValuesMigrated` 会在漏掉时变红。
+UIFoundation 从 0.54.0 起，读不出时会暂停保存、直到 `resumeSaving()`，免得默认值写在读不出的数据上面。
+`SettingsAccess.load` 在把文件挪开之后调 `resumeSaving()`（改名失败也调，照样迁移保存），否则之后再也不写盘。
+`anUnreadableFileIsMovedAsideAndTheOldValuesMigrated` 会在漏掉时变红。
 
 字段缺了不算读不出：分支用 MetaCodable 的 `@Default`，缺键的旧文件照样解码，缺的字段取默认值。
 

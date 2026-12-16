@@ -844,12 +844,14 @@ C2. **检查点：整体**（完成） —— 依赖：步骤 12、13
 与 Debug 版的设置互不影响）没有打开指定设置页的启动参数，切页要点击，所以只截得到它的 General 页——启动后再 `open` 一次，
 `applicationShouldHandleReopen` 会打开偏好设置窗口；其余 5 页对照前期调研的逐控件清单与 `0de42b3b` 的 storyboard，并列进「要你看」。
 
-14. **UIFoundation 发 0.54.0，依赖跟上** —— 步骤 14 的行
+14. **UIFoundation 发 0.54.0，依赖跟上**（完成） —— 步骤 14 的行
    - 依赖：无
    - 行为：settingsConfigurationTakesTheToolbarStyle（能编译即证明）；searchPanelToolbarsStillWork（0.54.0 改了工具栏自动保存）
    - 验收：UIFoundation 在含 0047 的 main 提交上打 `0.54.0` 并推送（照它自己的发版规矩）；两份 `Package.resolved` 的 diff 只有 UIFoundation 一行；
      Debug 构建与 `LyricsXSettingsTests|LyricsXFoundationTests` 退出码 0；`ToolbarSearchFieldProbes` 通过
-   - 证据：
+   - 证据（MacBook）：UIFoundation `0.54.0` 已推送；工程、父仓库 workspace 两份 `Package.resolved` 只动 UIFoundation 两行，`-resolvePackageDependencies` 后不变；Debug 构建 `BUILD SUCCEEDED`；
+     `LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（153 + 362 个），`ToolbarSearchFieldProbes` → 退出码 0。`anUnreadableFileIsMovedAsideAndTheOldValuesMigrated` 只升依赖时变红，补 `resumeSaving()` 后通过；
+     `SettingsConfiguration(style: .toolbar)` 在 MacBook 上 `swiftc -typecheck` 通过（换成不存在的样式名时报错），长期由第 16 步的使用覆盖
 15. **共用控件抽出来，侧栏样式不变** —— 步骤 15 的行
    - 依赖：步骤 14
    - 行为：sidebarPagesLookAsBefore；textFieldControlsStoreWhenEditingEnds（守卫改为逐个控件，旧写法下删掉任一时机会变红）；
@@ -1008,3 +1010,4 @@ C4. **检查点：两种样式整体** —— 依赖：步骤 22、23
 | 2026-12-16 | 用户批准加经典样式的修订，从第 14 步接着实现 | 状态仍是 In Progress，功能分支不变。 |
 | 2026-12-16 | 可选工序（经典样式）：每步交给 subagent、照提案跑验收并写证据；UIFoundation 0.54.0 现在就发 | 8 步加 2 个检查点，一个会话装不下；经典页能和 1.10.0 的旧窗口截图对照。现在发版，LyricsX 直接依赖 `from: "0.54.0"`，不用临时钉提交再改回。 |
 | 2026-12-16 | 旧窗口的对照截图只做 General 页，其余 5 页对照清单并列进「要你看」 | 1.10.0 没有打开指定设置页的启动参数，切页要点击，而本次不做交互式界面操作。 |
+| 2026-12-16 | 第 14 步：`SettingsAccess.load` 读不出设置文件时，挪开旧文件后调 `store.resumeSaving()` | UIFoundation 0.54.0 读不出存储时会暂停保存，不恢复就再也不写盘；0036 的注释与 `SettingsStorage.md` 早已写明越过 0.53.1 要补这一句。 |
