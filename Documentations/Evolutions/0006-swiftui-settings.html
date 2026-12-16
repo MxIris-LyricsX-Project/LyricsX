@@ -277,7 +277,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
     <path class="arrow" d="M 320 132 L 320 156"/>
     <rect class="box-changed" x="20" y="156" width="600" height="46" rx="6"/><text x="30" y="175">settingsSnapshot.settingsWindowStyleChanges</text><text class="caption" x="30" y="192">dropFirst + removeDuplicates</text>
     <path class="arrow" d="M 320 202 L 320 226"/>
-    <rect class="box-added" x="20" y="226" width="600" height="228" rx="6"/><text x="30" y="245">AppDelegate.rebuildSettingsWindow(for:)</text><text class="caption" x="30" y="262">next main-queue turn</text>
+    <rect class="box-added" x="20" y="226" width="600" height="228" rx="6"/><text x="30" y="245">AppDelegate.rebuildSettingsWindow(style:)</text><text class="caption" x="30" y="262">next main-queue turn</text>
     <text x="40" y="292">page = old.currentPage</text><text class="caption" x="40" y="308">a pane maps back to its sidebar page</text>
     <text x="40" y="338">old.close()</text><text class="caption" x="40" y="354">editing ends, pages store what is typed</text>
     <text x="40" y="384">settingsWindowController =</text><text x="40" y="400">  LyricsXSettingsWindowController(style: .toolbar)</text>
@@ -390,7 +390,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 +       TabView   &quot;Karaoke&quot;: Grid Toggle × 3 · &quot;Disable lyrics when:&quot; Toggle × 3 · Divider · FontPickerButton(.field) · DesktopLyricsFontFallbackRow · HStack 4 × (ColorPicker · Text)
 +                 &quot;Window&quot;:  Grid FontPickerButton(.field) · ColorPicker &quot;Text:&quot; · ColorPicker &quot;Highlight:&quot;
 +     SettingsPage &quot;shortcut&quot; ClassicShortcutSettingsPane    Grid 10 × (Text label · ConflictCheckedShortcutRecorder)
-+     SettingsPage &quot;filter&quot;   ClassicFilterSettingsPane      @Setting(\.filter); Toggle · Text × 2 · FilterKeywordListEditor(.classic) · Button &quot;Reset&quot;
++     SettingsPage &quot;filter&quot;   ClassicFilterSettingsPane      @Setting(\.filter); Toggle · Text · FilterKeywordListEditor(style: .classic) (+ / − below, Reset at the bottom right)
 +     SettingsPage &quot;lab&quot;      ClassicLabSettingsPane         ScrollView · Grid (see the wireframe) · GroupBox × 2 · SystemTranslationLanguageDownloader in the background
 +     SettingsPage &quot;source&quot;   ClassicSourceSettingsPane      @Setting(\.lyricsSources); Picker(.radioGroup) · Text · LyricsSourceListEditor(showsPriorityColumn: true) · Toggle + caption</code></pre>
 </section>
@@ -450,10 +450,13 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <tr><td><code>Documentations/README.md</code>、<code>Documentations/Evolutions/README.md</code></td><td>修改</td><td>登记</td><td>索引</td><td>13</td></tr>
 <tr><td>UIFoundation 仓库</td><td>打 tag</td><td>在含 0047 的 main 提交上打 <code>0.54.0</code></td><td>工具栏样式还没发版</td><td>14</td></tr>
 <tr><td><code>LyricsXPackage/Package.swift</code>、<code>LyricsX.xcodeproj/project.pbxproj</code>（UIFoundation 包引用）、两份 <code>Package.resolved</code>（工程与父仓库 workspace）</td><td>修改</td><td>UIFoundation 改 <code>from: &quot;0.54.0&quot;</code>，只动 UIFoundation 一行</td><td>用上工具栏样式</td><td>14</td></tr>
-<tr><td><code>LyricsX/Settings/Controls/*</code>（新增 <code>LyricsSavingLocationPicker</code>、<code>GlobalLyricsOffsetEditor</code>、<code>InterfaceLanguagePicker</code>、<code>DesktopLyricsFontFallbackRow</code>、<code>MenuBarKaraokeColorRow</code>、<code>ConflictCheckedShortcutRecorder</code>、<code>LyricsSourceListEditor</code>、<code>FilterKeywordListEditor</code>、<code>LyricsSourceTokenTextField</code>、<code>TranslationSettingsControls</code>、<code>AppleMusicSettingsControls</code>、<code>NowPlayingApplicationsButton</code>、<code>SearchLyricsPanelLayoutPicker</code>）</td><td>新增</td><td>从 10 页里抽出的共用控件，各自带存储时机与弹出表</td><td>两种样式共用一份逻辑</td><td>15</td></tr>
-<tr><td><code>LyricsX/Settings/Controls/FontPickerButton.swift</code></td><td>修改</td><td>加一种「只读字体框」外观</td><td>经典样式的字体框</td><td>15</td></tr>
+<tr><td><code>LyricsXPackage/Sources/LyricsXSettings/SettingsAccess.swift</code></td><td>修改</td><td>读不出设置文件时挪开旧文件后调 <code>store.resumeSaving()</code></td><td>0.54.0 读不出存储时会暂停保存</td><td>14</td></tr>
+<tr><td><code>LyricsX/Settings/Controls/*</code>（新增 <code>LyricsSavingLocationPicker</code>、<code>GlobalLyricsOffsetEditor</code>、<code>InterfaceLanguagePicker</code>、<code>DesktopLyricsFontFallbackRow</code>、<code>MenuBarKaraokeColorRow</code>、<code>ConflictCheckedShortcutRecorder</code>、<code>LyricsSourceOrderingModePicker</code>、<code>LyricsSourceListEditor</code>、<code>FilterKeywordListEditor</code>、<code>LyricsSourceTokenTextField</code>、<code>TranslationSettingsControls</code>、<code>AppleMusicSettingsControls</code>、<code>NowPlayingApplicationsButton</code>、<code>SearchLyricsPanelLayoutPicker</code>；<code>AppleMusicTokenStatusView</code> 从 <code>Pages/</code> 挪来）</td><td>新增</td><td>从 10 页里抽出的共用控件，各自带存储时机与弹出表；经典样式才用的外观（列表的经典样式、行号列）在用到它的第 19、20 步再加</td><td>两种样式共用一份逻辑</td><td>15</td></tr>
+<tr><td><code>LyricsX/Settings/Controls/FontPickerButton.swift</code></td><td>修改</td><td>加一种「只读字体框」外观（<code>NSTextField</code> 包装，右端嵌按钮）</td><td>经典样式的字体框</td><td>18</td></tr>
+<tr><td><code>LyricsX/Settings/Controls/DesktopLyricsFontPicker.swift</code></td><td>新增</td><td>桌面歌词字体与回退列表规则，两种样式共用</td><td>规则只调用一处</td><td>18</td></tr>
 <tr><td><code>LyricsX/Settings/Pages/*</code></td><td>修改</td><td>改用共用控件，外观与行为不变</td><td>同上</td><td>15</td></tr>
 <tr><td><code>LyricsXPackage/Tests/LyricsXSettingsTests/SettingsTextFieldStoringTests.swift</code></td><td>修改</td><td>逐个控件检查存储时机，覆盖两种样式</td><td>存储时机随控件走</td><td>15</td></tr>
+<tr><td><code>LyricsXPackage/Tests/LyricsXSettingsTests/SharedSettingsControlsTests.swift</code>；<code>SettingsPageModelStartTests</code>、<code>GeneralSettingsPageTests</code>、<code>LabSettingsPageTests</code>、<code>TranslationSettingsPageTests</code>、<code>AppleMusicSettingsPageTests</code>、<code>AppleMusicNameRecoveryPolicyTests</code>、<code>LyricsSourceOrderingModeLegacyKeyTests</code></td><td>新增 / 修改</td><td>共用控件自带弹出表与存储时机的守卫；读源码的守卫改读控件所在的文件</td><td>控件搬了家</td><td>15</td></tr>
 <tr><td><code>LyricsXPackage/Sources/LyricsXSettings/SettingsWindowStyle.swift</code> · <code>SettingsWindowStyle</code>、<code>Settings+Branches.swift</code> · <code>General.settingsWindowStyle</code>、<code>SettingsSnapshot.swift</code> · <code>settingsWindowStyleChanges</code></td><td>新增 / 修改</td><td>样式设置、宽容的解码、变化的 publisher</td><td>新设置</td><td>16</td></tr>
 <tr><td><code>LyricsX/Settings/SettingsPageIdentifier.swift</code> → <code>LyricsXPackage/Sources/LyricsXSettings/SettingsPageIdentifier.swift</code> · <code>SettingsPageIdentifier</code>、<code>ClassicSettingsPaneIdentifier</code>、<code>Policies/SettingsWindowPageMapping.swift</code></td><td>移动 / 新增</td><td>两套页 id 与双向对应</td><td>切换后停在对应页，可测</td><td>16</td></tr>
 <tr><td><code>LyricsXPackage/Tests/LyricsXSettingsTests/SettingsWindowStyleTests.swift</code>、<code>LegacySettingsKeyTests.swift</code> 等按字段数写死的测试</td><td>新增 / 修改</td><td>默认值、未知值、对应表；「迁移之后新增的字段」名单加上 <code>settingsWindowStyle</code></td><td>可测</td><td>16</td></tr>
@@ -465,11 +468,16 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <tr><td><code>LyricsX/Settings/ClassicPanes/ClassicShortcutSettingsPane.swift</code>、<code>ClassicFilterSettingsPane.swift</code></td><td>新增</td><td>经典快捷键页与过滤页</td><td>经典样式</td><td>16、19</td></tr>
 <tr><td><code>LyricsX/Settings/ClassicPanes/ClassicSourceSettingsPane.swift</code></td><td>新增</td><td>经典歌词源页（带表头的两列源表）</td><td>经典样式</td><td>16、20</td></tr>
 <tr><td><code>LyricsX/Settings/ClassicPanes/ClassicLabSettingsPane.swift</code></td><td>新增</td><td>经典实验室页（两个分组盒子、封顶滚动）</td><td>经典样式</td><td>16、21</td></tr>
-<tr><td><code>LyricsX/Settings/Controls/RadioButton.swift</code></td><td>新增（按需）</td><td><code>NSViewRepresentable</code> 包单选钮，<code>Picker</code> 摆不出图标在上的样子时才加</td><td>播放器盒子</td><td>17</td></tr>
+<tr><td><code>LyricsX/Settings/Controls/RadioButton.swift</code></td><td>新增</td><td><code>NSViewRepresentable</code> 包单选钮，6 个共用一个选中值</td><td>播放器盒子：<code>Picker</code> 摆不出图标在上的样子</td><td>17</td></tr>
+<tr><td><code>LyricsX/Settings/ClassicSettingsPaneScrollView.swift</code>、<code>LyricsX/Settings/Controls/ButtonActionTarget.swift</code></td><td>新增</td><td>6 个经典页共用的滚动容器；字体框按钮与单选钮共用的 target</td><td>小屏幕上经典页要能滚；去掉重复的类</td><td>自审</td></tr>
+<tr><td><code>LyricsX/Settings/LyricsXSettingsWindowController.swift</code> · <code>SettingsWindowNotificationAction</code></td><td>修改</td><td>页面只响应自己所在窗口的控制器发的关窗、重开通知（页面背后的 <code>SettingsWindowAnchor</code> 取到窗口）</td><td>样式切换后旧窗口的页不再写回过时内容</td><td>自审</td></tr>
+<tr><td><code>LyricsX/Utility/Extension.swift</code> · <code>MusicPlayerName.preferredPlayerTitle</code></td><td>修改</td><td>播放器品牌名，两种样式的通用页共用</td><td>一处定义</td><td>17</td></tr>
 <tr><td><code>LyricsXPackage/Tests/LyricsXSettingsTests/SettingsWindowStyleSourceTests.swift</code></td><td>新增</td><td>读源码的守卫：<code>AppDelegate</code> 随样式重建窗口；两种样式显示的设置字段一样</td><td>接线与两套界面不走样</td><td>16、C3</td></tr>
+<tr><td><code>LyricsXPackage/Tests/LyricsXSettingsTests/Classic{General,Display,Shortcut,Filter,Source,Lab}SettingsPaneTests.swift</code></td><td>新增</td><td>每个经典页一份读源码的守卫：行序、共用控件与规则只有一份</td><td>经典页不走样</td><td>17–21</td></tr>
 <tr><td><code>LyricsX/Supporting Files/Localizable.xcstrings</code>、<code>LyricsXSettingsTests/Fixtures/SettingsTranslationLocales.json</code></td><td>修改</td><td>经典样式独有文案与搬来的译文；冻结清单重录</td><td>本地化</td><td>22</td></tr>
+<tr><td><code>LyricsXPackage/Tests/LyricsXSettingsTests/SettingsLocalizationTests.swift</code>、<code>Fixtures/ClassicOnlyTranslationLocales.json</code></td><td>修改 / 新增</td><td>扫描范围覆盖经典页与显式键；经典独有文案的旧译文冻结清单（取自旧窗口，不重录）</td><td>本地化可测</td><td>22</td></tr>
 <tr><td><code>/tmp</code> 下的一次性迁移脚本</td><td>新增，不入库</td><td>从 <code>0de42b3b</code> 的 <code>Preferences.xcstrings</code> 取经典样式独有文案的译文</td><td>本地化</td><td>22</td></tr>
-<tr><td><code>Documentations/Internal/SettingsWindow.md</code>、<code>SettingsStorage.md</code>、<code>CLAUDE.md</code>、<code>README.md</code></td><td>修改</td><td>两种样式、经典 6 页、切换与启动参数、手工检查清单；新字段</td><td>文档随改动同步</td><td>23</td></tr>
+<tr><td><code>Documentations/Internal/SettingsWindow.md</code>、<code>SettingsStorage.md</code>、<code>PreferenceWindowSizing.md</code>、<code>CLAUDE.md</code>、<code>AGENTS.md</code>、<code>README.md</code>、<code>Documentations/LyricsTranslation.md</code>、<code>Glossary.md</code>、<code>Documentations/README.md</code></td><td>修改</td><td>两种样式、经典 6 页、切换与启动参数、手工检查清单；新字段；经典样式下翻译设置在 Lab</td><td>文档随改动同步</td><td>23</td></tr>
 </tbody></table></div>
 </section>
 
@@ -504,15 +512,15 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 </li><li><strong>经典样式的 6 页</strong>：顺序、标签、图标、分组、行的次序与文字照旧窗口（逐控件的清单见前期调研），用 SwiftUI 重建：
 <ul><li>两列的页（General、Shortcut、Lab 和两个盒子）用 <code>Grid</code>：左列 <code>gridColumnAlignment(.trailing)</code> 的标签，右列控件，列宽照旧； 整行复选框与说明文字放在右列；分隔线是跨两列的 <code>Divider</code>。分组盒子用 <code>GroupBox</code>。不用 <code>Form(.columns)</code>：它定不了列宽。
 </li><li>Display 页里套一个 <code>TabView</code>（Karaoke / Window），在工具栏样式的页里它落成 <code>NSTabView</code> 的顶部标签，与旧窗口一样。
-</li><li>General 顶部的播放器盒子：6 列「图标按钮 + 单选钮」横排，点图标等于选它。先用 <code>Picker(.radioGroup)</code> 加 <code>horizontalRadioGroupLayout()</code>， 图标摆不到单选钮上方时，改用 <code>NSViewRepresentable</code> 包 <code>NSButton(radioButtonWithTitle:target:action:)</code>，6 个共用一个选中值。
+</li><li>General 顶部的播放器盒子：6 列「图标按钮 + 单选钮」横排，点图标等于选它。先用 <code>Picker(.radioGroup)</code> 加 <code>horizontalRadioGroupLayout()</code>， <code>Picker</code> 总把圆钮画在每项标签前端、各项间距也定不了，图标摆不到单选钮上方，所以用 <code>RadioButton</code>（<code>NSViewRepresentable</code> 包 <code>NSButton(radioButtonWithTitle:target:action:)</code>），6 个共用 <code>$general.preferredPlayerChoice</code>。
 </li><li>字体框照旧画成只读文本框、右端嵌字体面板按钮：<code>FontPickerButton</code> 加一种外观，字体面板的接线不变。颜色井照旧横排、下面各一个标签。
-</li><li>Lab 页内容在 <code>ScrollView</code> 里，高度封顶 782 pt（旧窗口量不到 General 页时的回退值），超出在页里滚动。
+</li><li>6 页的内容都放在一个共用的滚动容器里：UIFoundation 把页高封顶在屏幕可见高度减 100 pt，超出时指望页面自己滚，而 <code>Grid</code> 不会滚， 小屏幕上 General 页底部的样式菜单会被裁掉。内容放得下时不滚、窗口照旧按内容高度伸缩；Lab 页另外封顶 782 pt（旧窗口量不到 General 页时的回退值），超出在页里滚动。
 </li><li>工具栏图标沿用旧的 6 个符号；<code>textformat</code> 用固定成英文的符号图片（<code>.image</code>），免得中文界面画成「格式」。
 </li></ul>
 </li><li><strong>两种样式共用一套规则与控件</strong>：
 <ul><li>设置的读写、联动规则、弹出表、页面模型都只有一份。带状态、带规则或要按时机存储的控件从现在的 10 页里抽成与排布无关的共用视图 （放 <code>LyricsX/Settings/Controls/</code>，清单见详细设计），两种样式都用它们；只绑一个字段的开关与菜单，两种样式各写一行。
 </li><li>文本框的存储时机（回车、失焦、离开页面、关窗）随共用控件走，不再写在页面的 <code>storePendingEdits()</code> 里， <code>SettingsTextFieldStoringTests</code> 相应改为逐个控件检查。
-</li><li>经典样式切走的页会保留视图，再切回来时 <code>onAppear</code> 会再跑：页面模型的 <code>start()</code> 已经能重复调用（都先判断是否已启动）， <code>load()</code> 每次出现都重读，与旧窗口每次出现都刷新一致。切页时 <code>onDisappear</code> 是否照常触发要在第 16 步实测，结论写进实测结果； 不触发的话，离开页面时存文字改由 <code>SettingsNavigator.currentPageID</code> 的变化驱动。
+</li><li>经典样式切走的页会保留视图，再切回来时 <code>onAppear</code> 会再跑：页面模型的 <code>start()</code> 已经能重复调用（都先判断是否已启动）， 文本框模型的 <code>load()</code> 只读一次（<code>guard storedText == nil</code>），切回来不重读：这几个值在设置窗口之外没有写入者。切页时 <code>onDisappear</code> 是否照常触发要在第 16 步实测，结论写进实测结果； 实测（第 16 步）：切走的页照常跑 <code>onDisappear</code>，切回来 <code>onAppear</code> 再跑一次（新页的 <code>onAppear</code> 先于旧页的 <code>onDisappear</code> 约 3 ms）； 关窗再开时两者都不跑，与侧栏样式一样靠 <code>onSettingsWindowClose</code> / <code>onSettingsWindowReopen</code>。
 </li><li>新守卫：两种样式显示的设置字段要一样多，侧栏样式里加了一项，经典样式里没加就变红。
 </li></ul>
 </li></ul>
@@ -538,7 +546,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <ul><li>设置文案全部进 app 现有的 <code>Localizable.xcstrings</code>，以英文原文作键，不另开字符串表（另开的话每个字面量都要写 <code>tableName:</code>，漏一个就显示键名）。
 </li><li>现有译文用一次性脚本搬过去：<code>Preferences.xcstrings</code> 按对象 ID 存的有效条目先经 storyboard 换成英文原文，再按原文合并到新键； <code>Localizable.xcstrings</code> 里已有的设置键保留。18 个语言区都保留；过期条目丢掉；冲突的几组列出来由用户裁决。<strong>脚本写好先给用户看，用户同意再跑</strong>。
 </li><li>新增或改了措辞的文案（页标题、Section 标题、搬家后改短的说明）只补简繁中文。
-</li><li>经典样式：同一个控件两种样式用同一个英文键，一份译文；只在旧排布里出现的文字（分组与行标签、子标签名、颜色井标签、表头、Lab 顶部说明） 用旧窗口的英文原文作键，译文从 <code>0de42b3b</code> 的 <code>Preferences.xcstrings</code> 按第 11 步同样的办法搬过来（一次性脚本，<strong>先给用户看再跑</strong>）。 旧窗口的拼写错误「Hightlight:」不复原，用第 11 步已改好的「Highlight:」；快捷键标签用 Settings 措辞，与侧栏样式一致。 新增的「Settings window style:」「Sidebar」「Toolbar」只补简繁中文。
+</li><li>经典样式：同一个控件两种样式用同一个英文键，一份译文；只在旧排布里出现的文字（分组与行标签、子标签名、颜色井标签、表头、Lab 顶部说明） 用旧窗口的英文原文作键，译文从 <code>0de42b3b</code> 的 <code>Preferences.xcstrings</code> 按第 11 步同样的办法搬过来（一次性脚本，<strong>先给用户看再跑</strong>）。 旧窗口的拼写错误「Hightlight:」不复原，用第 11 步已改好的「Highlight:」；快捷键标签用 Settings 措辞，与侧栏样式一致。 新增的「Settings window style:」「Sidebar」「Toolbar」只补简繁中文。经典 Source 页的标题与表头用显式键 <code>classicSettings.lyricsSource</code>（英文默认值 &quot;Source&quot;）， 照旧窗口译作「歌词源 / 歌詞來源」：已有的「Source」键是搜索面板的列名、译作「来源」，同一个英文键只能有一种译文。
 </li></ul>
 <h3>收尾清理</h3>
 <ul><li>删掉 <code>Preferences.storyboard</code>、<code>mul.lproj/Preferences.xcstrings</code>、<code>LyricsX/Preferences/</code> 里的视图控制器、<code>FontSelectTextField</code>、 <code>AlphaColorWell</code>。
@@ -671,6 +679,8 @@ public enum SettingsWindowPageMapping {
     public static func classicPane(holding page: SettingsPageIdentifier) -&gt; ClassicSettingsPaneIdentifier
     /// The sidebar page a classic pane opens on when the style switches back.
     public static func sidebarPage(for pane: ClassicSettingsPaneIdentifier) -&gt; SettingsPageIdentifier
+    /// A sidebar page or classic pane id, as `-LyricsXOpenSettingsPage` takes it, read as the sidebar page.
+    public static func page(named identifier: String) -&gt; SettingsPageIdentifier?
 }
 
 // LyricsX/Settings/LyricsXSettingsWindowController.swift
@@ -695,9 +705,11 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
 <tr><td><code>GlobalLyricsOffsetEditor</code></td><td>全局偏移输入框（<code>GlobalLyricsOffsetField</code>）与「Per Player &amp; Output…」表</td></tr>
 <tr><td><code>InterfaceLanguagePicker</code></td><td>界面语言菜单与 <code>SelectedLanguage</code> / <code>AppleLanguages</code> 的写入</td></tr>
 <tr><td><code>FontPickerButton(style:)</code></td><td>现有字体按钮，加 <code>.field</code> 外观（只读字体框，右端嵌按钮）</td></tr>
+<tr><td><code>DesktopLyricsFontPicker(style:)</code></td><td>桌面歌词的字体按钮或字体框，换字体时把旧字体推进回退列表（<code>DesktopLyricsFontFallbackPolicy</code>）</td></tr>
 <tr><td><code>DesktopLyricsFontFallbackRow</code></td><td>回退字体说明与移除按钮，列表为空时不显示</td></tr>
 <tr><td><code>MenuBarKaraokeColorRow</code></td><td>卡拉OK颜色与「Use Accent Color」（<code>MenuBarKaraokeProgressPolicy</code>）</td></tr>
 <tr><td><code>ConflictCheckedShortcutRecorder</code></td><td>一个录制器加重复拦截；10 项的名字与标签放一张共用的表</td></tr>
+<tr><td><code>LyricsSourceOrderingModePicker</code></td><td>排序模式单选，连带写旧键 <code>LyricsSourcePriorityEnabled</code></td></tr>
 <tr><td><code>LyricsSourceListEditor(showsPriorityColumn:)</code></td><td>源列表的拖拽排序与逐行开关；经典样式带表头与行号列</td></tr>
 <tr><td><code>FilterKeywordListEditor(style:)</code></td><td>关键词列表、+ / −、改完即存（<code>FilterKeywordList</code>）；经典样式无表头、交替底色</td></tr>
 <tr><td><code>LyricsSourceTokenTextField</code></td><td>Musixmatch 与 Apple Music 令牌框（钥匙串）</td></tr>
@@ -756,7 +768,7 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
 </li><li><strong>小实验：SwiftUI 页里能否驱动字体面板</strong> —— 做法：把 <code>NSFontManager.shared.target</code> 指向一个实现 <code>changeFont(_:)</code> 的对象，不经第一响应者， <code>sendAction()</code>；结论：动作能送到指定目标，这正是现在 <code>FontSelectTextField</code> 用的机制（<code>showFontPanel</code> 设 target，<code>changeFont</code> 里 <code>manager.convert</code>）；<code>convert</code> 要用户真在面板里选了才生效，命令行模拟不出来，实现时当「要你看」验收；证据：同一脚本， <code>font: the panel&#x27;s action reaches an explicit target</code> PASS。
 </li></ul>
 <p>以下两条为经典样式而查（2026-12-16）：</p>
-<ul><li><strong>UIFoundation 的工具栏样式</strong>（UIFoundation 提案 0047，<code>Documentations/Evolutions/0047-settings-toolbar-style.md</code>，已合进 main、 <strong>还没有发版 tag</strong>，0.53.1 之后的第一个提交起都不在任何 tag 里）：
+<ul><li><strong>UIFoundation 的工具栏样式</strong>（UIFoundation 提案 0047，<code>Documentations/Evolutions/0047-settings-toolbar-style.md</code>； 调研时只在 main 上，第 14 步发成 <code>0.54.0</code>）：
 <ul><li>开关是 <code>SettingsConfiguration.style</code>（<code>.sidebar</code> 默认 / <code>.toolbar</code>），控制器构造时读一次，之后不变；换样式要重建控制器。
 </li><li><code>SettingsWindowController</code> 的工具栏样式用内部的 <code>SettingsTabViewController : NSTabViewController</code>（<code>tabStyle = .toolbar</code>）， 窗口 <code>toolbarStyle = .preference</code>、不可缩放、没有 <code>.fullSizeContentView</code>；每页一个 <code>NSHostingController</code>，窗口按该页的理想高度伸缩， 顶边不动；窗口标题是当前页的标题。
 </li><li>页宽固定为 <code>contentWidth − sidebarWidth</code>；页高取页面的理想高度，上限是屏幕可见高度减去标题栏与工具栏，超出时在页里滚动。
@@ -899,74 +911,74 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
 <ul><li>验收：Debug 与 Release 构建、<code>LyricsXSettingsTests</code> 退出码 0；10 页截图；要你看：实现说明里的手工检查清单逐项过一遍
 </li><li>证据（MacBook，<code>CODE_SIGNING_ALLOWED=NO</code>）：Debug 与 Release 构建 <code>BUILD SUCCEEDED</code>；<code>LyricsXSettingsTests|LyricsXFoundationTests</code> → 退出码 0（111 + 362 个）。 10 页逐一启动截图：窗口 820×502，各页内容齐全、简体中文，过滤页一屏放下。 要你看：<code>Documentations/Internal/SettingsWindow.md</code> 的 25 条手工检查
 </li></ul>
-</li><li class="checkpoint step-intro"><p>以下为经典样式（工具栏）的步骤。构建、测试与截图照前面各步在 MacBook 上做；旧窗口的对照截图用 1.10.0 正式版 （<code>com.JH.LyricsX</code>，与 Debug 版的设置互不影响），只在 MacBook 上跑。</p>
-</li><li value="14"><strong>UIFoundation 发 0.54.0，依赖跟上</strong> —— 步骤 14 的行
+</li><li class="checkpoint step-intro"><p>以下为经典样式（工具栏）的步骤。构建、测试与截图照前面各步在 MacBook 上做。旧窗口的对照：1.10.0 正式版（<code>com.JH.LyricsX</code>， 与 Debug 版的设置互不影响）没有打开指定设置页的启动参数，切页要点击，所以只截得到它的 General 页——启动后再 <code>open</code> 一次， <code>applicationShouldHandleReopen</code> 会打开偏好设置窗口；其余 5 页对照前期调研的逐控件清单与 <code>0de42b3b</code> 的 storyboard，并列进「要你看」。</p>
+</li><li value="14"><strong>UIFoundation 发 0.54.0，依赖跟上</strong>（完成） —— 步骤 14 的行
 <ul><li>依赖：无
 </li><li>行为：settingsConfigurationTakesTheToolbarStyle（能编译即证明）；searchPanelToolbarsStillWork（0.54.0 改了工具栏自动保存）
 </li><li>验收：UIFoundation 在含 0047 的 main 提交上打 <code>0.54.0</code> 并推送（照它自己的发版规矩）；两份 <code>Package.resolved</code> 的 diff 只有 UIFoundation 一行； Debug 构建与 <code>LyricsXSettingsTests|LyricsXFoundationTests</code> 退出码 0；<code>ToolbarSearchFieldProbes</code> 通过
-</li><li>证据：
+</li><li>证据（MacBook）：UIFoundation <code>0.54.0</code> 已推送；工程、父仓库 workspace 两份 <code>Package.resolved</code> 只动 UIFoundation 两行，<code>-resolvePackageDependencies</code> 后不变；Debug 构建 <code>BUILD SUCCEEDED</code>； <code>LyricsXSettingsTests|LyricsXFoundationTests</code> → 退出码 0（153 + 362 个），<code>ToolbarSearchFieldProbes</code> → 退出码 0。<code>anUnreadableFileIsMovedAsideAndTheOldValuesMigrated</code> 只升依赖时变红，补 <code>resumeSaving()</code> 后通过； <code>SettingsConfiguration(style: .toolbar)</code> 在 MacBook 上 <code>swiftc -typecheck</code> 通过（换成不存在的样式名时报错），长期由第 16 步的使用覆盖
 </li></ul>
-</li><li value="15"><strong>共用控件抽出来，侧栏样式不变</strong> —— 步骤 15 的行
+</li><li value="15"><strong>共用控件抽出来，侧栏样式不变</strong>（完成，截图对比待补） —— 步骤 15 的行
 <ul><li>依赖：步骤 14
 </li><li>行为：sidebarPagesLookAsBefore；textFieldControlsStoreWhenEditingEnds（守卫改为逐个控件，旧写法下删掉任一时机会变红）； sharedControlsOwnTheirSheets
 </li><li>验收：10 页以 <code>-LyricsXOpenSettingsPage</code> 截图，与第 15 步之前的截图逐张对比没有差别；<code>LyricsXSettingsTests</code> 退出码 0
-</li><li>证据：
+</li><li>证据（MacBook）：Debug 构建 <code>BUILD SUCCEEDED</code>；<code>LyricsXSettingsTests|LyricsXFoundationTests</code> → 退出码 0（155 + 362 个）；新守卫在旧代码上 4 个全红， 逐个删掉控件的存储时机（回车、离开、关窗、焦点）守卫都变红。10 页前后截图对比没做：MacBook 锁屏；改动前后的构建已存在 MacBook 的 <code>/tmp/claude-0006/step15-before/</code>、<code>step15-after/</code>，解锁后补。要你看：侧栏 10 页与改动前一样
 </li></ul>
-</li><li value="16"><strong>样式设置与切换，经典样式先放 6 个空壳页</strong> —— 步骤 16 的行
+</li><li value="16"><strong>样式设置与切换，经典样式先放 6 个空壳页</strong>（完成，截图待补） —— 步骤 16 的行
 <ul><li>依赖：步骤 15
 </li><li>行为：settingsWindowStyleDefaultsToSidebar；aFileWithoutTheStyleReadsAsSidebar；anUnknownStyleReadsAsSidebar； everySidebarPageHasAClassicPane；everyClassicPaneLeadsBackToASidebarPage；aPaneMappedBackAndForthStaysTheSame； appDelegateRebuildsTheSettingsWindowWhenTheStyleChanges；debugLaunchArgumentPicksTheStyle
 </li><li>验收：<code>LyricsXSettingsTests</code> 退出码 0、上述测试在通过列表里；<code>-LyricsXSettingsWindowStyle toolbar -LyricsXOpenSettingsPage display</code> 截图 → 工具栏 6 个标签、标题「Display」、Display 选中；临时日志确认经典样式切页时页面的 <code>onAppear</code> / <code>onDisappear</code> 各在什么时候跑（结论写进实测结果， 必要时按「两种窗口样式」一节改用 navigator 驱动）；要你看：在通用页切换样式，窗口按新样式重开并停在通用页
-</li><li>证据：
+</li><li>证据（MacBook）：Debug 构建 <code>BUILD SUCCEEDED</code>；<code>LyricsXSettingsTests|LyricsXFoundationTests</code> → 退出码 0（167 + 362 个），读源码守卫与字段数测试在旧代码上变红； 经典样式启动 <code>display</code> 的日志：标题 Display、选中 display；临时定时器切页与写样式（测完已删）→ 切页跑 <code>onDisappear</code> / <code>onAppear</code>，改样式后旧窗口撤下、新窗口停在 shortcuts。 MacBook 锁屏没截图，构建存在 <code>/tmp/claude-0006/step16-after/</code>。要你看：工具栏 6 个标签、中文下 Display 图标是「Aa」、在通用页切换样式
 </li></ul>
-</li><li value="17"><strong>经典通用页</strong> —— 步骤 17 的行
+</li><li value="17"><strong>经典通用页</strong>（完成，截图待补） —— 步骤 17 的行
 <ul><li>依赖：步骤 16
 </li><li>行为：classicGeneralPaneShowsTheOldLayout；choosingAPlayerIconSelectsItsRadioButton
 </li><li>验收：构建退出码 0；经典 general 页与 1.10.0 的 General 页同语言截图并排，分组、行序、文字一致；要你看：点播放器图标选中对应单选钮
-</li><li>证据：
+</li><li>证据（MacBook）：Debug 构建 <code>BUILD SUCCEEDED</code>；<code>LyricsXSettingsTests|LyricsXFoundationTests</code> → 退出码 0（168 + 362 个），<code>choosingAPlayerIconSelectsItsRadioButton</code>（读源码守卫）实现前变红； 经典 general 页以英文后台启动，窗口宽与侧栏样式同比例（锁屏下量到的尺寸都是实际的约 0.9 倍），日志无约束冲突。MacBook 锁屏没截图，构建在 <code>/tmp/claude-0006/step17-after/</code>。 要你看：与 1.10.0 的 General 页并排——盒子里图标在上、单选钮在下，行序、两条分隔线、三段说明；点图标选中单选钮，选 Auto 后「Auto launch &amp; quit」变灰并关掉
 </li></ul>
-</li><li value="18"><strong>经典显示页</strong> —— 步骤 18 的行
+</li><li value="18"><strong>经典显示页</strong>（完成，截图待补） —— 步骤 18 的行
 <ul><li>依赖：步骤 16
 </li><li>行为：classicDisplayPaneHasKaraokeAndWindowTabs；fontFieldOpensTheFontPanel
-</li><li>验收：构建退出码 0；两个子标签各截一张与 1.10.0 并排；要你看：字体框打开字体面板、换字体后桌面歌词跟着变
-</li><li>证据：
+</li><li>验收：构建退出码 0；两个子标签各截一张，对照旧窗口的清单；要你看：字体框打开字体面板、换字体后桌面歌词跟着变
+</li><li>证据（MacBook）：Debug 构建 <code>BUILD SUCCEEDED</code>；<code>LyricsXSettingsTests|LyricsXFoundationTests</code> → 退出码 0（172 + 362 个），两条行为测试与两条一致性守卫实现前变红； 经典 display 页以英文后台启动，标题 Display、日志无约束冲突。MacBook 锁屏没截图，构建在 <code>/tmp/claude-0006/step18-after/</code>。 要你看：Karaoke 与 Window 两个子标签的排布；字体框的按钮打开字体面板，换字体后桌面歌词跟着变、旧字体进 Font Fallback 行
 </li></ul>
-</li><li value="19"><strong>经典快捷键页与过滤页</strong> —— 步骤 19 的行
+</li><li value="19"><strong>经典快捷键页与过滤页</strong>（完成，截图待补） —— 步骤 19 的行
 <ul><li>依赖：步骤 16
 </li><li>行为：classicShortcutPaneListsTenRecorders；classicFilterPaneEditsTheSameKeywords
-</li><li>验收：构建退出码 0；两页各截一张与 1.10.0 并排；要你看：快捷键重复照样被拒，过滤词在一种样式里改、另一种样式里看到
-</li><li>证据：
+</li><li>验收：构建退出码 0；两页各截一张，对照旧窗口的清单；要你看：快捷键重复照样被拒，过滤词在一种样式里改、另一种样式里看到
+</li><li>证据（MacBook）：Debug 构建 <code>BUILD SUCCEEDED</code>；<code>LyricsXSettingsTests|LyricsXFoundationTests</code> → 退出码 0（174 + 362 个），两条读源码守卫实现前变红； 两页以英文后台启动，标题 Shortcut、Filter，按锁屏 0.9 倍换算内容高约 376 / 406（旧窗口 376 / 408），日志无约束冲突。构建在 <code>/tmp/claude-0006/step19-after/</code>。 要你看：快捷键页 10 行与重复被拒；过滤页的说明、无表头交替底色列表、+ / − 与 Reset 的位置；一种样式里改过滤词，另一种样式里看到
 </li></ul>
-</li><li value="20"><strong>经典歌词源页</strong> —— 步骤 20 的行
+</li><li value="20"><strong>经典歌词源页</strong>（完成，截图待补） —— 步骤 20 的行
 <ul><li>依赖：步骤 16
 </li><li>行为：classicSourcePaneShowsPriorityNumbers；dragIsDisabledOutsideSourceOrderModes
-</li><li>验收：构建退出码 0；截图与 1.10.0 并排；要你看：拖拽排序、切排序模式后行号变灰且拖不动
-</li><li>证据：
+</li><li>验收：构建退出码 0；截图对照旧窗口的清单；要你看：拖拽排序、切排序模式后行号变灰且拖不动
+</li><li>证据（MacBook）：Debug 构建 <code>BUILD SUCCEEDED</code>；<code>LyricsXSettingsTests|LyricsXFoundationTests</code> → 退出码 0（177 + 362 个），三条读源码守卫实现前变红； 以英文后台启动 source 页，标题 Source，按锁屏 0.9 倍换算内容高约 413（旧窗口 408），日志无约束冲突。构建在 <code>/tmp/claude-0006/step20-after/</code>。 要你看：表头 Priority / Source 与下面两列对齐、行号与交替底色；换排序模式后行号变灰且拖不动、开关仍能点；侧栏歌词源页外观不变
 </li></ul>
-</li><li value="21"><strong>经典实验室页</strong> —— 步骤 21 的行
+</li><li value="21"><strong>经典实验室页</strong>（完成，截图待补） —— 步骤 21 的行
 <ul><li>依赖：步骤 16
 </li><li>行为：classicLabPaneScrollsPastTheCap；translationDownloaderIsMountedOnTheClassicLabPane
-</li><li>验收：构建退出码 0；顶部与滚到底各截一张与 1.10.0 并排；日志里有下载器挂上的那一条； 要你看：「Download…」弹系统下载框，令牌状态行与「Check Again」，「Configure…」表
-</li><li>证据：
+</li><li>验收：构建退出码 0；顶部与滚到底各截一张，对照旧窗口的清单；日志里有下载器挂上的那一条； 要你看：「Download…」弹系统下载框，令牌状态行与「Check Again」，「Configure…」表
+</li><li>证据（MacBook）：Debug 构建 <code>BUILD SUCCEEDED</code>；<code>LyricsXSettingsTests|LyricsXFoundationTests</code> → 退出码 0（182 + 362 个），四条经典 Lab 守卫实现前变红； 以英文后台启动 lab 页，日志（<code>log stream --level debug</code>）有「The System Translation language downloader is in the page&#x27;s view tree.」，窗口高在 782 封顶处。构建在 <code>/tmp/claude-0006/step21-after/</code>。 要你看：顶部说明与行序、卡拉OK颜色行的缩进、滚到底的两个盒子；「Download…」弹系统下载框、令牌状态行与「Check Again」、「Configure…」表
 </li></ul>
-</li><li class="checkpoint">C3. <strong>检查点：经典样式 6 页齐了</strong> —— 依赖：步骤 17–21
+</li><li class="checkpoint">C3. <strong>检查点：经典样式 6 页齐了</strong>（完成，截图待补） —— 依赖：步骤 17–21
 <ul><li>验收：<code>bothStylesShowTheSameSettings</code> 守卫通过；6 页英文与简体中文各截一张；要你看：两种样式下改同一项，另一种样式里看到的值一致
-</li><li>证据：
+</li><li>证据（MacBook）：<code>bothStylesShowTheSameSettings</code> → 通过（经典 Lab 页还是空壳时它报出 Lab 的那些项、变红）；<code>LyricsXSettingsTests|LyricsXFoundationTests</code> → 退出码 0（182 + 362 个）； 6 页都以英文后台启动过，标题对、日志无约束冲突。MacBook 14:02 仍锁屏，6 页截图未做。要你看：两种样式下改同一项，另一种样式里看到的值一致
 </li></ul>
-</li><li value="22"><strong>经典样式的本地化</strong> —— 步骤 22 的行
+</li><li value="22"><strong>经典样式的本地化</strong>（完成，截图待补） —— 步骤 22 的行
 <ul><li>依赖：C3
 </li><li>行为：everyClassicPaneStringHasAnEnglishSourceKey（<code>SettingsLocalizationTests</code> 读 <code>ClassicPanes/</code> 与 <code>Controls/</code>）； classicOnlyStringsCarryTheOldTranslations
-</li><li>验收：脚本与报告先给用户看，同意后再跑；报告 → 搬入条数、冲突、缺失；冻结清单重录后读 fixture 的 diff，只有新增的行； 以日语打开经典 Lab 页截图
-</li><li>证据：
+</li><li>验收：脚本与报告先给用户看，同意后再跑；报告 → 搬入条数、冲突、缺失；冻结清单重录后读 fixture 的 diff，只有新增的行； 以日语打开经典 Display 与 Source 页截图（经典独有的文案在这两页）
+</li><li>证据：用户看过并批准后运行脚本：dry-run 报 5 个键 × 14 种语言共 70 条、冲突 14 处（目录原样保留）、11 个键无旧译文，<code>--write</code> 后目录只增不删； 冻结清单重录 +108 行、0 删除，另冻结 <code>ClassicOnlyTranslationLocales.json</code>。MacBook：<code>LyricsXSettingsTests|LyricsXFoundationTests</code> → 退出码 0（185 + 362 个），Debug 构建成功， 产物 <code>ja.lproj</code> 里 Display=表示、Shortcut=ショートカット、<code>classicSettings.lyricsSource</code>=取得元。锁屏没截图，构建在 <code>/tmp/claude-0006/step22-after/</code>。要你看：以日语打开经典 Display 与 Source 页
 </li></ul>
-</li><li value="23"><strong>文档</strong> —— 步骤 23 的行
+</li><li value="23"><strong>文档</strong>（完成） —— 步骤 23 的行
 <ul><li>依赖：步骤 22
 </li><li>行为：settingsWindowNoteDescribesBothStyles；manualChecklistCoversTheClassicStyle
 </li><li>验收：文档里提到的类型、文件、启动参数逐个 <code>rg</code> 能在代码里找到
-</li><li>证据：
+</li><li>证据：文档改动行里的 234 个反引号名字逐个 <code>rg</code> / <code>find</code>：208 个直接命中代码，其余 26 个是测试名、命名模式、提交号或有意提到的外部名称，都已核对； <code>SettingsWindow.md</code> 手工检查清单加「两种样式」4 条、「经典样式」12 条
 </li></ul>
-</li><li class="checkpoint">C4. <strong>检查点：两种样式整体</strong> —— 依赖：步骤 22、23
+</li><li class="checkpoint">C4. <strong>检查点：两种样式整体</strong>（完成，截图待补） —— 依赖：步骤 22、23
 <ul><li>验收：Debug 与 Release 构建、<code>LyricsXSettingsTests|LyricsXFoundationTests</code> 退出码 0；两种样式各页截图； 要你看：<code>SettingsWindow.md</code> 手工检查清单里经典样式的几条
-</li><li>证据：
+</li><li>证据（MacBook，<code>CODE_SIGNING_ALLOWED=NO</code>）：Debug 与 Release 构建 <code>BUILD SUCCEEDED</code>；<code>LyricsXSettingsTests|LyricsXFoundationTests</code> → 退出码 0（185 + 362 个）。 行为名与测试名不同的：<code>settingsConfigurationTakesTheToolbarStyle</code> 由第 16 步的实际使用与构建覆盖；<code>searchPanelToolbarsStillWork</code> 是 <code>ToolbarSearchFieldProbes</code>； <code>sidebarPagesLookAsBefore</code> 只能截图，待补；文档的两条由第 23 步的名字核对覆盖。MacBook 锁屏，两种样式的截图都待补
 </li></ul>
 </li></ol>
 </section>
@@ -981,7 +993,11 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
 </li><li>整体自审 3 轮（每轮 app 侧与包和文档各一位审查者）：第 1 轮 9 条（修 8 条，1 条后来推翻改修），第 2 轮 14 条全修，第 3 轮 14 条修 11 条、不修 1 条、基线问题 1 条记后续项、1 条由主会话改提案；第 3 轮的修复没有再审。
 </li><li>没做的：界面交互（点击、输入、拖拽、系统面板与弹出框）都要人手，见 <code>Documentations/Internal/SettingsWindow.md</code> 的手工检查清单；macOS 15 以下的禁用状态只有规则测试，没在旧系统上看过。
 </li><li>以上是第 1–13 步（侧栏样式）的结果。2026-12-16 在公司那台的 Debug 与 1.10.0 正式版两份真实配置上重跑 <code>realDefaults</code> 探针（MacBook）： 搬走的 9 个与 16 个键全部 0 不一致。
-</li><li>经典样式（第 14–23 步）：实现后填写。
+</li><li>经典样式（第 14–23 步），最终代码上（MacBook Pro M2 Pro，macOS 27.2.1，Xcode 27.2，<code>CODE_SIGNING_ALLOWED=NO</code>）：Debug 与 Release 构建 <code>BUILD SUCCEEDED</code>， 只有第三方包 TouchBarHelper 的 4 条旧警告；<code>LyricsXSettingsTests</code> 190 个、<code>LyricsXFoundationTests</code> 362 个全部通过（开工前 153 与 362）。
+</li><li>经典样式窗口：6 页都以英文后台启动过，标题与选中页对、日志无约束冲突；锁屏下读到的窗口尺寸约为实际的 0.9 倍（侧栏 739 对 820）， 经典页宽 615，内容高换算后 Display 约 463、Shortcut 约 376、Filter 约 406、Source 约 413（旧窗口 486 / 376 / 408 / 408），Lab 停在 782 封顶处。 套上滚动容器前后 6 页窗口高度不变。经典样式切页时 <code>onDisappear</code> / <code>onAppear</code> 照常触发；样式切换后新窗口停在对应页。
+</li><li>本地化：70 条旧窗口译文搬进目录（5 个键 × 14 种语言），只增不删；经典 Source 页的显式键译文取自旧窗口。
+</li><li>整体自审 3 轮（每轮 app 侧与包和文档各一位审查者）：第 1 轮 10 条（修 5 条、不修 3 条、1 条疑似误报后在第 2 轮改判为修、1 条截图待补）， 第 2 轮 10 条（修 8 条、1 条已裁决条目复审后仍不修、1 条截图待补），第 3 轮 app 侧 clean、包与文档 6 条（文档与注释 4 条已改、1 条不修、网页版重新生成）。 第 3 轮的文档与注释改动没有再审。
+</li><li>没做的：MacBook 从 12:19 起一直锁屏，所有截图（侧栏 10 页改动前后对比、经典 6 页、与 1.10.0 的 General 页并排、日语 Display 与 Source 页） 都没做；锁屏下 SwiftUI 不建 AppKit 视图，「关窗时存下正在编辑的文字」「页面只收自己窗口的通知」也没能在运行时确认，只有读源码的守卫。 各步构建都留在 MacBook 的 <code>/tmp/claude-0006/step&lt;N&gt;-after/</code>，解锁后可补。
 </li></ul>
 </section>
 
@@ -1067,6 +1083,26 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
 <tr><td>2026-12-16</td><td>加经典样式：「通用」里可选回旧窗口的工具栏样式，旧的 6 页用 SwiftUI 重建；新增第 14–23 步与 C3、C4，回到实现</td><td>用户要求保留旧窗口的样式、由用户自己选；UIFoundation 0047 已支持工具栏样式。按用户要求加进本提案，没有另起一份（批准后扩大范围本应另起），落地步骤因此超过 20 个。</td></tr>
 <tr><td>2026-12-16</td><td>经典样式的取舍：默认仍是侧栏；切换即重建窗口；两种样式共用规则、控件与弹出表，只是排布不同；不带回旧窗口的行为</td><td>新样式是本提案的方向，经典样式给习惯旧排布的人；UIFoundation 的样式只在构造时读一次；逻辑只留一份，免得两种样式的行为分叉。</td></tr>
 <tr><td>2026-12-16</td><td>经典页用 <code>Grid</code> 而不用 <code>Form(.columns)</code></td><td>旧窗口两列的列宽是定死的（200 + 354 等），<code>Form(.columns)</code> 定不了列宽。</td></tr>
+<tr><td>2026-12-16</td><td>用户批准加经典样式的修订，从第 14 步接着实现</td><td>状态仍是 In Progress，功能分支不变。</td></tr>
+<tr><td>2026-12-16</td><td>可选工序（经典样式）：每步交给 subagent、照提案跑验收并写证据；UIFoundation 0.54.0 现在就发</td><td>8 步加 2 个检查点，一个会话装不下；经典页能和 1.10.0 的旧窗口截图对照。现在发版，LyricsX 直接依赖 <code>from: &quot;0.54.0&quot;</code>，不用临时钉提交再改回。</td></tr>
+<tr><td>2026-12-16</td><td>旧窗口的对照截图只做 General 页，其余 5 页对照清单并列进「要你看」</td><td>1.10.0 没有打开指定设置页的启动参数，切页要点击，而本次不做交互式界面操作。</td></tr>
+<tr><td>2026-12-16</td><td>第 14 步：<code>SettingsAccess.load</code> 读不出设置文件时，挪开旧文件后调 <code>store.resumeSaving()</code></td><td>UIFoundation 0.54.0 读不出存储时会暂停保存，不恢复就再也不写盘；0036 的注释与 <code>SettingsStorage.md</code> 早已写明越过 0.53.1 要补这一句。</td></tr>
+<tr><td>2026-12-16</td><td>共用控件在第 15 步只按侧栏样式的外观抽出；字体框、过滤词列表与源列表的经典外观挪到用到它们的第 18–20 步</td><td>第 15 步的验收是侧栏样式截图不变，没人用的外观在这一步验不到。</td></tr>
+<tr><td>2026-12-16</td><td>第 15 步：多抽一个 <code>LyricsSourceOrderingModePicker</code>；<code>AppleMusicTokenStatusView</code> 挪进 <code>Controls/</code>；文本框只许写在 <code>Controls/</code> 里，页面不再有 <code>storePendingEdits()</code></td><td>排序模式要连带写旧键，属于带规则的控件；文本框都在控件里，存储时机的守卫才能逐个控件检查。</td></tr>
+<tr><td>2026-12-16</td><td>第 15 步的截图对比推迟到 MacBook 解锁后补，先接着做后面的步骤</td><td>MacBook 锁屏，截不了图；代码与测试已通过，改动前后的构建都留着。</td></tr>
+<tr><td>2026-12-16</td><td>第 16 步：经典样式切页时页面的 <code>onDisappear</code> / <code>onAppear</code> 照常触发，存文字不改由 navigator 驱动；加 <code>SettingsWindowPageMapping.page(named:)</code> 给启动参数解析两种 id</td><td>实测见提议方案「两种窗口样式」。</td></tr>
+<tr><td>2026-12-16</td><td>第 16 步：<code>SettingsWindowStyle</code> 留着自定义解码</td><td>MetaCodable 的 <code>@Default</code> 在字段上已把解码失败退回默认，类型自己的解码让它在别处解码也不抛错。</td></tr>
+<tr><td>2026-12-16</td><td>第 17 步：播放器单选钮用 <code>RadioButton</code>（AppKit 单选钮的 SwiftUI 包装）</td><td><code>Picker(.radioGroup)</code> 摆不出图标在单选钮上方的样子。</td></tr>
+<tr><td>2026-12-16</td><td>第 18 步：换字体时推回退列表的规则收进共用的 <code>DesktopLyricsFontPicker</code>；「Karaoke」「Window」的译文照旧窗口目录取（简体「逐行」与繁体「卡拉OK」不一致，照搬）</td><td>规则只调用一处；第 22 步搬旧译文时不冲突。</td></tr>
+<tr><td>2026-12-16</td><td>第 19 步：过滤页说明用侧栏页已有的整句键，一个 <code>Text</code>；Reset 留在 <code>FilterKeywordListEditor</code> 里，经典外观把它放到右下角</td><td>旧 storyboard 里就是一句话；清空选中等逻辑只留一份。</td></tr>
+<tr><td>2026-12-16</td><td>第 20 步：经典源表的表头手画在 <code>List</code> 上方，不用 SwiftUI <code>Table</code></td><td><code>Table</code> 的行拖拽只能走 <code>dropDestination</code>，会和侧栏的 <code>onMove</code> 分成两条拖拽路径。</td></tr>
+<tr><td>2026-12-16</td><td>第 21 步：经典 Lab 页只在自己是选中的标签时随窗口再打开重查令牌</td><td>经典样式保留切走的页，不这样的话切走的 Lab 页在每次重开窗口时都会查一次网络。</td></tr>
+<tr><td>2026-12-16</td><td>第 22 步：「Shortcut」的外语译文照搬旧窗口，中文保留「快捷键」</td><td>用户决定：与老用户以前看到的一样，个别语言译成「文件快捷方式」的意思，以后有译者再改。</td></tr>
+<tr><td>2026-12-16</td><td>第 22 步：经典 Source 页的标题与表头另用显式键 <code>classicSettings.lyricsSource</code>，显示旧窗口的「歌词源」</td><td>用户决定：照旧窗口、意思更清楚；代价是这两处不以英文原文作键，<code>SettingsLocalizationTests</code> 核对显式键的英文值等于 <code>defaultValue</code>。</td></tr>
+<tr><td>2026-12-16</td><td>自审第 1 轮（app 侧、包与文档各一位）：补经典通用页的行序守卫 <code>classicGeneralPaneShowsTheOldLayout</code>、经典字体框的辅助功能标签；删掉经典 Lab 页多余的 <code>isOnScreen</code>（取代第 21 步「只在自己是选中的标签时重查令牌」的做法）；改动地图补漏列的文件；三条不修登记进 <code>ReviewDecisions.md</code></td><td>切走的页本来就收不到重开通知（修饰符随页面出现与消失订阅、退订）。</td></tr>
+<tr><td>2026-12-16</td><td>自审第 2 轮：页面只收自己所在窗口的关窗、重开通知；6 个经典页都套 <code>ClassicSettingsPaneScrollView</code>；加守卫锁住经典窗口的配置与图标；删掉没人用的 <code>@Loggable</code>，合并两个一样的 target 类；改正文档里与代码不符的几处；重新裁决「读不出设置文件时恢复保存」，仍不修</td><td>第 1 轮「旧页收到新窗口通知」的疑似误报裁决被两位审查者推翻；UIFoundation 只在 <code>Form</code> 时由页面自己滚，经典页是 <code>Grid</code>。</td></tr>
+<tr><td>2026-12-16</td><td>自审第 3 轮（最后一轮）：app 侧 clean；包与文档只剩文档与注释——0036 那条后续项注明已由本提案完成、决策日志注明取代第 21 步的做法、对应表的注释改成与代码一致；滚动容器守卫放行 <code>fixedSize</code> 一条登记为不修</td><td>这一轮的改动只有文档与注释，按规则不开第 4 轮。</td></tr>
+<tr><td>2026-12-16</td><td>经典样式实现完成，待用户看过后收尾</td><td>截图与几项运行时检查因 MacBook 锁屏未做，列在实测结果里；文档同步见第 23 步与三轮自审。</td></tr>
 </tbody></table></div>
     </div>
   </details>
