@@ -916,9 +916,10 @@ C2. **检查点：整体**（完成） —— 依赖：步骤 12、13
      以英文后台启动 lab 页，日志（`log stream --level debug`）有「The System Translation language downloader is in the page's view tree.」，窗口高在 782 封顶处。构建在 `/tmp/claude-0006/step21-after/`。
      要你看：顶部说明与行序、卡拉OK颜色行的缩进、滚到底的两个盒子；「Download…」弹系统下载框、令牌状态行与「Check Again」、「Configure…」表
 
-C3. **检查点：经典样式 6 页齐了** —— 依赖：步骤 17–21
+C3. **检查点：经典样式 6 页齐了**（完成，截图待补） —— 依赖：步骤 17–21
    - 验收：`bothStylesShowTheSameSettings` 守卫通过；6 页英文与简体中文各截一张；要你看：两种样式下改同一项，另一种样式里看到的值一致
-   - 证据：
+   - 证据（MacBook）：`bothStylesShowTheSameSettings` → 通过（经典 Lab 页还是空壳时它报出 Lab 的那些项、变红）；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（182 + 362 个）；
+     6 页都以英文后台启动过，标题对、日志无约束冲突。MacBook 14:02 仍锁屏，6 页截图未做。要你看：两种样式下改同一项，另一种样式里看到的值一致
 
 22. **经典样式的本地化** —— 步骤 22 的行
    - 依赖：C3
