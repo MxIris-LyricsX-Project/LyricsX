@@ -56,14 +56,16 @@ func classicSourcePaneShowsPriorityNumbers() throws {
     // The sidebar page keeps the list without a header.
     #expect(try source(of: lyricsSourcesPagePath).contains("LyricsSourceListEditor()"))
 
-    // The classic look puts a header over the list: Priority, then Source.
+    // The classic look puts a header over the list: Priority, then Source,
+    // under the classic pane's own key ("歌词源", not the search panel's
+    // "来源"; `theClassicSourcePaneKeepsTheOldWindowsWording`).
     let editor = try source(of: editorPath)
     let editorType = try ApplicationSource.typeBody(named: "LyricsSourceListEditor", in: editor)
     #expect(editorType.firstMatch(of: /init\(showsPriorityColumn: Bool = false\)/) != nil)
     let editorBody = try ApplicationSource.closureBody(startingWith: "var body: some View {", in: String(editorType))
     #expect(appearInOrder(["if showsPriorityColumn {", "classicHeader", "sourceTable", "} else {", "sourceTable"], in: editorBody))
     let header = try ApplicationSource.closureBody(startingWith: "private var classicHeader: some View {", in: String(editorType))
-    #expect(appearInOrder([#"Text("Priority")"#, "Divider()", #"Text("Source")"#], in: header))
+    #expect(appearInOrder([#"Text("Priority")"#, "Divider()", #"Text(String(localized: "classicSettings.lyricsSource", defaultValue: "Source""#], in: header))
 
     // Every row starts with its number, in its own column in the classic
     // look, dimmed where the order is out of play.

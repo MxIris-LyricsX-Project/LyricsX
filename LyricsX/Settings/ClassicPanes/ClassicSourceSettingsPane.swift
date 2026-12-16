@@ -26,8 +26,12 @@ struct ClassicSourceSettingsPane: View {
         }
     }
 
+    /// "Source" in English, as the old window's tab. Its own key, because
+    /// the old window translated it as the lyrics sources ("歌词源"), while
+    /// the "Source" key is the search panel's column, where a result comes
+    /// from ("来源").
     private static var title: String {
-        String(localized: "Source", comment: "Title of the classic settings window's pane for the lyrics sources.")
+        String(localized: "classicSettings.lyricsSource", defaultValue: "Source", comment: "Classic settings window: title of the pane for the lyrics sources and header of its table's column of sources, in the old window's wording (the search panel's \"Source\" column has a key of its own).")
     }
 
     @Setting(\.lyricsSources)

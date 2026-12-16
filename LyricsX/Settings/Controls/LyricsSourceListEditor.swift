@@ -112,7 +112,9 @@ struct LyricsSourceListEditor: View {
                 .frame(width: Self.priorityColumnWidth + Self.classicColumnSpacing / 2, alignment: .leading)
             Divider()
                 .padding(.vertical, 6)
-            Text("Source")
+            // The classic Source pane's own key, as its title: the old
+            // window's wording, not the search panel's "Source".
+            Text(String(localized: "classicSettings.lyricsSource", defaultValue: "Source", comment: "Classic settings window: title of the pane for the lyrics sources and header of its table's column of sources, in the old window's wording (the search panel's \"Source\" column has a key of its own)."))
                 .padding(.leading, Self.classicColumnSpacing / 2 - 1)
             Spacer(minLength: 0)
         }

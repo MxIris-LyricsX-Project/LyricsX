@@ -231,7 +231,8 @@
 - 经典样式：同一个控件两种样式用同一个英文键，一份译文；只在旧排布里出现的文字（分组与行标签、子标签名、颜色井标签、表头、Lab 顶部说明）
   用旧窗口的英文原文作键，译文从 `0de42b3b` 的 `Preferences.xcstrings` 按第 11 步同样的办法搬过来（一次性脚本，**先给用户看再跑**）。
   旧窗口的拼写错误「Hightlight:」不复原，用第 11 步已改好的「Highlight:」；快捷键标签用 Settings 措辞，与侧栏样式一致。
-  新增的「Settings window style:」「Sidebar」「Toolbar」只补简繁中文。
+  新增的「Settings window style:」「Sidebar」「Toolbar」只补简繁中文。经典 Source 页的标题与表头用显式键 `classicSettings.lyricsSource`（英文默认值 "Source"），
+  照旧窗口译作「歌词源 / 歌詞來源」：已有的「Source」键是搜索面板的列名、译作「来源」，同一个英文键只能有一种译文。
 
 ### 收尾清理
 
@@ -921,13 +922,15 @@ C3. **检查点：经典样式 6 页齐了**（完成，截图待补） —— �
    - 证据（MacBook）：`bothStylesShowTheSameSettings` → 通过（经典 Lab 页还是空壳时它报出 Lab 的那些项、变红）；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（182 + 362 个）；
      6 页都以英文后台启动过，标题对、日志无约束冲突。MacBook 14:02 仍锁屏，6 页截图未做。要你看：两种样式下改同一项，另一种样式里看到的值一致
 
-22. **经典样式的本地化** —— 步骤 22 的行
+22. **经典样式的本地化**（完成，截图待补） —— 步骤 22 的行
    - 依赖：C3
    - 行为：everyClassicPaneStringHasAnEnglishSourceKey（`SettingsLocalizationTests` 读 `ClassicPanes/` 与 `Controls/`）；
      classicOnlyStringsCarryTheOldTranslations
    - 验收：脚本与报告先给用户看，同意后再跑；报告 → 搬入条数、冲突、缺失；冻结清单重录后读 fixture 的 diff，只有新增的行；
      以日语打开经典 Lab 页截图
-   - 证据：
+   - 证据：用户看过并批准后运行脚本：dry-run 报 5 个键 × 14 种语言共 70 条、冲突 14 处（目录原样保留）、11 个键无旧译文，`--write` 后目录只增不删；
+     冻结清单重录 +108 行、0 删除，另冻结 `ClassicOnlyTranslationLocales.json`。MacBook：`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（185 + 362 个），Debug 构建成功，
+     产物 `ja.lproj` 里 Display=表示、Shortcut=ショートカット、`classicSettings.lyricsSource`=取得元。锁屏没截图，构建在 `/tmp/claude-0006/step22-after/`。要你看：以日语打开经典 Lab 页
 23. **文档** —— 步骤 23 的行
    - 依赖：步骤 22
    - 行为：settingsWindowNoteDescribesBothStyles；manualChecklistCoversTheClassicStyle
@@ -1044,3 +1047,5 @@ C4. **检查点：两种样式整体** —— 依赖：步骤 22、23
 | 2026-12-16 | 第 19 步：过滤页说明用侧栏页已有的整句键，一个 `Text`；Reset 留在 `FilterKeywordListEditor` 里，经典外观把它放到右下角 | 旧 storyboard 里就是一句话；清空选中等逻辑只留一份。 |
 | 2026-12-16 | 第 20 步：经典源表的表头手画在 `List` 上方，不用 SwiftUI `Table` | `Table` 的行拖拽只能走 `dropDestination`，会和侧栏的 `onMove` 分成两条拖拽路径。 |
 | 2026-12-16 | 第 21 步：经典 Lab 页只在自己是选中的标签时随窗口再打开重查令牌 | 经典样式保留切走的页，不这样的话切走的 Lab 页在每次重开窗口时都会查一次网络。 |
+| 2026-12-16 | 第 22 步：「Shortcut」的外语译文照搬旧窗口，中文保留「快捷键」 | 用户决定：与老用户以前看到的一样，个别语言译成「文件快捷方式」的意思，以后有译者再改。 |
+| 2026-12-16 | 第 22 步：经典 Source 页的标题与表头另用显式键 `classicSettings.lyricsSource`，显示旧窗口的「歌词源」 | 用户决定：照旧窗口、意思更清楚；代价是这两处不以英文原文作键，`SettingsLocalizationTests` 核对显式键的英文值等于 `defaultValue`。 |
