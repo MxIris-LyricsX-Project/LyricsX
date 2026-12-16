@@ -17,7 +17,7 @@ struct LyricsSourcesSettingsPage: View {
         SettingsPage(
             String(localized: "Lyrics Sources", comment: "Title of the settings page for the lyrics sources."),
             id: SettingsPageIdentifier.lyricsSources.rawValue,
-            symbol: "list.number"
+            plainSymbol: "list.number"
         ) {
             LyricsSourcesSettingsPage()
         }

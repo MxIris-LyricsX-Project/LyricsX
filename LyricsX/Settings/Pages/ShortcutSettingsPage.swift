@@ -13,7 +13,7 @@ struct ShortcutSettingsPage: View {
         SettingsPage(
             String(localized: "Shortcuts", comment: "Title of the settings page for the global keyboard shortcuts."),
             id: SettingsPageIdentifier.shortcuts.rawValue,
-            symbol: "keyboard"
+            plainSymbol: "keyboard"
         ) {
             ShortcutSettingsPage()
         }

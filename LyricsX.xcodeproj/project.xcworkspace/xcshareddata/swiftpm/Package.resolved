@@ -294,8 +294,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Mx-Iris/UIFoundation",
       "state" : {
-        "revision" : "c3c4a0772a1fa476ab590bf98ff69339f1c61895",
-        "version" : "0.54.0"
+        "revision" : "ea41a4a96310ffd7965244dfc06669e980ae0704",
+        "version" : "0.55.0"
       }
     }
   ],

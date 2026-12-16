@@ -338,6 +338,7 @@
 | `LyricsX/Settings/ClassicPanes/ClassicLabSettingsPane.swift` | 新增 | 经典实验室页（两个分组盒子、封顶滚动） | 经典样式 | 16、21 |
 | `LyricsX/Settings/Controls/RadioButton.swift` | 新增 | `NSViewRepresentable` 包单选钮，6 个共用一个选中值 | 播放器盒子：`Picker` 摆不出图标在上的样子 | 17 |
 | `LyricsX/Settings/ClassicSettingsPaneScrollView.swift`、`LyricsX/Settings/Controls/ButtonActionTarget.swift` | 新增 | 6 个经典页共用的滚动容器；字体框按钮与单选钮共用的 target | 小屏幕上经典页要能滚；去掉重复的类 | 自审 |
+| `LyricsX/Settings/Pages/*` 的 `settingsPage`、`LyricsXPackage/Package.swift`、`project.pbxproj`、两份 `Package.resolved` | 修改 | 侧栏 10 页的图标改用 `plainSymbol:`；UIFoundation 升到 `0.55.0` | 用户要求侧栏图标像 Xcode 那样：单色线条、强调色、选中变白 | 用户验收 |
 | `LyricsX/Settings/LyricsXSettingsWindowController.swift` · `SettingsWindowNotificationAction` | 修改 | 页面只响应自己所在窗口的控制器发的关窗、重开通知（页面背后的 `SettingsWindowAnchor` 取到窗口） | 样式切换后旧窗口的页不再写回过时内容 | 自审 |
 | `LyricsX/Utility/Extension.swift` · `MusicPlayerName.preferredPlayerTitle` | 修改 | 播放器品牌名，两种样式的通用页共用 | 一处定义 | 17 |
 | `LyricsXPackage/Tests/LyricsXSettingsTests/SettingsWindowStyleSourceTests.swift` | 新增 | 读源码的守卫：`AppDelegate` 随样式重建窗口；两种样式显示的设置字段一样 | 接线与两套界面不走样 | 16、C3 |
@@ -1080,3 +1081,4 @@ C4. **检查点：两种样式整体**（完成，截图待补） —— 依赖�
 | 2026-12-16 | 自审第 3 轮（最后一轮）：app 侧 clean；包与文档只剩文档与注释——0036 那条后续项注明已由本提案完成、决策日志注明取代第 21 步的做法、对应表的注释改成与代码一致；滚动容器守卫放行 `fixedSize` 一条登记为不修 | 这一轮的改动只有文档与注释，按规则不开第 4 轮。 |
 | 2026-12-16 | 经典样式实现完成，待用户看过后收尾 | 截图与几项运行时检查因 MacBook 锁屏未做，列在实测结果里；文档同步见第 23 步与三轮自审。 |
 | 2026-12-16 | 经典页的纵向间距改为照旧窗口：网格的行高、行距与行内边距、各块之间的距离与页边距都取自旧 storyboard 与旧代码，写成有出处注释的常量 | 用户看过后说其余都对，只是各行挤在一起；原先按 SwiftUI 默认间距，内容高度比旧窗口矮了约 90 pt（General）。 |
+| 2026-12-16 | 侧栏 10 页的图标从带底色的 `symbol:` 改成 `plainSymbol:`，UIFoundation 升到 `0.55.0` | 用户要求像 Xcode 的设置窗口；为此 UIFoundation 让不传颜色的 `plainSymbol` 交给系统侧栏着色（它的提案 draft-sidebar-plain-symbol-tint），发了 0.55.0。 |

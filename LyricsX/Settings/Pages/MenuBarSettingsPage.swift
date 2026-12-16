@@ -15,7 +15,7 @@ struct MenuBarSettingsPage: View {
         SettingsPage(
             String(localized: "Menu Bar", comment: "Title of the settings page for the menu bar's status item and lyrics."),
             id: SettingsPageIdentifier.menuBar.rawValue,
-            symbol: "menubar.rectangle"
+            plainSymbol: "menubar.rectangle"
         ) {
             MenuBarSettingsPage()
         }

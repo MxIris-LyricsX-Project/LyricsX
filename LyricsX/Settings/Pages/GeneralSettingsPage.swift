@@ -22,7 +22,7 @@ struct GeneralSettingsPage: View {
         SettingsPage(
             String(localized: "General", comment: "Title of the settings page for general settings."),
             id: SettingsPageIdentifier.general.rawValue,
-            symbol: "gearshape"
+            plainSymbol: "gearshape"
         ) {
             GeneralSettingsPage()
         }

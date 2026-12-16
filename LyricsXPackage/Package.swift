@@ -104,11 +104,11 @@ let package = Package(
         ),
         .package(
             url: "https://github.com/Mx-Iris/UIFoundation",
-            // 0.42.0 is the first release with PlaybackSlider; 0.54.0 is the
-            // first with the settings window's toolbar style
-            // (SettingsConfiguration.Style.toolbar), which the classic
-            // settings window uses.
-            from: "0.54.0",
+            // 0.42.0 is the first release with PlaybackSlider; 0.54.0 the first
+            // with the settings window's toolbar style, which the classic
+            // settings window uses; 0.55.0 the first whose untinted plain
+            // symbols take the sidebar's tint, which the sidebar pages use.
+            from: "0.55.0",
             // AppleInternal: the panel's scrubber, PlaybackSlider, draws
             // Music's colours with plus-lighter blending, a private Core
             // Animation filter that UIFoundation compiles in only under this
