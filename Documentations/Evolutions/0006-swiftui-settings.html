@@ -168,7 +168,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
   <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">0006</span></p>
   <h1><span class="proposal-number">0006</span> 设置界面迁移到 SwiftUI</h1>
   <dl class="meta">
-    <div><dt>状态</dt><dd><span class="status status-in-progress">In Progress</span></dd></div>
+    <div><dt>状态</dt><dd><span class="status status-implemented">Implemented</span></dd></div>
     <div><dt>最后更新</dt><dd>2026-12-16</dd></div>
     <div><dt>项目类型</dt><dd>App（macOS 菜单栏应用）</dd></div>
     <div><dt>原文</dt><dd><code>0006-swiftui-settings.md</code></dd></div>
@@ -470,6 +470,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <tr><td><code>LyricsX/Settings/ClassicPanes/ClassicLabSettingsPane.swift</code></td><td>新增</td><td>经典实验室页（两个分组盒子、封顶滚动）</td><td>经典样式</td><td>16、21</td></tr>
 <tr><td><code>LyricsX/Settings/Controls/RadioButton.swift</code></td><td>新增</td><td><code>NSViewRepresentable</code> 包单选钮，6 个共用一个选中值</td><td>播放器盒子：<code>Picker</code> 摆不出图标在上的样子</td><td>17</td></tr>
 <tr><td><code>LyricsX/Settings/ClassicSettingsPaneScrollView.swift</code>、<code>LyricsX/Settings/Controls/ButtonActionTarget.swift</code></td><td>新增</td><td>6 个经典页共用的滚动容器；字体框按钮与单选钮共用的 target</td><td>小屏幕上经典页要能滚；去掉重复的类</td><td>自审</td></tr>
+<tr><td><code>LyricsX/Settings/Pages/*</code> 的 <code>settingsPage</code>、<code>LyricsXPackage/Package.swift</code>、<code>project.pbxproj</code>、两份 <code>Package.resolved</code></td><td>修改</td><td>侧栏 10 页的图标改用 <code>plainSymbol:</code>；UIFoundation 升到 <code>0.55.0</code></td><td>用户要求侧栏图标像 Xcode 那样：单色线条、强调色、选中变白</td><td>用户验收</td></tr>
 <tr><td><code>LyricsX/Settings/LyricsXSettingsWindowController.swift</code> · <code>SettingsWindowNotificationAction</code></td><td>修改</td><td>页面只响应自己所在窗口的控制器发的关窗、重开通知（页面背后的 <code>SettingsWindowAnchor</code> 取到窗口）</td><td>样式切换后旧窗口的页不再写回过时内容</td><td>自审</td></tr>
 <tr><td><code>LyricsX/Utility/Extension.swift</code> · <code>MusicPlayerName.preferredPlayerTitle</code></td><td>修改</td><td>播放器品牌名，两种样式的通用页共用</td><td>一处定义</td><td>17</td></tr>
 <tr><td><code>LyricsXPackage/Tests/LyricsXSettingsTests/SettingsWindowStyleSourceTests.swift</code></td><td>新增</td><td>读源码的守卫：<code>AppDelegate</code> 随样式重建窗口；两种样式显示的设置字段一样</td><td>接线与两套界面不走样</td><td>16、C3</td></tr>
@@ -557,7 +558,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <h3>非目标</h3>
 <ul><li><strong>不改设置的含义、默认值与存储</strong>：模型是 0036 的，这里只换界面。
 </li><li><strong>不新增设置项</strong>：只搬家和改写，唯一的例外是选窗口样式的那一项；有意的行为变化逐条列在「影响 › 用户可见变化」。
-</li><li><strong>经典样式不追求与 storyboard 像素一致</strong>：页、分组、行的次序与文字照旧，间距与控件尺寸按 SwiftUI 的默认。
+</li><li><strong>经典样式不追求与 storyboard 像素一致</strong>：页、分组、行的次序与文字照旧，行高、行距、块间距与页边距也照旧窗口的网格与约束； 控件本身的尺寸按 SwiftUI 的默认。
 </li><li><strong>经典样式不带回旧窗口的行为</strong>：过滤词改完即存、「+」加空行、选 Swinsian 时的禁用、选「自动」时注销登录项等有意的变化，两种样式一样。
 </li><li><strong>弹出表不分两种样式</strong>：三张 SwiftUI 表两种样式共用，不照旧表的外观再做一套。
 </li><li><strong>不在打开的窗口里原地换样式</strong>：UIFoundation 的样式在构造时定下，切换时关掉重建。
@@ -995,6 +996,8 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
 </li><li>以上是第 1–13 步（侧栏样式）的结果。2026-12-16 在公司那台的 Debug 与 1.10.0 正式版两份真实配置上重跑 <code>realDefaults</code> 探针（MacBook）： 搬走的 9 个与 16 个键全部 0 不一致。
 </li><li>经典样式（第 14–23 步），最终代码上（MacBook Pro M2 Pro，macOS 27.2.1，Xcode 27.2，<code>CODE_SIGNING_ALLOWED=NO</code>）：Debug 与 Release 构建 <code>BUILD SUCCEEDED</code>， 只有第三方包 TouchBarHelper 的 4 条旧警告；<code>LyricsXSettingsTests</code> 190 个、<code>LyricsXFoundationTests</code> 362 个全部通过（开工前 153 与 362）。
 </li><li>经典样式窗口：6 页都以英文后台启动过，标题与选中页对、日志无约束冲突；锁屏下读到的窗口尺寸约为实际的 0.9 倍（侧栏 739 对 820）， 经典页宽 615，内容高换算后 Display 约 463、Shortcut 约 376、Filter 约 406、Source 约 413（旧窗口 486 / 376 / 408 / 408），Lab 停在 782 封顶处。 套上滚动容器前后 6 页窗口高度不变。经典样式切页时 <code>onDisappear</code> / <code>onAppear</code> 照常触发；样式切换后新窗口停在对应页。
+</li><li>间距照旧窗口复原后（用户看过后要求），英文内容高：通用 833（旧 782，加新增的样式行 36 应为 818，多出的 15 是 SwiftUI <code>GroupBox</code> 比 <code>NSBox</code> 高）、 显示约 383（旧 398，SwiftUI 的标签页外框与复选框更矮）、快捷键 376（旧 376）、过滤约 410（旧 408）、歌词源约 413（旧 408）；实验室内容 1115，在 782 处封顶滚动。 <code>LyricsXSettingsTests</code> 191 个、<code>LyricsXFoundationTests</code> 362 个通过，Debug 构建成功。
+</li><li>收尾时的最终验证（侧栏改用 <code>plainSymbol:</code>、UIFoundation 0.55.0 之后的最终代码，MacBook，<code>CODE_SIGNING_ALLOWED=NO</code>）：Release 与 Debug 构建 <code>BUILD SUCCEEDED</code>， <code>LyricsXSettingsTests|LyricsXFoundationTests</code> → 退出码 0（191 + 362 个）。界面由用户在本机看过两种样式后收尾；截图因 MacBook 锁屏一直没做。
 </li><li>本地化：70 条旧窗口译文搬进目录（5 个键 × 14 种语言），只增不删；经典 Source 页的显式键译文取自旧窗口。
 </li><li>整体自审 3 轮（每轮 app 侧与包和文档各一位审查者）：第 1 轮 10 条（修 5 条、不修 3 条、1 条疑似误报后在第 2 轮改判为修、1 条截图待补）， 第 2 轮 10 条（修 8 条、1 条已裁决条目复审后仍不修、1 条截图待补），第 3 轮 app 侧 clean、包与文档 6 条（文档与注释 4 条已改、1 条不修、网页版重新生成）。 第 3 轮的文档与注释改动没有再审。
 </li><li>没做的：MacBook 从 12:19 起一直锁屏，所有截图（侧栏 10 页改动前后对比、经典 6 页、与 1.10.0 的 General 页并排、日语 Display 与 Source 页） 都没做；锁屏下 SwiftUI 不建 AppKit 视图，「关窗时存下正在编辑的文字」「页面只收自己窗口的通知」也没能在运行时确认，只有读源码的守卫。 各步构建都留在 MacBook 的 <code>/tmp/claude-0006/step&lt;N&gt;-after/</code>，解锁后可补。
@@ -1103,6 +1106,9 @@ write the merged entries into Localizable.xcstrings (states: translated / new), 
 <tr><td>2026-12-16</td><td>自审第 2 轮：页面只收自己所在窗口的关窗、重开通知；6 个经典页都套 <code>ClassicSettingsPaneScrollView</code>；加守卫锁住经典窗口的配置与图标；删掉没人用的 <code>@Loggable</code>，合并两个一样的 target 类；改正文档里与代码不符的几处；重新裁决「读不出设置文件时恢复保存」，仍不修</td><td>第 1 轮「旧页收到新窗口通知」的疑似误报裁决被两位审查者推翻；UIFoundation 只在 <code>Form</code> 时由页面自己滚，经典页是 <code>Grid</code>。</td></tr>
 <tr><td>2026-12-16</td><td>自审第 3 轮（最后一轮）：app 侧 clean；包与文档只剩文档与注释——0036 那条后续项注明已由本提案完成、决策日志注明取代第 21 步的做法、对应表的注释改成与代码一致；滚动容器守卫放行 <code>fixedSize</code> 一条登记为不修</td><td>这一轮的改动只有文档与注释，按规则不开第 4 轮。</td></tr>
 <tr><td>2026-12-16</td><td>经典样式实现完成，待用户看过后收尾</td><td>截图与几项运行时检查因 MacBook 锁屏未做，列在实测结果里；文档同步见第 23 步与三轮自审。</td></tr>
+<tr><td>2026-12-16</td><td>经典页的纵向间距改为照旧窗口：网格的行高、行距与行内边距、各块之间的距离与页边距都取自旧 storyboard 与旧代码，写成有出处注释的常量</td><td>用户看过后说其余都对，只是各行挤在一起；原先按 SwiftUI 默认间距，内容高度比旧窗口矮了约 90 pt（General）。</td></tr>
+<tr><td>2026-12-16</td><td>侧栏 10 页的图标从带底色的 <code>symbol:</code> 改成 <code>plainSymbol:</code>，UIFoundation 升到 <code>0.55.0</code></td><td>用户要求像 Xcode 的设置窗口；为此 UIFoundation 让不传颜色的 <code>plainSymbol</code> 交给系统侧栏着色（它的提案 draft-sidebar-plain-symbol-tint），发了 0.55.0。</td></tr>
+<tr><td>2026-12-16</td><td>Implemented</td><td>用户看过两种样式后收尾：功能分支合进 develop 并推送。配套文档是实现说明 <code>Documentations/Internal/SettingsWindow.md</code>（已写两种样式与手工检查清单），不另写使用指南；术语表不加新词——「经典样式」只是设置窗口的一种排布，实现说明里已说清。</td></tr>
 </tbody></table></div>
     </div>
   </details>
