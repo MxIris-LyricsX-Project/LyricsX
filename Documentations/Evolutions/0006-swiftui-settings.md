@@ -515,7 +515,7 @@ SettingsWindowStylePicker (General page / General pane)
 +       TabView   "Karaoke": Grid Toggle × 3 · "Disable lyrics when:" Toggle × 3 · Divider · FontPickerButton(.field) · DesktopLyricsFontFallbackRow · HStack 4 × (ColorPicker · Text)
 +                 "Window":  Grid FontPickerButton(.field) · ColorPicker "Text:" · ColorPicker "Highlight:"
 +     SettingsPage "shortcut" ClassicShortcutSettingsPane    Grid 10 × (Text label · ConflictCheckedShortcutRecorder)
-+     SettingsPage "filter"   ClassicFilterSettingsPane      @Setting(\.filter); Toggle · Text × 2 · FilterKeywordListEditor(.classic) · Button "Reset"
++     SettingsPage "filter"   ClassicFilterSettingsPane      @Setting(\.filter); Toggle · Text · FilterKeywordListEditor(style: .classic) (+ / − below, Reset at the bottom right)
 +     SettingsPage "lab"      ClassicLabSettingsPane         ScrollView · Grid (see the wireframe) · GroupBox × 2 · SystemTranslationLanguageDownloader in the background
 +     SettingsPage "source"   ClassicSourceSettingsPane      @Setting(\.lyricsSources); Picker(.radioGroup) · Text · LyricsSourceListEditor(showsPriorityColumn: true) · Toggle + caption
 ```
@@ -893,11 +893,13 @@ C2. **检查点：整体**（完成） —— 依赖：步骤 12、13
    - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（172 + 362 个），两条行为测试与两条一致性守卫实现前变红；
      经典 display 页以英文后台启动，标题 Display、日志无约束冲突。MacBook 锁屏没截图，构建在 `/tmp/claude-0006/step18-after/`。
      要你看：Karaoke 与 Window 两个子标签的排布；字体框的按钮打开字体面板，换字体后桌面歌词跟着变、旧字体进 Font Fallback 行
-19. **经典快捷键页与过滤页** —— 步骤 19 的行
+19. **经典快捷键页与过滤页**（完成，截图待补） —— 步骤 19 的行
    - 依赖：步骤 16
    - 行为：classicShortcutPaneListsTenRecorders；classicFilterPaneEditsTheSameKeywords
    - 验收：构建退出码 0；两页各截一张，对照旧窗口的清单；要你看：快捷键重复照样被拒，过滤词在一种样式里改、另一种样式里看到
-   - 证据：
+   - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（174 + 362 个），两条读源码守卫实现前变红；
+     两页以英文后台启动，标题 Shortcut、Filter，按锁屏 0.9 倍换算内容高约 376 / 406（旧窗口 376 / 408），日志无约束冲突。构建在 `/tmp/claude-0006/step19-after/`。
+     要你看：快捷键页 10 行与重复被拒；过滤页的说明、无表头交替底色列表、+ / − 与 Reset 的位置；一种样式里改过滤词，另一种样式里看到
 20. **经典歌词源页** —— 步骤 20 的行
    - 依赖：步骤 16
    - 行为：classicSourcePaneShowsPriorityNumbers；dragIsDisabledOutsideSourceOrderModes
@@ -1034,3 +1036,4 @@ C4. **检查点：两种样式整体** —— 依赖：步骤 22、23
 | 2026-12-16 | 第 16 步：`SettingsWindowStyle` 留着自定义解码 | MetaCodable 的 `@Default` 在字段上已把解码失败退回默认，类型自己的解码让它在别处解码也不抛错。 |
 | 2026-12-16 | 第 17 步：播放器单选钮用 `RadioButton`（AppKit 单选钮的 SwiftUI 包装） | `Picker(.radioGroup)` 摆不出图标在单选钮上方的样子。 |
 | 2026-12-16 | 第 18 步：换字体时推回退列表的规则收进共用的 `DesktopLyricsFontPicker`；「Karaoke」「Window」的译文照旧窗口目录取（简体「逐行」与繁体「卡拉OK」不一致，照搬） | 规则只调用一处；第 22 步搬旧译文时不冲突。 |
+| 2026-12-16 | 第 19 步：过滤页说明用侧栏页已有的整句键，一个 `Text`；Reset 留在 `FilterKeywordListEditor` 里，经典外观把它放到右下角 | 旧 storyboard 里就是一句话；清空选中等逻辑只留一份。 |

@@ -3,9 +3,14 @@ import SwiftUI
 import UIFoundationSettingsUI
 
 /// The classic settings window's Filter pane, laid out as the old window's:
-/// the lyrics filter's switch and keywords.
+/// the lyrics filter's switch and what it does, then the keywords in a list
+/// without a header, with small + and − buttons under it and Reset at the
+/// bottom right.
 ///
-/// Until it is built, it shows its title only.
+/// It edits the keywords the sidebar style's Filter page edits, through the
+/// same shared control (`FilterKeywordListEditor`) in its classic look: every
+/// edit is stored as it is made under `FilterKeywordList`'s rules, and + adds
+/// a blank row to type into, in both styles.
 struct ClassicFilterSettingsPane: View {
     static var settingsPage: SettingsPage {
         SettingsPage(
@@ -21,11 +26,21 @@ struct ClassicFilterSettingsPane: View {
         String(localized: "Filter", comment: "Title of the settings page for the lyrics filter.")
     }
 
+    @Setting(\.filter.lyricsFilterEnabled)
+    private var lyricsFilterEnabled
+
     var body: some View {
-        Text(verbatim: Self.title)
-            .font(.title2)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity)
-            .padding(40)
+        VStack(alignment: .leading, spacing: 0) {
+            Toggle("Enable lyrics filter", isOn: $lyricsFilterEnabled)
+            Text("Lyrics lines matching following rules will be ignored. Use \"/\" to start a regular expression.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
+            FilterKeywordListEditor(style: .classic)
+                .padding(.top, 16)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 }
