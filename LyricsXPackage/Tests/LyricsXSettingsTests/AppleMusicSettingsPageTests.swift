@@ -21,6 +21,7 @@ func theAppleMusicPageChecksTheTokenWhenItAppearsAndWhenTheWindowComesBack() thr
         form.modifiers(named: "onSettingsWindowReopen").contains { $0.firstMatch(of: /model\.checkTokenAgainIfOneIsStored(?:\(\))?/) != nil },
         "the page does not check the token when the window is shown again"
     )
-    let check = try ApplicationSource.functionBody(named: "checkTokenAgainIfOneIsStored", in: source)
+    let modelSource = try ApplicationSource.text(of: "LyricsX/Settings/Controls/AppleMusicSettingsControls.swift")
+    let check = try ApplicationSource.functionBody(named: "checkTokenAgainIfOneIsStored", in: modelSource)
     #expect(check.firstMatch(of: /if LyricsSourceTokenStore\.token\(\.appleMusicMediaUser\) != nil \{\s*checkTokenAgain\(\)\s*\}/) != nil)
 }

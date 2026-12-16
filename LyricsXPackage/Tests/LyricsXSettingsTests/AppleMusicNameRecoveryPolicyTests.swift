@@ -187,7 +187,7 @@ func aDeniedAccessTurnsTheSwitchBackOffAndSaysWhere() async {
 /// The page is in the app target, so this reads its source, comments left out.
 @Test
 func theAppleMusicPageShowsTheStoredNameRecoverySetting() throws {
-    let source = try ApplicationSource.text(of: "LyricsX/Settings/Pages/AppleMusicSettingsPage.swift")
+    let source = try ApplicationSource.text(of: "LyricsX/Settings/Controls/AppleMusicSettingsControls.swift")
     #expect(
         source.contains("@Setting(\\.lyricsSources.appleMusicNameRecoveryEnabled)"),
         "the page does not read the stored setting"

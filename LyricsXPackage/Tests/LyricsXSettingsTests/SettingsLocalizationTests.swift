@@ -128,11 +128,23 @@ private func stringLiteral(in source: String, from startIndex: String.Index) -> 
     return nil
 }
 
+/// The Swift files the settings pages' strings are read from: everything in
+/// `LyricsX/Settings/`, both window styles' pages, sheets and shared controls.
+private func settingsSourceFiles() throws -> [String] {
+    try ApplicationSource.swiftFiles(under: "LyricsX/Settings")
+}
+
 /// Every localizable literal in `LyricsX/Settings/`, with the files using it.
 /// A literal only a comment holds is not shown, so it is left out.
 private func settingsStringLiterals() throws -> [String: Set<String>] {
+    try stringLiterals(inFiles: try settingsSourceFiles())
+}
+
+/// Every localizable literal in the Swift files at `paths`, relative to
+/// `LyricsX/`, with the names of the files using it.
+private func stringLiterals(inFiles paths: [String]) throws -> [String: Set<String>] {
     var literals: [String: Set<String>] = [:]
-    for path in try ApplicationSource.swiftFiles(under: "LyricsX/Settings") {
+    for path in paths {
         let fileName = URL(filePath: path).lastPathComponent
         let source = try ApplicationSource.text(of: path)
         for match in source.matches(of: localizedCallPattern) {
@@ -141,6 +153,28 @@ private func settingsStringLiterals() throws -> [String: Set<String>] {
         }
     }
     return literals
+}
+
+/// A `String(localized:defaultValue:)` call: a key that is not the English
+/// text, followed by the English text as its default value.
+private var explicitKeyCallPattern: Regex<(Substring, key: Substring)> {
+    /String\(\s*localized:\s*"(?<key>[^"\\\n]*)"\s*,\s*defaultValue:\s*"/
+}
+
+/// Each explicit key in the Swift files at `paths` — one that is not its own
+/// English text, as the classic Source pane's — with the English default
+/// values given to it.
+private func explicitKeyDefaultValues(inFiles paths: [String]) throws -> [String: Set<String>] {
+    var defaultValues: [String: Set<String>] = [:]
+    for path in paths {
+        let fileName = URL(filePath: path).lastPathComponent
+        let source = try ApplicationSource.text(of: path)
+        for match in source.matches(of: explicitKeyCallPattern) {
+            let defaultValue = try #require(stringLiteral(in: source, from: match.range.upperBound), "\(fileName): unreadable default value")
+            defaultValues[String(match.output.key), default: []].insert(defaultValue)
+        }
+    }
+    return defaultValues
 }
 
 /// The catalog keys `literal` resolves to: itself, or with each
@@ -168,39 +202,176 @@ private func settingsCatalogKeys(in catalog: StringCatalog) throws -> Set<String
     return keys
 }
 
+/// What keeps the strings in `literals` from showing translated: literals
+/// with no catalog key, keys without simplified and traditional Chinese, keys
+/// marked stale, and explicit keys whose English value in the catalog is not
+/// the default value the code gives them (English would show the key, or a
+/// text other than the code's).
+private struct LocalizationProblems {
+    var literalsWithoutKey: [String] = []
+    var keysWithoutChinese: [String] = []
+    var staleKeys: [String] = []
+    var explicitKeysWithoutTheirEnglishValue: [String] = []
+}
+
+private func localizationProblems(
+    of literals: [String: Set<String>],
+    explicitKeyDefaultValues: [String: Set<String>],
+    in catalog: StringCatalog
+) throws -> LocalizationProblems {
+    var problems = LocalizationProblems()
+    for (key, defaultValues) in explicitKeyDefaultValues.sorted(by: { $0.key < $1.key }) {
+        let englishValue = catalog.entries[key]?.localizations["en"]?.value
+        if defaultValues.count != 1 || englishValue != defaultValues.first {
+            problems.explicitKeysWithoutTheirEnglishValue.append("\(key): catalog \(englishValue ?? "none"), code \(defaultValues.sorted())")
+        }
+    }
+    for (literal, files) in literals.sorted(by: { $0.key < $1.key }) {
+        let keys = try catalogKeys(for: literal, in: catalog)
+        let printableLiteral = literal.replacingOccurrences(of: String(interpolationMark), with: #"\(…)"#)
+        if keys.isEmpty {
+            problems.literalsWithoutKey.append("\(printableLiteral) (\(files.sorted().joined(separator: ", ")))")
+        }
+        for key in keys {
+            let entry = try #require(catalog.entries[key])
+            if !handCopiedLocales.isSubset(of: entry.localizations.keys) {
+                problems.keysWithoutChinese.append(key)
+            }
+            if entry.extractionState == "stale" {
+                problems.staleKeys.append(key)
+            }
+        }
+    }
+    return problems
+}
+
 // MARK: - Tests
 
 /// Every string the settings pages show is a key of `Localizable.xcstrings`,
 /// spelled as its English text, with the simplified and traditional Chinese
-/// the project adds to every new string.
+/// the project adds to every new string. A string that needs a key of its own
+/// (`String(localized:defaultValue:)`) has its default value as its English
+/// text in the catalog.
 @Test
 func everySettingsStringHasAnEnglishSourceKey() throws {
     let catalog = try StringCatalog(contentsOf: catalogURL)
     let literals = try settingsStringLiterals()
     #expect(literals.count > 150, "the scan found only \(literals.count) strings in LyricsX/Settings")
 
-    var literalsWithoutKey: [String] = []
-    var keysWithoutChinese: [String] = []
-    var staleKeys: [String] = []
-    for (literal, files) in literals.sorted(by: { $0.key < $1.key }) {
-        let keys = try catalogKeys(for: literal, in: catalog)
-        let printableLiteral = literal.replacingOccurrences(of: String(interpolationMark), with: #"\(…)"#)
-        if keys.isEmpty {
-            literalsWithoutKey.append("\(printableLiteral) (\(files.sorted().joined(separator: ", ")))")
+    let problems = try localizationProblems(
+        of: literals,
+        explicitKeyDefaultValues: try explicitKeyDefaultValues(inFiles: try settingsSourceFiles()),
+        in: catalog
+    )
+    #expect(problems.literalsWithoutKey.isEmpty, "settings strings with no key in Localizable.xcstrings: \(problems.literalsWithoutKey)")
+    #expect(problems.keysWithoutChinese.isEmpty, "settings strings without zh-Hans and zh-Hant: \(problems.keysWithoutChinese)")
+    #expect(problems.staleKeys.isEmpty, "settings strings marked stale: \(problems.staleKeys)")
+    #expect(problems.explicitKeysWithoutTheirEnglishValue.isEmpty, "settings strings whose English text is not their default value: \(problems.explicitKeysWithoutTheirEnglishValue)")
+}
+
+// MARK: - The classic window
+
+/// The classic window's panes, and the shared controls both styles lay out.
+private let classicPanesDirectory = "LyricsX/Settings/ClassicPanes"
+private let sharedControlsDirectory = "LyricsX/Settings/Controls"
+
+/// The Swift files the classic window's strings come from.
+private func classicSourceFiles() throws -> [String] {
+    try ApplicationSource.swiftFiles(in: classicPanesDirectory) + ApplicationSource.swiftFiles(in: sharedControlsDirectory)
+}
+
+/// Every string the classic settings window shows — its panes and the shared
+/// controls in them — is a key spelled as its English text, or an explicit
+/// key whose English text is its default value, with simplified and
+/// traditional Chinese: the scan `everySettingsStringHasAnEnglishSourceKey`
+/// runs reaches every one of those files, and each pane has strings it finds.
+@Test
+func everyClassicPaneStringHasAnEnglishSourceKey() throws {
+    let catalog = try StringCatalog(contentsOf: catalogURL)
+    let scannedFiles = Set(try settingsSourceFiles())
+    let paneFiles = try ApplicationSource.swiftFiles(in: classicPanesDirectory)
+    #expect(paneFiles.count == 6, "the classic window has \(paneFiles.count) panes in \(classicPanesDirectory)")
+
+    let classicFiles = try classicSourceFiles()
+    let unscannedFiles = classicFiles.filter { !scannedFiles.contains($0) }
+    #expect(unscannedFiles.isEmpty, "classic window files the settings string scan does not read: \(unscannedFiles)")
+
+    let literals = try stringLiterals(inFiles: classicFiles)
+    let filesWithStrings = Set(literals.values.joined())
+    let panesWithoutStrings = paneFiles
+        .map { URL(filePath: $0).lastPathComponent }
+        .filter { !filesWithStrings.contains($0) }
+    #expect(panesWithoutStrings.isEmpty, "classic panes in which the scan finds no strings: \(panesWithoutStrings)")
+
+    let problems = try localizationProblems(
+        of: literals,
+        explicitKeyDefaultValues: try explicitKeyDefaultValues(inFiles: classicFiles),
+        in: catalog
+    )
+    #expect(problems.literalsWithoutKey.isEmpty, "classic window strings with no key in Localizable.xcstrings: \(problems.literalsWithoutKey)")
+    #expect(problems.keysWithoutChinese.isEmpty, "classic window strings without zh-Hans and zh-Hant: \(problems.keysWithoutChinese)")
+    #expect(problems.staleKeys.isEmpty, "classic window strings marked stale: \(problems.staleKeys)")
+    #expect(problems.explicitKeysWithoutTheirEnglishValue.isEmpty, "classic window strings whose English text is not their default value: \(problems.explicitKeysWithoutTheirEnglishValue)")
+}
+
+/// The strings only the classic window shows that the old window (`0de42b3b`)
+/// had translated, each with every locale the old window had it in. Frozen
+/// from the old window's catalog, never recorded from the current one: it
+/// says what the classic window should have, so it cannot drift along with a
+/// catalog that loses a translation.
+private let classicOnlyTranslationLocalesFixtureURL = ApplicationSource.repositoryURL
+    .appending(path: "LyricsXPackage/Tests/LyricsXSettingsTests/Fixtures/ClassicOnlyTranslationLocales.json")
+
+/// The text that only the classic layout shows — its pane and tab names, the
+/// Source table's column headers — speaks every language the old window
+/// spoke: each string the fixture lists is still on the classic window and
+/// has a translation in each of its locales. Values are not compared.
+@Test
+func classicOnlyStringsCarryTheOldTranslations() throws {
+    let catalog = try StringCatalog(contentsOf: catalogURL)
+    let expectedLocales = try JSONDecoder().decode(
+        [String: [String]].self,
+        from: try Data(contentsOf: classicOnlyTranslationLocalesFixtureURL)
+    )
+    #expect(expectedLocales.count >= 5, "the fixture lists only \(expectedLocales.count) strings")
+
+    let classicLiterals = try stringLiterals(inFiles: try classicSourceFiles())
+    var stringsNotShown: [String] = []
+    var missingTranslations: [String] = []
+    for (key, locales) in expectedLocales.sorted(by: { $0.key < $1.key }) {
+        if classicLiterals[key] == nil {
+            stringsNotShown.append(key)
         }
-        for key in keys {
-            let entry = try #require(catalog.entries[key])
-            if !handCopiedLocales.isSubset(of: entry.localizations.keys) {
-                keysWithoutChinese.append(key)
-            }
-            if entry.extractionState == "stale" {
-                staleKeys.append(key)
-            }
+        let localizations = catalog.entries[key]?.localizations ?? [:]
+        let missingLocales = locales.filter { localizations[$0]?.value.isEmpty ?? true }
+        if !missingLocales.isEmpty {
+            missingTranslations.append("\(key): \(missingLocales.joined(separator: ", "))")
         }
     }
-    #expect(literalsWithoutKey.isEmpty, "settings strings with no key in Localizable.xcstrings: \(literalsWithoutKey)")
-    #expect(keysWithoutChinese.isEmpty, "settings strings without zh-Hans and zh-Hant: \(keysWithoutChinese)")
-    #expect(staleKeys.isEmpty, "settings strings marked stale: \(staleKeys)")
+    #expect(stringsNotShown.isEmpty, "fixture strings the classic window no longer shows: \(stringsNotShown)")
+    #expect(missingTranslations.isEmpty, "classic-only strings without the old window's translations: \(missingTranslations)")
+}
+
+/// The classic Source pane's title and its table's column header say what
+/// the old window said — the lyrics sources, "歌词源" — through a key of their
+/// own, while the "Source" key stays the search panel's column, "来源".
+@Test
+func theClassicSourcePaneKeepsTheOldWindowsWording() throws {
+    let paneSource = try ApplicationSource.text(of: "\(classicPanesDirectory)/ClassicSourceSettingsPane.swift")
+    let editorSource = try ApplicationSource.text(of: "\(sharedControlsDirectory)/LyricsSourceListEditor.swift")
+    for source in [paneSource, editorSource] {
+        #expect(source.contains(#"String(localized: "classicSettings.lyricsSource", defaultValue: "Source""#))
+        #expect(!source.contains(#"Text("Source")"#))
+        #expect(!source.contains(#"String(localized: "Source""#))
+    }
+
+    let catalog = try StringCatalog(contentsOf: catalogURL)
+    let classicEntry = try #require(catalog.entries["classicSettings.lyricsSource"])
+    #expect(classicEntry.localizations["en"]?.value == "Source")
+    #expect(classicEntry.localizations["zh-Hans"]?.value == "歌词源")
+    #expect(classicEntry.localizations["zh-Hant"]?.value == "歌詞來源")
+    let searchPanelEntry = try #require(catalog.entries["Source"])
+    #expect(searchPanelEntry.localizations["zh-Hans"]?.value == "来源")
 }
 
 /// Each settings string with translations beyond simplified and traditional
@@ -270,12 +441,13 @@ func carriedOverTranslationsStayInTheCatalog() throws {
     #expect(missingTranslations.isEmpty, "settings strings that lost translations: \(missingTranslations)")
 }
 
-/// The Shortcuts page names the settings window "settings", as the menu item
-/// and the window title do; the other languages keep the old label's
-/// translations (checked by `carriedOverTranslationsStayInTheCatalog`).
+/// The shortcut labels both window styles show name the settings window
+/// "settings", as the menu item and the window title do; the other languages
+/// keep the old label's translations (checked by
+/// `carriedOverTranslationsStayInTheCatalog`).
 @Test
 func theSettingsWindowShortcutLabelSaysSettings() throws {
-    let pageSource = try ApplicationSource.text(of: "LyricsX/Settings/Pages/ShortcutSettingsPage.swift")
+    let pageSource = try ApplicationSource.text(of: "LyricsX/Settings/Controls/ConflictCheckedShortcutRecorder.swift")
     #expect(pageSource.contains(#"(.togglePreferences, String(localized: "Show / Hide settings window:""#))
     #expect(!pageSource.localizedCaseInsensitiveContains("preferences window"))
 

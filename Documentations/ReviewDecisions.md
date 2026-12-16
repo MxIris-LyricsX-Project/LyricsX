@@ -852,6 +852,11 @@ Finder 的文件名（`LyricsStoragePolicyTests` 里有回归测试）。下面�
 **若理由失效**：UIFoundation 发版带上「读不出就暂停保存」与 `resumeSaving()` 之后，可以改成改名失败时不恢复保存，
 并在界面上告诉用户（见提案后续项）。
 
+**2026-12-16 复审（提案 0006 第 14 步升到 UIFoundation 0.54.0）**：上面的条件已经满足，重新裁决，**仍不修**。0.54.0 读不出存储时
+会暂停保存，`SettingsAccess.load` 挪开旧文件后调 `store.resumeSaving()`，改名失败也照样调：改名与写盘要的都是同一个目录的写权限，
+改名失败时保存多半也写不进去；而不恢复保存会让这次启动里改的每一项设置都静默丢掉。界面提示要另起一份提案，0036 的那条后续项
+（读不出时调 `resumeSaving()`）由 0006 第 14 步做完。
+
 ### 降级后在旧版里改的设置，再升级回来会丢 —— 不修
 
 **发现内容**：升级迁移出 `Settings.json` 之后，若用户降级回旧版、在旧版里改了设置（写进 `UserDefaults`），再升级回来，
@@ -888,3 +893,41 @@ Finder 的文件名（`LyricsStoragePolicyTests` 里有回归测试）。下面�
 `SettingsWindow.md` 与 `CLAUDE.md` 都写明提交前要读 fixture 的 diff。
 
 **若理由失效**：有人重录后丢了译文却没在 diff 里发现，就改成只重录命令行指定的键，其余键原样保留。
+
+## 2026-12-16 · 设置窗口的经典工具栏样式（提案 0006，自审）
+
+### 样式切换后，旧窗口的页仍会收到新窗口的关窗通知 —— 已修（第二轮审查改判）
+
+**发现内容**：页面经 `onSettingsWindowClose` / `onSettingsWindowReopen` 订阅的通知按 `object: nil` 收，任何设置窗口控制器发的都会收到。
+样式切换会建第二个控制器；旧窗口的页若没及时释放，新窗口关闭时它们也会执行存储，把旧窗口里过时的翻译语言或过滤词写回去。
+
+**第一轮裁决：疑似误报。** 理由是订阅随页面 `onDisappear` 取消、随页面释放而取消，且样式切换的测量里旧页跑了 `onDisappear`。
+
+**第二轮改判：修。** 两位审查者都不认可：那次测量没写进提案证据，`SettingsWindow.md` 又写明关窗时 `onDisappear` 不跑，
+旧页能否退订全靠旧控制器被释放，没有测试锁住。改为页面只响应自己所在窗口发的通知，由读源码的守卫锁住。
+
+### Debug 启动参数与存着的样式不一致时，选回已存的样式不重建窗口 —— 不修
+
+**发现内容**：存的是侧栏样式、用 `-LyricsXSettingsWindowStyle toolbar` 启动时，窗口是经典样式，菜单却显示「Sidebar」；这时选「Sidebar」
+不改变存着的值，`settingsWindowStyleChanges` 不发事件，窗口不重建，要先选另一种再选回来。
+
+**裁决：不修。** 只影响给后台截图用的 Debug 启动参数，Release 不认这个参数；`SettingsWindow.md` 讲这个参数的地方已写明。
+
+### `bothStylesShowTheSameSettings` 有两个看不到的地方 —— 不修，写进注释
+
+**发现内容**：守卫只认 `$x.field` 形式的绑定，不认 `Binding(get:set:)` 与只读展示的字段；共用控件按名字和第一个参数区分，
+同一控件的两种外观里漏掉一项设置看不出来。
+
+**裁决：不修。** 现有页面没有前一种写法；后一种由各 `Classic*SettingsPaneTests` 锁住两种外观共用同一份列表与规则。
+两处盲区写在守卫的注释里，构造不出现存的漏报。
+
+**若理由失效**：页面里出现 `Binding(get:set:)` 绑定的设置，或某个共用控件的经典外观单独显示设置字段时，扩守卫的识别规则。
+
+### 经典页滚动容器的守卫不管链在后面的 modifier —— 不修（第三轮审查）
+
+**发现内容**：`everyClassicPaneScrollsWhenTheScreenIsTooShort` 只查每个经典页的 `body` 返回 `ClassicSettingsPaneScrollView`，
+链在它后面的 `.fixedSize(horizontal: false, vertical: true)` 或固定的 `.frame(height:)` 照样放行；那样小屏幕上内容又会被裁掉。
+
+**裁决：不修。** 现有 6 页都没有这类写法，构造不出现存的漏报；给守卫加 modifier 白名单要随每个新 modifier 改测试，收益很小。
+
+**若理由失效**：某个经典页需要在滚动容器外加限制高度的 modifier 时，把守卫改成只放行已知的 modifier。

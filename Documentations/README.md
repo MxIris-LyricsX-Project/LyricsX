@@ -20,7 +20,8 @@
   - [0005 换快捷键库](Evolutions/0005-keyboard-shortcuts-library-swap.md) —— MASShortcut 已归档
     且录制控件自绘、不跟随系统外观，换成 KeyboardShortcuts。
   - [0006 设置界面迁移到 SwiftUI](Evolutions/0006-swiftui-settings.md) —— 设置窗口改用 UIFoundation 的 SwiftUI 设置窗口，
-    重新分成 10 页，3 张弹出表一起改写，译文按英文原文搬进 `Localizable.xcstrings`，最后删掉旧窗口与 0036 的绑定代理层。
+    重新分成 10 页，3 张弹出表一起改写，译文按英文原文搬进 `Localizable.xcstrings`，最后删掉旧窗口与 0036 的绑定代理层；
+    「通用」里可选回旧窗口的工具栏样式，旧的 6 页用 SwiftUI 重建，两种样式共用规则、控件与弹出表。
   - [0007 对齐 Apple Music 26.6 歌词动画](Evolutions/0007-apple-music-lyrics-animation-parity.md)
     —— 保存 Apple Music TTML 的 word/syllable timing，并对齐主歌词的逐字、行间与 blur 动画。
   - [0008 自绘 Metal 歌词渐变背景](Evolutions/0008-apple-music-metal-gradient.md)
@@ -170,9 +171,10 @@
 - [按播放器与输出设备的歌词偏移](Internal/PlaybackRouteLyricsOffset.md) —— 为什么按组合而不是按设备存（QQ 音乐对
   AirPlay 写死减 2.205 秒、网易云不补偿），播放器为什么按 bundle ID 认，AirPlay 设备为什么不能按 UID 认
   （每次连接都换一个，CoreAudio 里也没有接收端的名字）以及怎么复查，偏移为什么放在锁里，设置入口为什么不另起一行。
-- [设置窗口](Internal/SettingsWindow.md) —— SwiftUI 设置窗口怎么搭：10 个页与它们的 id、怎么写一页（`@Setting`、`SettingsForm`、
-  规则进 `LyricsXSettings` 写测试、不在模型里的状态放哪）、三张弹出表、Debug 启动参数 `-LyricsXOpenSettingsPage` 与后台截图、
-  设置文案的本地化规矩、窗口尺寸为什么是 820 × 450，以及改完窗口后逐页手工检查的清单。
+- [设置窗口](Internal/SettingsWindow.md) —— SwiftUI 设置窗口怎么搭：侧栏 10 页与经典工具栏 6 页、两种样式共用的控件与页的对应、
+  切换样式为什么关掉重建窗口；怎么写一页（加一项设置两种样式都要加、`@Setting`、`SettingsForm` 与经典页的 `Grid`、
+  规则进 `LyricsXSettings` 写测试、不在模型里的状态放哪）、三张弹出表、Debug 启动参数 `-LyricsXOpenSettingsPage`、
+  `-LyricsXSettingsWindowStyle` 与后台截图、设置文案的本地化规矩、两种样式的窗口尺寸，以及改完窗口后逐页手工检查的清单。
 - [设置的存储](Internal/SettingsStorage.md) —— 偏好存在 `Settings.json` 的哪里、哪些键为什么还留在 `UserDefaults`；
   为什么只在主线程写、后台读加锁快照、快照为什么在 `didSet` 里同步刷新又只挂在 store 采用的模型上；首次启动怎么迁移、
   降级会怎样、文件读不出时怎么办，默认值写进文件的后果，以后加一个设置要改哪几处，以及怎么用真实数据探针验证迁移。

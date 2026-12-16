@@ -64,6 +64,10 @@ extension Settings {
         @Default(0)
         public var globalLyricsOffset: Int
 
+        /// Added after the move from `UserDefaults`, so it has no key there.
+        @Default(SettingsWindowStyle.sidebar)
+        public var settingsWindowStyle: SettingsWindowStyle
+
         public static let `default` = Self()
     }
 

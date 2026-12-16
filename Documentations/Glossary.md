@@ -133,7 +133,7 @@ AppKit 为状态栏条目渲染的截图。macOS 26 起，系统菜单栏显示�
 
 ## 显示语言与目标语言（display language / target language）
 
-设置窗口「翻译」页上两个容易混的语言设置：
+设置窗口「翻译」页（经典样式在「实验室」页的翻译盒子里）上两个容易混的语言设置：
 
 - **显示语言**（`PreferredLyricsTranslationLanguage`）：歌词带着几种译文时，桌面歌词、歌词窗口、Apple Music 面板、
   小组件和 iTunes 导出显示哪一种，由 `Lyrics.displayTranslation(for:)` 一处决定。留空就取覆盖行数最多的那种。

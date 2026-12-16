@@ -26,6 +26,18 @@ extension MusicPlayerName {
         case .swinsian: return #imageLiteral(resourceName: "swinsian_icon")
         }
     }
+
+    /// The player's name as the settings show it beside its icon: Music is
+    /// still "iTunes" there, as in the old window, and none is translated.
+    var preferredPlayerTitle: String {
+        switch self {
+        case .appleMusic: "iTunes"
+        case .spotify: "Spotify"
+        case .vox: "Vox"
+        case .audirvana: "Audirvana"
+        case .swinsian: "Swinsian"
+        }
+    }
 }
 
 /// Each of these asks the player over Apple Events and blocks until it

@@ -98,12 +98,13 @@ public final class SettingsAccess {
         case .failed(let error):
             #log(.error, "Could not read the stored settings; migrating from UserDefaults again. (\(error, privacy: .public))")
             let keptFileURL = keepUnreadableSettingsFile()
-            // UIFoundation 0.53.1 keeps saving after a failed load. Its next
-            // release suspends saving until `store.resumeSaving()`: when the
-            // dependency moves past 0.53.1, call that here, now that the
-            // unreadable file is out of the way, or nothing is ever written
-            // again. `anUnreadableFileIsMovedAsideAndTheOldValuesMigrated`
-            // turns red when that is missing.
+            // A failed load suspends saving, so that nothing is written over
+            // the data it could not read. That data is kept aside now (or, if
+            // the rename failed, given up, as the migration below would be
+            // anyway), so let the store write again — otherwise nothing is
+            // ever saved. `anUnreadableFileIsMovedAsideAndTheOldValuesMigrated`
+            // turns red without this.
+            store.resumeSaving()
             let migration = migrate(from: legacyDefaults, domainName: legacyDomainName)
             return .recoveredFromUnreadableFile(movedTo: keptFileURL, copiedKeyCount: migration.copiedKeys.count)
         }

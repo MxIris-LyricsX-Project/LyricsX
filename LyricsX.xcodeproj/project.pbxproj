@@ -685,7 +685,7 @@
 			repositoryURL = "https://github.com/Mx-Iris/UIFoundation";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 0.53.1;
+				minimumVersion = 0.54.0;
 			};
 			traits = (
 				AppleInternal,

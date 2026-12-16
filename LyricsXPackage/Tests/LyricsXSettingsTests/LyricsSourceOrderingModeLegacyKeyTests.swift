@@ -12,7 +12,7 @@ import Testing
 
 @Test
 func choosingAnOrderingModeWritesTheLegacyKey() throws {
-    let source = try ApplicationSource.text(of: "LyricsX/Settings/Pages/LyricsSourcesSettingsPage.swift")
+    let source = try ApplicationSource.text(of: "LyricsX/Settings/Controls/LyricsSourceOrderingModePicker.swift")
 
     #expect(source.contains("Picker(selection: orderingModeSelection)"), "the ordering mode picker does not go through orderingModeSelection")
     let selection = #/private var orderingModeSelection: Binding<LyricsSourceOrderingMode> \{\s*Binding \{\s*orderingMode\s*\} set: \{ (\w+) in\s*lyricsSources\.lyricsSourceOrderingMode = (\w+)\.rawValue\s*defaults\[\.lyricsSourcePriorityEnabled\] = (\w+)\.legacySourcePriorityEnabled\s*\}/#

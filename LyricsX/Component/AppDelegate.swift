@@ -98,7 +98,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         activeLyricsHUD = nil
     }
 
-    lazy var settingsWindowController = LyricsXSettingsWindowController()
+    /// The settings window, in the style the settings ask for. A new style
+    /// replaces it rather than changing it (`rebuildSettingsWindow(style:)`):
+    /// the window reads its style once, as it is built.
+    lazy var settingsWindowController = LyricsXSettingsWindowController(style: settingsWindowStyleAtLaunch())
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         UserDefaultsMigrator.shared.migrateFromSandboxIfNeeded()
@@ -207,6 +210,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             }
             .store(in: &settingsObservations)
 
+        // A new style needs a new window, built on the next turn of the main
+        // queue: the change comes from the style menu in the window itself,
+        // which is still handling the click, and closing the window under it
+        // would take its views apart in the middle of a SwiftUI update.
+        settingsSnapshot.settingsWindowStyleChanges
+            .sink { [weak self] style in
+                DispatchQueue.main.async {
+                    self?.rebuildSettingsWindow(style: style)
+                }
+            }
+            .store(in: &settingsObservations)
+
         DispatchQueue.main.async { [self] in
             if defaults[.isShowLyricsHUD] {
                 openLyricsHUD()
@@ -221,18 +236,55 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
     #if DEBUG
     /// Opens the settings window on the page the `-LyricsXOpenSettingsPage`
     /// launch argument names, so a page can be checked from a screenshot
-    /// without clicking through the menu bar. Debug builds only.
+    /// without clicking through the menu bar. It takes the id of a page of
+    /// either style; the window shows the page of its own style that holds
+    /// the same settings. Debug builds only.
     private func openSettingsPageNamedAtLaunch() {
         guard let pageName = UserDefaults.standard.string(forKey: "LyricsXOpenSettingsPage") else {
             return
         }
-        guard let page = SettingsPageIdentifier(rawValue: pageName) else {
+        guard let page = SettingsWindowPageMapping.page(named: pageName) else {
             #log(.error, "-LyricsXOpenSettingsPage names no settings page: \(pageName, privacy: .public)")
             return
         }
         settingsWindowController.show(page: page)
     }
     #endif
+
+    /// The style of the settings window built at launch: the stored one, or,
+    /// in Debug builds, the one the `-LyricsXSettingsWindowStyle` launch
+    /// argument names — for screenshots of either style. The argument leaves
+    /// the setting as it is, and a window built again after the setting
+    /// changes takes the setting's style.
+    private func settingsWindowStyleAtLaunch() -> SettingsWindowStyle {
+        #if DEBUG
+        if let styleName = UserDefaults.standard.string(forKey: "LyricsXSettingsWindowStyle") {
+            if let style = SettingsWindowStyle(rawValue: styleName) {
+                return style
+            }
+            #log(.error, "-LyricsXSettingsWindowStyle names no style: \(styleName, privacy: .public)")
+        }
+        #endif
+        return settingsSnapshot.current.general.settingsWindowStyle
+    }
+
+    /// Replaces the settings window with one in `style`. A window that was on
+    /// screen is shown again, on the page holding the settings it showed.
+    /// Closing it first ends editing in it, so its pages store what is typed
+    /// in them.
+    private func rebuildSettingsWindow(style: SettingsWindowStyle) {
+        let previousController = settingsWindowController
+        guard previousController.style != style else { return }
+        let page = previousController.currentPage
+        let wasOnScreen = previousController.isWindowLoaded && previousController.window?.isVisible == true
+        if previousController.isWindowLoaded {
+            previousController.close()
+        }
+        settingsWindowController = LyricsXSettingsWindowController(style: style)
+        if wasOnScreen {
+            settingsWindowController.show(page: page)
+        }
+    }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         if firstLaunchForShouldHanlderReopen {

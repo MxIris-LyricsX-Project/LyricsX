@@ -587,7 +587,7 @@ C2. **检查点：整个 app 跑在新存储上**（自动部分完成，启动�
 
 - **两个静态观察者的初始值线程**：`ChineseConverter.shared` 与过滤谓词的初始值在第一次访问它们的线程上发出，之后的变化在主线程，期间读写不同步。
   改存储之前就是这样（原来带 `.initial` 的 KVO 也一样），与本提案无关，没在这条分支上改。
-- **读不出时调 `resumeSaving()`**：UIFoundation 发版带上「读不出就暂停保存」后升级，`.failed` 分支要补调 `resumeSaving()`；
+- **读不出时调 `resumeSaving()`**（已由 0006 第 14 步完成，随 UIFoundation 0.54.0）：UIFoundation 发版带上「读不出就暂停保存」后升级，`.failed` 分支要补调 `resumeSaving()`；
   代码里有注释，`anUnreadableFileIsMovedAsideAndTheOldValuesMigrated` 断言之后还能保存，漏加时会变红。
 - **删掉 Cocoa Bindings 代理**：0006 把设置窗口换成 SwiftUI 时整层删除（`SettingsBindingValues`、`SettingsBindingController`、`SettingsBindingKey`、`bind(_:toSetting:)`）。
 - **清理旧的 `UserDefaults` 值**：迁走的 66 个键留给降级用，过几个版本再另行删除。

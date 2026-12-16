@@ -36,8 +36,8 @@ private let workWhenMade: [(pattern: String, description: String)] = [
 ]
 
 /// Every class declared in `LyricsX/Settings/` that a page, sheet or control
-/// makes as the initial value of an `@State` property, with the file
-/// declaring it.
+/// makes as the initial value of an `@State` property, in its declaration or
+/// through `State(initialValue:)`, with the file declaring it.
 private func pageModels() throws -> [(file: String, type: String)] {
     var sources: [String: String] = [:]
     for path in try ApplicationSource.swiftFiles(under: "LyricsX/Settings") {
@@ -45,7 +45,13 @@ private func pageModels() throws -> [(file: String, type: String)] {
     }
     var madeInState: Set<String> = []
     for source in sources.values {
+        // `@State private var model = Model()`, and a control's
+        // `_field = State(initialValue: Field(token))` for a model it makes
+        // from its own parameters.
         for match in source.matches(of: /@State\s+(?:private\s+)?var\s+\w+\s*=\s*(\w+)\s*[(<]/) {
+            madeInState.insert(String(match.output.1))
+        }
+        for match in source.matches(of: /\bState\(initialValue:\s*(\w+)\s*[(<]/) {
             madeInState.insert(String(match.output.1))
         }
     }
