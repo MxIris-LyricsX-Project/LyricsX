@@ -44,7 +44,7 @@ LyricsX/Settings/
 
 | 控件 | 装着什么 |
 |---|---|
-| `FontPickerButton(style:)` | 字体与系统字体面板的接线；`.button` 是「字体名 - 字号」按钮（侧栏），`.field` 是只读字体框、右端嵌按钮（经典） |
+| `FontPickerButton(style:)` | 字体与系统字体面板的接线；`.button` 是「字体名 - 字号」按钮（侧栏），`.field(accessibilityLabel:)` 是只读字体框、右端嵌按钮（经典），VoiceOver 读调用方传的标签（经典 Display 页两处都传「Font:」） |
 | `DesktopLyricsFontPicker(style:)` | 桌面歌词的字体，换字体时把旧字体推进回退列表（`DesktopLyricsFontFallbackPolicy`） |
 | `DesktopLyricsFontFallbackRow` | 回退字体说明与移除按钮，列表为空时不显示 |
 | `LyricsSavingLocationPicker` | 保存位置菜单、「Other…」的文件夹面板与书签、Finder 按钮、`BookmarkResolutionCache` |
@@ -188,8 +188,8 @@ LyricsX/Settings/
    关窗时结束编辑交出的字赶不上已经离开屏幕的窗口的刷新。允许的 App 列表在弹出表里，每次改动立即存。
    关窗时页面不消失，所以页面在 `onDisappear` 里做的收尾也要接到 `onSettingsWindowClose`：翻译页与经典 Lab 页两处都停掉 AI 连接测试。
    反过来，窗口再打开时页面也不会再出现一次，`onAppear` 不跑；每次出现都要做的事接到 `onSettingsWindowReopen`：Apple Music 页
-   出现时和窗口再打开时都重查令牌，和旧页面每次出现都查一样。经典 Lab 页只在自己是选中的标签时随窗口再打开重查，
-   否则切走的 Lab 页每次重开窗口都会查一次网络。
+   出现时和窗口再打开时都重查令牌，和旧页面每次出现都查一样。经典 Lab 页同样接在 `onSettingsWindowReopen` 上，不用自己判断是不是选中的标签：
+   这个修饰符随页面出现订阅、随页面消失退订，经典样式切走的页会消失，所以收不到重开通知，不会每次重开窗口都查一次网络。
 10. 要求更高系统版本的项照旧显示、禁用：侧栏样式在开关下面多一行「Requires macOS 26 or later」这样的说明，经典样式把它放进开关的悬停提示（`.help`），
     不在旧排布里多加一行。
 11. 文案按下面「本地化」一节加进目录，然后跑 `SettingsLocalizationTests`。
@@ -216,7 +216,8 @@ Debug 构建认两个启动参数，Release 不编译这段：
   经 `SettingsWindowPageMapping.page(named:)` 认侧栏 10 页或经典 6 页的 id，打开设置窗口并停在当前样式里装着这些设置的页；
   id 不对就记一条错误日志、什么也不开。
 - `-LyricsXSettingsWindowStyle sidebar|toolbar`：只决定这次启动时建的窗口用哪种样式，不写设置；之后设置一变，窗口照设置重建。
-  值不对就记一条错误日志、照设置建。
+  值不对就记一条错误日志、照设置建。参数与存着的设置不一致时，在这个窗口里选回设置里已有的样式不会重建窗口（设置没变），
+  要先选另一种再选回来。
 
 不点菜单就能截一页的图，用来核对界面：
 

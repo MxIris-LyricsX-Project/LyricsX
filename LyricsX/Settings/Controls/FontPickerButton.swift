@@ -17,8 +17,10 @@ struct FontPickerButton: View {
         /// A push button titled with the font.
         case button
         /// A read-only text field showing the font, with a button at its
-        /// trailing end that opens the font panel.
-        case field
+        /// trailing end that opens the font panel. VoiceOver reads the field
+        /// by `accessibilityLabel`, the label its row shows beside it; the
+        /// field's text is only the font.
+        case field(accessibilityLabel: String)
     }
 
     private let style: Style
@@ -59,8 +61,8 @@ struct FontPickerButton: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
-            case .field:
-                FontField(text: fontDescription, showFontPanel: showFontPanel)
+            case let .field(accessibilityLabel):
+                FontField(text: fontDescription, accessibilityLabel: accessibilityLabel, showFontPanel: showFontPanel)
             }
         }
         .onDisappear {
@@ -101,6 +103,7 @@ private struct FontField: NSViewRepresentable {
     private static let width: CGFloat = 260
 
     let text: String
+    let accessibilityLabel: String
     let showFontPanel: () -> Void
 
     func makeCoordinator() -> FontFieldButtonTarget {
@@ -145,6 +148,7 @@ private struct FontField: NSViewRepresentable {
     func updateNSView(_ textField: NSTextField, context: Context) {
         context.coordinator.action = showFontPanel
         textField.stringValue = text
+        textField.setAccessibilityLabel(accessibilityLabel)
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView textField: NSTextField, context: Context) -> CGSize? {

@@ -108,6 +108,17 @@ func debugLaunchArgumentPicksTheStyle() throws {
 /// key path or token it is made with, and the login item switch. A control
 /// that is handed a binding (`RadioButton`, `FontPickerButton`) shows the
 /// field bound at the call, which the first rule already counts.
+///
+/// Two things this scan cannot see:
+/// - A setting a layout shows without a `$branch.field` binding — through a
+///   `Binding(get:set:)` it builds itself, or read-only, as `branch.field` in
+///   a label — is not counted, so a style that shows a setting only that way
+///   looks as if it did not show it at all.
+/// - A shared control is told apart only by its name and its first argument,
+///   so a setting that one look of a control shows and its other look leaves
+///   out (`FontPickerButton`'s `.button` and `.field`, for one) goes
+///   unnoticed. Each `Classic*PaneTests` suite covers part of this by
+///   pinning its pane's controls and their arguments.
 private func settingsShown(inFilesUnder directory: String) throws -> [String: Set<String>] {
     var settingsControls: Set<String> = []
     for path in try ApplicationSource.swiftFiles(in: "LyricsX/Settings/Controls") {

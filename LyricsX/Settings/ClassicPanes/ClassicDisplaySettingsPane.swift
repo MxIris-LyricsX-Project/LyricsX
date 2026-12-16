@@ -96,7 +96,7 @@ struct ClassicDisplaySettingsPane: View {
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 8) {
                 GridRow {
                     label(Text("Font:"), width: Self.fontLabelColumnWidth)
-                    DesktopLyricsFontPicker(style: .field)
+                    DesktopLyricsFontPicker(style: .field(accessibilityLabel: String(localized: "Font:")))
                 }
                 GridRow {
                     emptyLabel
@@ -124,7 +124,7 @@ struct ClassicDisplaySettingsPane: View {
             GridRow {
                 label(Text("Font:"), width: Self.fontLabelColumnWidth)
                 FontPickerButton(
-                    style: .field,
+                    style: .field(accessibilityLabel: String(localized: "Font:")),
                     fontName: $lyricsWindow.lyricsWindowFontName,
                     fontSize: $lyricsWindow.lyricsWindowFontSize
                 )

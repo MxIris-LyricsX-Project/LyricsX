@@ -185,7 +185,11 @@ func translationDownloaderIsMountedOnTheClassicLabPane() throws {
 /// The pane keeps the Translation and Apple Music pages' models and runs
 /// them as those pages do: started when it appears, the AI connection test
 /// stopped when it goes away or the window closes, the token checked again
-/// when it appears and when the window comes back with the pane on screen.
+/// when it appears and whenever the window comes back. Only the pane on
+/// screen hears the window come back, with no check of the pane's own:
+/// `onSettingsWindowReopen` listens from when the pane appears until it goes
+/// away (`showingTheSettingsWindowAgainTellsThePages`), and switching to
+/// another tab makes the pane go away.
 @Test
 func classicLabPaneRunsTheTranslationAndAppleMusicModels() throws {
     let pane = try source(of: classicLabPanePath)
@@ -207,5 +211,8 @@ func classicLabPaneRunsTheTranslationAndAppleMusicModels() throws {
         )
     }
     let onReopen = try #require(scrollView.modifiers(named: "onSettingsWindowReopen").first, "the pane does not check the token when the window comes back")
-    #expect(onReopen.contains("appleMusicModel.checkTokenAgainIfOneIsStored()"))
+    #expect(
+        onReopen.firstMatch(of: /^\.onSettingsWindowReopen \{\s*appleMusicModel\.checkTokenAgainIfOneIsStored\(\)\s*\}$/) != nil,
+        "the window coming back does not check the token, or checks it only sometimes: \(onReopen)"
+    )
 }

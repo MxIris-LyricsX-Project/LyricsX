@@ -95,13 +95,6 @@ struct ClassicLabSettingsPane: View {
     @State
     private var appleMusicModel = AppleMusicSettingsPageModel()
 
-    /// Whether the pane is the window's selected tab. The classic window
-    /// keeps a pane it switched away from, and closing the window makes no
-    /// pane disappear, so this is the pane that comes back on screen when the
-    /// window does.
-    @State
-    private var isOnScreen = false
-
     var body: some View {
         ScrollView(.vertical) {
             content
@@ -120,7 +113,6 @@ struct ClassicLabSettingsPane: View {
             }
         }
         .onAppear {
-            isOnScreen = true
             translationModel.start()
             appleMusicModel.start()
             // A token can expire while the app runs; what the row says should
@@ -128,19 +120,18 @@ struct ClassicLabSettingsPane: View {
             appleMusicModel.checkTokenAgainIfOneIsStored()
         }
         .onDisappear {
-            isOnScreen = false
             translationModel.stopConnectionTest()
         }
         // The pane stays in the window while it is closed, so closing the
         // window does what leaving the pane does, and the window coming back
-        // does what the pane appearing does.
+        // does what the pane appearing does. Only the selected tab hears the
+        // window come back: these listen from when the pane appears until it
+        // goes away, and switching tabs makes the pane go away.
         .onSettingsWindowClose {
             translationModel.stopConnectionTest()
         }
         .onSettingsWindowReopen {
-            if isOnScreen {
-                appleMusicModel.checkTokenAgainIfOneIsStored()
-            }
+            appleMusicModel.checkTokenAgainIfOneIsStored()
         }
     }
 

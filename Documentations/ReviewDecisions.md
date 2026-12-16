@@ -888,3 +888,33 @@ Finder 的文件名（`LyricsStoragePolicyTests` 里有回归测试）。下面�
 `SettingsWindow.md` 与 `CLAUDE.md` 都写明提交前要读 fixture 的 diff。
 
 **若理由失效**：有人重录后丢了译文却没在 diff 里发现，就改成只重录命令行指定的键，其余键原样保留。
+
+## 2026-12-16 · 设置窗口的经典工具栏样式（提案 0006，自审）
+
+### 样式切换后，旧窗口的页仍会收到新窗口的关窗通知 —— 疑似误报
+
+**发现内容**：页面经 `onSettingsWindowClose` / `onSettingsWindowReopen` 订阅的通知按 `object: nil` 收，任何设置窗口控制器发的都会收到。
+样式切换会建第二个控制器；旧窗口的页若没及时释放，新窗口关闭时它们也会执行存储，把旧窗口里过时的翻译语言或过滤词写回去。
+
+**裁决：疑似误报，不修。** 订阅在页面 `onAppear` 时建立、`onDisappear` 时取消，`SettingsWindowNotificationObservation` 持有的
+`AnyCancellable` 也随页面释放而取消。第 16 步在 MacBook 上实测样式切换：旧窗口的页在重建时跑了 `onDisappear`，新窗口停在对应页。
+构造不出旧页仍在订阅的场景。
+
+**若理由失效**：若发现旧控制器在重建后没有释放（例如被某处强引用），就让通知按发出它的控制器过滤：页面只收自己所在窗口的控制器发的通知。
+
+### Debug 启动参数与存着的样式不一致时，选回已存的样式不重建窗口 —— 不修
+
+**发现内容**：存的是侧栏样式、用 `-LyricsXSettingsWindowStyle toolbar` 启动时，窗口是经典样式，菜单却显示「Sidebar」；这时选「Sidebar」
+不改变存着的值，`settingsWindowStyleChanges` 不发事件，窗口不重建，要先选另一种再选回来。
+
+**裁决：不修。** 只影响给后台截图用的 Debug 启动参数，Release 不认这个参数；`SettingsWindow.md` 讲这个参数的地方已写明。
+
+### `bothStylesShowTheSameSettings` 有两个看不到的地方 —— 不修，写进注释
+
+**发现内容**：守卫只认 `$x.field` 形式的绑定，不认 `Binding(get:set:)` 与只读展示的字段；共用控件按名字和第一个参数区分，
+同一控件的两种外观里漏掉一项设置看不出来。
+
+**裁决：不修。** 现有页面没有前一种写法；后一种由各 `Classic*SettingsPaneTests` 锁住两种外观共用同一份列表与规则。
+两处盲区写在守卫的注释里，构造不出现存的漏报。
+
+**若理由失效**：页面里出现 `Binding(get:set:)` 绑定的设置，或某个共用控件的经典外观单独显示设置字段时，扩守卫的识别规则。

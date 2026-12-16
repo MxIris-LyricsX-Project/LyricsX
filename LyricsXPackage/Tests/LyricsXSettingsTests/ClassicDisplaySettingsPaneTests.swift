@@ -58,7 +58,7 @@ func classicDisplayPaneHasKaraokeAndWindowTabs() throws {
         #"Toggle("Taking a screenshot", isOn: $desktopLyrics.disableLyricsWhenSreenShot)"#,
         "Divider()",
         #"label(Text("Font:"), width: Self.fontLabelColumnWidth)"#,
-        "DesktopLyricsFontPicker(style: .field)",
+        "DesktopLyricsFontPicker(style: .field(accessibilityLabel: String(localized: \"Font:\")))",
         "DesktopLyricsFontFallbackRow()",
         #"colorWell(Text("Background"), selection: $desktopLyrics.desktopLyricsBackgroundColor.color"#,
         #"colorWell(Text("Lyrics"), selection: $desktopLyrics.desktopLyricsColor.color"#,
@@ -80,7 +80,7 @@ func classicDisplayPaneHasKaraokeAndWindowTabs() throws {
     #expect(appearInOrder([
         #"label(Text("Font:"), width: Self.fontLabelColumnWidth)"#,
         "FontPickerButton(\n",
-        "style: .field,",
+        "style: .field(accessibilityLabel: String(localized: \"Font:\")),",
         "fontName: $lyricsWindow.lyricsWindowFontName,",
         "fontSize: $lyricsWindow.lyricsWindowFontSize",
         #"label(Text("Text:"), width: Self.fontLabelColumnWidth)"#,
@@ -104,7 +104,7 @@ func fontFieldOpensTheFontPanel() throws {
     // field's embedded button calls it.
     let fontPickerButton = try ApplicationSource.typeBody(named: "FontPickerButton", in: button)
     #expect(
-        fontPickerButton.firstMatch(of: /switch style \{\s*case \.button:\s*Button\(action: showFontPanel\)[\s\S]*?case \.field:\s*FontField\(text: fontDescription, showFontPanel: showFontPanel\)/) != nil,
+        fontPickerButton.firstMatch(of: /switch style \{\s*case \.button:\s*Button\(action: showFontPanel\)[\s\S]*?case let \.field\(accessibilityLabel\):\s*FontField\(text: fontDescription, accessibilityLabel: accessibilityLabel, showFontPanel: showFontPanel\)/) != nil,
         "the two looks do not both open the font panel through showFontPanel: \(fontPickerButton)"
     )
     let showFontPanel = try ApplicationSource.functionBody(named: "showFontPanel", in: button)
@@ -125,6 +125,35 @@ func fontFieldOpensTheFontPanel() throws {
     // current font.
     let target = try ApplicationSource.functionBody(named: "receiveFontPanelChanges", in: button)
     #expect(appearInOrder(["fontManager.target = self", "fontManager.setSelectedFont(currentFont(), isMultiple: false)", "fontManager.orderFrontFontPanel(self)"], in: target))
+}
+
+/// VoiceOver reads the classic font field by the label beside it, as it
+/// reads the sidebar's font button by its row: the field's look cannot be
+/// chosen without a label, the field gives it to its text field, and both
+/// classic fields pass the "Font:" their row shows.
+@Test
+func classicFontFieldsHaveAnAccessibilityLabel() throws {
+    let button = try source(of: fontPickerButtonPath)
+    let style = try ApplicationSource.typeBody(named: "Style", in: button)
+    #expect(style.firstMatch(of: /case field\(accessibilityLabel: String\)/) != nil, "the field look does not take an accessibility label")
+
+    let fontPickerButton = try ApplicationSource.typeBody(named: "FontPickerButton", in: button)
+    #expect(
+        fontPickerButton.firstMatch(of: /case let \.field\(accessibilityLabel\):\s*FontField\(text: fontDescription, accessibilityLabel: accessibilityLabel, showFontPanel: showFontPanel\)/) != nil,
+        "the field look does not hand its label to the field: \(fontPickerButton)"
+    )
+    let field = try ApplicationSource.typeBody(named: "FontField", in: button)
+    #expect(field.firstMatch(of: /let accessibilityLabel: String\b/) != nil)
+    let update = try ApplicationSource.functionBody(named: "updateNSView", in: String(field))
+    #expect(update.contains("textField.setAccessibilityLabel(accessibilityLabel)"), "the text field does not get the label")
+
+    // Both classic fields pass their row's label; the desktop lyrics' picker
+    // passes its style, label included, to the button.
+    let pane = try source(of: classicDisplayPanePath)
+    let labelledField = #".field(accessibilityLabel: String(localized: "Font:"))"#
+    #expect(pane.matches(of: /\.field\b/).count == 2, "the pane shows other than two font fields")
+    #expect(pane.ranges(of: labelledField).count == 2, "a classic font field does not pass the label \"Font:\"")
+    #expect(try source(of: desktopLyricsFontPickerPath).contains("style: style,"))
 }
 
 /// Changing the desktop lyrics' font makes the old one the fallback, in
@@ -160,7 +189,7 @@ func bothStylesKeepTheOldDesktopLyricsFontAsTheFallback() throws {
     #expect(desktopLyricsFontWriters == [desktopLyricsFontPickerPath], "the desktop lyrics font is bound in \(desktopLyricsFontWriters)")
 
     #expect(try source(of: desktopLyricsPagePath).contains("DesktopLyricsFontPicker()"))
-    #expect(try source(of: classicDisplayPanePath).contains("DesktopLyricsFontPicker(style: .field)"))
+    #expect(try source(of: classicDisplayPanePath).contains(#"DesktopLyricsFontPicker(style: .field(accessibilityLabel: String(localized: "Font:")))"#))
 }
 
 /// Each colour, as a pattern: the binding it is chosen through and whether it

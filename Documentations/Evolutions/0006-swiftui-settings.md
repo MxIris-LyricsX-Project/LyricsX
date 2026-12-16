@@ -315,11 +315,13 @@
 | `Documentations/README.md`、`Documentations/Evolutions/README.md` | 修改 | 登记 | 索引 | 13 |
 | UIFoundation 仓库 | 打 tag | 在含 0047 的 main 提交上打 `0.54.0` | 工具栏样式还没发版 | 14 |
 | `LyricsXPackage/Package.swift`、`LyricsX.xcodeproj/project.pbxproj`（UIFoundation 包引用）、两份 `Package.resolved`（工程与父仓库 workspace） | 修改 | UIFoundation 改 `from: "0.54.0"`，只动 UIFoundation 一行 | 用上工具栏样式 | 14 |
+| `LyricsXPackage/Sources/LyricsXSettings/SettingsAccess.swift` | 修改 | 读不出设置文件时挪开旧文件后调 `store.resumeSaving()` | 0.54.0 读不出存储时会暂停保存 | 14 |
 | `LyricsX/Settings/Controls/*`（新增 `LyricsSavingLocationPicker`、`GlobalLyricsOffsetEditor`、`InterfaceLanguagePicker`、`DesktopLyricsFontFallbackRow`、`MenuBarKaraokeColorRow`、`ConflictCheckedShortcutRecorder`、`LyricsSourceOrderingModePicker`、`LyricsSourceListEditor`、`FilterKeywordListEditor`、`LyricsSourceTokenTextField`、`TranslationSettingsControls`、`AppleMusicSettingsControls`、`NowPlayingApplicationsButton`、`SearchLyricsPanelLayoutPicker`；`AppleMusicTokenStatusView` 从 `Pages/` 挪来） | 新增 | 从 10 页里抽出的共用控件，各自带存储时机与弹出表；经典样式才用的外观（列表的经典样式、行号列）在用到它的第 19、20 步再加 | 两种样式共用一份逻辑 | 15 |
 | `LyricsX/Settings/Controls/FontPickerButton.swift` | 修改 | 加一种「只读字体框」外观（`NSTextField` 包装，右端嵌按钮） | 经典样式的字体框 | 18 |
 | `LyricsX/Settings/Controls/DesktopLyricsFontPicker.swift` | 新增 | 桌面歌词字体与回退列表规则，两种样式共用 | 规则只调用一处 | 18 |
 | `LyricsX/Settings/Pages/*` | 修改 | 改用共用控件，外观与行为不变 | 同上 | 15 |
 | `LyricsXPackage/Tests/LyricsXSettingsTests/SettingsTextFieldStoringTests.swift` | 修改 | 逐个控件检查存储时机，覆盖两种样式 | 存储时机随控件走 | 15 |
+| `LyricsXPackage/Tests/LyricsXSettingsTests/SharedSettingsControlsTests.swift`；`SettingsPageModelStartTests`、`GeneralSettingsPageTests`、`LabSettingsPageTests`、`TranslationSettingsPageTests`、`AppleMusicSettingsPageTests`、`AppleMusicNameRecoveryPolicyTests`、`LyricsSourceOrderingModeLegacyKeyTests` | 新增 / 修改 | 共用控件自带弹出表与存储时机的守卫；读源码的守卫改读控件所在的文件 | 控件搬了家 | 15 |
 | `LyricsXPackage/Sources/LyricsXSettings/SettingsWindowStyle.swift` · `SettingsWindowStyle`、`Settings+Branches.swift` · `General.settingsWindowStyle`、`SettingsSnapshot.swift` · `settingsWindowStyleChanges` | 新增 / 修改 | 样式设置、宽容的解码、变化的 publisher | 新设置 | 16 |
 | `LyricsX/Settings/SettingsPageIdentifier.swift` → `LyricsXPackage/Sources/LyricsXSettings/SettingsPageIdentifier.swift` · `SettingsPageIdentifier`、`ClassicSettingsPaneIdentifier`、`Policies/SettingsWindowPageMapping.swift` | 移动 / 新增 | 两套页 id 与双向对应 | 切换后停在对应页，可测 | 16 |
 | `LyricsXPackage/Tests/LyricsXSettingsTests/SettingsWindowStyleTests.swift`、`LegacySettingsKeyTests.swift` 等按字段数写死的测试 | 新增 / 修改 | 默认值、未知值、对应表；「迁移之后新增的字段」名单加上 `settingsWindowStyle` | 可测 | 16 |
@@ -334,7 +336,9 @@
 | `LyricsX/Settings/Controls/RadioButton.swift` | 新增 | `NSViewRepresentable` 包单选钮，6 个共用一个选中值 | 播放器盒子：`Picker` 摆不出图标在上的样子 | 17 |
 | `LyricsX/Utility/Extension.swift` · `MusicPlayerName.preferredPlayerTitle` | 修改 | 播放器品牌名，两种样式的通用页共用 | 一处定义 | 17 |
 | `LyricsXPackage/Tests/LyricsXSettingsTests/SettingsWindowStyleSourceTests.swift` | 新增 | 读源码的守卫：`AppDelegate` 随样式重建窗口；两种样式显示的设置字段一样 | 接线与两套界面不走样 | 16、C3 |
+| `LyricsXPackage/Tests/LyricsXSettingsTests/Classic{General,Display,Shortcut,Filter,Source,Lab}SettingsPaneTests.swift` | 新增 | 每个经典页一份读源码的守卫：行序、共用控件与规则只有一份 | 经典页不走样 | 17–21 |
 | `LyricsX/Supporting Files/Localizable.xcstrings`、`LyricsXSettingsTests/Fixtures/SettingsTranslationLocales.json` | 修改 | 经典样式独有文案与搬来的译文；冻结清单重录 | 本地化 | 22 |
+| `LyricsXPackage/Tests/LyricsXSettingsTests/SettingsLocalizationTests.swift`、`Fixtures/ClassicOnlyTranslationLocales.json` | 修改 / 新增 | 扫描范围覆盖经典页与显式键；经典独有文案的旧译文冻结清单（取自旧窗口，不重录） | 本地化可测 | 22 |
 | `/tmp` 下的一次性迁移脚本 | 新增，不入库 | 从 `0de42b3b` 的 `Preferences.xcstrings` 取经典样式独有文案的译文 | 本地化 | 22 |
 | `Documentations/Internal/SettingsWindow.md`、`SettingsStorage.md`、`PreferenceWindowSizing.md`、`CLAUDE.md`、`AGENTS.md`、`README.md`、`Documentations/LyricsTranslation.md`、`Glossary.md`、`Documentations/README.md` | 修改 | 两种样式、经典 6 页、切换与启动参数、手工检查清单；新字段；经典样式下翻译设置在 Lab | 文档随改动同步 | 23 |
 
@@ -938,10 +942,12 @@ C3. **检查点：经典样式 6 页齐了**（完成，截图待补） —— �
    - 证据：文档改动行里的 234 个反引号名字逐个 `rg` / `find`：208 个直接命中代码，其余 26 个是测试名、命名模式、提交号或有意提到的外部名称，都已核对；
      `SettingsWindow.md` 手工检查清单加「两种样式」4 条、「经典样式」12 条
 
-C4. **检查点：两种样式整体** —— 依赖：步骤 22、23
+C4. **检查点：两种样式整体**（完成，截图待补） —— 依赖：步骤 22、23
    - 验收：Debug 与 Release 构建、`LyricsXSettingsTests|LyricsXFoundationTests` 退出码 0；两种样式各页截图；
      要你看：`SettingsWindow.md` 手工检查清单里经典样式的几条
-   - 证据：
+   - 证据（MacBook，`CODE_SIGNING_ALLOWED=NO`）：Debug 与 Release 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（185 + 362 个）。
+     行为名与测试名不同的：`settingsConfigurationTakesTheToolbarStyle` 由第 16 步的实际使用与构建覆盖；`searchPanelToolbarsStillWork` 是 `ToolbarSearchFieldProbes`；
+     `sidebarPagesLookAsBefore` 只能截图，待补；文档的两条由第 23 步的名字核对覆盖。MacBook 锁屏，两种样式的截图都待补
 
 ## 实测结果
 
@@ -1050,3 +1056,4 @@ C4. **检查点：两种样式整体** —— 依赖：步骤 22、23
 | 2026-12-16 | 第 21 步：经典 Lab 页只在自己是选中的标签时随窗口再打开重查令牌 | 经典样式保留切走的页，不这样的话切走的 Lab 页在每次重开窗口时都会查一次网络。 |
 | 2026-12-16 | 第 22 步：「Shortcut」的外语译文照搬旧窗口，中文保留「快捷键」 | 用户决定：与老用户以前看到的一样，个别语言译成「文件快捷方式」的意思，以后有译者再改。 |
 | 2026-12-16 | 第 22 步：经典 Source 页的标题与表头另用显式键 `classicSettings.lyricsSource`，显示旧窗口的「歌词源」 | 用户决定：照旧窗口、意思更清楚；代价是这两处不以英文原文作键，`SettingsLocalizationTests` 核对显式键的英文值等于 `defaultValue`。 |
+| 2026-12-16 | 自审第 1 轮（app 侧、包与文档各一位）：补经典通用页的行序守卫 `classicGeneralPaneShowsTheOldLayout`、经典字体框的辅助功能标签；删掉经典 Lab 页多余的 `isOnScreen`；改动地图补漏列的文件；三条不修登记进 `ReviewDecisions.md` | 切走的页本来就收不到重开通知（修饰符随页面出现与消失订阅、退订）。 |
