@@ -26,6 +26,20 @@ struct ClassicFilterSettingsPane: View {
         String(localized: "Filter", comment: "Title of the settings page for the lyrics filter.")
     }
 
+    // The old pane's measurements, from the Filter scene of
+    // the old window's storyboard at 0de42b3b. The controls keep SwiftUI's
+    // sizes; the space between them is the old pane's.
+
+    /// The switch 24 pt below the pane's top; the list, its buttons and
+    /// Reset 20 pt from the sides and the bottom.
+    private static let topMargin: CGFloat = 24
+    private static let sideMargin: CGFloat = 20
+    private static let bottomMargin: CGFloat = 20
+
+    /// The note 8 pt under the switch, the list 16 pt under the note.
+    private static let switchToNoteSpacing: CGFloat = 8
+    private static let noteToListSpacing: CGFloat = 16
+
     @Setting(\.filter.lyricsFilterEnabled)
     private var lyricsFilterEnabled
 
@@ -37,11 +51,13 @@ struct ClassicFilterSettingsPane: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 8)
+                    .padding(.top, Self.switchToNoteSpacing)
                 FilterKeywordListEditor(style: .classic)
-                    .padding(.top, 16)
+                    .padding(.top, Self.noteToListSpacing)
             }
-            .padding(20)
+            .padding(.top, Self.topMargin)
+            .padding(.horizontal, Self.sideMargin)
+            .padding(.bottom, Self.bottomMargin)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
     }

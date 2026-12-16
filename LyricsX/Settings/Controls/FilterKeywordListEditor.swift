@@ -27,6 +27,15 @@ struct FilterKeywordListEditor: View {
     /// The old pane's + and − buttons were 20 pt squares.
     private static let classicEditingButtonSide: CGFloat = 20
 
+    /// The old pane's Reset button: its top 28 pt below the list's bottom
+    /// edge (the list ended 72 pt above the pane's bottom, Reset 20 pt above
+    /// it and 24 pt tall), so 9 pt below the + and − buttons, which overlap
+    /// the list's edge by a point.
+    private static let classicResetButtonDistanceBelowList: CGFloat = 28
+    private static var classicEditingButtonsToResetButtonSpacing: CGFloat {
+        classicResetButtonDistanceBelowList - (classicEditingButtonSide - 1)
+    }
+
     private let style: Style
 
     @Setting(\.filter)
@@ -70,7 +79,7 @@ struct FilterKeywordListEditor: View {
                     Spacer()
                     Button("Reset", action: resetKeywords)
                 }
-                .padding(.top, 8)
+                .padding(.top, Self.classicEditingButtonsToResetButtonSpacing)
             }
         }
     }

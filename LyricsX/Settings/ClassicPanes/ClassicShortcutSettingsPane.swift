@@ -26,19 +26,27 @@ struct ClassicShortcutSettingsPane: View {
         String(localized: "Shortcut", comment: "Title of the classic settings window's pane for the global keyboard shortcuts.")
     }
 
+    // The old pane's grid, `cwU-lj-tR5` in the old window's storyboard at
+    // 0de42b3b: its columns, rows and spacing, 20 pt from every edge of the
+    // pane.
+
     /// The old window's columns: right-aligned labels, then the recorders.
     private static let labelColumnWidth: CGFloat = 300
     private static let recorderColumnWidth: CGFloat = 250
+    private static let columnSpacing: CGFloat = 10
 
     /// The old window's recorders, at the leading end of their column.
     private static let recorderWidth: CGFloat = 160
 
-    /// The old window's rows.
+    /// The old window's rows, 30 pt tall and 4 pt apart.
     private static let rowHeight: CGFloat = 30
+    private static let rowSpacing: CGFloat = 4
+
+    private static let margin: CGFloat = 20
 
     var body: some View {
         ClassicSettingsPaneScrollView {
-            Grid(horizontalSpacing: 10, verticalSpacing: 4) {
+            Grid(horizontalSpacing: Self.columnSpacing, verticalSpacing: Self.rowSpacing) {
                 ForEach(SettingsShortcutActions.all, id: \.name) { action in
                     GridRow {
                         Text(action.label)
@@ -53,7 +61,7 @@ struct ClassicShortcutSettingsPane: View {
                     }
                 }
             }
-            .padding(20)
+            .padding(Self.margin)
             .frame(maxWidth: .infinity)
         }
     }

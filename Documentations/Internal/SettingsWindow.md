@@ -101,8 +101,15 @@ LyricsX/Settings/
 
 ## 经典样式的六个页
 
-工具栏顺序就是 `ClassicSettingsPaneIdentifier` 的顺序，与旧窗口一样。页、分组、行的次序与文字照旧窗口，间距与控件尺寸按 SwiftUI 的默认，
-不追求与 storyboard 像素一致。
+工具栏顺序就是 `ClassicSettingsPaneIdentifier` 的顺序，与旧窗口一样。页、分组、行的次序与文字照旧窗口；纵向间距——行高、行距、
+各块之间的距离、页边距——也照旧窗口的 storyboard 与 `PreferenceLabViewController` 复原，数字写成各页的具名常量，注释注明出自哪个
+`NSGridView` 或哪条约束。通用页的网格行各有旧行高，用 `classicGridRowHeight(_:yPlacement:)` 给（贴在 `GridRow` 上即作用于每个格子，
+内容比旧行高时行跟着变高）。控件本身的尺寸按 SwiftUI 的默认，不追求与 storyboard 像素一致。
+
+英文界面的内容高（macOS 27.2，窗口高减去标题栏与工具栏）：通用 833（旧 782，多出的 36 是旧窗口没有的「Settings window style:」一行，
+另 15 是 SwiftUI `GroupBox` 的标签与边框比 `NSBox` 高）、显示约 383（旧 398：SwiftUI 的标签页外框矮 6，Karaoke 页里的控件合计矮约 9）、
+快捷键 376（旧 376）、过滤 410（旧 408）、歌词源 413（旧 408：单选组与两段小字比旧控件高）；实验室超过 782 时在页里滚动。
+屏幕可见高减 100 pt 放不下页高时，页同样在窗口里滚动（测试用的 MacBook 上上限约 739，通用页在那里会滚）。
 
 | id | 页（英文 / 中文） | 视图 | 内容 | 装着哪些侧栏页的设置 |
 |---|---|---|---|---|
@@ -488,7 +495,7 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 - 新的页标题、Section 标题与改写过的说明只有英文与简繁中文，其他语言显示英文，等有译者再补。经典样式里新增的
   「Settings window style:」「Sidebar」「Toolbar」，以及旧窗口本来就没译过的经典独有文案，也一样。
 - 「Shortcut」个别语言的旧译文是「文件快捷方式」的意思，经典样式照搬，以后有译者再改。
-- 经典样式不与旧 storyboard 像素一致：间距与控件尺寸按 SwiftUI 的默认。
+- 经典样式不与旧 storyboard 像素一致：间距照旧窗口，控件尺寸按 SwiftUI 的默认，所以各页高度与旧窗口差几到十几 pt（见「经典样式的六个页」）。
 - 通用页的播放器名仍是「iTunes」：改成「Music」是新英文文案，会丢掉其他语言的译文，留作后续项。
 - 低系统版本的禁用状态（macOS 14 上的 Apple Music 风格窗口开关，macOS 15 上的菜单栏卡拉OK进度与系统翻译）只有代码与规则测试
   （`AppleMusicLyricsWindowSwitchPolicyTests`、`MenuBarKaraokeProgressPolicyTests`、`LyricsTranslationSettingsPolicyTests`），两种样式都没在对应系统上看过。
