@@ -39,13 +39,13 @@ func classicLabPaneScrollsPastTheCap() throws {
     #expect(pane.contains("id: ClassicSettingsPaneIdentifier.lab.rawValue"))
     #expect(!pane.contains("Text(verbatim: Self.title)"), "the pane still shows its placeholder")
 
-    // The body is a vertical scroll view — never sideways — no taller than
-    // the cap; past it the content scrolls inside the pane.
+    // The body is the classic panes' vertical scroll view — never sideways —
+    // no taller than the cap; past it the content scrolls inside the pane.
     #expect(pane.firstMatch(of: /private static let maximumContentHeight: CGFloat = 782\b/) != nil)
     let body = try ApplicationSource.closureBody(startingWith: "var body: some View {", in: pane)
-    let scrollView = try ApplicationSource.viewExpression(startingWith: "ScrollView(.vertical) {", in: String(body))
+    let scrollView = try ApplicationSource.viewExpression(startingWith: "ClassicSettingsPaneScrollView {", in: String(body))
     #expect(
-        body.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("ScrollView(.vertical) {"),
+        body.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("ClassicSettingsPaneScrollView {"),
         "the pane's content is not in a vertical scroll view: \(body)"
     )
     #expect(scrollView.modifiers(named: "frame") == [".frame(maxHeight: Self.maximumContentHeight)"])
@@ -171,7 +171,7 @@ func translationDownloaderIsMountedOnTheClassicLabPane() throws {
     // Behind the scroll view, never among the rows it scrolls: a row
     // scrolled away would take the downloader with it.
     let body = try ApplicationSource.closureBody(startingWith: "var body: some View {", in: pane)
-    let scrollView = try ApplicationSource.viewExpression(startingWith: "ScrollView(.vertical) {", in: String(body))
+    let scrollView = try ApplicationSource.viewExpression(startingWith: "ClassicSettingsPaneScrollView {", in: String(body))
     let content = try ApplicationSource.closureBody(startingWith: "private var content: some View {", in: pane)
     #expect(!content.contains("SystemTranslationLanguageDownloaderView("), "the downloader is in the scrolling content")
     let background = try #require(scrollView.modifiers(named: "background").first, "the scroll view has no background")
@@ -197,7 +197,7 @@ func classicLabPaneRunsTheTranslationAndAppleMusicModels() throws {
     #expect(pane.firstMatch(of: /@State\s+private var appleMusicModel = AppleMusicSettingsPageModel\(\)/) != nil)
 
     let body = try ApplicationSource.closureBody(startingWith: "var body: some View {", in: pane)
-    let scrollView = try ApplicationSource.viewExpression(startingWith: "ScrollView(.vertical) {", in: String(body))
+    let scrollView = try ApplicationSource.viewExpression(startingWith: "ClassicSettingsPaneScrollView {", in: String(body))
     let onAppear = try #require(scrollView.modifiers(named: "onAppear").first, "the pane does nothing when it appears")
     #expect(appearInOrder([
         "translationModel.start()",

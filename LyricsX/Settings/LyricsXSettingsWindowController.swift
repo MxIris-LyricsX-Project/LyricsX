@@ -1,6 +1,5 @@
 import AppKit
 import Combine
-import FoundationToolbox
 import LyricsXSettings
 import SwiftUI
 import UIFoundationSettingsUI
@@ -18,11 +17,11 @@ typealias Setting<Value> = AppSettings<LyricsXSettings.Settings, Value>
 /// global shortcut and the Dock. The style is read once, here: when the
 /// setting changes, `AppDelegate` replaces the controller with one in the new
 /// style.
-@Loggable(subsystem: "com.JH.LyricsX.diagnostics", category: "SettingsWindow")
 final class LyricsXSettingsWindowController: SettingsWindowController {
     /// Posted, with the controller as its object, when the settings window is
     /// about to close, once editing in it has ended. Pages hear it through
-    /// `onSettingsWindowClose(perform:)`.
+    /// `onSettingsWindowClose(perform:)`, which passes on only the
+    /// notifications of the window the page is in.
     static let willCloseNotification = Notification.Name("LyricsXSettingsWindowWillClose")
 
     /// Posted, with the controller as its object, when the window is shown
@@ -209,20 +208,24 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
 }
 
 extension View {
-    /// Runs `action` when the settings window is about to close, while it
-    /// closes.
+    /// Runs `action` when the settings window this view is in is about to
+    /// close, while it closes.
     ///
     /// Closing the window only orders it out and keeps its pages, so a page's
     /// `onDisappear` does not run then; a page whose text fields store when
     /// editing ends passes the same function to both. `action` runs from the
     /// notification's observer, not on a later update of the view, which a
     /// window that is no longer on screen might not get.
+    ///
+    /// Only this view's own window counts: switching styles builds a second
+    /// window, and a page of the old one must not store what it shows when
+    /// the new one closes.
     func onSettingsWindowClose(perform action: @escaping @MainActor () -> Void) -> some View {
         modifier(SettingsWindowNotificationAction(name: LyricsXSettingsWindowController.willCloseNotification, action: action))
     }
 
-    /// Runs `action` when the settings window is shown again after it was
-    /// closed, with this page still in it.
+    /// Runs `action` when the settings window this view is in is shown again
+    /// after it was closed, with this page still in it.
     ///
     /// The window keeps its pages while it is closed, so the page on screen
     /// does not appear again when the window comes back, and its `onAppear`
@@ -243,21 +246,56 @@ private struct SettingsWindowNotificationAction: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .background(SettingsWindowAnchor(observation: observation))
             .onAppear { observation.start(name: name, action: action) }
             .onDisappear { observation.stop() }
     }
 }
 
+/// An empty view behind the page, whose window is the window the page is in.
+///
+/// The page can appear before its hosting view is in a window, so the
+/// observation keeps the view, not the window, and asks it for its window
+/// when a notification comes in.
+private struct SettingsWindowAnchor: NSViewRepresentable {
+    let observation: SettingsWindowNotificationObservation
+
+    func makeNSView(context: Context) -> SettingsWindowAnchorView {
+        let anchorView = SettingsWindowAnchorView()
+        observation.anchorView = anchorView
+        return anchorView
+    }
+
+    func updateNSView(_ anchorView: SettingsWindowAnchorView, context: Context) {
+        observation.anchorView = anchorView
+    }
+}
+
+/// Takes no clicks, so nothing behind the page's controls changes how they
+/// are reached.
+private final class SettingsWindowAnchorView: NSView {
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        nil
+    }
+}
+
 /// Holds the subscription to one of `LyricsXSettingsWindowController`'s
-/// notifications while the page is on screen.
+/// notifications while the page is on screen, and passes on only those of
+/// the controller whose window the page is in.
 @MainActor
 private final class SettingsWindowNotificationObservation {
+    /// The view behind the page; its window is the page's.
+    weak var anchorView: NSView?
+
     private var subscription: AnyCancellable?
 
     func start(name: Notification.Name, action: @escaping @MainActor () -> Void) {
         subscription = NotificationCenter.default.publisher(for: name)
-            .sink { _ in
+            .sink { [weak self] notification in
                 MainActor.assumeIsolated {
+                    guard let self, self.isPostedForPageWindow(notification) else {
+                        return
+                    }
                     action()
                 }
             }
@@ -265,5 +303,16 @@ private final class SettingsWindowNotificationObservation {
 
     func stop() {
         subscription = nil
+    }
+
+    /// Whether `notification` comes from the controller of the window the
+    /// page is in. A page not in a window yet hears nothing.
+    private func isPostedForPageWindow(_ notification: Notification) -> Bool {
+        guard let pageWindow = anchorView?.window,
+              let windowController = notification.object as? NSWindowController
+        else {
+            return false
+        }
+        return windowController.window === pageWindow
     }
 }

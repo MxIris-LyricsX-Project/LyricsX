@@ -97,7 +97,7 @@ struct FontPickerButton: View {
 /// field nobody can edit or select, showing the font, with a borderless button
 /// at its trailing end that opens the font panel.
 private struct FontField: NSViewRepresentable {
-    typealias Coordinator = FontFieldButtonTarget
+    typealias Coordinator = ButtonActionTarget
 
     /// The old field's width; its height is the text field's own.
     private static let width: CGFloat = 260
@@ -106,8 +106,8 @@ private struct FontField: NSViewRepresentable {
     let accessibilityLabel: String
     let showFontPanel: () -> Void
 
-    func makeCoordinator() -> FontFieldButtonTarget {
-        FontFieldButtonTarget()
+    func makeCoordinator() -> ButtonActionTarget {
+        ButtonActionTarget()
     }
 
     func makeNSView(context: Context) -> NSTextField {
@@ -125,7 +125,7 @@ private struct FontField: NSViewRepresentable {
         let fontPanelButton = NSButton(
             image: .latinTextFormatSymbol,
             target: context.coordinator,
-            action: #selector(FontFieldButtonTarget.performAction(_:))
+            action: #selector(ButtonActionTarget.performAction(_:))
         )
         fontPanelButton.isBordered = false
         fontPanelButton.imagePosition = .imageOnly
@@ -153,18 +153,6 @@ private struct FontField: NSViewRepresentable {
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView textField: NSTextField, context: Context) -> CGSize? {
         CGSize(width: Self.width, height: textField.intrinsicContentSize.height)
-    }
-}
-
-/// The target of the font field's button, which runs what the latest update
-/// of the field gave it.
-@MainActor
-final class FontFieldButtonTarget: NSObject {
-    var action: () -> Void = {}
-
-    @objc
-    func performAction(_ sender: NSButton) {
-        action()
     }
 }
 

@@ -26,6 +26,7 @@ LyricsX/Settings/
 ├── LyricsXSettingsWindowController.swift   # the window in either style: init(style:), makeSidebarPages() / makeClassicPanes(), show(page:), currentPage, toggle(), onSettingsWindowClose / onSettingsWindowReopen; typealias Setting
 ├── SystemTranslationLanguageDownloader.swift  # System Translation's download prompt (macOS 26), kept in the Translation page's and the classic Lab pane's tree
 ├── NowPlayingApplication.swift             # an app's name and icon, for the two sheets that list apps
+├── ClassicSettingsPaneScrollView.swift     # the vertical scroll view every classic pane is laid out in
 ├── Pages/                                  # the sidebar style: one SwiftUI view per page
 ├── ClassicPanes/                           # the classic toolbar style: Classic<Name>SettingsPane, one per old tab
 ├── Sheets/                                 # AITranslationSettingsSheet, NowPlayingApplicationsSheet, PlaybackRouteLyricsOffsetsSheet
@@ -63,6 +64,7 @@ LyricsX/Settings/
 | `SearchLyricsPanelLayoutPicker` | 搜索面板布局菜单（`SearchLyricsPanelLayoutChoice`，`UserDefaults`，KVO） |
 | `SettingsWindowStylePicker` | 「Settings window style:」菜单，只写设置 |
 | `RadioButton` | AppKit 单选钮的 SwiftUI 包装，共用一个选中值的几个算一组；经典通用页的播放器盒子用 |
+| `ButtonActionTarget` | 包装 AppKit 按钮的视图（`RadioButton`、经典字体框右端的按钮）共用的 target：作为 coordinator，`updateNSView` 里换上最新的动作 |
 
 控件只画控件本身，行的标签由排布给：要标签的控件像 SwiftUI 的 `Picker`、`TextField` 一样收一个 `label` 闭包
 （`InterfaceLanguagePicker { Text("Language (Requires Restart):") }`），侧栏样式照原样显示，经典样式把标签放在左列、给控件加 `.labelsHidden()`；
@@ -169,7 +171,9 @@ LyricsX/Settings/
    - 文本框正在编辑的文字：全局偏移（`GlobalLyricsOffsetField`）、地区与歌词语言（`AppleMusicOverrideField`）。
    - **模型的构造器只设初值，不干活。** 页面或控件把模型放在 `@State` 里，SwiftUI 每次生成视图值都会求一遍初值、只留第一次的，
      所以读钥匙串、读设置或 `UserDefaults`、订阅、建下载器、取 app 的服务都放进 `start()` / `load()`，由持有它的视图在 `onAppear` 里调。
-     `start()` 先判断是否已启动，经典样式切回一页时再调也不重复干活；`load()` 每次出现都重读。
+     `start()` 先判断是否已启动，经典样式切回一页时再调也不重复干活。文本框模型的 `load()`（`GlobalLyricsOffsetField`、
+     `LyricsSourceTokenField`、`AppleMusicOverrideField`）只读一次，已读过（`storedOffset` / `storedText` 有值）就直接返回，
+     经典样式切回一页时也不重读：这几个值在设置窗口之外没有写入者，不会在页面背后变。
      存储属性的默认值和构造器一起跑，同样只能是普通的值；要用 app 的服务就写成计算属性（偏移表模型的 `routeController`）。
      用 `onAppear` 而不用 `.task`：它在第一帧之前跑，文本框不会先空一下再填上。`SettingsPageModelStartTests` 读源码锁住这一条：
      它找出 `LyricsX/Settings/` 里所有放进 `@State` 的类（声明处给初值的，以及控件按参数经 `State(initialValue:)` 建的），
@@ -180,7 +184,10 @@ LyricsX/Settings/
 9. **文本框只许写在 `Controls/` 里**，页面不声明自己的文本框。文本框沿用旧页面的存储时机：回车、失焦、离开、关窗时才存（`onSubmit`、
    `onChange(of:` 焦点`)`、`onDisappear`、`onSettingsWindowClose`），值变了才写，**这四个时机都写在控件里**：两种样式排布同一个控件，
    哪一种都不会漏接。关窗要单独接：关窗只是把窗口收起来，页面还在，文本框既不失焦也不消失；窗口控制器在窗口将要关闭时先结束编辑
-   （输入法里没确认的字也就进了绑定），再发通知，`onSettingsWindowClose` 在通知发出时同步执行。分组表单只创建屏幕上的行，
+   （输入法里没确认的字也就进了绑定），再发通知，`onSettingsWindowClose` 在通知发出时同步执行。页面只认自己所在窗口的通知：
+   换样式会建第二个控制器，旧窗口的页若还没释放，不过滤的话新窗口关闭时会把它显示的旧内容写回去。做法是 modifier 在页面背后放一个空的
+   `NSView`（`SettingsWindowAnchor`），通知来时才取它的 `window`（页面可能在挂进窗口之前就出现），只有通知的 `object`（发通知的控制器）
+   的 `window` 正是它时才执行；`pagesHearOnlyTheirOwnSettingsWindow` 读源码锁住这一条。分组表单只创建屏幕上的行，
    控件所在的行滚出屏幕时 `onDisappear` 也会跑，这时存一次无妨。`SettingsTextFieldStoringTests` 读源码锁住这几条：它扫
    `LyricsX/Settings/` 下所有文件（弹出表除外），找到每个文本框所在的视图类型，要求回车的动作存的是这个框绑定的模型，
    且离开、关窗与该类型自己的 `@FocusState` 的变化都跑同一个动作；文本框出现在 `Controls/` 之外就变红。
@@ -274,10 +281,12 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 
 - **页宽 615 pt**，旧窗口最宽的一页（Lab）的宽度。UIFoundation 在工具栏样式里也按 `contentWidth` 减 185 pt 侧栏宽给页宽，
   所以配置写的是 `contentWidth: 800`。
-- **窗口按每页的理想高度伸缩，用户不能改大小**；切页时 `NSTabViewController` 保住窗口上沿。UIFoundation 把页高封顶在屏幕可见高度以内，
-  `minimumContentHeight` 在这种样式里不起作用。
-- **Lab 页封顶 782 pt**（旧窗口量不到 General 页时的回退高度），内容放在 `ScrollView` 里，超出在页里滚动、打开时在顶部；
-  下载器挂在滚动视图后面，不在滚动的行里。
+- **窗口按每页的理想高度伸缩，用户不能改大小**；切页时 `NSTabViewController` 保住窗口上沿。UIFoundation 把页高封顶在屏幕可见高度减
+  100 pt（`SettingsToolbarPageHeightLayout`），超出的部分要页面自己滚，`minimumContentHeight` 在这种样式里不起作用。
+- **6 个经典页都套在 `ClassicSettingsPaneScrollView` 里**：竖向的 `ScrollView`，内容放得下时和内容一样高、不回弹，打开时在顶部，不横向滚。
+  经典页是 `Grid`，自己不会滚；不套的话小屏幕上（如 1440×900）约 782 pt 的 General 页底部会被裁掉，最后一行「Settings window style:」
+  看不到，就切不回侧栏样式。套上前后 6 页的窗口高度不变（0006 自审第 2 轮实测）。`everyClassicPaneScrollsWhenTheScreenIsTooShort` 锁住每页都用它。
+- **Lab 页另外封顶 782 pt**（旧窗口量不到 General 页时的回退高度），即使屏幕更高也在页里滚；下载器挂在滚动视图后面，不在滚动的行里。
 
 **位置记忆**
 
@@ -348,7 +357,6 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 - 提案写的通用页页面模型没有建：界面语言是通用页唯一不在模型里的状态，放 `@State` 就够了。
 - 最小内容高从 UIFoundation 默认的 400 pt 调到 450 pt，让快捷键页与过滤页打开时不用滚动。
 - `StatusMessageRowView`（`LyricsXFoundation`）与 `SecureColorUnarchiveTransformer` 在旧窗口删掉后没有 app 用处，连同各自的测试留着，记为提案的后续项。
-- 经典 Lab 页只在自己是选中的标签时随窗口再打开重查令牌（见「怎么写一页」第 9 条），提案只写了侧栏 Apple Music 页的做法。
 
 ## 验证
 
@@ -365,7 +373,8 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
   弹出表与文件夹面板只由共用控件弹出、模型构造器与默认值不干活、
   系统翻译下载器挂在滚动区外层、通用页按不续期的书签缓存解析保存目录、Apple Music 页显示存着的名称恢复设置并在窗口再打开时重查令牌、
   关窗停掉翻译页的连接测试、快捷键开着表时不关窗口。两种样式的接线在 `SettingsWindowStyleSourceTests`（`AppDelegate` 随样式变化在下一轮主队列重建窗口、
-  Debug 启动参数只决定启动时的样式且不写设置、`bothStylesShowTheSameSettings`）与每个经典页一份的 `Classic<Name>SettingsPaneTests`
+  Debug 启动参数只决定启动时的样式且不写设置、`bothStylesShowTheSameSettings`、经典窗口是工具栏样式与 800 pt 内容宽且 6 个图标照旧窗口、
+  6 个经典页都在滚动容器里）与每个经典页一份的 `Classic<Name>SettingsPaneTests`
   （如播放器图标选中单选钮、Display 页两个子标签、源表的行号列、Lab 页封顶滚动与下载器挂载）。
   `ApplicationSource.text(of:)` 读 Swift 文件时一律去掉注释，只写在注释里的接线不算数；
   找函数按完整函数名，数括号时跳过注释和字符串；视图表达式把尾随闭包（含 `} label: {`）和链在视图上的 modifier 分开，
@@ -398,6 +407,9 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 
 - [ ] 工具栏 6 个标签依次是 General、Display、Shortcut、Filter、Lab、Source，标题跟着当前页；中文界面下 Display 的图标是「Aa」，不是「格式」。
 - [ ] 窗口高度随页伸缩、不能拖动改大小；Lab 页到 782 pt 封顶、在页里滚动，滚到底是翻译与 Apple Music 两个盒子。
+- [ ] 在矮屏幕上（如 1440×900，或把显示器调成更低的分辨率）打开经典 General 页：页面能滚到底，看得到「Settings window style:」；
+  内容放得下的页不能滚、不回弹。
+- [ ] 换一次样式后，在新窗口的文本框里改个值再关窗：再打开时是新值（旧窗口的页不会把旧值写回去）。
 - [ ] 通用页与 1.10.0 的 General 页并排：盒子里图标在上、单选钮在下，行序、两条分隔线、三段说明一致。
 - [ ] 点播放器图标选中它下面的单选钮；选 Auto 后「Auto launch & quit」变灰并关掉。
 - [ ] Display 页 Karaoke 与 Window 两个子标签的排布与旧窗口一致，颜色井横排、名字在井下面。
@@ -407,7 +419,7 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 - [ ] 源页：表头 Priority / Source 与两列对齐，有行号与交替底色；换到不按源顺序的模式后行号变灰、拖不动，开关仍能点。
 - [ ] Lab 页：顶部说明与行序对照旧窗口，卡拉OK颜色行缩进在它的开关下面。
 - [ ] Lab 页的「Download…」弹出系统下载框，令牌状态行与「Check Again」、「Configure…」表都照常。
-- [ ] 以日语（`-AppleLanguages '(ja)'`）打开经典 Lab 页与 Source 页：页名、子标签与表头是旧窗口的译文（Source 显示「取得元」）。
+- [ ] 以日语（`-AppleLanguages '(ja)'`）打开经典 Display 页与 Source 页：页名、Display 的子标签与 Source 的表头是旧窗口的译文（Source 显示「取得元」）。
 
 **通用**
 

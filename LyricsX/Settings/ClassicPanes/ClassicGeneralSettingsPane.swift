@@ -43,131 +43,133 @@ struct ClassicGeneralSettingsPane: View {
 
     var body: some View {
         let playerAdjustments = PreferredPlayerPolicy.adjustments(forPlayerIndex: general.preferredPlayerIndex)
-        VStack(alignment: .leading, spacing: 16) {
-            GroupBox {
-                HStack(spacing: 0) {
-                    playerColumn(
-                        title: String(localized: "Auto"),
-                        icon: #imageLiteral(resourceName: "now_playing_icon"),
-                        playerIndex: PreferredPlayerPolicy.automaticPlayerIndex
-                    )
-                    ForEach(Self.playerIndices, id: \.self) { playerIndex in
-                        if let player = MusicPlayerName(index: playerIndex) {
-                            playerColumn(title: player.preferredPlayerTitle, icon: player.icon, playerIndex: playerIndex)
+        ClassicSettingsPaneScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                GroupBox {
+                    HStack(spacing: 0) {
+                        playerColumn(
+                            title: String(localized: "Auto"),
+                            icon: #imageLiteral(resourceName: "now_playing_icon"),
+                            playerIndex: PreferredPlayerPolicy.automaticPlayerIndex
+                        )
+                        ForEach(Self.playerIndices, id: \.self) { playerIndex in
+                            if let player = MusicPlayerName(index: playerIndex) {
+                                playerColumn(title: player.preferredPlayerTitle, icon: player.icon, playerIndex: playerIndex)
+                            }
                         }
                     }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                } label: {
+                    Text("Preferred music player")
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
-            } label: {
-                Text("Preferred music player")
+
+                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 11, verticalSpacing: 8) {
+                    GridRow {
+                        emptyLabel
+                        Toggle("Auto launch & quit with music player", isOn: $general.launchAndQuitWithPlayer)
+                            .disabled(playerAdjustments.disablesLaunchAndQuitWithPlayer)
+                    }
+                    GridRow {
+                        label(Text("Lyrics saving path:"))
+                        LyricsSavingLocationPicker()
+                    }
+                    GridRow {
+                        emptyLabel
+                        Toggle("Always ignore saved lyrics and search again", isOn: $general.ignoreCachedLyricsLibrary)
+                    }
+                    GridRow {
+                        emptyLabel
+                        caption(Text("Skips only lyrics LyricsX saved itself, not embedded, beside-track or hand-picked ones. Used anyway when a search finds nothing."))
+                    }
+                    GridRow {
+                        emptyLabel
+                        Toggle("Load lyrics from music file (order: embedded > beside)", isOn: $general.loadLyricsBesideTrack)
+                            .disabled(playerAdjustments.disablesLyricsBesideTrack)
+                    }
+                    GridRow {
+                        emptyLabel
+                        Toggle("Allow writing changes back to lyrics beside the track", isOn: $general.writeBackToLyricsBesideTrack)
+                            .disabled(playerAdjustments.disablesLyricsBesideTrack || !general.loadLyricsBesideTrack)
+                    }
+                    GridRow {
+                        label(Text("Language (Requires Restart):"))
+                        InterfaceLanguagePicker {
+                            Text("Language (Requires Restart):")
+                        }
+                        .labelsHidden()
+                        .fixedSize()
+                    }
+                    GridRow {
+                        label(Text("Global offset (ms):"))
+                        GlobalLyricsOffsetEditor()
+                    }
+
+                    Divider()
+                        .gridCellColumns(2)
+
+                    GridRow {
+                        emptyLabel
+                        Toggle("Strict Search", isOn: $general.strictSearchEnabled)
+                    }
+                    GridRow {
+                        emptyLabel
+                        caption(Text("Search result match the exact search term"))
+                    }
+                    GridRow {
+                        emptyLabel
+                        Toggle("Strip brackets from search title", isOn: $general.stripSearchTitleBracketsEnabled)
+                    }
+                    GridRow {
+                        emptyLabel
+                        caption(Text("Strip brackets from the title before searching. Strict Search then matches the stripped title."))
+                    }
+                    GridRow {
+                        emptyLabel
+                        Toggle("Prefer bilingual lyrics", isOn: $general.preferBilingualLyrics)
+                    }
+                    GridRow {
+                        label(Text("Auto Chinese conversion:"))
+                        Picker("Auto Chinese conversion:", selection: $general.chineseConversionIndex) {
+                            Text("No Conversion").tag(0)
+                            Text("Simplified Chinese").tag(1)
+                            Text("Traditional Chinese").tag(2)
+                            Text("Traditional Chinese(Taiwan)").tag(3)
+                            Text("Traditional Chinese(Hong Kong)").tag(4)
+                        }
+                        .labelsHidden()
+                        .fixedSize()
+                    }
+
+                    Divider()
+                        .gridCellColumns(2)
+
+                    GridRow {
+                        emptyLabel
+                        LaunchAtLogin.Toggle {
+                            Text("Launch at login")
+                        }
+                    }
+                    GridRow {
+                        emptyLabel
+                        Toggle("Hide Menu Bar Items", isOn: $general.hideMenuBarItems)
+                    }
+                    GridRow {
+                        emptyLabel
+                        Toggle("Receive beta updates", isOn: $general.receiveBetaUpdates)
+                    }
+                    GridRow {
+                        label(Text("Settings window style:"))
+                        SettingsWindowStylePicker {
+                            Text("Settings window style:")
+                        }
+                        .labelsHidden()
+                        .fixedSize()
+                    }
+                }
             }
-
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 11, verticalSpacing: 8) {
-                GridRow {
-                    emptyLabel
-                    Toggle("Auto launch & quit with music player", isOn: $general.launchAndQuitWithPlayer)
-                        .disabled(playerAdjustments.disablesLaunchAndQuitWithPlayer)
-                }
-                GridRow {
-                    label(Text("Lyrics saving path:"))
-                    LyricsSavingLocationPicker()
-                }
-                GridRow {
-                    emptyLabel
-                    Toggle("Always ignore saved lyrics and search again", isOn: $general.ignoreCachedLyricsLibrary)
-                }
-                GridRow {
-                    emptyLabel
-                    caption(Text("Skips only lyrics LyricsX saved itself, not embedded, beside-track or hand-picked ones. Used anyway when a search finds nothing."))
-                }
-                GridRow {
-                    emptyLabel
-                    Toggle("Load lyrics from music file (order: embedded > beside)", isOn: $general.loadLyricsBesideTrack)
-                        .disabled(playerAdjustments.disablesLyricsBesideTrack)
-                }
-                GridRow {
-                    emptyLabel
-                    Toggle("Allow writing changes back to lyrics beside the track", isOn: $general.writeBackToLyricsBesideTrack)
-                        .disabled(playerAdjustments.disablesLyricsBesideTrack || !general.loadLyricsBesideTrack)
-                }
-                GridRow {
-                    label(Text("Language (Requires Restart):"))
-                    InterfaceLanguagePicker {
-                        Text("Language (Requires Restart):")
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                }
-                GridRow {
-                    label(Text("Global offset (ms):"))
-                    GlobalLyricsOffsetEditor()
-                }
-
-                Divider()
-                    .gridCellColumns(2)
-
-                GridRow {
-                    emptyLabel
-                    Toggle("Strict Search", isOn: $general.strictSearchEnabled)
-                }
-                GridRow {
-                    emptyLabel
-                    caption(Text("Search result match the exact search term"))
-                }
-                GridRow {
-                    emptyLabel
-                    Toggle("Strip brackets from search title", isOn: $general.stripSearchTitleBracketsEnabled)
-                }
-                GridRow {
-                    emptyLabel
-                    caption(Text("Strip brackets from the title before searching. Strict Search then matches the stripped title."))
-                }
-                GridRow {
-                    emptyLabel
-                    Toggle("Prefer bilingual lyrics", isOn: $general.preferBilingualLyrics)
-                }
-                GridRow {
-                    label(Text("Auto Chinese conversion:"))
-                    Picker("Auto Chinese conversion:", selection: $general.chineseConversionIndex) {
-                        Text("No Conversion").tag(0)
-                        Text("Simplified Chinese").tag(1)
-                        Text("Traditional Chinese").tag(2)
-                        Text("Traditional Chinese(Taiwan)").tag(3)
-                        Text("Traditional Chinese(Hong Kong)").tag(4)
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                }
-
-                Divider()
-                    .gridCellColumns(2)
-
-                GridRow {
-                    emptyLabel
-                    LaunchAtLogin.Toggle {
-                        Text("Launch at login")
-                    }
-                }
-                GridRow {
-                    emptyLabel
-                    Toggle("Hide Menu Bar Items", isOn: $general.hideMenuBarItems)
-                }
-                GridRow {
-                    emptyLabel
-                    Toggle("Receive beta updates", isOn: $general.receiveBetaUpdates)
-                }
-                GridRow {
-                    label(Text("Settings window style:"))
-                    SettingsWindowStylePicker {
-                        Text("Settings window style:")
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                }
-            }
+            .padding(20)
         }
-        .padding(20)
     }
 
     // MARK: - Preferred player

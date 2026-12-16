@@ -37,22 +37,24 @@ struct ClassicShortcutSettingsPane: View {
     private static let rowHeight: CGFloat = 30
 
     var body: some View {
-        Grid(horizontalSpacing: 10, verticalSpacing: 4) {
-            ForEach(SettingsShortcutActions.all, id: \.name) { action in
-                GridRow {
-                    Text(action.label)
-                        .frame(width: Self.labelColumnWidth, alignment: .trailing)
-                        .gridColumnAlignment(.trailing)
-                    ConflictCheckedShortcutRecorder(for: action.name) {
+        ClassicSettingsPaneScrollView {
+            Grid(horizontalSpacing: 10, verticalSpacing: 4) {
+                ForEach(SettingsShortcutActions.all, id: \.name) { action in
+                    GridRow {
                         Text(action.label)
+                            .frame(width: Self.labelColumnWidth, alignment: .trailing)
+                            .gridColumnAlignment(.trailing)
+                        ConflictCheckedShortcutRecorder(for: action.name) {
+                            Text(action.label)
+                        }
+                        .labelsHidden()
+                        .frame(width: Self.recorderWidth)
+                        .frame(width: Self.recorderColumnWidth, height: Self.rowHeight, alignment: .leading)
                     }
-                    .labelsHidden()
-                    .frame(width: Self.recorderWidth)
-                    .frame(width: Self.recorderColumnWidth, height: Self.rowHeight, alignment: .leading)
                 }
             }
+            .padding(20)
+            .frame(maxWidth: .infinity)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity)
     }
 }

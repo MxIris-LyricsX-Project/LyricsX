@@ -38,32 +38,34 @@ struct ClassicSourceSettingsPane: View {
     private var lyricsSources
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            LyricsSourceOrderingModePicker()
-            Text("Drag rows to reorder source priority. Scores within 0.02 of each other count as tied.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 8)
-            LyricsSourceListEditor(showsPriorityColumn: true)
-                .padding(.top, 16)
-            Toggle("Prefer lyrics from the playing app's own service", isOn: $lyricsSources.playerLyricsSourceBoostEnabled)
-                // Ranking by source order first compares scores only between
-                // lyrics of one source, and those all get the playing app's
-                // bonus or none of them do, so in that mode the switch changes
-                // nothing.
-                .disabled(orderingMode == .sourceFirst)
-                .padding(.top, 16)
-            Text("While QQ Music, NetEase Cloud Music, Kugou or Music plays, lyrics from its own service score 0.1 higher.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, 16)
-                .padding(.top, 4)
+        ClassicSettingsPaneScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                LyricsSourceOrderingModePicker()
+                Text("Drag rows to reorder source priority. Scores within 0.02 of each other count as tied.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+                LyricsSourceListEditor(showsPriorityColumn: true)
+                    .padding(.top, 16)
+                Toggle("Prefer lyrics from the playing app's own service", isOn: $lyricsSources.playerLyricsSourceBoostEnabled)
+                    // Ranking by source order first compares scores only between
+                    // lyrics of one source, and those all get the playing app's
+                    // bonus or none of them do, so in that mode the switch changes
+                    // nothing.
+                    .disabled(orderingMode == .sourceFirst)
+                    .padding(.top, 16)
+                Text("While QQ Music, NetEase Cloud Music, Kugou or Music plays, lyrics from its own service score 0.1 higher.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 16)
+                    .padding(.top, 4)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 24)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 24)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     private var orderingMode: LyricsSourceOrderingMode {

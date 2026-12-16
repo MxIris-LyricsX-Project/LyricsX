@@ -39,11 +39,12 @@ func classicShortcutPaneListsTenRecorders() throws {
     #expect(pane.contains("id: ClassicSettingsPaneIdentifier.shortcut.rawValue"))
     #expect(!pane.contains("Text(verbatim: Self.title)"), "the pane still shows its placeholder")
 
-    // One grid row per action of the shared table: its label, right-aligned
-    // in the label column, beside the shared recorder.
+    // One grid, in the classic panes' scroll view, with a row per action of
+    // the shared table: its label, right-aligned in the label column, beside
+    // the shared recorder.
     let body = try ApplicationSource.closureBody(startingWith: "var body: some View {", in: pane)
     #expect(
-        body.firstMatch(of: /^\s*Grid\([^)]*\) \{\s*ForEach\(SettingsShortcutActions\.all, id: \\\.name\) \{ action in\s*GridRow \{\s*Text\(action\.label\)\s*\.frame\(width: Self\.labelColumnWidth, alignment: \.trailing\)\s*\.gridColumnAlignment\(\.trailing\)\s*ConflictCheckedShortcutRecorder\(for: action\.name\) \{\s*Text\(action\.label\)\s*\}/) != nil,
+        body.firstMatch(of: /^\s*ClassicSettingsPaneScrollView \{\s*Grid\([^)]*\) \{\s*ForEach\(SettingsShortcutActions\.all, id: \\\.name\) \{ action in\s*GridRow \{\s*Text\(action\.label\)\s*\.frame\(width: Self\.labelColumnWidth, alignment: \.trailing\)\s*\.gridColumnAlignment\(\.trailing\)\s*ConflictCheckedShortcutRecorder\(for: action\.name\) \{\s*Text\(action\.label\)\s*\}/) != nil,
         "the pane is not one grid of the shared actions' labels and recorders: \(body)"
     )
     #expect(body.contains(".frame(width: Self.recorderColumnWidth"), "the recorders are not in the old 250 pt column")

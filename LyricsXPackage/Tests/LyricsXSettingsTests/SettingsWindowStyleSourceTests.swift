@@ -1,4 +1,5 @@
 import Foundation
+import LyricsXSettings
 import Testing
 
 // The settings window's style is read once, when UIFoundation builds the
@@ -180,4 +181,97 @@ func bothStylesShowTheSameSettings() throws {
     let onlyClassic = classic.filter { sidebar[$0.key] == nil }.map { "\($0.key) (\($0.value.sorted().joined(separator: ", ")))" }.sorted()
     #expect(onlySidebar.isEmpty, "shown in the sidebar style only: \(onlySidebar)")
     #expect(onlyClassic.isEmpty, "shown in the classic style only: \(onlyClassic)")
+}
+
+/// The classic panes in `ClassicSettingsPaneIdentifier` order, the old
+/// window's toolbar order: each pane's identifier, its view, and its toolbar
+/// icon as `SettingsPage` is given it — the old window's six symbols, with
+/// Display's `textformat` as an image pinned to its Latin glyphs.
+private let classicPanes: [(identifier: String, view: String, icon: String)] = [
+    ("general", "ClassicGeneralSettingsPane", #"plainSymbol: "gearshape""#),
+    ("display", "ClassicDisplaySettingsPane", "icon: .image(Image(nsImage: .latinTextFormatSymbol))"),
+    ("shortcut", "ClassicShortcutSettingsPane", #"plainSymbol: "keyboard""#),
+    ("filter", "ClassicFilterSettingsPane", #"plainSymbol: "line.3.horizontal.decrease""#),
+    ("lab", "ClassicLabSettingsPane", #"plainSymbol: "flask""#),
+    ("source", "ClassicSourceSettingsPane", #"plainSymbol: "list.bullet""#),
+]
+
+private func classicPaneSource(_ view: String) throws -> String {
+    try ApplicationSource.text(of: "LyricsX/Settings/ClassicPanes/\(view).swift")
+}
+
+/// The classic window is the old window's size and shows its icons: the
+/// toolbar style, 800 pt of content width (UIFoundation takes the 185 pt
+/// sidebar off it, leaving the old Lab pane's 615 pt), and the six panes in
+/// the old toolbar order with the old symbols.
+@Test
+func classicWindowHasTheOldWindowsWidthAndIcons() throws {
+    let source = try windowControllerSource()
+
+    let configuration = try ApplicationSource.functionBody(named: "configuration", in: source)
+    let toolbarCase = try #require(configuration.range(of: "case .toolbar:"), "the configuration has no toolbar case")
+    #expect(
+        configuration[toolbarCase.upperBound...].firstMatch(of: /^\s*return SettingsConfiguration\(\s*title: title,\s*style: \.toolbar,\s*contentWidth: 800\s*\)\s*\}\s*$/) != nil,
+        "the classic window is not the toolbar style with 800 pt of content width: \(configuration[toolbarCase.upperBound...])"
+    )
+
+    #expect(ClassicSettingsPaneIdentifier.allCases.map(\.rawValue) == classicPanes.map(\.identifier))
+    let makeClassicPanes = try ApplicationSource.functionBody(named: "makeClassicPanes", in: source)
+    #expect(makeClassicPanes.contains("ClassicSettingsPaneIdentifier.allCases.map"), "the panes are not in ClassicSettingsPaneIdentifier order")
+    for pane in classicPanes {
+        let expectedCase = try Regex(#"case \."# + pane.identifier + #":\s*"# + pane.view + #"\.settingsPage\b"#)
+        #expect(makeClassicPanes.firstMatch(of: expectedCase) != nil, "\(pane.identifier) is not \(pane.view)")
+        let settingsPage = try ApplicationSource.closureBody(startingWith: "static var settingsPage: SettingsPage {", in: try classicPaneSource(pane.view))
+        let expectedPage = try Regex(
+            #"SettingsPage\(\s*title,\s*id: ClassicSettingsPaneIdentifier\."# + pane.identifier + #"\.rawValue,\s*"#
+                + NSRegularExpression.escapedPattern(for: pane.icon) + #"\s*\)"#
+        )
+        #expect(
+            settingsPage.firstMatch(of: expectedPage) != nil,
+            "\(pane.view)'s toolbar item is not \(pane.icon): \(settingsPage)"
+        )
+    }
+
+    // Display's image is `textformat` pinned to its Latin glyphs, which a
+    // Chinese interface otherwise draws as 格式.
+    let latinSymbol = try ApplicationSource.closureBody(
+        startingWith: "static var latinTextFormatSymbol: NSImage {",
+        in: try ApplicationSource.text(of: "LyricsX/Settings/Controls/FontPickerButton.swift")
+    )
+    #expect(latinSymbol.contains(#"NSImage(systemSymbolName: "textformat", accessibilityDescription: nil)"#))
+    #expect(latinSymbol.contains(#".withLocale(Locale(identifier: "en"))"#))
+}
+
+/// UIFoundation caps a toolbar-style page at the screen's visible height,
+/// less room for the title bar and toolbar, and leaves the rest to the page
+/// to scroll. So every classic pane is the view of a vertical scroll view
+/// that scrolls only when the pane is taller than that — on a small screen the
+/// General pane's last row, the settings window's style, would otherwise be
+/// cut off with no way back to the sidebar style. A scroll view is as tall as
+/// its content when it fits, so the window still takes each pane's height.
+@Test
+func everyClassicPaneScrollsWhenTheScreenIsTooShort() throws {
+    let container = try ApplicationSource.text(of: "LyricsX/Settings/ClassicSettingsPaneScrollView.swift")
+    let containerBody = try ApplicationSource.closureBody(startingWith: "var body: some View {", in: container)
+    #expect(
+        containerBody.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("ScrollView(.vertical) {"),
+        "the container is not a vertical scroll view: \(containerBody)"
+    )
+    let scrollView = try ApplicationSource.viewExpression(startingWith: "ScrollView(.vertical) {", in: String(containerBody))
+    #expect(scrollView.trailingClosures.first?.trimmingCharacters(in: .whitespacesAndNewlines) == "content")
+    // No bounce while the pane fits, and it opens at the top, the scroll
+    // view's own starting place.
+    #expect(scrollView.modifiers == [".scrollBounceBehavior(.basedOnSize)"], "the scroll view is changed beyond not bouncing: \(scrollView.modifiers)")
+
+    for pane in classicPanes {
+        let source = try classicPaneSource(pane.view)
+        let body = try ApplicationSource.closureBody(startingWith: "var body: some View {", in: source)
+        let start = try #require(body.range(of: "ClassicSettingsPaneScrollView {"), "\(pane.view) is not in the scrolling container")
+        let scrollingPane = try ApplicationSource.viewExpression(at: start.lowerBound, in: source)
+        let afterScrollingPane = source[scrollingPane.text.endIndex ..< body.endIndex]
+        #expect(
+            afterScrollingPane.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            "\(pane.view)'s scrolling container is not the view its body returns: \(body)"
+        )
+    }
 }

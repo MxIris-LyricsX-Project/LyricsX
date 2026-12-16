@@ -266,15 +266,55 @@ func closingTheSettingsWindowEndsEditingAndTellsThePages() throws {
 
 /// The modifier both window notifications go through hears its notification
 /// through a sink, which runs while the notification is posted rather than on
-/// a later update, from when the view appears until it goes away.
+/// a later update, from when the view appears until it goes away; which
+/// window's notifications it hears is `pagesHearOnlyTheirOwnSettingsWindow`.
 private func expectTheModifierRunsItsActionOnItsNotification(in source: String) throws {
     let modifier = try ApplicationSource.functionBody(named: "body(content: Content)", in: source)
     #expect(modifier.contains("observation.start(name: name, action: action)"), "the modifier does not start observing when the page appears")
     #expect(modifier.contains("observation.stop()"), "the modifier does not stop observing when the page goes away")
     let start = try ApplicationSource.functionBody(named: "start", in: source)
     #expect(
-        start.firstMatch(of: /NotificationCenter\.default\.publisher\(for: name\)\s*\.sink \{[^}]*action\(\)/) != nil,
+        start.firstMatch(of: /NotificationCenter\.default\.publisher\(for: name\)\s*\.sink \{[\s\S]*action\(\)/) != nil,
         "the modifier does not run its action on its notification"
+    )
+}
+
+/// Each settings window's notifications reach only the pages in it.
+/// Switching styles builds a second controller, and a page of the old window
+/// that has not gone away yet would otherwise hear the new window close and
+/// store what it showed over what was changed since. The controller posts
+/// with itself as the object; the modifier puts a view behind the page that
+/// tells it which window the page is in, read when a notification comes in —
+/// a page can appear before its window is attached — and runs the action only
+/// when the notification's controller owns that window.
+@Test
+func pagesHearOnlyTheirOwnSettingsWindow() throws {
+    let source = try ApplicationSource.text(of: "LyricsX/Settings/LyricsXSettingsWindowController.swift")
+
+    let modifier = try ApplicationSource.functionBody(named: "body(content: Content)", in: source)
+    #expect(
+        modifier.contains(".background(SettingsWindowAnchor(observation: observation))"),
+        "the modifier does not learn which window the page is in"
+    )
+
+    let anchor = try ApplicationSource.typeBody(named: "SettingsWindowAnchor", in: source)
+    let makeAnchorView = try ApplicationSource.functionBody(named: "makeNSView", in: String(anchor))
+    #expect(makeAnchorView.contains("observation.anchorView = anchorView"), "the anchor does not hand its view to the observation")
+
+    let observation = try ApplicationSource.typeBody(named: "SettingsWindowNotificationObservation", in: source)
+    #expect(
+        observation.firstMatch(of: /weak var anchorView: NSView\?/) != nil,
+        "the observation does not keep the anchor's view weakly, to read its window when a notification comes in"
+    )
+    let start = try ApplicationSource.functionBody(named: "start", in: String(observation))
+    #expect(
+        start.firstMatch(of: /\.sink \{ \[weak self\] notification in\s*MainActor\.assumeIsolated \{\s*guard let self, self\.isPostedForPageWindow\(notification\) else \{\s*return\s*\}\s*action\(\)/) != nil,
+        "the action runs on any settings window's notification, not only on its own window's: \(start)"
+    )
+    let filter = try ApplicationSource.functionBody(named: "isPostedForPageWindow", in: String(observation))
+    #expect(
+        filter.firstMatch(of: /guard let pageWindow = anchorView\?\.window,\s*let windowController = notification\.object as\? NSWindowController\s*else \{\s*return false\s*\}\s*return windowController\.window === pageWindow/) != nil,
+        "the filter does not compare the notification's controller's window with the page's: \(filter)"
     )
 }
 

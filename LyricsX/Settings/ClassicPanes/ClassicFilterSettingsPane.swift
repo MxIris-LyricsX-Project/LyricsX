@@ -30,17 +30,19 @@ struct ClassicFilterSettingsPane: View {
     private var lyricsFilterEnabled
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Toggle("Enable lyrics filter", isOn: $lyricsFilterEnabled)
-            Text("Lyrics lines matching following rules will be ignored. Use \"/\" to start a regular expression.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 8)
-            FilterKeywordListEditor(style: .classic)
-                .padding(.top, 16)
+        ClassicSettingsPaneScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Toggle("Enable lyrics filter", isOn: $lyricsFilterEnabled)
+                Text("Lyrics lines matching following rules will be ignored. Use \"/\" to start a regular expression.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+                FilterKeywordListEditor(style: .classic)
+                    .padding(.top, 16)
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 }

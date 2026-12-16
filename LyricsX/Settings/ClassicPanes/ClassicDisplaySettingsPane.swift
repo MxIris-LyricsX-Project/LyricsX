@@ -49,14 +49,16 @@ struct ClassicDisplaySettingsPane: View {
     private var lyricsWindow
 
     var body: some View {
-        TabView {
-            karaokeTab
-                .tabItem { Text("Karaoke") }
-            windowTab
-                .tabItem { Text("Window") }
+        ClassicSettingsPaneScrollView {
+            TabView {
+                karaokeTab
+                    .tabItem { Text("Karaoke") }
+                windowTab
+                    .tabItem { Text("Window") }
+            }
+            .padding(.horizontal, 13)
+            .padding(.vertical, 14)
         }
-        .padding(.horizontal, 13)
-        .padding(.vertical, 14)
     }
 
     // MARK: - Tabs

@@ -12,7 +12,7 @@ import SwiftUI
 /// superview and an action, does not apply: each sits in a hosting view of
 /// its own.
 struct RadioButton<SelectionValue: Hashable>: NSViewRepresentable {
-    typealias Coordinator = RadioButtonTarget
+    typealias Coordinator = ButtonActionTarget
 
     private let title: String
     private let value: SelectionValue
@@ -26,15 +26,15 @@ struct RadioButton<SelectionValue: Hashable>: NSViewRepresentable {
         _selection = selection
     }
 
-    func makeCoordinator() -> RadioButtonTarget {
-        RadioButtonTarget()
+    func makeCoordinator() -> ButtonActionTarget {
+        ButtonActionTarget()
     }
 
     func makeNSView(context: Context) -> NSButton {
         let button = NSButton(
             radioButtonWithTitle: title,
             target: context.coordinator,
-            action: #selector(RadioButtonTarget.performAction(_:))
+            action: #selector(ButtonActionTarget.performAction(_:))
         )
         button.setContentHuggingPriority(.required, for: .horizontal)
         button.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -46,18 +46,5 @@ struct RadioButton<SelectionValue: Hashable>: NSViewRepresentable {
         button.title = title
         button.state = selection == value ? .on : .off
         button.isEnabled = context.environment.isEnabled
-    }
-}
-
-/// The target of a `RadioButton`'s button, which runs what the latest update
-/// of the view gave it. A class of its own rather than one nested in the
-/// generic view, so its action method is a plain Objective-C selector.
-@MainActor
-final class RadioButtonTarget: NSObject {
-    var action: () -> Void = {}
-
-    @objc
-    func performAction(_ sender: NSButton) {
-        action()
     }
 }

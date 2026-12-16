@@ -96,11 +96,10 @@ struct ClassicLabSettingsPane: View {
     private var appleMusicModel = AppleMusicSettingsPageModel()
 
     var body: some View {
-        ScrollView(.vertical) {
+        ClassicSettingsPaneScrollView {
             content
         }
         .frame(maxHeight: Self.maximumContentHeight)
-        .scrollBounceBehavior(.basedOnSize)
         .background {
             if #available(macOS 26.0, *), let downloader = translationModel.systemTranslationLanguageDownloader {
                 SystemTranslationLanguageDownloaderView(downloader: downloader)

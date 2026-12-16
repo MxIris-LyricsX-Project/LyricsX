@@ -115,7 +115,7 @@ func fontFieldOpensTheFontPanel() throws {
     let field = try ApplicationSource.typeBody(named: "FontField", in: button)
     let make = try ApplicationSource.functionBody(named: "makeNSView", in: String(field))
     #expect(make.contains("textField.isEditable = false"))
-    #expect(make.contains("action: #selector(FontFieldButtonTarget.performAction(_:))"))
+    #expect(make.contains("action: #selector(ButtonActionTarget.performAction(_:))"))
     #expect(make.contains("target: context.coordinator"))
     let update = try ApplicationSource.functionBody(named: "updateNSView", in: String(field))
     #expect(update.contains("context.coordinator.action = showFontPanel"))

@@ -95,8 +95,8 @@
 
 以下两条为经典样式而查（2026-12-16）：
 
-- **UIFoundation 的工具栏样式**（UIFoundation 提案 0047，`Documentations/Evolutions/0047-settings-toolbar-style.md`，已合进 main、
-  **还没有发版 tag**，0.53.1 之后的第一个提交起都不在任何 tag 里）：
+- **UIFoundation 的工具栏样式**（UIFoundation 提案 0047，`Documentations/Evolutions/0047-settings-toolbar-style.md`；
+  调研时只在 main 上，第 14 步发成 `0.54.0`）：
   - 开关是 `SettingsConfiguration.style`（`.sidebar` 默认 / `.toolbar`），控制器构造时读一次，之后不变；换样式要重建控制器。
   - `SettingsWindowController` 的工具栏样式用内部的 `SettingsTabViewController : NSTabViewController`（`tabStyle = .toolbar`），
     窗口 `toolbarStyle = .preference`、不可缩放、没有 `.fullSizeContentView`；每页一个 `NSHostingController`，窗口按该页的理想高度伸缩，
@@ -182,7 +182,9 @@
     `Picker` 总把圆钮画在每项标签前端、各项间距也定不了，图标摆不到单选钮上方，所以用 `RadioButton`（`NSViewRepresentable` 包
     `NSButton(radioButtonWithTitle:target:action:)`），6 个共用 `$general.preferredPlayerChoice`。
   - 字体框照旧画成只读文本框、右端嵌字体面板按钮：`FontPickerButton` 加一种外观，字体面板的接线不变。颜色井照旧横排、下面各一个标签。
-  - Lab 页内容在 `ScrollView` 里，高度封顶 782 pt（旧窗口量不到 General 页时的回退值），超出在页里滚动。
+  - 6 页的内容都放在一个共用的滚动容器里：UIFoundation 把页高封顶在屏幕可见高度减 100 pt，超出时指望页面自己滚，而 `Grid` 不会滚，
+    小屏幕上 General 页底部的样式菜单会被裁掉。内容放得下时不滚、窗口照旧按内容高度伸缩；Lab 页另外封顶 782 pt（旧窗口量不到
+    General 页时的回退值），超出在页里滚动。
   - 工具栏图标沿用旧的 6 个符号；`textformat` 用固定成英文的符号图片（`.image`），免得中文界面画成「格式」。
 - **两种样式共用一套规则与控件**：
   - 设置的读写、联动规则、弹出表、页面模型都只有一份。带状态、带规则或要按时机存储的控件从现在的 10 页里抽成与排布无关的共用视图
@@ -190,7 +192,7 @@
   - 文本框的存储时机（回车、失焦、离开页面、关窗）随共用控件走，不再写在页面的 `storePendingEdits()` 里，
     `SettingsTextFieldStoringTests` 相应改为逐个控件检查。
   - 经典样式切走的页会保留视图，再切回来时 `onAppear` 会再跑：页面模型的 `start()` 已经能重复调用（都先判断是否已启动），
-    `load()` 每次出现都重读，与旧窗口每次出现都刷新一致。切页时 `onDisappear` 是否照常触发要在第 16 步实测，结论写进实测结果；
+    文本框模型的 `load()` 只读一次（`guard storedText == nil`），切回来不重读：这几个值在设置窗口之外没有写入者。切页时 `onDisappear` 是否照常触发要在第 16 步实测，结论写进实测结果；
     实测（第 16 步）：切走的页照常跑 `onDisappear`，切回来 `onAppear` 再跑一次（新页的 `onAppear` 先于旧页的 `onDisappear` 约 3 ms）；
     关窗再开时两者都不跑，与侧栏样式一样靠 `onSettingsWindowClose` / `onSettingsWindowReopen`。
   - 新守卫：两种样式显示的设置字段要一样多，侧栏样式里加了一项，经典样式里没加就变红。
@@ -334,6 +336,8 @@
 | `LyricsX/Settings/ClassicPanes/ClassicSourceSettingsPane.swift` | 新增 | 经典歌词源页（带表头的两列源表） | 经典样式 | 16、20 |
 | `LyricsX/Settings/ClassicPanes/ClassicLabSettingsPane.swift` | 新增 | 经典实验室页（两个分组盒子、封顶滚动） | 经典样式 | 16、21 |
 | `LyricsX/Settings/Controls/RadioButton.swift` | 新增 | `NSViewRepresentable` 包单选钮，6 个共用一个选中值 | 播放器盒子：`Picker` 摆不出图标在上的样子 | 17 |
+| `LyricsX/Settings/ClassicSettingsPaneScrollView.swift`、`LyricsX/Settings/Controls/ButtonActionTarget.swift` | 新增 | 6 个经典页共用的滚动容器；字体框按钮与单选钮共用的 target | 小屏幕上经典页要能滚；去掉重复的类 | 自审 |
+| `LyricsX/Settings/LyricsXSettingsWindowController.swift` · `SettingsWindowNotificationAction` | 修改 | 页面只响应自己所在窗口的控制器发的关窗、重开通知（页面背后的 `SettingsWindowAnchor` 取到窗口） | 样式切换后旧窗口的页不再写回过时内容 | 自审 |
 | `LyricsX/Utility/Extension.swift` · `MusicPlayerName.preferredPlayerTitle` | 修改 | 播放器品牌名，两种样式的通用页共用 | 一处定义 | 17 |
 | `LyricsXPackage/Tests/LyricsXSettingsTests/SettingsWindowStyleSourceTests.swift` | 新增 | 读源码的守卫：`AppDelegate` 随样式重建窗口；两种样式显示的设置字段一样 | 接线与两套界面不走样 | 16、C3 |
 | `LyricsXPackage/Tests/LyricsXSettingsTests/Classic{General,Display,Shortcut,Filter,Source,Lab}SettingsPaneTests.swift` | 新增 | 每个经典页一份读源码的守卫：行序、共用控件与规则只有一份 | 经典页不走样 | 17–21 |
@@ -398,7 +402,7 @@ LyricsXSettings
 SettingsWindowStylePicker (General page / General pane)
   └─ settings.general.settingsWindowStyle = .toolbar
        └─ settingsSnapshot.settingsWindowStyleChanges
-            └─ AppDelegate.rebuildSettingsWindow(for:)                 next main-queue turn
+            └─ AppDelegate.rebuildSettingsWindow(style:)               next main-queue turn
                  page = old.currentPage                                 a pane maps back to its sidebar page
                  old.close()                                            editing ends, pages store what is typed
                  settingsWindowController = LyricsXSettingsWindowController(style: .toolbar)
@@ -654,7 +658,7 @@ public enum SettingsWindowPageMapping {
     /// The sidebar page a classic pane opens on when the style switches back.
     public static func sidebarPage(for pane: ClassicSettingsPaneIdentifier) -> SettingsPageIdentifier
     /// A sidebar page or classic pane id, as `-LyricsXOpenSettingsPage` takes it, read as the sidebar page.
-    public static func page(named name: String) -> SettingsPageIdentifier?
+    public static func page(named identifier: String) -> SettingsPageIdentifier?
 }
 
 // LyricsX/Settings/LyricsXSettingsWindowController.swift
@@ -931,10 +935,10 @@ C3. **检查点：经典样式 6 页齐了**（完成，截图待补） —— �
    - 行为：everyClassicPaneStringHasAnEnglishSourceKey（`SettingsLocalizationTests` 读 `ClassicPanes/` 与 `Controls/`）；
      classicOnlyStringsCarryTheOldTranslations
    - 验收：脚本与报告先给用户看，同意后再跑；报告 → 搬入条数、冲突、缺失；冻结清单重录后读 fixture 的 diff，只有新增的行；
-     以日语打开经典 Lab 页截图
+     以日语打开经典 Display 与 Source 页截图（经典独有的文案在这两页）
    - 证据：用户看过并批准后运行脚本：dry-run 报 5 个键 × 14 种语言共 70 条、冲突 14 处（目录原样保留）、11 个键无旧译文，`--write` 后目录只增不删；
      冻结清单重录 +108 行、0 删除，另冻结 `ClassicOnlyTranslationLocales.json`。MacBook：`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（185 + 362 个），Debug 构建成功，
-     产物 `ja.lproj` 里 Display=表示、Shortcut=ショートカット、`classicSettings.lyricsSource`=取得元。锁屏没截图，构建在 `/tmp/claude-0006/step22-after/`。要你看：以日语打开经典 Lab 页
+     产物 `ja.lproj` 里 Display=表示、Shortcut=ショートカット、`classicSettings.lyricsSource`=取得元。锁屏没截图，构建在 `/tmp/claude-0006/step22-after/`。要你看：以日语打开经典 Display 与 Source 页
 23. **文档**（完成） —— 步骤 23 的行
    - 依赖：步骤 22
    - 行为：settingsWindowNoteDescribesBothStyles；manualChecklistCoversTheClassicStyle
@@ -1057,3 +1061,4 @@ C4. **检查点：两种样式整体**（完成，截图待补） —— 依赖�
 | 2026-12-16 | 第 22 步：「Shortcut」的外语译文照搬旧窗口，中文保留「快捷键」 | 用户决定：与老用户以前看到的一样，个别语言译成「文件快捷方式」的意思，以后有译者再改。 |
 | 2026-12-16 | 第 22 步：经典 Source 页的标题与表头另用显式键 `classicSettings.lyricsSource`，显示旧窗口的「歌词源」 | 用户决定：照旧窗口、意思更清楚；代价是这两处不以英文原文作键，`SettingsLocalizationTests` 核对显式键的英文值等于 `defaultValue`。 |
 | 2026-12-16 | 自审第 1 轮（app 侧、包与文档各一位）：补经典通用页的行序守卫 `classicGeneralPaneShowsTheOldLayout`、经典字体框的辅助功能标签；删掉经典 Lab 页多余的 `isOnScreen`；改动地图补漏列的文件；三条不修登记进 `ReviewDecisions.md` | 切走的页本来就收不到重开通知（修饰符随页面出现与消失订阅、退订）。 |
+| 2026-12-16 | 自审第 2 轮：页面只收自己所在窗口的关窗、重开通知；6 个经典页都套 `ClassicSettingsPaneScrollView`；加守卫锁住经典窗口的配置与图标；删掉没人用的 `@Loggable`，合并两个一样的 target 类；改正文档里与代码不符的几处；重新裁决「读不出设置文件时恢复保存」，仍不修 | 第 1 轮「旧页收到新窗口通知」的疑似误报裁决被两位审查者推翻；UIFoundation 只在 `Form` 时由页面自己滚，经典页是 `Grid`。 |
