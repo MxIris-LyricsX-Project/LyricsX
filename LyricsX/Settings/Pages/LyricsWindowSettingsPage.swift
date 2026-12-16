@@ -13,7 +13,7 @@ struct LyricsWindowSettingsPage: View {
         SettingsPage(
             String(localized: "Lyrics Window", comment: "Title of the settings page for the lyrics window."),
             id: SettingsPageIdentifier.lyricsWindow.rawValue,
-            symbol: "macwindow"
+            plainSymbol: "macwindow"
         ) {
             LyricsWindowSettingsPage()
         }

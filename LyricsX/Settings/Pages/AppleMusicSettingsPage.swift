@@ -20,7 +20,7 @@ struct AppleMusicSettingsPage: View {
         SettingsPage(
             String(localized: "Apple Music", comment: "Title of the settings page for Apple Music lyrics and name recovery."),
             id: SettingsPageIdentifier.appleMusic.rawValue,
-            symbol: "music.note"
+            plainSymbol: "music.note"
         ) {
             AppleMusicSettingsPage()
         }

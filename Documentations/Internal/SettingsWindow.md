@@ -6,7 +6,7 @@
 
 ## 背景与目标
 
-设置窗口是 UIFoundation 0.54.0 的 `SettingsWindowController`（`UIFoundationSettingsUI`），有两种样式，由「通用」页的
+设置窗口是 UIFoundation 0.55.0 的 `SettingsWindowController`（`UIFoundationSettingsUI`），有两种样式，由「通用」页的
 「Settings window style:」选：
 
 - **侧栏样式**（`.sidebar`，默认）：左边 10 个页的侧栏，右边分组表单，有前进后退按钮（⌘[ / ⌘]）。
@@ -16,7 +16,7 @@
 3 张弹出表也是 SwiftUI。两种样式改的是同一份设置，规则、带状态的控件与弹出表都只有一份，只是排布不同。
 原来的 AppKit storyboard 窗口、它的视图控制器和 0036 为它留的 Cocoa Bindings 代理层都已删除，`OldSettingsWindowRemovalTests` 防止它们回来。
 
-窗口用法与契约（配置项、页面导航、位置记忆、工具栏样式）以 UIFoundation 仓库 0.54.0 的 `Documentations/SettingsWindow.md` 为准，
+窗口用法与契约（配置项、页面导航、位置记忆、工具栏样式）以 UIFoundation 仓库 0.55.0 的 `Documentations/SettingsWindow.md` 为准，
 这里只写 LyricsX 自己的部分。
 
 ## 结构
@@ -156,7 +156,8 @@ LyricsX/Settings/
    经典样式的 6 页是旧窗口的标签，不再加页；真要加，同样改 `ClassicSettingsPaneIdentifier`、`makeClassicPanes()` 与 `sidebarPage(for:)`。
 3. 页面是一个 `View`，带 `static var settingsPage: SettingsPage`：标题用 `String(localized:comment:)`，`id:` 写
    `SettingsPageIdentifier.<case>.rawValue` 或 `ClassicSettingsPaneIdentifier.<case>.rawValue`（UIFoundation 要求本地化的标题必须带显式 id）。
-   侧栏页用 `symbol:`；经典页用 `plainSymbol:`，工具栏只画单色字形。
+   两种样式都用 `plainSymbol:`、不传颜色：侧栏里由系统着色（强调色、选中行变白，和 Xcode 的设置窗口一样，UIFoundation 0.55.0 起），
+   工具栏只画单色字形。不要改回 `symbol:`，那会画成带底色的方块。
 4. **侧栏页**的内容是 `SettingsForm` 里的若干 `Section`。**经典页**照旧窗口两列：`Grid` 的左列是定宽、右对齐的标签，右列是控件，
    整行复选框与说明文字放右列、左列留空，分隔线是跨两列的 `Divider`，分组盒子用 `GroupBox`，Display 页的子标签用 `TabView`。
    不用 `Form(.columns)`：它定不了列宽，而旧窗口的列宽是定死的。
@@ -507,5 +508,5 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 - [设置的存储](SettingsStorage.md)：模型、快照、迁移，以及加一个设置要改哪几处
 - [歌词翻译使用说明](../LyricsTranslation.md)：翻译设置两种引擎面向用户的说明
 - [搜索歌词面板](SearchLyricsPanel.md)：实验室页的布局选项
-- UIFoundation 0.54.0 的 `Documentations/SettingsWindow.md`：`SettingsWindowController`、`SettingsConfiguration`、`SettingsNavigator`，
+- UIFoundation 0.55.0 的 `Documentations/SettingsWindow.md`：`SettingsWindowController`、`SettingsConfiguration`、`SettingsNavigator`，
   以及工具栏样式（「Toolbar style」一节，UIFoundation 提案 0047）

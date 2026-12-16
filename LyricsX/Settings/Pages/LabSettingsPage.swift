@@ -16,7 +16,7 @@ struct LabSettingsPage: View {
         SettingsPage(
             String(localized: "Lab", comment: "Title of the settings page for experimental features."),
             id: SettingsPageIdentifier.lab.rawValue,
-            symbol: "flask"
+            plainSymbol: "flask"
         ) {
             LabSettingsPage()
         }

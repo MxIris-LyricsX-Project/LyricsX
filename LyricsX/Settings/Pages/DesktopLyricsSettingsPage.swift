@@ -15,7 +15,7 @@ struct DesktopLyricsSettingsPage: View {
         SettingsPage(
             String(localized: "Desktop Lyrics", comment: "Title of the settings page for the desktop lyrics."),
             id: SettingsPageIdentifier.desktopLyrics.rawValue,
-            symbol: "text.word.spacing"
+            plainSymbol: "text.word.spacing"
         ) {
             DesktopLyricsSettingsPage()
         }

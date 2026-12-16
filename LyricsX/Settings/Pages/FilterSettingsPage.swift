@@ -12,7 +12,7 @@ struct FilterSettingsPage: View {
         SettingsPage(
             String(localized: "Filter", comment: "Title of the settings page for the lyrics filter."),
             id: SettingsPageIdentifier.filter.rawValue,
-            symbol: "line.3.horizontal.decrease"
+            plainSymbol: "line.3.horizontal.decrease"
         ) {
             FilterSettingsPage()
         }

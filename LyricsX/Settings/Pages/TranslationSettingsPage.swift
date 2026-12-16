@@ -22,7 +22,7 @@ struct TranslationSettingsPage: View {
         SettingsPage(
             String(localized: "Translation", comment: "Title of the settings page for lyrics translation."),
             id: SettingsPageIdentifier.translation.rawValue,
-            symbol: "translate"
+            plainSymbol: "translate"
         ) {
             TranslationSettingsPage()
         }
