@@ -900,11 +900,13 @@ C2. **检查点：整体**（完成） —— 依赖：步骤 12、13
    - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（174 + 362 个），两条读源码守卫实现前变红；
      两页以英文后台启动，标题 Shortcut、Filter，按锁屏 0.9 倍换算内容高约 376 / 406（旧窗口 376 / 408），日志无约束冲突。构建在 `/tmp/claude-0006/step19-after/`。
      要你看：快捷键页 10 行与重复被拒；过滤页的说明、无表头交替底色列表、+ / − 与 Reset 的位置；一种样式里改过滤词，另一种样式里看到
-20. **经典歌词源页** —— 步骤 20 的行
+20. **经典歌词源页**（完成，截图待补） —— 步骤 20 的行
    - 依赖：步骤 16
    - 行为：classicSourcePaneShowsPriorityNumbers；dragIsDisabledOutsideSourceOrderModes
    - 验收：构建退出码 0；截图对照旧窗口的清单；要你看：拖拽排序、切排序模式后行号变灰且拖不动
-   - 证据：
+   - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（177 + 362 个），三条读源码守卫实现前变红；
+     以英文后台启动 source 页，标题 Source，按锁屏 0.9 倍换算内容高约 413（旧窗口 408），日志无约束冲突。构建在 `/tmp/claude-0006/step20-after/`。
+     要你看：表头 Priority / Source 与下面两列对齐、行号与交替底色；换排序模式后行号变灰且拖不动、开关仍能点；侧栏歌词源页外观不变
 21. **经典实验室页** —— 步骤 21 的行
    - 依赖：步骤 16
    - 行为：classicLabPaneScrollsPastTheCap；translationDownloaderIsMountedOnTheClassicLabPane
@@ -1037,3 +1039,4 @@ C4. **检查点：两种样式整体** —— 依赖：步骤 22、23
 | 2026-12-16 | 第 17 步：播放器单选钮用 `RadioButton`（AppKit 单选钮的 SwiftUI 包装） | `Picker(.radioGroup)` 摆不出图标在单选钮上方的样子。 |
 | 2026-12-16 | 第 18 步：换字体时推回退列表的规则收进共用的 `DesktopLyricsFontPicker`；「Karaoke」「Window」的译文照旧窗口目录取（简体「逐行」与繁体「卡拉OK」不一致，照搬） | 规则只调用一处；第 22 步搬旧译文时不冲突。 |
 | 2026-12-16 | 第 19 步：过滤页说明用侧栏页已有的整句键，一个 `Text`；Reset 留在 `FilterKeywordListEditor` 里，经典外观把它放到右下角 | 旧 storyboard 里就是一句话；清空选中等逻辑只留一份。 |
+| 2026-12-16 | 第 20 步：经典源表的表头手画在 `List` 上方，不用 SwiftUI `Table` | `Table` 的行拖拽只能走 `dropDestination`，会和侧栏的 `onMove` 分成两条拖拽路径。 |

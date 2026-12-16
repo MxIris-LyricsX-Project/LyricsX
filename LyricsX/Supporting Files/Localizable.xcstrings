@@ -9119,6 +9119,23 @@
         }
       }
     },
+    "Priority" : {
+      "comment" : "Classic settings window, Source pane: header of the lyrics source table's column of priority numbers.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "优先级"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "優先級"
+          }
+        }
+      }
+    },
     "Progress" : {
       "comment" : "Desktop Lyrics settings page: label of the karaoke progress colour.",
       "localizations" : {
