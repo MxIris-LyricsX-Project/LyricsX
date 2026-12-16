@@ -40,7 +40,7 @@ struct GeneralSettingsPage: View {
                         .tag(PreferredPlayerPolicy.automaticPlayerIndex)
                     ForEach(Self.playerIndices, id: \.self) { playerIndex in
                         if let player = MusicPlayerName(index: playerIndex) {
-                            playerLabel(Text(verbatim: Self.title(of: player)), icon: player.icon)
+                            playerLabel(Text(verbatim: player.preferredPlayerTitle), icon: player.icon)
                                 .tag(playerIndex)
                         }
                     }
@@ -109,18 +109,6 @@ struct GeneralSettingsPage: View {
 
     /// The players in `MusicPlayerName(index:)` order, after Automatic.
     private static let playerIndices = Array(0 ... 4)
-
-    /// The names the old pane showed: Music is still "iTunes" there, and
-    /// none of them is translated.
-    private static func title(of player: MusicPlayerName) -> String {
-        switch player {
-        case .appleMusic: "iTunes"
-        case .spotify: "Spotify"
-        case .vox: "Vox"
-        case .audirvana: "Audirvana"
-        case .swinsian: "Swinsian"
-        }
-    }
 
     private func playerLabel(_ title: Text, icon: NSImage) -> some View {
         Label {

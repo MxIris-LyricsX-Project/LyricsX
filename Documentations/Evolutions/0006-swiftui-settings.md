@@ -179,7 +179,8 @@
     整行复选框与说明文字放在右列；分隔线是跨两列的 `Divider`。分组盒子用 `GroupBox`。不用 `Form(.columns)`：它定不了列宽。
   - Display 页里套一个 `TabView`（Karaoke / Window），在工具栏样式的页里它落成 `NSTabView` 的顶部标签，与旧窗口一样。
   - General 顶部的播放器盒子：6 列「图标按钮 + 单选钮」横排，点图标等于选它。先用 `Picker(.radioGroup)` 加 `horizontalRadioGroupLayout()`，
-    图标摆不到单选钮上方时，改用 `NSViewRepresentable` 包 `NSButton(radioButtonWithTitle:target:action:)`，6 个共用一个选中值。
+    `Picker` 总把圆钮画在每项标签前端、各项间距也定不了，图标摆不到单选钮上方，所以用 `RadioButton`（`NSViewRepresentable` 包
+    `NSButton(radioButtonWithTitle:target:action:)`），6 个共用 `$general.preferredPlayerChoice`。
   - 字体框照旧画成只读文本框、右端嵌字体面板按钮：`FontPickerButton` 加一种外观，字体面板的接线不变。颜色井照旧横排、下面各一个标签。
   - Lab 页内容在 `ScrollView` 里，高度封顶 782 pt（旧窗口量不到 General 页时的回退值），超出在页里滚动。
   - 工具栏图标沿用旧的 6 个符号；`textformat` 用固定成英文的符号图片（`.image`），免得中文界面画成「格式」。
@@ -328,7 +329,8 @@
 | `LyricsX/Settings/ClassicPanes/ClassicShortcutSettingsPane.swift`、`ClassicFilterSettingsPane.swift` | 新增 | 经典快捷键页与过滤页 | 经典样式 | 16、19 |
 | `LyricsX/Settings/ClassicPanes/ClassicSourceSettingsPane.swift` | 新增 | 经典歌词源页（带表头的两列源表） | 经典样式 | 16、20 |
 | `LyricsX/Settings/ClassicPanes/ClassicLabSettingsPane.swift` | 新增 | 经典实验室页（两个分组盒子、封顶滚动） | 经典样式 | 16、21 |
-| `LyricsX/Settings/Controls/RadioButton.swift` | 新增（按需） | `NSViewRepresentable` 包单选钮，`Picker` 摆不出图标在上的样子时才加 | 播放器盒子 | 17 |
+| `LyricsX/Settings/Controls/RadioButton.swift` | 新增 | `NSViewRepresentable` 包单选钮，6 个共用一个选中值 | 播放器盒子：`Picker` 摆不出图标在上的样子 | 17 |
+| `LyricsX/Utility/Extension.swift` · `MusicPlayerName.preferredPlayerTitle` | 修改 | 播放器品牌名，两种样式的通用页共用 | 一处定义 | 17 |
 | `LyricsXPackage/Tests/LyricsXSettingsTests/SettingsWindowStyleSourceTests.swift` | 新增 | 读源码的守卫：`AppDelegate` 随样式重建窗口；两种样式显示的设置字段一样 | 接线与两套界面不走样 | 16、C3 |
 | `LyricsX/Supporting Files/Localizable.xcstrings`、`LyricsXSettingsTests/Fixtures/SettingsTranslationLocales.json` | 修改 | 经典样式独有文案与搬来的译文；冻结清单重录 | 本地化 | 22 |
 | `/tmp` 下的一次性迁移脚本 | 新增，不入库 | 从 `0de42b3b` 的 `Preferences.xcstrings` 取经典样式独有文案的译文 | 本地化 | 22 |
@@ -875,11 +877,13 @@ C2. **检查点：整体**（完成） —— 依赖：步骤 12、13
    - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（167 + 362 个），读源码守卫与字段数测试在旧代码上变红；
      经典样式启动 `display` 的日志：标题 Display、选中 display；临时定时器切页与写样式（测完已删）→ 切页跑 `onDisappear` / `onAppear`，改样式后旧窗口撤下、新窗口停在 shortcuts。
      MacBook 锁屏没截图，构建存在 `/tmp/claude-0006/step16-after/`。要你看：工具栏 6 个标签、中文下 Display 图标是「Aa」、在通用页切换样式
-17. **经典通用页** —— 步骤 17 的行
+17. **经典通用页**（完成，截图待补） —— 步骤 17 的行
    - 依赖：步骤 16
    - 行为：classicGeneralPaneShowsTheOldLayout；choosingAPlayerIconSelectsItsRadioButton
    - 验收：构建退出码 0；经典 general 页与 1.10.0 的 General 页同语言截图并排，分组、行序、文字一致；要你看：点播放器图标选中对应单选钮
-   - 证据：
+   - 证据（MacBook）：Debug 构建 `BUILD SUCCEEDED`；`LyricsXSettingsTests|LyricsXFoundationTests` → 退出码 0（168 + 362 个），`choosingAPlayerIconSelectsItsRadioButton`（读源码守卫）实现前变红；
+     经典 general 页以英文后台启动，窗口宽与侧栏样式同比例（锁屏下量到的尺寸都是实际的约 0.9 倍），日志无约束冲突。MacBook 锁屏没截图，构建在 `/tmp/claude-0006/step17-after/`。
+     要你看：与 1.10.0 的 General 页并排——盒子里图标在上、单选钮在下，行序、两条分隔线、三段说明；点图标选中单选钮，选 Auto 后「Auto launch & quit」变灰并关掉
 18. **经典显示页** —— 步骤 18 的行
    - 依赖：步骤 16
    - 行为：classicDisplayPaneHasKaraokeAndWindowTabs；fontFieldOpensTheFontPanel
@@ -1024,3 +1028,4 @@ C4. **检查点：两种样式整体** —— 依赖：步骤 22、23
 | 2026-12-16 | 第 15 步的截图对比推迟到 MacBook 解锁后补，先接着做后面的步骤 | MacBook 锁屏，截不了图；代码与测试已通过，改动前后的构建都留着。 |
 | 2026-12-16 | 第 16 步：经典样式切页时页面的 `onDisappear` / `onAppear` 照常触发，存文字不改由 navigator 驱动；加 `SettingsWindowPageMapping.page(named:)` 给启动参数解析两种 id | 实测见提议方案「两种窗口样式」。 |
 | 2026-12-16 | 第 16 步：`SettingsWindowStyle` 留着自定义解码 | MetaCodable 的 `@Default` 在字段上已把解码失败退回默认，类型自己的解码让它在别处解码也不抛错。 |
+| 2026-12-16 | 第 17 步：播放器单选钮用 `RadioButton`（AppKit 单选钮的 SwiftUI 包装） | `Picker(.radioGroup)` 摆不出图标在单选钮上方的样子。 |
