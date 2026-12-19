@@ -47,8 +47,8 @@ struct StatusItemScrollCostProbes {
             "MenuBarMarqueeLabel moved \(marqueeLabel.medianStep) pt a frame, the text field \(textField.medianStep) pt"
         )
         #expect(
-            marqueeLabel.drawsPerMove <= textField.drawsPerMove,
-            "MenuBarMarqueeLabel drew \(marqueeLabel.drawsPerMove) times per move, the text field \(textField.drawsPerMove)"
+            marqueeLabel.drawsPerMove == 0,
+            "MenuBarMarqueeLabel triggered \(marqueeLabel.drawsPerMove) view redraws per move instead of pure CALayer updates"
         )
         #expect(
             marqueeLabel.cpuShare < textField.cpuShare,
@@ -56,10 +56,15 @@ struct StatusItemScrollCostProbes {
         )
     }
 
-    /// The item as shipped, with the three playback buttons. Printed only.
+    /// The item as shipped, with the three playback buttons.
     @Test func reportsTheCostBesideThePlaybackButtons() async throws {
         _ = try await Self.measure(.marqueeTextField, scrollDriving: .marqueeAnimation, neighbors: .playbackButtons)
-        _ = try await Self.measure(.menuBarMarqueeLabel, scrollDriving: .ownTiming, neighbors: .playbackButtons)
+        let marqueeReport = try await Self.measure(.menuBarMarqueeLabel, scrollDriving: .ownTiming, neighbors: .playbackButtons)
+        let totalDrawCount = marqueeReport.drawCountsBySource.values.reduce(0, +)
+        #expect(
+            totalDrawCount == 0,
+            "MenuBarMarqueeLabel beside playback buttons triggered \(totalDrawCount) view redraws instead of pure CALayer updates"
+        )
     }
 
     /// A single launch's CPU share swings by about five points either way —

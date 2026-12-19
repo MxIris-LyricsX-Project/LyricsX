@@ -2,35 +2,27 @@ import AppKit
 import CoreText
 import QuartzCore
 
-/// The menu bar's lyric line, drawn without an `NSTextField`.
+/// The menu bar's lyric line, rendered with `CALayer` sublayers instead of an
+/// `NSTextField` or per-frame `NSView` redraws.
 ///
-/// Since macOS 26 the menu bar does not show a status item's own window. It
-/// shows snapshots ("replicants") that AppKit renders whenever the item
-/// changes, and every snapshot flips the item to the snapshot's appearance
-/// and back. An `NSTextField` inside the item reacts to that flip by dirtying
-/// the item again, which schedules the next snapshot: MarqueeLabel's text
-/// field kept LyricsX at ~49% CPU on macOS 27.2 with nothing playing,
-/// re-snapshotting the item about 300 times a second.
+/// Since macOS 26 a status item uses a dual-track scene architecture: the
+/// active display composites the live `CAContext` of the app's
+/// `NSStatusBarWindow.contentView` directly on the GPU, while background
+/// replicant snapshots serve inactive displays and transitions. AppKit only
+/// schedules replicant recaptures when a view posts
+/// `NSViewNeedsDisplayInRectNotification` or geometry-change notifications —
+/// it does not observe `CALayer` property mutations.
 ///
-/// This control draws with `MenuBarMarqueeLabelCell`, an `NSTextFieldCell`
-/// configured exactly as MarqueeLabel configures its field's, so its snapshot
-/// is pixel-identical. It is an `NSControl` with that cell — what
-/// `NSTextField` itself is — minus whatever `NSTextField` adds that answers
-/// the flip: in the probes the plain control with the same cell never kept
-/// the item re-snapshotting, so a line that is not moving costs nothing.
-///
-/// A line wider than the view scrolls with MarqueeLabel's timing: it rests,
-/// moves at constant speed to its far end, and rests again, the moving part
-/// taking the share of the line's time that the overflow takes of the text's
-/// width. Each frame is a copy of a bitmap rendered once per appearance,
-/// because every frame the line moves costs one snapshot round trip.
-///
-/// Given the line's karaoke timing, it also shows how much of the line has
-/// been sung: the sung part in `sungTextColor` — the accent colour unless
-/// set — the rest as before, the edge between them moving with playback.
-/// That edge costs what scrolling does — every step is a snapshot round
-/// trip — so it moves in whole device pixels, only when it reaches the next
-/// one, and no faster than scrolling.
+/// This control draws its cached text bitmaps using `MenuBarMarqueeLabelCell`
+/// (an `NSTextFieldCell` configured identically to `MarqueeLabel`'s field so
+/// its appearance is pixel-identical), hosts them inside five passive
+/// `CALayer` sublayers, and opts into `wantsUpdateLayer = true`. Per-frame
+/// scroll and karaoke progress ticks update only sublayer geometry (and lazily
+/// populate the sung bitmap) with implicit actions disabled and **without**
+/// setting `needsDisplay = true`. Low-frequency events — changing the lyric
+/// line, changing the sung color, resizing, backing-scale changes, pausing
+/// mid-line, or disabling karaoke progress — dirty the view once so background
+/// replicant snapshots stay in sync.
 ///
 /// Only macOS 26 and later need it, so that is all it supports.
 @available(macOS 26, *)
@@ -40,18 +32,26 @@ public final class MenuBarMarqueeLabel: NSControl {
         set {}
     }
 
+    public override var wantsUpdateLayer: Bool {
+        true
+    }
+
+    /// Fixed-size control inside the status bar: returning no intrinsic metric
+    /// prevents Auto Layout (when hosted in layout containers such as probes)
+    /// from consulting `NSTextFieldCell.cellSizeForBounds:`.
+    public override var intrinsicContentSize: NSSize {
+        NSSize(width: NSView.noIntrinsicMetric, height: NSView.noIntrinsicMetric)
+    }
+
     /// What MarqueeLabel's animation reaches on a 60 Hz display, where it
     /// moves its field one whole point per frame. Thirty looked visibly
-    /// choppy; following a 120 Hz display doubles the cost for motion few
-    /// would tell apart.
+    /// choppy; following a 120 Hz display doubles the frame rate for motion
+    /// few would tell apart.
     public static let defaultMaximumScrollFramesPerSecond: Double = 60
 
     /// The most frames a second a scrolling line, or its karaoke progress,
     /// moves at; zero or less means `defaultMaximumScrollFramesPerSecond`,
     /// and anything above the display's refresh rate follows the display.
-    /// Every frame the line moves costs a replicant snapshot round trip of
-    /// the whole status item, so this — not how the text is drawn — is what
-    /// moving costs: a cap trades smoothness for CPU.
     public var maximumScrollFramesPerSecond: Double = 0 {
         didSet {
             if maximumScrollFramesPerSecond != oldValue {
@@ -91,10 +91,19 @@ public final class MenuBarMarqueeLabel: NSControl {
         let isSung: Bool
     }
 
+    private let textContainerLayer = MenuBarMarqueeLabel.makePassiveLayer()
+    private let sungClipLayer = MenuBarMarqueeLabel.makePassiveLayer(masksToBounds: true)
+    private let sungImageLayer = MenuBarMarqueeLabel.makePassiveLayer()
+    private let unsungClipLayer = MenuBarMarqueeLabel.makePassiveLayer(anchorPoint: CGPoint(x: 1, y: 0), masksToBounds: true)
+    private let unsungImageLayer = MenuBarMarqueeLabel.makePassiveLayer()
+
+    private var appliedUnsungBitmapKey: BitmapKey?
+    private var appliedSungBitmapKey: BitmapKey?
+
     private var lineDisplayTime = MenuBarMarqueeLabel.fallbackLineDisplayTime
     /// What MarqueeLabel's `sizeToFit` makes its field for the current line.
     package private(set) var fieldSize = NSSize.zero
-    /// One bitmap per appearance: every snapshot flips the appearance and
+    /// One bitmap per appearance: replicant snapshots flip the appearance and
     /// back, so a single entry would be re-rendered twice per snapshot. A
     /// line with karaoke progress keeps a sung one per appearance as well.
     private var cachedBitmaps: [BitmapKey: CGImage] = [:]
@@ -121,7 +130,7 @@ public final class MenuBarMarqueeLabel: NSControl {
     package private(set) var scrollPosition: CGFloat = 0 {
         didSet {
             if scrollPosition != oldValue {
-                needsDisplay = true
+                updateLayerGeometry()
                 scrollPositionObserver?(scrollPosition)
             }
         }
@@ -132,7 +141,10 @@ public final class MenuBarMarqueeLabel: NSControl {
     package private(set) var sungWidth: CGFloat? {
         didSet {
             if sungWidth != oldValue {
-                needsDisplay = true
+                if let sungWidth, sungWidth > 0, sungImageLayer.contents == nil {
+                    updateLayerContents()
+                }
+                updateLayerGeometry()
                 sungWidthObserver?(sungWidth)
             }
         }
@@ -147,8 +159,14 @@ public final class MenuBarMarqueeLabel: NSControl {
     /// place the line at an exact moment.
     package var clock: () -> CFTimeInterval = CACurrentMediaTime
 
-    /// Called on every draw. Probes count with it.
+    /// Called on every `updateLayer()`. Probes count view-level display passes
+    /// with it.
     package var drawingObserver: (() -> Void)?
+
+    /// Called whenever `needsDisplay = true` or a non-empty `setNeedsDisplay(_:)`
+    /// is requested on this view. Unit tests verify per-frame ticks never
+    /// invalidate the view.
+    package var displayInvalidationObserver: (() -> Void)?
 
     /// Called whenever the scroll position changes. Probes measure the motion
     /// with it.
@@ -165,14 +183,33 @@ public final class MenuBarMarqueeLabel: NSControl {
     public override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         wantsLayer = true
-        layer?.masksToBounds = true
+        layerContentsRedrawPolicy = .onSetNeedsDisplay
+        clipsToBounds = true
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
+        ensureLayerHierarchy()
     }
 
     @available(*, unavailable)
     public required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    public override var needsDisplay: Bool {
+        get { super.needsDisplay }
+        set {
+            if newValue {
+                displayInvalidationObserver?()
+            }
+            super.needsDisplay = newValue
+        }
+    }
+
+    public override func setNeedsDisplay(_ invalidRect: NSRect) {
+        if !invalidRect.isEmpty {
+            displayInvalidationObserver?()
+        }
+        super.setNeedsDisplay(invalidRect)
     }
 
     /// Setting it shows a new line for the current line's duration; see
@@ -201,8 +238,10 @@ public final class MenuBarMarqueeLabel: NSControl {
         setAccessibilityValue(value)
         updateFieldSize()
         restartLine()
-        needsDisplay = true
         updateMotion()
+        updateLayerContents()
+        updateLayerGeometry()
+        needsDisplay = true
     }
 
     /// Shows the karaoke progress of the current line: `timing` as it stands
@@ -231,12 +270,16 @@ public final class MenuBarMarqueeLabel: NSControl {
         karaokeAnchorLyricsTime = lyricsTime.isFinite ? lyricsTime : 0
         karaokeAnchorClockTime = pausedTime ?? clock()
         updateMotion()
+        if timing == nil || pausedTime != nil {
+            needsDisplay = true
+        }
     }
 
     /// Freezes a scrolling line and its karaoke progress while playback is
     /// paused, and resumes them from the same place.
     public func setPlaybackPaused(_ isPaused: Bool) {
-        if isPaused, pausedTime == nil {
+        let didTransitionToPaused = isPaused && pausedTime == nil
+        if didTransitionToPaused {
             pausedTime = clock()
         } else if !isPaused, let pausedTime {
             let pauseDuration = clock() - pausedTime
@@ -245,6 +288,9 @@ public final class MenuBarMarqueeLabel: NSControl {
             self.pausedTime = nil
         }
         updateMotion()
+        if didTransitionToPaused, !stringValue.isEmpty, scrollPosition != 0 || (sungWidth ?? 0) > 0 {
+            needsDisplay = true
+        }
     }
 
     /// Starts the line's scroll timing from now.
@@ -261,6 +307,7 @@ public final class MenuBarMarqueeLabel: NSControl {
         guard newSize != frame.size else { return }
         super.setFrameSize(newSize)
         updateMotion()
+        updateLayerGeometry()
         needsDisplay = true
     }
 
@@ -270,6 +317,9 @@ public final class MenuBarMarqueeLabel: NSControl {
             stopObservingNotifications()
         } else {
             startObservingNotifications()
+            ensureLayerHierarchy()
+            updateLayerContents()
+            updateLayerGeometry()
         }
         updateMotion()
     }
@@ -289,6 +339,18 @@ public final class MenuBarMarqueeLabel: NSControl {
         // The field size is aligned to the old screen's pixels.
         updateFieldSize()
         updateMotion()
+        updateLayerContents()
+        updateLayerGeometry()
+        needsDisplay = true
+    }
+
+    public override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        // Update sublayer contents silently — never set `needsDisplay = true`
+        // here, because replicant capture flips the appearance back and forth
+        // and re-dirtying would start an endless snapshot loop.
+        ensureLayerHierarchy()
+        updateLayerContents()
     }
 
     /// Clicks belong to the status item's button, which tracks its menu.
@@ -296,50 +358,168 @@ public final class MenuBarMarqueeLabel: NSControl {
         nil
     }
 
-    // MARK: - Drawing
+    // MARK: - Layer Rendering
 
-    public override func draw(_ dirtyRect: NSRect) {
+    public override func updateLayer() {
         drawingObserver?()
-        guard let context = NSGraphicsContext.current?.cgContext, !stringValue.isEmpty else { return }
-        let scale = Self.deviceScale(of: context)
-        // The window's colour space, not the context's. `context.colorSpace`
-        // is CGBitmapContextGetColorSpace, and only the replicant snapshot
-        // draws into a bitmap context, in the window's colour space; the
-        // other draws of a status item go to a display list, where it logged
-        // "invalid context" each time — hundreds of lines a second while the
-        // line moved.
+        ensureLayerHierarchy()
+        updateLayerContents(using: NSAppearance.currentDrawing())
+        updateLayerGeometry()
+    }
+
+    private static func makePassiveLayer(
+        anchorPoint: CGPoint = .zero,
+        masksToBounds: Bool = false
+    ) -> CALayer {
+        let passiveLayer = CALayer()
+        passiveLayer.masksToBounds = masksToBounds
+        passiveLayer.anchorPoint = anchorPoint
+        passiveLayer.contentsGravity = .resize
+        passiveLayer.minificationFilter = .nearest
+        passiveLayer.magnificationFilter = .nearest
+        passiveLayer.edgeAntialiasingMask = []
+        passiveLayer.actions = [
+            "bounds": NSNull(),
+            "position": NSNull(),
+            "contents": NSNull(),
+            "contentsScale": NSNull(),
+            "hidden": NSNull(),
+            "sublayers": NSNull(),
+            "frame": NSNull(),
+        ]
+        return passiveLayer
+    }
+
+    private func ensureLayerHierarchy() {
+        guard let hostLayer = layer else { return }
+        if sungImageLayer.superlayer !== sungClipLayer {
+            sungClipLayer.addSublayer(sungImageLayer)
+        }
+        if unsungImageLayer.superlayer !== unsungClipLayer {
+            unsungClipLayer.addSublayer(unsungImageLayer)
+        }
+        if sungClipLayer.superlayer !== textContainerLayer {
+            textContainerLayer.addSublayer(sungClipLayer)
+        }
+        if unsungClipLayer.superlayer !== textContainerLayer {
+            textContainerLayer.addSublayer(unsungClipLayer)
+        }
+        if textContainerLayer.superlayer !== hostLayer {
+            hostLayer.addSublayer(textContainerLayer)
+        }
+    }
+
+    private func updateLayerContents(using drawingAppearance: NSAppearance? = nil) {
+        ensureLayerHierarchy()
+        guard !stringValue.isEmpty else {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            unsungImageLayer.contents = nil
+            sungImageLayer.contents = nil
+            CATransaction.commit()
+            appliedUnsungBitmapKey = nil
+            appliedSungBitmapKey = nil
+            return
+        }
+
+        let scale = currentBackingScaleFactor
         let colorSpace = window?.colorSpace?.cgColorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!
-        let appearanceName = NSAppearance.currentDrawing().name
+        let appearance = drawingAppearance ?? effectiveAppearance
         let colorSpaceName = (colorSpace.name as String?) ?? "unnamed"
-        func bitmapKey(isSung: Bool) -> BitmapKey {
-            BitmapKey(appearanceName: appearanceName, scale: scale, colorSpaceName: colorSpaceName, isSung: isSung)
-        }
-        guard let bitmap = textBitmap(for: bitmapKey(isSung: false), colorSpace: colorSpace) else { return }
-        let frame = textFrame
-        // Positions are whole device pixels, so this is a plain copy. A
-        // fractional position would make every one of the six draws a frame
-        // costs resample the bitmap in software: at display rate that alone
-        // more than doubled the CPU, for motion no smoother than
-        // MarqueeLabel's, which moves in whole points.
-        context.saveGState()
-        context.interpolationQuality = .none
-        if let sungWidth, sungWidth > 0, let sungBitmap = textBitmap(for: bitmapKey(isSung: true), colorSpace: colorSpace) {
-            // The sung width is whole device pixels too, so each part is a
-            // copy of its own bitmap cut at a pixel edge: no pixel is blended
-            // from both.
-            let sungEdge = frame.minX + min(sungWidth, frame.width)
-            context.saveGState()
-            context.clip(to: NSRect(x: frame.minX, y: frame.minY, width: sungEdge - frame.minX, height: frame.height))
-            context.draw(sungBitmap, in: frame)
-            context.restoreGState()
-            if sungEdge < frame.maxX {
-                context.clip(to: NSRect(x: sungEdge, y: frame.minY, width: frame.maxX - sungEdge, height: frame.height))
-                context.draw(bitmap, in: frame)
+
+        let unsungBitmapKey = BitmapKey(
+            appearanceName: appearance.name,
+            scale: scale,
+            colorSpaceName: colorSpaceName,
+            isSung: false
+        )
+        let sungBitmapKey = BitmapKey(
+            appearanceName: appearance.name,
+            scale: scale,
+            colorSpaceName: colorSpaceName,
+            isSung: true
+        )
+
+        let needsSungBitmap = (sungWidth ?? 0) > 0
+        let shouldUpdateUnsung = appliedUnsungBitmapKey != unsungBitmapKey || unsungImageLayer.contents == nil
+        let shouldUpdateSung = needsSungBitmap && (appliedSungBitmapKey != sungBitmapKey || sungImageLayer.contents == nil)
+        let shouldClearSung = !needsSungBitmap && appliedSungBitmapKey == nil && sungImageLayer.contents != nil
+
+        guard shouldUpdateUnsung || shouldUpdateSung || shouldClearSung else { return }
+
+        var unsungBitmap: CGImage?
+        var sungBitmap: CGImage?
+        if shouldUpdateUnsung || shouldUpdateSung {
+            appearance.performAsCurrentDrawingAppearance {
+                if shouldUpdateUnsung {
+                    unsungBitmap = textBitmap(for: unsungBitmapKey, colorSpace: colorSpace)
+                }
+                if shouldUpdateSung {
+                    sungBitmap = textBitmap(for: sungBitmapKey, colorSpace: colorSpace)
+                }
             }
-        } else {
-            context.draw(bitmap, in: frame)
         }
-        context.restoreGState()
+
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        if shouldUpdateUnsung {
+            unsungImageLayer.contents = unsungBitmap
+            unsungImageLayer.contentsScale = scale
+            appliedUnsungBitmapKey = unsungBitmap != nil ? unsungBitmapKey : nil
+        }
+        if shouldUpdateSung {
+            sungImageLayer.contents = sungBitmap
+            sungImageLayer.contentsScale = scale
+            appliedSungBitmapKey = sungBitmap != nil ? sungBitmapKey : nil
+        } else if shouldClearSung {
+            sungImageLayer.contents = nil
+        }
+        CATransaction.commit()
+    }
+
+    private func updateLayerGeometry() {
+        ensureLayerHierarchy()
+        let frame = textFrame
+        let fullBounds = CGRect(origin: .zero, size: frame.size)
+        let scale = currentBackingScaleFactor
+
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        textContainerLayer.contentsScale = scale
+        textContainerLayer.position = frame.origin
+        textContainerLayer.bounds = fullBounds
+
+        sungClipLayer.contentsScale = scale
+        unsungClipLayer.contentsScale = scale
+
+        if let sungWidth, sungWidth > 0, sungImageLayer.contents != nil, frame.width > 0 {
+            let clampedSungWidth = min(sungWidth, frame.width)
+            sungClipLayer.isHidden = false
+            sungClipLayer.position = .zero
+            sungClipLayer.bounds = CGRect(x: 0, y: 0, width: clampedSungWidth, height: frame.height)
+            sungImageLayer.position = .zero
+            sungImageLayer.bounds = fullBounds
+
+            let remainingUnsungWidth = max(0, frame.width - clampedSungWidth)
+            unsungClipLayer.isHidden = remainingUnsungWidth <= 0
+            unsungClipLayer.position = CGPoint(x: frame.width, y: 0)
+            unsungClipLayer.bounds = CGRect(
+                x: clampedSungWidth,
+                y: 0,
+                width: remainingUnsungWidth,
+                height: frame.height
+            )
+            unsungImageLayer.position = .zero
+            unsungImageLayer.bounds = fullBounds
+        } else {
+            sungClipLayer.isHidden = true
+            unsungClipLayer.isHidden = frame.width <= 0 || frame.height <= 0
+            unsungClipLayer.position = CGPoint(x: frame.width, y: 0)
+            unsungClipLayer.bounds = fullBounds
+            unsungImageLayer.position = .zero
+            unsungImageLayer.bounds = fullBounds
+        }
+        CATransaction.commit()
     }
 
     /// Where MarqueeLabel's `-layoutTextField` puts its field: centred
@@ -359,6 +539,10 @@ public final class MenuBarMarqueeLabel: NSControl {
         cell as? MenuBarMarqueeLabelCell
     }
 
+    private var currentBackingScaleFactor: CGFloat {
+        window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+    }
+
     /// What `sizeToFit` gives the field: the cell size grown outward to whole
     /// device pixels. Half a point too narrow truncates the line; half a
     /// point too wide shows more of an overhanging glyph — a colour emoji at
@@ -368,6 +552,8 @@ public final class MenuBarMarqueeLabel: NSControl {
         guard let textCell, !stringValue.isEmpty else { return }
         fieldSize = backingAlignedRect(NSRect(origin: .zero, size: textCell.cellSize), options: .alignAllEdgesOutward).size
         cachedBitmaps.removeAll()
+        appliedUnsungBitmapKey = nil
+        appliedSungBitmapKey = nil
         updateCharacterBoundaries()
     }
 
@@ -441,11 +627,6 @@ public final class MenuBarMarqueeLabel: NSControl {
         drawingCell.draw(withFrame: NSRect(origin: .zero, size: fieldSize), in: self)
         NSGraphicsContext.restoreGraphicsState()
         return bitmapContext.makeImage()
-    }
-
-    private static func deviceScale(of context: CGContext) -> CGFloat {
-        let transform = context.userSpaceToDeviceSpaceTransform
-        return max(1, (transform.a * transform.a + transform.b * transform.b).squareRoot())
     }
 
     // MARK: - Scrolling
@@ -577,7 +758,7 @@ public final class MenuBarMarqueeLabel: NSControl {
         advanceMotion()
     }
 
-    private func advanceMotion() {
+    package func advanceMotion() {
         let plan = scrollPlan
         let elapsed = clock() - lineStartTime
         let lyricsTime = currentLyricsTime
@@ -594,7 +775,7 @@ public final class MenuBarMarqueeLabel: NSControl {
     /// Whole device pixels — half points on Retina, finer than the whole
     /// points MarqueeLabel's animated frame moves by.
     private func snappedToDevicePixels(_ position: CGFloat) -> CGFloat {
-        let scale = window?.backingScaleFactor ?? 2
+        let scale = currentBackingScaleFactor
         return (position * scale).rounded() / scale
     }
 
@@ -639,7 +820,14 @@ public final class MenuBarMarqueeLabel: NSControl {
     /// Drops the sung bitmaps, drawn in a colour that no longer applies.
     private func discardSungBitmaps() {
         cachedBitmaps = cachedBitmaps.filter { !$0.key.isSung }
+        appliedSungBitmapKey = nil
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        sungImageLayer.contents = nil
+        CATransaction.commit()
         if sungWidth != nil {
+            updateLayerContents()
+            updateLayerGeometry()
             needsDisplay = true
         }
     }
