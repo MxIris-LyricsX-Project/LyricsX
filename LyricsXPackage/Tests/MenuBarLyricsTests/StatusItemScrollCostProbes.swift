@@ -3,24 +3,19 @@ import Foundation
 import Testing
 import StatusItemProbeSupport
 
-/// A long line must scroll as smoothly as MarqueeLabel's, for less CPU,
-/// measured in a real status item of a real app.
+/// A long line must scroll as smoothly as MarqueeLabel's, for less CPU and
+/// zero per-frame view-level redraws, measured in a real status item of a real
+/// app.
 ///
 /// The reference is MarqueeLabel's own motion: a display-rate
 /// `animator().frame` animation that moves its field one whole point per
 /// frame on a 60 Hz display. `MenuBarMarqueeLabel` moves at up to 60 frames a
-/// second in whole device pixels; an earlier 30 fps cap was rejected as
-/// visibly choppy, which is what the smoothness half of the assertion guards.
-///
-/// Every frame the line moves costs AppKit a snapshot for each of the item's
-/// replicants (two on a one-display, two-Space Mac), and each snapshot forces
-/// every view in the item to draw again. The fixed part of that round trip
-/// is most of the cost and is the same for both, so the margin comes from
-/// what each frame draws: a copied bitmap here, a laid-out text field there.
-/// The lyric line is measured alone so the playback buttons — which pay the
-/// same per-frame redraws beside either one — do not drown the difference;
-/// `reportsTheCostBesideThePlaybackButtons` prints the shipped configuration.
-/// Absolute CPU is a property of the machine, so the assertions are relative.
+/// second in whole device pixels by updating its `CALayer` sublayers without
+/// calling `needsDisplay`, so the active display composites its live
+/// `CAContext` on the GPU without waking AppKit's background replicant
+/// snapshots (zero view redraws per move, both alone and beside playback
+/// buttons). Absolute CPU is a property of the machine, so the CPU assertion
+/// remains relative while zero redraws are asserted directly.
 @Suite(.serialized)
 struct StatusItemScrollCostProbes {
     private static let longLine = "终于做了这个决定，别人怎么说我不理，要随着我的心，大步踏出去"
@@ -46,20 +41,29 @@ struct StatusItemScrollCostProbes {
             marqueeLabel.medianStep <= textField.medianStep + 0.5,
             "MenuBarMarqueeLabel moved \(marqueeLabel.medianStep) pt a frame, the text field \(textField.medianStep) pt"
         )
-        #expect(
-            marqueeLabel.drawsPerMove <= textField.drawsPerMove,
-            "MenuBarMarqueeLabel drew \(marqueeLabel.drawsPerMove) times per move, the text field \(textField.drawsPerMove)"
-        )
+        for (launchIndex, report) in marqueeLabelReports.enumerated() {
+            let totalDrawCount = report.drawCountsBySource.values.reduce(0, +)
+            #expect(
+                totalDrawCount == 0,
+                "MenuBarMarqueeLabel launch \(launchIndex + 1) triggered \(totalDrawCount) view redraws instead of pure CALayer updates"
+            )
+        }
         #expect(
             marqueeLabel.cpuShare < textField.cpuShare,
             "MenuBarMarqueeLabel cost \(marqueeLabel.cpuShare * 100)% CPU scrolling, the text field \(textField.cpuShare * 100)%"
         )
     }
 
-    /// The item as shipped, with the three playback buttons. Printed only.
+    /// The item as shipped, with the three playback buttons.
     @Test func reportsTheCostBesideThePlaybackButtons() async throws {
         _ = try await Self.measure(.marqueeTextField, scrollDriving: .marqueeAnimation, neighbors: .playbackButtons)
-        _ = try await Self.measure(.menuBarMarqueeLabel, scrollDriving: .ownTiming, neighbors: .playbackButtons)
+        let marqueeReport = try await Self.measure(.menuBarMarqueeLabel, scrollDriving: .ownTiming, neighbors: .playbackButtons)
+        try #require(marqueeReport.positionUpdates.count > 0, "MenuBarMarqueeLabel beside playback buttons never scrolled")
+        let totalDrawCount = marqueeReport.drawCountsBySource.values.reduce(0, +)
+        #expect(
+            totalDrawCount == 0,
+            "MenuBarMarqueeLabel beside playback buttons triggered \(totalDrawCount) view redraws instead of pure CALayer updates"
+        )
     }
 
     /// A single launch's CPU share swings by about five points either way —

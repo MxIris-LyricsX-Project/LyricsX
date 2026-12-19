@@ -58,6 +58,10 @@ package enum StatusItemProbeMode: String, Sendable {
     /// Put the Search Lyrics panel's search fields in a real window's toolbar
     /// and report what the toolbar left of them.
     case toolbarSearchFields
+    /// Mount `MenuBarLyricsContentView` inside a real fixed-length status item
+    /// and verify geometry, flipped hit-testing, and zero redraws across
+    /// idempotent refreshes and karaoke animation.
+    case fixedLengthContentView
 }
 
 /// One menu `MenuTitleAlignmentProbe` opens.
@@ -188,6 +192,23 @@ package struct StatusItemProbeRequest: Sendable {
             text: "",
             settleSeconds: settleSeconds,
             measuredSeconds: 0,
+            reportPath: reportPath
+        )
+    }
+
+    /// A fixed-length `MenuBarLyricsContentView` run in a real status item.
+    package static func fixedLengthContentView(
+        settleSeconds: Double = 0.8,
+        measuredSeconds: Double = 1.0,
+        reportPath: String
+    ) -> StatusItemProbeRequest {
+        StatusItemProbeRequest(
+            mode: .fixedLengthContentView,
+            content: StatusItemContent(lyrics: .menuBarMarqueeLabel, neighbors: .playbackButtons),
+            text: "Let It Go, let it go",
+            scrollDriving: .karaoke,
+            settleSeconds: settleSeconds,
+            measuredSeconds: measuredSeconds,
             reportPath: reportPath
         )
     }

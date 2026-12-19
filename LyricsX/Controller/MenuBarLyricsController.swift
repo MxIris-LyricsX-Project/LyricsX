@@ -1,5 +1,4 @@
 import AppKit
-import SnapKit
 import Combine
 import GenericID
 import LyricsXFoundation
@@ -10,7 +9,6 @@ import SwiftCF
 import AccessibilityExt
 import OSLog
 import MarqueeLabel
-import UIFoundation
 
 final class MenuBarLyricsController {
     static let shared = MenuBarLyricsController()
@@ -39,33 +37,11 @@ final class MenuBarLyricsController {
     private let playPauseButton = MenuBarControlButton()
     private let nextButton = MenuBarControlButton()
 
-    private static let controlButtonSize: CGFloat = 24
-    private static let lyricsToControlsGap: CGFloat = 6
-    private static let lyricsWidth: CGFloat = 183
-    private static let lyricsHeight: CGFloat = 24
-
-    private lazy var contentStackView = HStackView(
-        distribution: .fill,
-        alignment: .center,
-        spacing: 4
-    ) {
-        // `.box` is generic over the view's own type, so it needs the view,
-        // not the protocol it is reached through.
-        (marqueeLabel as NSView)
-            .box
-            .size(width: MenuBarLyricsController.lyricsWidth, height: MenuBarLyricsController.lyricsHeight)
-            .stackView
-            .customSpacing(MenuBarLyricsController.lyricsToControlsGap)
-        previousButton
-            .box
-            .size(MenuBarLyricsController.controlButtonSize)
-        playPauseButton
-            .box
-            .size(MenuBarLyricsController.controlButtonSize)
-        nextButton
-            .box
-            .size(MenuBarLyricsController.controlButtonSize)
-    }
+    private lazy var contentView = MenuBarLyricsContentView(
+        marqueeLabel: marqueeLabel,
+        controlButtons: [previousButton, playPauseButton, nextButton],
+        showsControls: controlsVisible
+    )
 
     private static let previousImage = NSImage(
         systemSymbolName: "backward.end.fill",
@@ -275,27 +251,31 @@ final class MenuBarLyricsController {
     // MARK: - Layout
 
     private func layoutLyricStatusItemContents() {
-        guard let button = lyricStatusItem?.button else { return }
+        guard let statusItem = lyricStatusItem, let button = statusItem.button else { return }
 
-        if contentStackView.superview !== button {
-            button.addSubview(contentStackView)
-            contentStackView.snp.makeConstraints { make in
-                make.edges.equalToSuperview()
-            }
+        let showsControls = controlsVisible
+        let targetWidth = MenuBarLyricsContentView.requiredWidth(showsControls: showsControls)
+        let lengthChanged = abs(statusItem.length - targetWidth) > 0.01
+        if lengthChanged {
+            statusItem.length = targetWidth
         }
 
-        let hidden = !controlsVisible
-        previousButton.isHidden = hidden
-        playPauseButton.isHidden = hidden
-        nextButton.isHidden = hidden
+        let controlsChanged = contentView.showsControls != showsControls
+        if controlsChanged {
+            contentView.showsControls = showsControls
+        }
 
-        contentStackView.layoutSubtreeIfNeeded()
-        button.frame = CGRect(
-            x: 0,
-            y: 0,
-            width: contentStackView.fittingSize.width,
-            height: NSStatusBar.system.thickness
-        )
+        let wasAttached = contentView.superview === button
+        if !wasAttached {
+            contentView.frame = button.bounds
+            button.addSubview(contentView)
+        } else if contentView.frame != button.bounds {
+            contentView.frame = button.bounds
+        }
+
+        if !wasAttached || controlsChanged || lengthChanged {
+            contentView.layoutSubtreeIfNeeded()
+        }
     }
 
     // MARK: - State Update Helpers
@@ -369,7 +349,7 @@ final class MenuBarLyricsController {
     @objc private func updateStatusItems() {
         let currentSettings = settingsSnapshot.current
         guard !currentSettings.general.hideMenuBarItems else {
-            contentStackView.removeFromSuperview()
+            contentView.removeFromSuperview()
             iconStatusItem = nil
             lyricStatusItem = nil
             lastDisplayMode = nil
@@ -377,7 +357,7 @@ final class MenuBarLyricsController {
         }
 
         guard currentSettings.menuBar.menuBarLyricsEnabled else {
-            contentStackView.removeFromSuperview()
+            contentView.removeFromSuperview()
             if iconStatusItem == nil {
                 setupIconStatusItem()
             }
@@ -435,11 +415,11 @@ final class MenuBarLyricsController {
     }
 
     private func setupLyricStatusItem() {
-        contentStackView.removeFromSuperview()
-        lyricStatusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        contentView.removeFromSuperview()
+        let targetWidth = MenuBarLyricsContentView.requiredWidth(showsControls: controlsVisible)
+        lyricStatusItem = NSStatusBar.system.statusItem(withLength: targetWidth)
         lyricStatusItem?.button?.title = ""
         lyricStatusItem?.button?.image = nil
-        lyricStatusItem?.length = NSStatusItem.variableLength
         layoutLyricStatusItemContents()
         setupStatusItemMenu()
     }

@@ -124,11 +124,14 @@ LyricsX **自己**保存歌词的那个目录（默认 `~/Music/LyricsX/`，或�
 
 ## 截图副本（replicant）
 
-AppKit 为状态栏条目渲染的截图。macOS 26 起，系统菜单栏显示的就是它，而不是 App 自己的状态栏窗口
-（那个窗口的窗口号是 2³²，不在屏幕上）。条目每变化一次，AppKit 就会重新截图：先把条目的外观切到截图外观，
-`cacheDisplay(in:to:)` 画一张位图，再把外观切回来。
+AppKit 为状态栏条目在后台维护的静态快照（`ActiveSnapshot` / `InactiveSnapshot`）。macOS 26 起，`NSSceneStatusItem`
+采用双轨呈现：活跃屏幕的菜单栏实际直接由 WindowServer GPU 合成 App 的 `NSStatusBarWindow.contentView` 所绑定的实时
+`CAContext`（`primaryPresentation`），而截图副本用于非活跃屏幕与切换过渡态（状态栏窗口号是 2³²，本身不在屏幕上）。
 
-因此在条目里放什么、多久变一次，直接决定 CPU 开销；会对外观切换做出反应的视图（`NSTextField`）甚至能让截图停不下来。
+`NSStatusBarWindow` 监听子视图的 `NSViewNeedsDisplayInRectNotification` 与几何变化通知，**不监听 `CALayer` 属性变化**。
+只要条目内视图触发 `needsDisplay` 或几何变化，AppKit 就会调度 `_updateReplicantsUnlessMenuIsTracking:`，对后台每个副本翻转外观、
+执行 `cacheDisplay(in:to:)` 并做 CPU 阴影模糊。因此高频动画（滚动、卡拉OK进度）必须通过纯 `CALayer` 更新、避免触发 `needsDisplay`，
+而会对外观切换做出反应的视图（`NSTextField`）甚至能让副本截图停不下来。
 详见[菜单栏歌词的绘制](Internal/MenuBarLyricsRendering.md)。
 
 ## 显示语言与目标语言（display language / target language）

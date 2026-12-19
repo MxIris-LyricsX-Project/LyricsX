@@ -276,11 +276,26 @@ Japanese song comes back untranslated, which the mixed-language probe records
 as a known issue; it fails, on purpose, once a release translates it again.
 
 `MenuBarLyricsTests` guards the menu bar lyric line (`MenuBarMarqueeLabel`,
-which replaced MarqueeLabel's `NSTextField` on macOS 26+). Run them on any
+which replaced MarqueeLabel's `NSTextField` on macOS 26+ and renders through
+pure `CALayer` sublayers without per-frame `NSView` redraws) alongside the
+headless unit tests `MenuBarMarqueeLabelLayerTests` and
+`MenuBarLyricsContentViewTests` in `LyricsXFoundationTests`. Run them on any
 change to that view or to what sits in the lyrics status item; the reasons
 are in `Documentations/Internal/MenuBarLyricsRendering.md`:
 
 ```bash
+# Fast headless guards (<1 s): pure CALayer updates never invalidate NSView
+# display on per-frame ticks; MenuBarLyricsContentView removes hidden control
+# buttons from the view hierarchy and passes non-button clicks through.
+swift test --filter "MenuBarMarqueeLabelLayerTests|MenuBarLyricsContentViewTests"
+
+# Real fixed-length NSStatusItem + MenuBarLyricsContentView probe (~2 s):
+# verifies positive statusItem.length (183 / 269) sizes the flipped
+# NSStatusBarButton without writing button.frame, clicks pass through on the
+# lyrics area and hit mounted playback buttons, and repeated idempotent layout
+# refreshes plus karaoke ticks trigger zero view redraws.
+swift test --filter StatusItemFixedLengthProbes
+
 # Pixel parity with MarqueeLabel's text field, snapshotted the way the menu
 # bar's replicants are, offscreen inside the probe host app (~5 s). Nothing in
 # MenuBarLyricsTests touches AppKit in the test process itself: a test process
@@ -294,7 +309,9 @@ swift test --filter StatusItemTextParityProbes
 # few seconds per launch (~105 s in all). Anything less than a bundled,
 # LS-launched app silently gets the old in-process window and reproduces
 # nothing. Idle: the line must stop drawing once settled. Scroll: it must move
-# as often and in steps as fine as MarqueeLabel's animation, for less CPU.
+# as often and in steps as fine as MarqueeLabel's animation, trigger zero
+# view-level redraws per move (both alone and beside playback buttons), and
+# use less CPU.
 swift test --filter "StatusItemIdleRedrawProbes|StatusItemScrollCostProbes"
 
 # The Menu Bar page's karaoke progress (menuBarKaraokeProgressEnabled, macOS 26+), in
@@ -304,16 +321,17 @@ swift test --filter "StatusItemIdleRedrawProbes|StatusItemScrollCostProbes"
 # the progress stops while paused, right-to-left lines show none, which
 # filled from the left ran backwards, and a custom colour (the Menu Bar page's colour
 # picker) draws red ink and goes back to the accent drawing pixel for pixel. The cost probe sings a line in a real
-# status item (~15 s): one-device-pixel steps, never above the 60 fps cap; CPU
-# is printed only. KaraokeLineTimingTests in LyricsXFoundationTests cover
-# how much of a line its inline time tags say is sung.
+# status item (~15 s): one-device-pixel steps, never above the 60 fps cap, and
+# zero per-frame view-level redraws (CPU is printed only). KaraokeLineTimingTests
+# in LyricsXFoundationTests cover how much of a line its inline time tags say is sung.
 swift test --filter "StatusItemKaraokeProbes|StatusItemKaraokeCostProbes"
 
-# The line draws in a real status item without CoreGraphics logging an error
-# (~5 s): the host reads its own log back. Red on the old draw, which asked
-# every context for `colorSpace` (CGBitmapContextGetColorSpace) and logged
-# "invalid context" for each display-list draw, hundreds a second while the
-# karaoke progress moved.
+# The line renders in a real status item without CoreGraphics logging an error
+# (~5 s): the host reads its own log back, checks that settle ran updateLayer(),
+# karaoke progress moved, and zero view-level redraws fired during animation.
+# Red on the old draw, which asked every context for `colorSpace`
+# (CGBitmapContextGetColorSpace) and logged "invalid context" for each
+# display-list draw, hundreds a second while the karaoke progress moved.
 swift test --filter StatusItemDrawingErrorProbes
 ```
 

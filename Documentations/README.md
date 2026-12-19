@@ -107,6 +107,9 @@
   - [Draft 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头](Evolutions/draft-split-lyricsx-foundation.md)
     —— 拆出 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`，总入口改名 `LyricsFoundation`、只做转发；
     面板改名 `LyricsAppleMusicUI`、只依赖策略层，`LyricsXWidgetShared` 改名 `LyricsWidgetShared`。
+  - [Draft 菜单栏歌词改为纯 CALayer 渲染并简化状态栏视图树](Evolutions/draft-menu-bar-lyrics-layer-rendering.md)
+    —— `MenuBarMarqueeLabel` 改为 `wantsUpdateLayer` + 5 层 `CALayer` 子图层驱动，逐帧不置 `needsDisplay` 绕开后台副本截图风暴；
+    `MenuBarLyricsController` 移除 `HStackView`/Auto Layout、隐藏播放按钮时从视图树移除并改用固定长度，保留 60 fps 流畅度。
 
 ## 使用说明
 
@@ -152,9 +155,10 @@
 - [搜索歌词面板](Internal/SearchLyricsPanel.md) —— 双栏与精修两种布局和实验室页的布局选项（改了马上生效、
   换布局时结果重搜、各记各的窗口位置），侧栏外观为什么交给系统、「使用」为什么不是回车默认按钮、面板为什么不再先收起、
   预览为什么至少 200 点高、文本栈为什么手工搭，以及改面板之后两种布局各要实机看哪几处。
-- [菜单栏歌词的绘制](Internal/MenuBarLyricsRendering.md) —— 截图副本为什么让 `NSTextField` 间歇陷入每秒 300 次的
-  重画循环、调它的属性为什么没用、为什么用 cell 画字并按外观缓存位图、滚动开销为什么由帧率和条目里的按钮决定，
-  探针为什么必须打包成 App 并经 LaunchServices 启动，以及什么时候显示占位文字、行号暂时为空时为什么保持不变。
+- [菜单栏歌词的绘制](Internal/MenuBarLyricsRendering.md) —— macOS 26/27 双轨状态栏（活跃屏实时 `CAContext` + 后台静态副本）机制，
+  为什么 `NSTextField` 会引发空闲循环、为什么改用 `MenuBarMarqueeLabelCell` 位图加 5 层纯 `CALayer` 子图层驱动可把播放 CPU 从 ~44%
+  压至 ~1% 并保留 60 fps，`MenuBarLyricsContentView` 手算容器为何移除隐藏按钮并改用固定长度，探针为什么必须经 LaunchServices 启动，
+  以及什么时候显示占位文字。
 - [状态栏菜单自定义行的对齐](Internal/StatusMenuTitleAlignment.md) —— 「歌词偏移」那一行的标签为什么改成在打开的菜单里
   量出标题位置再对齐（macOS 27 把有勾选列时的标题右移了 6 pt），参照项怎么挑，约束常数为什么要比标题的 frame 多 2 pt，
   逆向出的 AppKit 标题位置公式，以及量不到时退回的按版本常数表；还有同一行的偏移为什么按整百步进（歌词自带的
