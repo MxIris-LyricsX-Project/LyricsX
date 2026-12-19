@@ -107,6 +107,9 @@
   - [Draft 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头](Evolutions/draft-split-lyricsx-foundation.md)
     —— 拆出 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`，总入口改名 `LyricsFoundation`、只做转发；
     面板改名 `LyricsAppleMusicUI`、只依赖策略层，`LyricsXWidgetShared` 改名 `LyricsWidgetShared`。
+  - [Draft 菜单栏歌词改为纯 CALayer 渲染并简化状态栏视图树](Evolutions/draft-menu-bar-lyrics-layer-rendering.md)
+    —— `MenuBarMarqueeLabel` 改为 `wantsUpdateLayer` + 5 层 `CALayer` 子图层驱动，逐帧不置 `needsDisplay` 绕开后台副本截图风暴；
+    `MenuBarLyricsController` 移除 `HStackView`/Auto Layout、隐藏播放按钮时从视图树移除并改用固定长度，保留 60 fps 流畅度。
 
 ## 使用说明
 

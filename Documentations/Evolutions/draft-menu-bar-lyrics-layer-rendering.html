@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Draft - 菜单栏歌词改为纯 CALayer 渲染并简化状态栏视图树</title>
+<style id="proposal-page-style">
+/* Evolution proposal page, shared style (style A, "Apple documentation").
+   The source is ProposalPage.css next to the proposals. Pages do not link it: Quick Look
+   previews run sandboxed and read only the previewed file, so each page carries a copy in
+   <style id="proposal-page-style">, written by sync_proposal_styles.py (evolution skill).
+   Edit ProposalPage.css, then run the script; never edit the copy inside a page.
+   Page-specific rules go in a separate <style> block in the page, never here. */
+:root {
+  --background: #ffffff; --foreground: #1d1d1f; --secondary: #6e6e73; --separator: #d2d2d7;
+  --panel: #f5f5f7; --code-background: #f2f2f4; --accent: #0071e3;
+  --added: #1f8a4c; --added-fill: #e3f5ea;
+  --changed: #b26a00; --changed-fill: #fdf0db;
+  --removed: #c62828; --removed-fill: #fbe4e4;
+  --moved: #0066cc; --moved-fill: #e5f0fc;
+  --kept: #6e6e73; --kept-fill: #ececef;
+  --token-keyword: #ad3da4; --token-type: #3900a0; --token-string: #c41a16; --token-number: #1c00cf;
+  --token-comment: #707f8c; --token-macro: #643820;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1c1c1e; --foreground: #f2f2f7; --secondary: #a1a1a6; --separator: #3a3a3c;
+    --panel: #2c2c2e; --code-background: #2a2a2d; --accent: #4ea1ff;
+    --added: #4cd281; --added-fill: #183826;
+    --changed: #ffb340; --changed-fill: #3d2c10;
+    --removed: #ff6b6b; --removed-fill: #3d1a1a;
+    --moved: #5aa9ff; --moved-fill: #142b45;
+    --kept: #b0b0b5; --kept-fill: #333336;
+    --token-keyword: #fc5fa3; --token-type: #d0a8ff; --token-string: #fc6a5d; --token-number: #d0bf69;
+    --token-comment: #7f8c98; --token-macro: #fd8f3f;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--background); color: var(--foreground);
+  font: 15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased; }
+.page { max-width: 1080px; margin: 0 auto; padding: 28px 24px 72px; }
+.svg-definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Header */
+.eyebrow { margin: 0 0 6px; font-size: 13px; color: var(--secondary); }
+.crumb + .crumb::before { content: " / "; }
+h1 { font-size: 28px; line-height: 1.3; letter-spacing: -0.01em; margin: 0 0 12px; }
+h1 code { font-size: 0.8em; }
+.proposal-number { color: var(--secondary); margin-right: 4px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; font-size: 13px; color: var(--secondary); }
+.meta div { display: flex; gap: 6px; align-items: baseline; }
+.meta dd { margin: 0; color: var(--foreground); }
+.meta dd code { font-size: 12px; }
+.status { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--kept); background: var(--kept-fill); }
+.status-accepted { color: var(--moved); background: var(--moved-fill); }
+.status-in-progress { color: var(--changed); background: var(--changed-fill); }
+.status-implemented { color: var(--added); background: var(--added-fill); }
+.status-rejected, .status-withdrawn { color: var(--removed); background: var(--removed-fill); }
+
+/* Table of contents */
+.toc { margin: 22px 0 8px; padding: 8px 10px; background: var(--panel); border-radius: 12px; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 4px; }
+.toc li { margin: 0; }
+.toc a { display: inline-block; padding: 3px 11px; border-radius: 999px; color: var(--accent); text-decoration: none; font-size: 14px; }
+.toc a:hover { background: var(--background); }
+
+/* Text */
+section { scroll-margin-top: 16px; }
+h2 { font-size: 21px; margin: 40px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--separator); }
+h3 { font-size: 16px; margin: 22px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 22px; }
+li { margin: 4px 0; }
+blockquote { margin: 12px 0; padding: 2px 14px; border-left: 3px solid var(--separator); color: var(--secondary); }
+hr { border: none; border-top: 1px solid var(--separator); margin: 24px 0; }
+
+/* Code */
+code { font: 0.86em/1.4 ui-monospace, "SF Mono", Menlo, monospace; background: var(--code-background); padding: 1px 5px; border-radius: 5px; }
+pre { background: var(--code-background); border-radius: 10px; padding: 14px 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
+pre code { font: inherit; background: none; padding: 0; border-radius: 0; }
+.token-keyword { color: var(--token-keyword); font-weight: 600; }
+.token-type { color: var(--token-type); }
+.token-string { color: var(--token-string); }
+.token-number { color: var(--token-number); }
+.token-comment { color: var(--token-comment); }
+.token-macro { color: var(--token-macro); }
+
+/* Callouts */
+.callout { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 10px; padding: 12px 16px; margin: 14px 0; }
+.callout-note { border-left-color: var(--secondary); }
+.callout-warning { border-left-color: var(--changed); }
+.callout-title { margin: 0 0 6px; font-weight: 600; }
+.callout > :last-child { margin-bottom: 0; }
+.callout ol, .callout ul { margin: 6px 0 0; }
+
+/* Diagrams */
+.legend { list-style: none; padding: 0; margin: 8px 0 12px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--secondary); }
+.legend li { margin: 0; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid; vertical-align: -2px; margin-right: 6px; }
+.swatch-added { background: var(--added-fill); border-color: var(--added); }
+.swatch-changed { background: var(--changed-fill); border-color: var(--changed); }
+.swatch-removed { background: var(--removed-fill); border-color: var(--removed); border-style: dashed; }
+.swatch-moved { background: var(--moved-fill); border-color: var(--moved); }
+.swatch-kept { background: var(--kept-fill); border-color: var(--kept); }
+.figure { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--separator); border-radius: 12px; padding: 12px; margin: 12px 0; }
+.figure svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.figure-narrow svg { min-width: 0; max-width: 640px; margin: 0 auto; }
+.figure-caption { font-size: 13px; color: var(--secondary); margin-top: 8px; }
+svg text { font: 12px ui-monospace, "SF Mono", Menlo, monospace; fill: var(--foreground); }
+svg .group-label { font-size: 13px; font-weight: 700; }
+svg .caption { font-size: 10.5px; fill: var(--secondary); }
+svg .strike { text-decoration: line-through; }
+svg .group { fill: none; stroke: var(--separator); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .box-added { fill: var(--added-fill); stroke: var(--added); stroke-width: 1.5; }
+svg .box-changed { fill: var(--changed-fill); stroke: var(--changed); stroke-width: 1.5; }
+svg .box-removed { fill: var(--removed-fill); stroke: var(--removed); stroke-width: 1.5; stroke-dasharray: 4 3; }
+svg .box-moved { fill: var(--moved-fill); stroke: var(--moved); stroke-width: 1.5; }
+svg .box-kept { fill: var(--kept-fill); stroke: var(--kept); stroke-width: 1.2; }
+svg .arrow { fill: none; stroke: var(--secondary); stroke-width: 1.4; marker-end: url(#arrowhead); }
+svg .arrow-weak { stroke-dasharray: 4 3; }
+svg .arrow-removed { stroke: var(--removed); stroke-dasharray: 4 3; }
+svg .arrowhead { fill: var(--secondary); }
+
+/* Hierarchy trees: nested ul/li drawn with connector lines; never a text tree in a pre */
+.tree { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--separator); border-radius: 12px; padding: 10px 14px; margin: 12px 0;
+  font: 12.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+.tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { position: relative; margin: 0; padding: 3px 0; }
+.tree li li { padding-left: 24px; }
+.tree li li::before { content: ""; position: absolute; left: 8px; top: 0; bottom: 0; border-left: 1px solid var(--kept); }
+.tree li li:last-child::before { bottom: auto; height: 15px; }
+.tree li li::after { content: ""; position: absolute; left: 8px; top: 15px; width: 12px; border-top: 1px solid var(--kept); }
+.tree .node { display: inline-block; white-space: nowrap; padding: 1px 8px; border-radius: 6px; border: 1.2px solid var(--kept); background: var(--kept-fill); }
+.tree .node-added { border: 1.5px solid var(--added); background: var(--added-fill); }
+.tree .node-changed { border: 1.5px solid var(--changed); background: var(--changed-fill); }
+.tree .node-removed { border: 1.5px dashed var(--removed); background: var(--removed-fill); text-decoration: line-through; }
+.tree .node-moved { border: 1.5px solid var(--moved); background: var(--moved-fill); }
+.tree .type { color: var(--secondary); }
+.tree .note { margin-left: 10px; font-size: 11.5px; color: var(--secondary); overflow-wrap: anywhere; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { border: 1px solid var(--separator); padding: 7px 9px; text-align: left; vertical-align: top; }
+th { background: var(--panel); font-weight: 600; }
+.numeric { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; white-space: nowrap; padding: 0 7px; border-radius: 5px; font-size: 12px; font-weight: 600; color: var(--kept); background: var(--kept-fill); }
+.tag-added { color: var(--added); background: var(--added-fill); }
+.tag-changed { color: var(--changed); background: var(--changed-fill); }
+.tag-removed { color: var(--removed); background: var(--removed-fill); }
+.tag-moved { color: var(--moved); background: var(--moved-fill); }
+
+/* Collapsible sections */
+details { border: 1px solid var(--separator); border-radius: 12px; margin: 12px 0; overflow: hidden; }
+summary { cursor: pointer; list-style: none; padding: 11px 16px; font-weight: 600; background: var(--panel); }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "›"; display: inline-block; width: 1em; color: var(--secondary); -webkit-transition: -webkit-transform 0.15s; transition: transform 0.15s; }
+details[open] > summary::before { -webkit-transform: rotate(90deg); transform: rotate(90deg); }
+details[open] > summary { border-bottom: 1px solid var(--separator); }
+.details-body { padding: 4px 16px 12px; }
+
+@media (max-width: 640px) {
+  .page { padding: 20px 16px 56px; }
+  h1 { font-size: 23px; }
+}
+</style>
+</head>
+<body>
+<svg class="svg-definitions" aria-hidden="true" focusable="false">
+  <defs><marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+</svg>
+<div class="page">
+
+<header class="doc-header">
+  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">Draft</span></p>
+  <h1><span class="proposal-number">Draft</span> 菜单栏歌词改为纯 <code>CALayer</code> 渲染并简化状态栏视图树</h1>
+  <dl class="meta">
+    <div><dt>状态</dt><dd><span class="status status-accepted">Accepted</span></dd></div>
+    <div><dt>作者</dt><dd>JH</dd></div>
+    <div><dt>最后更新</dt><dd>2026-12-19</dd></div>
+    <div><dt>项目类型</dt><dd>App（macOS）</dd></div>
+    <div><dt>分支</dt><dd><code>feature/menu-bar-lyrics-layer-rendering</code></dd></div>
+    <div><dt>原文</dt><dd><code>draft-menu-bar-lyrics-layer-rendering.md</code></dd></div>
+  </dl>
+</header>
+
+<nav class="toc" aria-label="目录">
+  <ol>
+    <li><a href="#summary">摘要</a></li>
+    <li><a href="#motivation">动机与调研</a></li>
+    <li><a href="#architecture">架构图</a></li>
+    <li><a href="#interface">界面原型图</a></li>
+    <li><a href="#map">改动地图</a></li>
+    <li><a href="#design">详细设计</a></li>
+    <li><a href="#impact">影响</a></li>
+    <li><a href="#steps">落地步骤</a></li>
+    <li><a href="#results">实测结果</a></li>
+    <li><a href="#follow-ups">后续项</a></li>
+    <li><a href="#log">决策日志</a></li>
+  </ol>
+</nav>
+
+<main class="content">
+
+<section id="summary">
+  <h2>摘要</h2>
+  <p>macOS 26/27 的状态栏条目在活跃屏幕上实际由 Core Animation 的 <code>CAContext</code> 直接合成，只有后台非活跃屏幕与过渡态依赖截图副本（replicant）。当前菜单栏歌词每帧触发 <code>NSView.needsDisplay</code>，把原本零重绘开销的 60 fps 动画强行拖入每秒上百次 CPU 截图与 Auto Layout 重排，导致 LyricsX 与 WindowServer 均高占用甚至系统动画掉帧。</p>
+  <p>本提案将 <code>MenuBarMarqueeLabel</code> 改为纯 <code>CALayer</code> 子图层渲染与动画，并简化 <code>MenuBarLyricsController</code> 的状态栏视图树为手算 frame 与固定宽度：在不降低 60 fps 流畅度、保持外观逐像素一致的前提下，把播放期间菜单栏歌词的 CPU 占用压至 ~1%。</p>
+</section>
+
+<section id="motivation">
+  <h2>动机与前期调研</h2>
+  <div class="callout callout-note">
+    <p class="callout-title">采样实证（macOS 27.2.1，M3 Ultra，Studio Display 5K 60Hz，Release 1.10.0）</p>
+    <ul>
+      <li><code>WindowServer</code> 占用 ~45% CPU、12.5% GPU；LyricsX 播放时持续占用 25%–51% CPU，每 2 秒发送 ~2,000 条 Mach 消息。</li>
+      <li>3 秒主线程采样：<code>MenuBarMarqueeLabel.draw(_:)</code> 仅占 1.8% 墙钟，而 <code>-[NSStatusItem _updateReplicantsUnlessMenuIsTracking:]</code> 占 38.5%、<code>CA::Transaction::commit()</code> 占 31.6%、Auto Layout 重排占 26.8%。</li>
+    </ul>
+  </div>
+  <h3>AppKit 27.2 逆向结论</h3>
+  <ul>
+    <li><strong>双轨呈现机制</strong>：<code>NSSceneStatusItem</code> 在 <code>NSStatusItemUseControlCenter == YES</code> 时走 FrontBoard <code>FBScene</code> + <code>CAContext</code>（<code>CALayerHost</code>）。<code>NSStatusItemHost</code> 维护 1 个实时 <code>primaryPresentation</code>（直连 App 的 <code>NSStatusBarWindow.contentView</code> 图层树）和 2 个后台静态副本（<code>ActiveSnapshot</code> / <code>InactiveSnapshot</code>）。活跃屏幕处于 <code>displayMode == 2</code>，直接 GPU 合成实时图层树。</li>
+    <li><strong>副本重绘触发器</strong>：<code>-[NSStatusBarWindow _viewAttaching:]</code> 仅监听 <code>NSViewNeedsDisplayInRectNotification</code> 与 <code>NSViewGeometryInWindowDidChangeNotification</code>，不监听 <code>CALayer</code> 属性变化。每帧仅改子图层 <code>position</code>/<code>bounds</code> 即可在活跃屏 60 fps 实时更新且完全避免副本 CPU 截图与 5.0 半径阴影模糊。</li>
+    <li><strong>隐藏按钮陷阱</strong>：<code>NSStackView</code> 隐藏子视图默认保留在 <code>_subviews</code> 中，每次副本外观翻转仍会递归通知隐藏的播放按钮，唤醒 <code>NSButtonAppearanceBasedVisualProvider.layout</code>。</li>
+    <li><strong>被放弃的方案</strong>：改 <code>button.image</code> 会触发同步重排与 2× 副本截图；空白状态栏 + 悬浮 <code>NSWindow</code> 丢失全屏下拉动画、刘海裁剪与系统菜单层级；旧 <code>statusItem.view</code> 会增加同步 <code>CATransaction.flush()</code>；<code>CAKeyframeAnimation</code> 相对已压至 ~1% CPU 的 <code>CALayer</code> + <code>CADisplayLink</code> 收益不足 0.9%，却大幅抬高暂停/重锚定与像素对齐复杂度。</li>
+  </ul>
+</section>
+
+<section id="architecture">
+  <h2>架构图</h2>
+  <ul class="legend">
+    <li><i class="swatch swatch-added"></i>新增</li>
+    <li><i class="swatch swatch-changed"></i>修改</li>
+    <li><i class="swatch swatch-removed"></i>移除路径</li>
+    <li><i class="swatch swatch-kept"></i>不变</li>
+  </ul>
+
+  <h3>1. 每帧动画管线对比（改造前 vs 改造后）</h3>
+  <div class="figure">
+  <svg viewBox="0 0 1000 340" role="img" aria-label="Before and after frame pipeline">
+    <!-- BEFORE -->
+    <rect class="group" x="10" y="10" width="980" height="145" rx="10"/>
+    <text class="group-label" x="24" y="32">BEFORE — Per-frame needsDisplay triggers CPU snapshot storm (~35–44% CPU, 286–1228 draws/s)</text>
+
+    <rect class="box-kept" x="24" y="54" width="150" height="52" rx="6"/>
+    <text x="34" y="75">CADisplayLink</text>
+    <text class="caption" x="34" y="93">60 Hz advanceMotion()</text>
+
+    <rect class="box-removed" x="204" y="54" width="175" height="52" rx="6"/>
+    <text class="strike" x="214" y="75">needsDisplay = true</text>
+    <text class="caption" x="214" y="93">NSViewNeedsDisplayInRect</text>
+
+    <rect class="box-removed" x="409" y="46" width="265" height="96" rx="6"/>
+    <text class="strike" x="419" y="68">_updateReplicantsUnlessMenuIsTracking:</text>
+    <text class="caption" x="419" y="88">2x cacheDisplayInRect: (CPU bitmap)</text>
+    <text class="caption" x="419" y="106">4x appearance flips + layoutSubtreeIfNeeded</text>
+    <text class="caption" x="419" y="124">2x CPU shadow blur (radius 5.0)</text>
+
+    <rect class="box-removed" x="704" y="54" width="270" height="52" rx="6"/>
+    <text class="strike" x="714" y="75">CA::Transaction::commit()</text>
+    <text class="caption" x="714" y="93">Main + 2 replicant windows rasterized</text>
+
+    <path class="arrow" d="M 174 80 L 204 80"/>
+    <path class="arrow" d="M 379 80 L 409 80"/>
+    <path class="arrow" d="M 674 80 L 704 80"/>
+
+    <!-- AFTER -->
+    <rect class="group" x="10" y="172" width="980" height="158" rx="10"/>
+    <text class="group-label" x="24" y="194">AFTER — Pure CALayer GPU compositing (~1% CPU, 0 draws/s during animation)</text>
+
+    <rect class="box-kept" x="24" y="210" width="150" height="52" rx="6"/>
+    <text x="34" y="231">CADisplayLink</text>
+    <text class="caption" x="34" y="249">60 Hz advanceMotion()</text>
+
+    <rect class="box-added" x="204" y="210" width="235" height="52" rx="6"/>
+    <text x="214" y="231">CALayer geometry update</text>
+    <text class="caption" x="214" y="249">disableActions=true, NO needsDisplay</text>
+
+    <rect class="box-added" x="469" y="210" width="240" height="52" rx="6"/>
+    <text x="479" y="231">NSStatusBarWindow CAContext</text>
+    <text class="caption" x="479" y="249">primaryPresentation (CALayerHost)</text>
+
+    <rect class="box-added" x="739" y="210" width="235" height="52" rx="6"/>
+    <text x="749" y="231">WindowServer GPU</text>
+    <text class="caption" x="749" y="249">Live 60 fps composite on active screen</text>
+
+    <path class="arrow" d="M 174 236 L 204 236"/>
+    <path class="arrow" d="M 439 236 L 469 236"/>
+    <path class="arrow" d="M 709 236 L 739 236"/>
+
+    <rect class="box-changed" x="204" y="276" width="505" height="40" rx="6"/>
+    <text x="214" y="294">Low-frequency events: setStringValue / discardSungBitmaps / setFrameSize / backing / pause</text>
+    <text class="caption" x="214" y="309">Triggers 1x needsDisplay = true to refresh inactive-display snapshots</text>
+    <rect class="box-kept" x="739" y="276" width="235" height="40" rx="6"/>
+    <text x="749" y="294">2x Background Replicants</text>
+    <text class="caption" x="749" y="309">Synced on line/color/pause change</text>
+    <path class="arrow arrow-weak" d="M 709 296 L 739 296"/>
+  </svg>
+  </div>
+  <p class="figure-caption">高频 60 Hz 动画绕过 NSView 重绘通知，直达活跃屏幕的 GPU <code>CAContext</code>；低频换句、换色、暂停仍同步一次后台静态副本。</p>
+
+  <h3>2. <code>MenuBarMarqueeLabel</code> 内部 5 层 <code>CALayer</code> 结构</h3>
+  <div class="figure">
+  <svg viewBox="0 0 1000 220" role="img" aria-label="Five-layer CALayer hierarchy">
+    <rect class="group" x="10" y="10" width="980" height="200" rx="10"/>
+    <text class="group-label" x="24" y="30">MenuBarMarqueeLabel : NSControl (wantsLayer=true, wantsUpdateLayer=true, clipsToBounds=true, 183 x 24)</text>
+
+    <rect class="box-added" x="28" y="46" width="944" height="148" rx="8"/>
+    <text x="42" y="68">textContainerLayer : CALayer</text>
+    <text class="caption" x="280" y="68">anchorPoint=(0,0) · position=textFrame.origin (shifts on scroll) · bounds=(0,0,w,h)</text>
+
+    <rect class="box-added" x="46" y="84" width="440" height="94" rx="6"/>
+    <text x="58" y="104">sungClipLayer : CALayer</text>
+    <text class="caption" x="58" y="120">masksToBounds=true · anchor=(0,0) · bounds=(0,0,s,h)</text>
+    <rect class="box-changed" x="58" y="132" width="416" height="34" rx="5"/>
+    <text x="70" y="153">sungImageLayer : CALayer — sung CGImage (.nearest, .resize)</text>
+
+    <rect class="box-added" x="506" y="84" width="448" height="94" rx="6"/>
+    <text x="518" y="104">unsungClipLayer : CALayer</text>
+    <text class="caption" x="518" y="120">masksToBounds=true · anchor=(1,0) · position=(w,0) · bounds=(s,0,w-s,h)</text>
+    <rect class="box-changed" x="518" y="132" width="424" height="34" rx="5"/>
+    <text x="530" y="153">unsungImageLayer : CALayer — plain CGImage (.nearest, .resize)</text>
+  </svg>
+  </div>
+  <p class="figure-caption">已唱与未唱两个裁剪子层共享像素对齐的接缝 <code>s</code>，无插值重采样，与原 <code>draw(_:)</code> 裁切拷贝逐像素等价。</p>
+</section>
+
+<section id="interface">
+  <h2>界面原型图</h2>
+  <ul class="legend">
+    <li><i class="swatch swatch-added"></i>新增</li>
+    <li><i class="swatch swatch-changed"></i>修改</li>
+    <li><i class="swatch swatch-removed"></i>删除</li>
+    <li><i class="swatch swatch-kept"></i>不变</li>
+  </ul>
+
+  <div class="figure">
+  <svg viewBox="0 0 1000 265" role="img" aria-label="MenuBarLyricsController status item wireframe">
+    <!-- State A -->
+    <rect class="group" x="10" y="10" width="980" height="110" rx="10"/>
+    <text class="group-label" x="24" y="30">State A: controlsVisible == false — NSStatusItem (fixed length = 183 pt)</text>
+    <rect class="box-added" x="24" y="42" width="380" height="64" rx="6"/>
+    <text x="36" y="60">MenuBarLyricsContentView : NSView (183 x thickness)</text>
+    <rect class="box-changed" x="36" y="68" width="356" height="30" rx="5"/>
+    <text x="48" y="88">marqueeLabel : MenuBarMarqueeLabel (183 x 24, centered Y)</text>
+    <text class="caption" x="424" y="78">previousButton, playPauseButton, nextButton removed from superview</text>
+
+    <!-- State B -->
+    <rect class="group" x="10" y="136" width="980" height="118" rx="10"/>
+    <text class="group-label" x="24" y="156">State B: controlsVisible == true — NSStatusItem (fixed length = 269 pt)</text>
+    <rect class="box-added" x="24" y="168" width="660" height="72" rx="6"/>
+    <text x="36" y="186">MenuBarLyricsContentView : NSView (269 x thickness)</text>
+    <rect class="box-changed" x="36" y="196" width="356" height="34" rx="5"/>
+    <text x="48" y="218">marqueeLabel : MenuBarMarqueeLabel (183 x 24)</text>
+    <text class="caption" x="398" y="217">6pt</text>
+    <rect class="box-kept" x="424" y="196" width="76" height="34" rx="5"/>
+    <text x="434" y="218">Prev 24²</text>
+    <text class="caption" x="504" y="217">4</text>
+    <rect class="box-kept" x="514" y="196" width="76" height="34" rx="5"/>
+    <text x="524" y="218">Play 24²</text>
+    <text class="caption" x="594" y="217">4</text>
+    <rect class="box-kept" x="604" y="196" width="70" height="34" rx="5"/>
+    <text x="614" y="218">Next</text>
+    <text class="caption" x="702" y="210">MenuBarControlButton : NSButton</text>
+    <text class="caption" x="702" y="226">actions: previous / playPause / next</text>
+  </svg>
+  </div>
+  <p class="figure-caption">手算容器在 22 pt 与刘海屏菜单栏高度下均保持 24 pt 歌词与按钮垂直居中，无 Auto Layout 约束冲突。</p>
+
+  <div class="tree">
+  <ul>
+    <li><span class="node">MenuBarLyricsController</span>
+      <ul>
+        <li><span class="node node-changed">lyricStatusItem <span class="type">: NSStatusItem</span></span><span class="note">fixed length: 183 or 269</span>
+          <ul>
+            <li><span class="node">button <span class="type">: NSStatusBarButton</span></span><span class="note">menu: statusBarMenu (combined mode)</span>
+              <ul>
+                <li><span class="node node-removed">contentStackView <span class="type">: HStackView</span></span><span class="note">removed along with SnapKit constraints</span></li>
+                <li><span class="node node-added">contentView <span class="type">: MenuBarLyricsContentView : NSView</span></span><span class="note">autoresizingMask: [.width, .height]</span>
+                  <ul>
+                    <li><span class="node node-changed">marqueeLabel <span class="type">: MenuBarMarqueeLabel / MarqueeLabel</span></span><span class="note">data: displayedScreenLyrics, PlaybackState</span></li>
+                    <li><span class="node">previousButton <span class="type">: MenuBarControlButton : NSButton</span></span><span class="note">mounted only when controlsVisible; action: previousAction</span></li>
+                    <li><span class="node">playPauseButton <span class="type">: MenuBarControlButton : NSButton</span></span><span class="note">mounted only when controlsVisible; action: playPauseAction</span></li>
+                    <li><span class="node">nextButton <span class="type">: MenuBarControlButton : NSButton</span></span><span class="note">mounted only when controlsVisible; action: nextAction</span></li>
+                  </ul>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </li>
+  </ul>
+  </div>
+  <p class="figure-caption">视图层级树：按包含关系排列，关闭播放控制时三个按钮从视图树移除。</p>
+</section>
+
+<section id="map">
+  <h2>改动地图</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>文件 / 类型</th><th>动作</th><th>改什么</th><th>为什么</th><th>步骤</th></tr></thead>
+    <tbody>
+      <tr><td><code>LyricsXPackage/Sources/LyricsXFoundation/MenuBarMarqueeLabel.swift</code> · <code>MenuBarMarqueeLabel</code></td><td><span class="tag tag-changed">修改</span></td><td>改为 <code>wantsUpdateLayer = true</code> + 5 层 <code>CALayer</code> 树；逐帧仅改图层几何不置 <code>needsDisplay</code>；覆写 <code>intrinsicContentSize</code> 与 <code>viewDidChangeEffectiveAppearance</code>；删 <code>draw(_:)</code></td><td>绕开副本重绘通知，保持 60 fps 实时 GPU 合成与逐像素一致</td><td class="numeric">1</td></tr>
+      <tr><td><code>LyricsXPackage/Tests/LyricsXFoundationTests/MenuBarMarqueeLabelLayerTests.swift</code></td><td><span class="tag tag-added">新增</span></td><td>无头单测验证 <code>wantsUpdateLayer</code>、<code>intrinsicContentSize</code>、动画推进零 <code>needsDisplay</code>、换句/换色/暂停置 <code>needsDisplay</code></td><td>快速锁定零逐帧重绘不变量</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsXPackage/Tests/MenuBarLyricsTests/StatusItemDrawingErrorProbes.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>改为检查 <code>settleDrawCount &gt; 0</code>、<code>positionUpdates.count &gt; 0</code>、推进期零视图重绘及零 CoreGraphics 报错</td><td>纯图层模式下推进期视图级重绘归零</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsXPackage/Tests/MenuBarLyricsTests/StatusItemKaraokeCostProbes.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>新增卡拉OK推进期间视图级重绘次数为 0 的断言</td><td>防止后续改动退回副本重绘</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsXPackage/Tests/MenuBarLyricsTests/StatusItemScrollCostProbes.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>新增滚动期间 <code>MenuBarMarqueeLabel</code> 每次移动重绘次数为 0 的断言</td><td>防止后续改动退回副本重绘</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsX/Controller/MenuBarLyricsController.swift</code> · <code>MenuBarLyricsContentView</code></td><td><span class="tag tag-changed">修改</span></td><td>移除 <code>HStackView</code> 与 <code>SnapKit</code> 约束；新增手算 frame 容器；隐藏按钮时 <code>removeFromSuperview()</code>；使用固定正数 <code>statusItem.length</code> 仅变化时更新</td><td>消除 Auto Layout 与隐藏按钮外观翻转开销</td><td class="numeric">3</td></tr>
+      <tr><td><code>Documentations/Internal/MenuBarLyricsRendering.md</code></td><td><span class="tag tag-changed">修改</span></td><td>更新双轨机制说明、纯图层结构、手算容器、探针变化与实测数据</td><td>实现说明与代码保持一致</td><td class="numeric">4</td></tr>
+      <tr><td><code>Documentations/Glossary.md</code> &amp; <code>CLAUDE.md</code></td><td><span class="tag tag-changed">修改</span></td><td>修正「截图副本（replicant）」术语定义并同步测试清单说明</td><td>消除过时假设</td><td class="numeric">4</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="design">
+  <h2>详细设计</h2>
+  <details open>
+    <summary><code>MenuBarMarqueeLabel</code> 图层托管核心签名与更新规则</summary>
+    <div class="details-body">
+<pre><code><span class="token-macro">@available</span>(macOS 26, *)
+<span class="token-keyword">public final class</span> <span class="token-type">MenuBarMarqueeLabel</span>: <span class="token-type">NSControl</span> {
+    <span class="token-keyword">public override var</span> wantsUpdateLayer: <span class="token-type">Bool</span> { <span class="token-keyword">true</span> }
+
+    <span class="token-keyword">public override var</span> intrinsicContentSize: <span class="token-type">NSSize</span> {
+        <span class="token-type">NSSize</span>(width: <span class="token-type">NSView</span>.noIntrinsicMetric, height: <span class="token-type">NSView</span>.noIntrinsicMetric)
+    }
+
+    <span class="token-keyword">public override func</span> updateLayer() {
+        drawingObserver?()
+        ensureLayerHierarchy()
+        updateLayerContents()
+        updateLayerGeometry()
+    }
+
+    <span class="token-keyword">public override func</span> viewDidChangeEffectiveAppearance() {
+        <span class="token-keyword">super</span>.viewDidChangeEffectiveAppearance()
+        updateLayerContents()
+    }
+}</code></pre>
+      <ul>
+        <li><code>performAsCurrentDrawingAppearance</code> 返回 <code>Void</code>，位图必须在闭包内写入外部局部 <code>CGImage?</code> 变量后再赋给子图层 <code>contents</code>。</li>
+        <li>所有子图层禁用隐式 <code>actions</code>，且每次几何更新包裹在 <code>CATransaction.setDisableActions(true)</code> 中。</li>
+        <li><code>scrollPosition.didSet</code> 与 <code>sungWidth.didSet</code> 仅更新子图层几何（与首次进入已唱状态时懒加载已唱位图），绝不置位 <code>needsDisplay</code>。</li>
+        <li><code>setStringValue</code>、<code>discardSungBitmaps</code>、<code>setFrameSize</code>、<code>viewDidChangeBackingProperties</code> 以及播放切入暂停（且已有位移或进度）会同步子图层并触发一次 <code>needsDisplay = true</code>，保持后台非活跃屏幕静态副本新鲜。</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary><code>MenuBarLyricsContentView</code> 手算布局容器</summary>
+    <div class="details-body">
+<pre><code><span class="token-keyword">private final class</span> <span class="token-type">MenuBarLyricsContentView</span>: <span class="token-type">NSView</span> {
+    <span class="token-keyword">static let</span> lyricsWidth: <span class="token-type">CGFloat</span> = <span class="token-number">183</span>
+    <span class="token-keyword">static let</span> lyricsHeight: <span class="token-type">CGFloat</span> = <span class="token-number">24</span>
+    <span class="token-keyword">static let</span> lyricsToControlsGap: <span class="token-type">CGFloat</span> = <span class="token-number">6</span>
+    <span class="token-keyword">static let</span> controlButtonSize: <span class="token-type">CGFloat</span> = <span class="token-number">24</span>
+    <span class="token-keyword">static let</span> controlSpacing: <span class="token-type">CGFloat</span> = <span class="token-number">4</span>
+
+    <span class="token-keyword">static func</span> requiredWidth(showsControls: <span class="token-type">Bool</span>) -&gt; <span class="token-type">CGFloat</span> {
+        <span class="token-keyword">guard</span> showsControls <span class="token-keyword">else</span> { <span class="token-keyword">return</span> lyricsWidth }
+        <span class="token-keyword">return</span> lyricsWidth + lyricsToControlsGap + controlButtonSize * <span class="token-number">3</span> + controlSpacing * <span class="token-number">2</span>
+    }
+}</code></pre>
+      <p>隐藏播放控制时移除三个 <code>MenuBarControlButton</code> 子视图；仅当目标宽度或挂载状态实际变化时才更新 <code>lyricStatusItem.length</code>。</p>
+    </div>
+  </details>
+</section>
+
+<section id="impact">
+  <h2>影响</h2>
+  <ul>
+    <li><strong>用户可见变化</strong>：外观、60 fps 流畅度与播放按钮交互保持不变；播放期间 LyricsX 与 WindowServer 占用大幅降低，消除系统动画掉帧。多显示器场景下活跃屏 60 fps 实时渲染，非活跃屏静态菜单栏在换行、换色与暂停时更新。</li>
+    <li><strong>可发现性</strong>：纯底层渲染与布局优化，不增删设置项与交互入口。</li>
+    <li><strong>平台与最低版本</strong>：最低系统版本不变；纯 <code>CALayer</code> 渲染仅作用于 macOS 26+，手算容器与固定长度作用于全部支持版本。</li>
+  </ul>
+</section>
+
+<section id="steps">
+  <h2>落地步骤</h2>
+  <ol>
+    <li><strong>改造 <code>MenuBarMarqueeLabel</code> 为纯 <code>CALayer</code> 渲染</strong> —— <code>wantsUpdateLayer = true</code>、5 层子图层树、覆写 <code>intrinsicContentSize</code> 与 <code>viewDidChangeEffectiveAppearance</code>、零逐帧 <code>needsDisplay</code>。</li>
+    <li><strong>补齐无头单元测试并收紧探针断言</strong> —— 新增 <code>MenuBarMarqueeLabelLayerTests</code>，更新绘制报错与滚动/卡拉OK开销探针断言推进期零视图级重绘。</li>
+    <li><strong>简化 <code>MenuBarLyricsController</code> 视图树并改用固定长度</strong> —— <code>MenuBarLyricsContentView</code> 手算 frame、移除隐藏按钮、固定正数 <code>statusItem.length</code> 按需更新。</li>
+    <li><strong>同步文档与记录最终实测数据</strong> —— 更新实现说明、术语表、<code>CLAUDE.md</code> 与本提案实测结果及网页版。</li>
+  </ol>
+</section>
+
+<section id="results">
+  <h2>实测结果</h2>
+  <p>实现后填写。</p>
+</section>
+
+<section id="follow-ups">
+  <h2>后续项</h2>
+  <ul>
+    <li>桌面浮动歌词隐藏时改为 <code>orderOut</code>（独立于菜单栏渲染，另行评估）。</li>
+    <li><code>MediaRemoteAdapter</code> 状态读取与桌面小组件刷新频率（各自独立排查）。</li>
+    <li>是否将「菜单栏卡拉OK进度」改为默认开启（待性能验证稳定后另行决定）。</li>
+    <li>最低系统版本升至 macOS 26 后清理 <code>MarqueeLabel</code> 旧路径。</li>
+  </ul>
+</section>
+
+<section id="log">
+  <h2>决策日志</h2>
+  <details open>
+    <summary>2 条，最近一条：2026-12-19 放弃替代方案并批准实施</summary>
+    <div class="details-body">
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>日期</th><th>变更</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td class="numeric">2026-12-19</td><td>Created &amp; Accepted</td><td>采样与 AppKit 27.2 逆向证实活跃屏状态栏为实时 <code>CAContext</code>、瓶颈在 <code>needsDisplay</code> 引发的双副本截图与隐藏按钮重排；用户明确要求保留 60 fps 流畅度，经实机预览确认后批准本提案并限定范围为菜单栏歌词渲染优化。</td></tr>
+          <tr><td class="numeric">2026-12-19</td><td>放弃 <code>CAKeyframeAnimation</code>、悬浮窗与 <code>button.image</code></td><td>纯 <code>CALayer</code> + <code>CADisplayLink</code> 已压至 ~1% CPU 且保留设备像素步进与简洁暂停逻辑；其余方案开销更高或丢失系统菜单栏原生行为。</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </details>
+</section>
+
+</main>
+</div>
+</body>
+</html>
