@@ -92,7 +92,9 @@ macOS 26/27 的状态栏条目在活跃屏幕上实际由核心动画（Core Ani
 | `LyricsXPackage/Tests/MenuBarLyricsTests/StatusItemDrawingErrorProbes.swift` · `StatusItemDrawingErrorProbes` | 修改 | 改为检查 `settleDrawCount > 0`、`positionUpdates.count > 0`、推进期间零视图重绘及零 CoreGraphics 报错 | 原断言依赖每帧触发 `draw(_:)`，纯图层模式下推进期重绘次数变为 0 | 2 |
 | `LyricsXPackage/Tests/MenuBarLyricsTests/StatusItemKaraokeCostProbes.swift` · `StatusItemKaraokeCostProbes` | 修改 | 新增推进期间 `drawCountsBySource` 总和为 0 的断言 | 锁死卡拉OK进度推进不再触发副本重绘 | 2 |
 | `LyricsXPackage/Tests/MenuBarLyricsTests/StatusItemScrollCostProbes.swift` · `StatusItemScrollCostProbes` | 修改 | 滚动比较中补充断言 `MenuBarMarqueeLabel` 每次移动的重绘次数为 0 | 锁死长句滚动不再触发副本重绘 | 2 |
-| `LyricsX/Controller/MenuBarLyricsController.swift` · `MenuBarLyricsController`, `MenuBarLyricsContentView` | 修改 / 新增 | 移除 `HStackView` 与 `SnapKit` 约束；新增手算 frame 容器 `MenuBarLyricsContentView`；隐藏控制按钮时 `removeFromSuperview()`；改用固定正数 `statusItem.length` 仅在变化时更新 | 彻底消除状态栏条目的 Auto Layout 与隐藏按钮外观翻转开销 | 3 |
+| `LyricsXPackage/Sources/LyricsXFoundation/MenuBarLyricsContentView.swift` · `MenuBarLyricsContentView` | 新增 | 手算 frame 容器：布局歌词与按钮、关闭按钮时 `removeFromSuperview()`、非按钮区域 `hitTest` 穿透 | 消除 Auto Layout 与隐藏按钮外观翻转开销，并纳入包内单测 | 3 |
+| `LyricsXPackage/Tests/LyricsXFoundationTests/MenuBarLyricsContentViewTests.swift` · `MenuBarLyricsContentViewTests` | 新增 | 无头单测验证固定宽度、隐藏移除、居中布局与点击穿透 | 锁死手算容器布局与事件路由不变量 | 3 |
+| `LyricsX/Controller/MenuBarLyricsController.swift` · `MenuBarLyricsController` | 修改 | 移除 `HStackView`、`SnapKit` 与 `UIFoundation` 导入；接入 `MenuBarLyricsContentView`；改用固定正数 `statusItem.length` 仅在变化时更新 | 简化状态栏视图树并消除切换 App 时的无效重排 | 3 |
 | `Documentations/Internal/MenuBarLyricsRendering.md` | 修改 | 更正 macOS 26/27 双轨渲染机制说明，记录纯 `CALayer` 结构、手算容器、探针变化与最新实测数据 | 保持实现说明与真实实现一致 | 4 |
 | `Documentations/Glossary.md` | 修改 | 更新「截图副本（replicant）」词条，区分活跃屏实时 `CAContext` 与后台副本角色 | 消除术语表中的过时假设 | 4 |
 | `CLAUDE.md` | 修改 | 同步 `MenuBarLyricsTests` 相关测试说明 | 保持项目协作指南与测试断言同步 | 4 |
@@ -238,44 +240,27 @@ public final class MenuBarMarqueeLabel: NSControl {
   - `setPlaybackPaused(true)`：仅当从播放态切入暂停态且文本非空、已有位移或已唱进度时，设一次 `needsDisplay = true` 同步后台静态副本。
   - `setFrameSize` / `viewDidChangeBackingProperties`：更新 `fieldSize`（backing 变化时）、子图层内容与几何，并设一次 `needsDisplay = true`。
 
-### `MenuBarLyricsContentView` 手算布局容器
+### `MenuBarLyricsContentView` 手算布局容器（位于 `LyricsXFoundation`）
 
 ```swift
-private final class MenuBarLyricsContentView: NSView {
-    static let lyricsWidth: CGFloat = 183
-    static let lyricsHeight: CGFloat = 24
-    static let lyricsToControlsGap: CGFloat = 6
-    static let controlButtonSize: CGFloat = 24
-    static let controlSpacing: CGFloat = 4
+public final class MenuBarLyricsContentView: NSView {
+    public static let lyricsWidth: CGFloat = 183
+    public static let lyricsHeight: CGFloat = 24
+    public static let lyricsToControlsGap: CGFloat = 6
+    public static let controlButtonSize: CGFloat = 24
+    public static let controlSpacing: CGFloat = 4
 
-    static func requiredWidth(showsControls: Bool) -> CGFloat {
-        guard showsControls else { return lyricsWidth }
-        return lyricsWidth + lyricsToControlsGap + controlButtonSize * 3 + controlSpacing * 2
-    }
-
-    var showsControls: Bool {
-        didSet {
-            guard showsControls != oldValue else { return }
-            syncControlButtonsHierarchy()
-            needsLayout = true
-        }
-    }
-
-    override func layout() {
-        super.layout()
-        let lyricsOriginY = ((bounds.height - Self.lyricsHeight) * 0.5).rounded()
-        marqueeLabel.frame = NSRect(x: 0, y: lyricsOriginY, width: Self.lyricsWidth, height: Self.lyricsHeight)
-        guard showsControls else { return }
-        let buttonOriginY = ((bounds.height - Self.controlButtonSize) * 0.5).rounded()
-        var currentX = Self.lyricsWidth + Self.lyricsToControlsGap
-        for controlButton in controlButtons {
-            controlButton.frame = NSRect(x: currentX, y: buttonOriginY, width: Self.controlButtonSize, height: Self.controlButtonSize)
-            currentX += Self.controlButtonSize + Self.controlSpacing
-        }
+    public static func requiredWidth(showsControls: Bool, controlButtonCount: Int = 3) -> CGFloat {
+        guard showsControls, controlButtonCount > 0 else { return lyricsWidth }
+        return lyricsWidth
+            + lyricsToControlsGap
+            + CGFloat(controlButtonCount) * controlButtonSize
+            + CGFloat(controlButtonCount - 1) * controlSpacing
     }
 }
 ```
 
+- 隐藏播放控制时对三个 `MenuBarControlButton` 执行 `removeFromSuperview()`；`hitTest(_:)` 仅命中挂载中的播放按钮，歌词区与间隙返回 `nil` 穿透至 `NSStatusBarButton`。
 - `MenuBarLyricsController.setupLyricStatusItem()` 直接按 `MenuBarLyricsContentView.requiredWidth(showsControls: controlsVisible)` 创建固定长度状态栏条目；`layoutLyricStatusItemContents()` 仅在容器未挂载、显示控制按钮状态变化或目标宽度改变时才更新 `contentView` 与 `lyricStatusItem.length`，不在应用切换通知上做多余操作。
 
 ## 影响
@@ -298,29 +283,42 @@ private final class MenuBarLyricsContentView: NSView {
 
 ## 落地步骤
 
-1. **改造 `MenuBarMarqueeLabel` 为纯 `CALayer` 渲染** —— 改动地图第 1 行
+1. ✅ **改造 `MenuBarMarqueeLabel` 为纯 `CALayer` 渲染** —— 改动地图第 1 行
    - 行为：`wantsUpdateLayer` 为 `true`，`intrinsicContentSize` 返回无固有尺寸，`clipsToBounds` 为 `true`。
    - 行为：5 层 `CALayer` 在 `updateLayer()`、换新行、外观变化、backing 变化、换进度色时正确渲染与裁切，离屏卡拉OK比对 36/36 通过。
    - 行为：`scrollPosition` 与 `sungWidth` 推进时只更新子图层几何与懒加载位图，不置 `needsDisplay = true`。
    - 行为：静止空闲探针零重绘，CoreGraphics 日志零报错。
 
-2. **补齐无头单元测试并收紧真实状态栏探针断言** —— 改动地图第 2–5 行
-   - 行为：`MenuBarMarqueeLabelLayerTests` 覆盖 `wantsUpdateLayer`、`intrinsicContentSize`、滚动/进度推进不触发 `needsDisplay` 与 `drawingObserver`、换新行/换色/暂停触发 `needsDisplay`。
+2. ✅ **补齐无头单元测试并收紧真实状态栏探针断言** —— 改动地图第 2–5 行
+   - 行为：`MenuBarMarqueeLabelLayerTests` 覆盖 `wantsUpdateLayer`、`intrinsicContentSize`、滚动/进度推进不触发 `needsDisplay` 与 `drawingObserver`、换新行/换色/暂停/关闭进度/改尺寸触发 `needsDisplay`。
    - 行为：`StatusItemDrawingErrorProbes` 断言初始沉淀有绘制、测量期有移动、推进期间零视图级重绘、CoreGraphics 零报错。
    - 行为：`StatusItemKaraokeCostProbes` 与 `StatusItemScrollCostProbes` 断言推进期间零视图级重绘。
 
-3. **简化 `MenuBarLyricsController` 视图树并改用固定长度** —— 改动地图第 6 行
-   - 行为：`MenuBarLyricsContentView` 手算歌词与播放按钮 frame，移除 `HStackView` 与 `SnapKit` 约束。
-   - 行为：关闭播放控制按钮时从视图树移除三个按钮，开启时重新挂载，状态栏宽度在 183 pt 与 269 pt 之间切换。
-   - 行为：固定正数 `statusItem.length` 仅在宽度实际变化时赋值，App Debug 构建通过。
+3. ✅ **简化 `MenuBarLyricsController` 视图树并改用固定长度** —— 改动地图第 6–8 行
+   - 行为：`MenuBarLyricsContentView` 手算歌词与播放按钮 frame、隐藏按钮时 `removeFromSuperview()`、非按钮区点击穿透，由 `MenuBarLyricsContentViewTests` 锁死。
+   - 行为：`MenuBarLyricsController` 移除 `HStackView`、`SnapKit` 与 `UIFoundation` 依赖，固定正数 `statusItem.length` 仅在变化时赋值，App Debug 构建零新增告警通过。
 
-4. **同步文档与记录最终实测数据** —— 改动地图第 7–9 行
+4. ✅ **同步文档与记录最终实测数据** —— 改动地图第 9–11 行
    - 行为：更新 `Documentations/Internal/MenuBarLyricsRendering.md`、`Documentations/Glossary.md`、`CLAUDE.md`。
    - 行为：在提案「实测结果」填入最终基准数据并同步更新配套 `.html` 页面且通过样式校验。
 
 ## 实测结果
 
-实现后填写。
+- **自动化验证**：
+  - `queued-build swift test --package-path LyricsXPackage --filter "MenuBarMarqueeLabelLayerTests|MenuBarLyricsContentViewTests|KaraokeLineTimingTests|MenuBarLyricsLinePolicyTests|StatusItemDrawingErrorProbes|StatusItemKaraokeProbes|StatusItemKaraokeCostProbes|StatusItemScrollCostProbes|StatusItemIdleRedrawProbes"` → `EXIT_CODE=0`（全部通过；`StatusItemKaraokeProbes` 36/36 零问题、`StatusItemIdleRedrawProbes` 0/9 异常重绘、`StatusItemDrawingErrorProbes` 0 报错、`MenuBarMarqueeLabelLayerTests` 5/5 与 `MenuBarLyricsContentViewTests` 6/6 全过）。
+  - `queued-build swift test --package-path LyricsXPackage --filter StatusItemTextParityProbes` → 28/32 逐像素一致，其余 4 项为 `"Señorita 🎵" @0.0` 在 4 种外观下 8 px 彩色 emoji 差异，与基线 `develop`（`b2cd0ca3`）在 macOS 27.2.1（Build 26B131）上的字节输出完全相同。
+  - `queued-build swift-xcode-build build --project LyricsX.xcodeproj --scheme LyricsX --configuration Debug` → `BUILD SUCCEEDED`，本次改动文件零告警。
+- **真实状态栏性能实测（macOS 27.2.1，M3 Ultra，Debug 构建）**：
+
+  | 场景 | 改造前（`needsDisplay` 基线） | 改造后（纯 `CALayer`） | CPU 降幅 |
+  |---|---|---|---|
+  | 卡拉OK进度，无按钮 | 34.8% CPU · 286.1 draws/s | **1.2% CPU** · 47.9 moves/s · **0.0 draws/s** | -96.6% |
+  | 卡拉OK进度 + 3 播放按钮 | 43.9% CPU · 1005.4 draws/s | **1.0% CPU** · 47.2 moves/s · **0.0 draws/s** | -97.7% |
+  | 长句滚动，无按钮（3 次中位数） | 44.3% CPU · 350.7 draws/s（textField 48.5%） | **0.9% CPU** · 58.2 moves/s · **0.0 draws/s** | -98.0% |
+  | 长句滚动 + 3 播放按钮 | 44.0% CPU · 1228.1 draws/s（textField 53.8%） | **0.9% CPU** · 58.5 moves/s · **0.0 draws/s** | -98.0% |
+  | 静止空闲（3 种旁邻 × 3 次启动） | 0/9 异常重绘 | **0/9 异常重绘**（全部 0.0% · 0 draws/s） | — |
+
+- **未做的验证**：未在独立多显示器物理配置下验证非活跃副屏静态副本的切换观感（单屏实机 2×8 秒预览已确认活跃屏 60 fps 流畅度与外观）。
 
 ## 后续项
 

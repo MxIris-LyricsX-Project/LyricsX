@@ -1,19 +1,30 @@
 # 菜单栏歌词的绘制：实现说明
 
-> 配套提案见 [菜单栏歌词改为自绘，不再用 NSTextField](../Evolutions/0017-menu-bar-lyrics-without-text-field.md)；
-> 卡拉OK进度见 [菜单栏歌词的卡拉OK进度](../Evolutions/0027-menu-bar-karaoke-progress.md)。
+> 配套提案见 [菜单栏歌词改为自绘，不再用 NSTextField](../Evolutions/0017-menu-bar-lyrics-without-text-field.md)、
+> [菜单栏歌词的卡拉OK进度](../Evolutions/0027-menu-bar-karaoke-progress.md) 与
+> [菜单栏歌词改为纯 CALayer 渲染并简化状态栏视图树](../Evolutions/draft-menu-bar-lyrics-layer-rendering.md)。
 > 本文记录**实际落地的实现**、为什么这样做，以及已知降级。面向维护者。
 
 ## 背景与目标
 
-macOS 26 起，菜单栏上看到的状态栏条目不是 App 自己的窗口。系统菜单栏（Window Server 的
-「Menubar」窗口）显示的是 AppKit 替 App 渲染的条目截图，即[截图副本（replicant）](../Glossary.md#截图副本replicant)。
-本机 macOS 27.2 上，LyricsX 的状态栏窗口号是 2³²，不是真正的 window server 窗口，也不在屏幕上。
+macOS 26 起，`NSSceneStatusItem` 在启用 Control Center 管线后采用**双轨呈现**：`NSStatusItemHost` 为每个条目维护 1 个实时
+`primaryPresentation`（直接经 FrontBoard `FBScene` + `CAContext` / `CALayerHost` 由 WindowServer GPU 合成 App 的
+`NSStatusBarWindow.contentView` 图层树）和 2 个后台静态[截图副本（replicant）](../Glossary.md#截图副本replicant)
+（`ActiveSnapshot` / `InactiveSnapshot`，用于非活跃屏幕与过渡态）。本机 macOS 27.2 上，LyricsX 的状态栏窗口号是 2³²，
+不在 WindowServer 的传统窗口列表里，但其图层树在活跃屏幕上由 GPU 直接实时合成。
 
-条目里的东西每变一次，AppKit 就要重新截图。MarqueeLabel 里的 `NSTextField` 会让这个过程停不下来：
-1.9.0 在本机什么都没播也稳定占 ~49% CPU，采样显示主线程近一半时间在 `-[NSStatusItem _updateReplicants]` →
-`_redrawReplicantSnapshot:sourceView:` → `cacheDisplayInRect:toBitmapImageRep:` 里反复重画那个文字框。
-目标是换掉它：外观逐像素不变，滚动和 MarqueeLabel 一样顺，静止时零开销，滚动时也更省。
+早期版本曾误以为菜单栏本身全靠静态副本显示，而 `NSStatusBarWindow` 只要收到子视图的 `NSViewNeedsDisplayInRectNotification`
+或几何变化通知就会调度 `-[NSStatusItem _updateReplicantsUnlessMenuIsTracking:]` 重绘全部后台副本：
+
+1. **静止时的循环（0017 解决）**：MarqueeLabel 里的 `NSTextField` 会对副本截图时的外观翻转做出反应、把条目重新标脏，
+   导致 1.9.0 什么都不播也稳定占 ~49% CPU（每秒 ~300 次截图）。
+2. **播放时的副本截图风暴（本次解决）**：0017 / 0027 虽去掉了 `NSTextField`，但每帧滚动或推进卡拉OK进度时仍写入
+   `needsDisplay = true`，每帧强行触发 2 次后台副本 `cacheDisplayInRect:toBitmapImageRep:`、4 次外观翻转、4 次
+   `layoutSubtreeIfNeeded` 和 2 次半径 5.0 的 CPU 阴影模糊（`_NSCreateStatusItemShadowImage`），导致播放时 LyricsX
+   占 25%–51% CPU、WindowServer 占 ~45% CPU，拖慢系统全局动画。
+
+目标是：在保持外观逐像素一致和完整 **60 fps** 流畅度的前提下，消除播放期间的逐帧副本重绘与状态栏 Auto Layout 重排，
+让静止为零开销、播放期间压至 ~1% CPU。
 
 ## 关键设计决策
 
@@ -49,9 +60,10 @@ macOS 26 起，菜单栏上看到的状态栏条目不是 App 自己的窗口。
 文字走 `NSControl` 标准的 `stringValue`。全部配置都在 cell 的 `init(textCell:)` 里：按 `MLMarqueeLabel` 的
 `-initWithFrame:` 逐项设置，再补上 `NSTextField(frame:)` 留下的那一项——背景是要画的（`drawsBackground = true`），
 只是颜色为透明。`NSControl` 经 `init()` 创建 cell，`NSTextFieldCell` 会把它转到 `init(textCell:)`；
-要是配置没跑到，cell 会画出边框和白底，截图比对立刻失败。绘制仍然覆盖 `draw(_:)`：控件本身是 183 × 24 的裁剪框，
-字要画在滚动后的位置，而且每次都只拷贝缓存位图。
-探针里「只画 cell 的自绘视图」从来没有进入过循环，证明问题出在 `NSTextField` 这个视图，不在画字这件事。
+要是配置没跑到，cell 会画出边框和白底，截图比对立刻失败。控件本身是 183 × 24 的裁剪框（`clipsToBounds = true`），
+现已改为 `wantsUpdateLayer = true` 的纯 `CALayer` 子图层呈现，不再覆盖 `draw(_:)`：位图仍由 `MenuBarMarqueeLabelCell`
+离屏渲染并缓存，再交给内部子图层显示与裁切。
+探针里「只画 cell 的视图」从来没有进入过循环，证明问题出在 `NSTextField` 这个视图，不在画字这件事。
 
 两处细节决定了能不能逐像素一致：
 
@@ -78,18 +90,48 @@ bitmap context，色彩空间就是窗口的；其余几次画进 display list�
 卡拉OK进度推进时每秒几百条：调试版跑半小时往 Xcode 控制台写了约 180 MB，App 退出后 Xcode 还要花不少时间渲染这些积压。
 `StatusItemDrawingErrorProbes` 守着这一点：它在真实条目里推进卡拉OK进度，断言宿主自己的日志里没有 CoreGraphics 错误。
 
-### 滚动的开销：每帧一轮截图往返，其中大半不由我们控制
+### 为什么改用纯 `CALayer` 子图层能消除 97% 播放开销
 
-用 swizzle 数 AppKit 私有方法的调用次数得到的结构（诊断代码已删除）：
+逆向 AppKit 27.2（Build 26B123）与 MenuBarAgent（Build 26B131）确认了两件事：
 
-- 滚动每走一帧，AppKit 调一次 `_updateReplicants`，对条目的**每个**截图副本各截一张图（`_updateReplicant:`）。
-  本机（1 块屏、2 个桌面）有 2 个副本，所以每帧 2 张。副本数大概随显示器和桌面配置变化，未验证。
-- 每张截图都会让条目里**每个**视图重画三次：按截图外观画进图层、画进截图位图、再按实时外观画回图层。
-  所以歌词视图每帧画 6 次，每个播放按钮每帧画约 5 次。
-- 这些重画是 AppKit 强制的。试过给条目内容钉死外观，想让截图时的切换传不进来：标脏调用少了，重画次数一次不少。
+1. **活跃屏幕显示的是实时 `CAContext`，不是静态副本**：`NSStatusItemVariantPresentationView` 在活跃屏幕上的
+   `displayMode == 2`，直接合成 `NSStatusBarWindow.contentView` 的实时 `CALayer` 树。2 个静态副本只用于非活跃屏幕与过渡态。
+2. **`NSStatusBarWindow` 不监听 `CALayer` 变化**：`-[NSStatusBarWindow _viewAttaching:]` 仅向子视图注册了
+   `NSViewNeedsDisplayInRectNotification` 和 `NSViewGeometryInWindowDidChangeNotification`。
 
-因此滚动的开销 = 帧率 × 每帧截图往返的固定部分 + 帧率 × 每帧每个视图的绘制。我们能控制的只有帧率和自己的绘制；
-歌词视图每次绘制只是拷贝，剩下最大的可变项是三个播放按钮（每次都要重新栅格化 SF Symbol）。
+因此 `MenuBarMarqueeLabel` 启用 `wantsUpdateLayer = true`、`layerContentsRedrawPolicy = .onSetNeedsDisplay`、
+`clipsToBounds = true`，覆写 `intrinsicContentSize` 返回 `(NSView.noIntrinsicMetric, NSView.noIntrinsicMetric)`，
+并在内部维护 5 个关闭隐式 `actions`、使用 `.nearest` 滤波、关闭边缘抗锯齿的被动 `CALayer`：
+
+- `textContainerLayer`（锚点 `(0, 0)`，`position = textFrame.origin`）：负责水平滚动。
+- `sungClipLayer`（`masksToBounds = true`，锚点 `(0, 0)`，`bounds = (0, 0, sungWidth, height)`）→ `sungImageLayer`（已唱位图）。
+- `unsungClipLayer`（`masksToBounds = true`，锚点 `(1, 0)`，`position = (width, 0)`，`bounds = (sungWidth, 0, width - sungWidth, height)`）→ `unsungImageLayer`（原色位图）。
+
+由此把更新分成两条清晰边界：
+
+- **高频 60 Hz 动画**（`scrollPosition` / `sungWidth` 推进）：在 `CATransaction.setDisableActions(true)` 内仅改子图层
+  `position`/`bounds`/`isHidden`（首次进入已唱态时懒加载已唱位图），**绝不置位 `needsDisplay = true`**。活跃屏幕经
+  `CAContext` 由 GPU 以 60 fps 实时合成，后台副本零唤醒，CPU 从 ~44% 直降至 ~1%。
+- **低频内容/状态变化**（`setStringValue` 换新行、`discardSungBitmaps` 换进度色、`setFrameSize`、`viewDidChangeBackingProperties`、
+  从播放切入暂停且已有位移或进度、以及关掉卡拉OK进度）：更新子图层内容与几何并置一次 `needsDisplay = true`，让后台非活跃屏幕的静态副本保持同步。
+- **外观切换（`viewDidChangeEffectiveAppearance()`）**：静默按最新 `effectiveAppearance` 切子图层 `contents`，**绝不置 `needsDisplay = true`**，
+  避免副本截图翻转外观时陷入无限循环。
+
+### 状态栏视图树与固定长度（`MenuBarLyricsContentView`）
+
+实机采样还发现：即使播放控制按钮开关处于关闭状态，旧实现放在 `HStackView` 里用 `isHidden = true` 隐藏的三个
+`MenuBarControlButton` 仍留在 `_subviews` 中（`-[NSStackView _removesDetachedViewsFromSubviews]` 默认返回 `NO`），
+每次外观翻转都会被 `-[NSView _viewDidChangeAppearance:]` 递归唤醒，触发 `NSButtonAppearanceBasedVisualProvider.layout`
+与 Auto Layout 重排（占采样墙钟 26.8%）。此外 `NSStatusItem.variableLength` 会把状态栏宽度约束优先级从 `750` 降至 `501`，
+而 `didActivateApplicationNotification` 每次切 App 都会重调 `layoutSubtreeIfNeeded()` 并重设 `button.frame`。
+
+现在 `MenuBarLyricsController` 改用 `LyricsXFoundation` 中的手算容器 `MenuBarLyricsContentView`：
+
+- 不使用 `HStackView` 或 SnapKit/Auto Layout 约束，在 `layout()` 中直接将歌词（183 × 24）和三个播放按钮（各 24 × 24，
+  间隔 6 pt / 4 pt）按 `bounds.height` 垂直居中摆好（兼容 22 pt 外部屏与 37 pt 刘海屏）。
+- `showsControls == false` 时对三个按钮真正执行 `removeFromSuperview()`，彻底移出视图树；开启时再挂回。
+- 覆写 `hitTest(_:)`：仅对挂载中的播放按钮返回命中，歌词区与间隙返回 `nil` 直接穿透给 `NSStatusBarButton`，保证合并模式下点击开菜单和 `Cmd` 拖拽行为与原生按钮一致。
+- 状态栏条目使用固定正数长度（183 pt 或 269 pt），仅在长度、按钮显示状态或挂载状态实际变化时才更新 `lyricStatusItem.length` 与视图树，切换 App 时零额外开销。
 
 ### 帧率：跟随屏幕，上限 60
 
@@ -174,9 +216,10 @@ ad-hoc 签名，再用 `open -n -W` 启动；宿主把测量结果写成 JSON �
   一个标签表示那个字符从这一刻开始唱，两个标签之间按时间线性增长，第一个之前、最后一个之后保持不动；
   行有时长时在行末补一个「全部唱完」的关键帧。这和桌面歌词的进度动画读标签的方式一致。
 - **怎么画**：在原有的按外观缓存的位图之外，再按外观缓存一张强调色版本，由 cell 的副本画出、只换了文字色。
-  以进度为界，左边贴强调色位图、右边贴原位图；界线和文字的位置都对齐设备像素，所以两块都是纯拷贝，
-  没有哪个像素是两张位图混出来的。还没唱到第一个字时只贴原位图，和关掉开关时逐像素一致。
-  系统强调色一变（`NSColor.systemColorsDidChangeNotification`）、或者换了颜色（`sungTextColor`），就清掉已唱位图的缓存。
+  两张位图分别挂在 `sungImageLayer` 与 `unsungImageLayer` 上，分别由 `sungClipLayer` 与 `unsungClipLayer`
+  在设备像素对齐的接缝处裁切，使用 `.nearest` 滤波，没有哪个像素是两张位图混出来的。还没唱到第一个字时隐藏 `sungClipLayer`，
+  和关掉开关时逐像素一致。系统强调色一变（`NSColor.systemColorsDidChangeNotification`）、或者换了颜色（`sungTextColor`），
+  就清掉已唱位图的缓存并刷新一次静态副本。
 - **字符在哪**：用 Core Text 按 cell 的属性字符串排成一行，再加上 cell 的文字内边距 2 pt
   （`MenuBarMarqueeLabelCell.horizontalTextPadding`，`cellSize` 比文字宽 4 pt 就是这两边的内边距）。
   探针拿它和截图里的墨迹比：内边距写成 4 时两头都偏 2.2 pt、探针变红；写成 2 时偏差约 0.25 pt。
@@ -198,29 +241,35 @@ ad-hoc 签名，再用 `open -n -W` 启动；宿主把测量结果写成 JSON �
   视图收到另一行的时间就从头滚动，否则长句第二遍的进度会从左边看不见的地方开始。
 - **只在 macOS 26 及以上**：更早的系统用 MarqueeLabel，`setKaraokeTiming` 是空实现，「菜单栏」页的开关不可用、
   提示「Requires macOS 26 or later」。
-- **开销**：进度每走一步都是一轮截图往返，和长句滚动的每一帧一样，所以开关默认关。实测见下文「验证」。
+- **开销**：改为纯 `CALayer` 子图层更新后，推进期间不再触发任何副本截图或视图重绘（`0.0 draws/s`），
+  不论是否开启播放按钮，实机 CPU 均在 ~1% 左右，详见下文「验证」。开关目前仍保持默认关，是否改默认开启另行评估。
 
 ## 模块结构
 
 ```
 LyricsXPackage/
-├── Sources/LyricsXFoundation/MenuBarMarqueeLabel.swift     # 正式实现：滚动、位图缓存、绘制
-├── Sources/LyricsXFoundation/MenuBarMarqueeLabelCell.swift # 它的 cell，复刻 MarqueeLabel 文字框的全部配置
-├── Sources/LyricsXFoundation/KaraokeLineTiming.swift       # 卡拉OK进度：从逐字时间标签算已唱的字符数
-├── Tests/StatusItemProbeSupport/                           # 探针与宿主共用
-│   ├── StatusItemContentFixtures.swift                     # 复刻 MarqueeLabel 文字框、播放按钮、条目布局
-│   ├── LiveStatusItemHarness.swift                         # 真实状态栏条目、绘制与位置计数、进程 CPU 时间
-│   ├── StatusItemSnapshotParity.swift                      # 截图逐像素比对本身（在宿主里跑）
-│   ├── StatusItemKaraokeRendering.swift                    # 卡拉OK进度的离屏截图检查与时钟检查（在宿主里跑）
-│   └── StatusItemProbeProtocol.swift                       # 宿主的命令行请求与 JSON 报告
-├── Tests/StatusItemProbeHost/StatusItemProbeHost.swift     # 探针宿主 App 的入口
+├── Sources/LyricsXFoundation/MenuBarMarqueeLabel.swift      # 正式实现：滚动、位图缓存、纯 CALayer 5 层渲染
+├── Sources/LyricsXFoundation/MenuBarMarqueeLabelCell.swift  # 它的 cell，复刻 MarqueeLabel 文字框的全部配置
+├── Sources/LyricsXFoundation/MenuBarLyricsContentView.swift # 状态栏手算布局容器：移除隐藏按钮、点击穿透
+├── Sources/LyricsXFoundation/KaraokeLineTiming.swift        # 卡拉OK进度：从逐字时间标签算已唱的字符数
+├── Tests/LyricsXFoundationTests/
+│   ├── MenuBarMarqueeLabelLayerTests.swift                  # 无头单测：wantsUpdateLayer、零逐帧重绘、低频同步
+│   └── MenuBarLyricsContentViewTests.swift                  # 无头单测：固定宽度、隐藏按钮移出视图树、居中与点击穿透
+├── Tests/StatusItemProbeSupport/                            # 探针与宿主共用
+│   ├── StatusItemContentFixtures.swift                      # 复刻 MarqueeLabel 文字框、播放按钮、条目布局
+│   ├── LiveStatusItemHarness.swift                          # 真实状态栏条目、绘制与位置计数、进程 CPU 时间
+│   ├── StatusItemSnapshotParity.swift                       # 截图逐像素比对本身（在宿主里跑）
+│   ├── StatusItemKaraokeRendering.swift                     # 卡拉OK进度的离屏截图检查与时钟检查（在宿主里跑）
+│   └── StatusItemProbeProtocol.swift                        # 宿主的命令行请求与 JSON 报告
+├── Tests/StatusItemProbeHost/StatusItemProbeHost.swift      # 探针宿主 App 的入口
 └── Tests/MenuBarLyricsTests/
-    ├── StatusItemProbeHostLauncher.swift                   # 打包临时 .app、经 LaunchServices 启动、读报告
-    ├── StatusItemTextParityProbes.swift                    # 截图逐像素比对（宿主里离屏渲染）
-    ├── StatusItemKaraokeProbes.swift                       # 卡拉OK进度的画法、字符位置与暂停（宿主里离屏渲染）
-    ├── StatusItemKaraokeCostProbes.swift                   # 卡拉OK进度推进时的步长、频率与开销（真实条目）
-    ├── StatusItemIdleRedrawProbes.swift                    # 静止时是否还在重画（真实条目）
-    └── StatusItemScrollCostProbes.swift                    # 滚动的流畅度与开销（真实条目）
+    ├── StatusItemProbeHostLauncher.swift                    # 打包临时 .app、经 LaunchServices 启动、读报告
+    ├── StatusItemTextParityProbes.swift                     # 截图逐像素比对（宿主里离屏渲染）
+    ├── StatusItemKaraokeProbes.swift                        # 卡拉OK进度的画法、字符位置与暂停（宿主里离屏渲染）
+    ├── StatusItemKaraokeCostProbes.swift                    # 卡拉OK进度推进时的步长、频率、零重绘与开销（真实条目）
+    ├── StatusItemDrawingErrorProbes.swift                   # 真实条目沉淀绘制、推进零重绘与零 CoreGraphics 报错
+    ├── StatusItemIdleRedrawProbes.swift                     # 静止时是否还在重画（真实条目）
+    └── StatusItemScrollCostProbes.swift                     # 滚动流畅度、零重绘与开销（真实条目）
 ```
 
 App 端：`MenuBarLyricsController` 按系统版本选视图（唯一一处 `#available`），经私有协议 `MenuBarLyricsMarquee`
@@ -233,81 +282,69 @@ App 端：`MenuBarLyricsController` 按系统版本选视图（唯一一处 `#av
 
 1. 控制器把当前行和行时长交给 `setStringValue(_:lineDisplayTime:)`；空字符串和重复的同一行直接忽略。
    开着卡拉OK进度时，紧接着用 `setKaraokeTiming(_:lyricsTime:)` 交上这一行的 `KaraokeLineTiming` 和此刻的歌词时间。
-2. 新的一行会重建 cell、清空位图缓存、量出每个字符的位置、丢掉上一行的进度、记下起始时间。
+2. 新的一行会量出 `fieldSize`、清空位图缓存与已应用 key、量出每个字符的位置、丢掉上一行的进度、记下起始时间、
+   更新子图层内容与几何，并置一次 `needsDisplay = true` 同步后台静态副本。
 3. `updateMotion()` 按「停 → 走 → 停」的时间表算出当前位置，并按歌词时间算出已唱的宽度：两者有一个在动就开
    display link（加在 common modes 上，菜单展开时也会继续走），否则为先开始动的那个挂一次性定时器。每一帧把位置和
-   宽度对齐到设备像素后写进 `scrollPosition` 与 `sungWidth`，变化时触发 `needsDisplay`；都停了就关掉 display link。
-4. `draw(_:)` 取当前绘制外观对应的缓存位图，没有就现画一张，然后在像素对齐的位置拷贝；有进度时以已唱的宽度为界，
-   左边换成强调色位图。
+   宽度对齐到设备像素后写进 `scrollPosition` 与 `sungWidth`，变化时仅在关闭隐式动画的事务里更新 5 个 `CALayer` 子图层
+   （首次出现已唱宽度时懒加载已唱位图），**不触发 `needsDisplay`**；都停了就关掉 display link。
+4. `updateLayer()` 在初始挂载或低频 `needsDisplay` 触发时按当前绘制外观刷新子图层位图与几何；`viewDidChangeEffectiveAppearance()`
+   静默按最新 `effectiveAppearance` 切换缓存位图而不标脏。
 
 ## 与提案的差异
 
-无。
+- `MenuBarLyricsContentView` 放在 `LyricsXFoundation`（而非 `MenuBarLyricsController.swift` 私有类），以便纳入无头单元测试
+  `MenuBarLyricsContentViewTests` 覆盖布局、隐藏移除与点击穿透。
 
 ## 验证
 
 ```bash
 cd LyricsXPackage
+# 无头单测：纯 CALayer 零逐帧重绘 + 状态栏手算容器（<1 秒）
+swift test --filter "MenuBarMarqueeLabelLayerTests|MenuBarLyricsContentViewTests"
 # 截图逐像素比对：启动一次探针宿主，在里面离屏渲染，约 5 秒
 swift test --filter StatusItemTextParityProbes
 # 卡拉OK进度：同样在宿主里离屏截图，再检查字符位置与暂停（约 1 秒）
 swift test --filter StatusItemKaraokeProbes
-# 卡拉OK进度在真实条目上推进时的步长、频率与 CPU（约 15 秒，会在菜单栏出现测试条目）
+# 卡拉OK进度在真实条目上推进时的步长、频率、零重绘与 CPU（约 15 秒，会在菜单栏出现测试条目）
 swift test --filter StatusItemKaraokeCostProbes
-# 真实条目里绘制时 CoreGraphics 不报错（约 5 秒，会在菜单栏出现测试条目）
+# 真实条目里沉淀绘制、推进零重绘且 CoreGraphics 不报错（约 5 秒，会在菜单栏出现测试条目）
 swift test --filter StatusItemDrawingErrorProbes
 # 真实条目：会启动一个临时 App，并在菜单栏出现几秒测试条目；空闲约 80 秒，滚动约 25 秒
 swift test --filter "StatusItemIdleRedrawProbes|StatusItemScrollCostProbes"
 ```
 
-- **外观**：5 句短句（含中、英、日文和 emoji）加一句长句停在 3 个滚动位置，在 4 种外观下比对，32 张截图必须全部一致；
-  另外每一句的文字框尺寸都要与 `sizeToFit` 完全相同。
+- **外观**：5 句短句（含中、英、日文和 emoji）加一句长句停在 3 个滚动位置，在 4 种外观下比对，共 32 张截图；
+  另外每一句的文字框尺寸都要与 `sizeToFit` 完全相同。说明：在 macOS 27.2.1（Build 26B131）上，基线与改造后均出现
+  28/32 完全一致、仅 `"Señorita 🎵" @0.0` 在 4 种外观下存在 8 px 彩色 emoji 差异（两者字节结果完全相同，属于系统文本渲染基线变化）。
 - **空闲**：正式实现与 MarqueeLabel 文字框各配三种旁邻（无 / 播放按钮 / 符号图片），每种启动 3 次。
-  正式实现任何一次重画都算失败；文字框作为已知问题记录（它会间歇进入循环）。
-- **滚动**：只有歌词时，正式实现每秒移动次数不得低于 MarqueeLabel 的 90%，每步不得比它粗 0.5 pt 以上，
-  CPU 必须比它低。带播放按钮的配置只打印不断言。本机最近一次（Debug 构建，长句持续滚动 4 秒）：
+  正式实现 9/9 启动全部 `0.0% / 0 draws/s`；文字框作为已知问题记录（它会间歇进入循环）。
+- **滚动与卡拉OK进度（真实条目）**：要求推进期间每秒移动次数、步长维持 60 fps / 设备像素精度，**且视图级重绘次数严格为 0**。
+  本机（Mac Studio M3 Ultra，macOS 27.2.1，Debug 构建，2026-12-19）实测对比：
 
-  | | CPU | 每秒移动 / 每步 |
-  |---|---|---|
-  | MarqueeLabel，只有歌词 | 48.2% | 60 次 / 1 pt |
-  | 新视图，只有歌词 | 39.0% | 58.5 次 / 1 pt |
-  | MarqueeLabel + 播放按钮 | 64.9%（滚动中也掉进了循环） | 60 次 / 1 pt |
-  | 新视图 + 播放按钮 | 47.9% | 58.5 次 / 1 pt |
+  | 场景 | 改造前（`needsDisplay` 方案） | 改造后（纯 `CALayer`） | 降幅 |
+  |---|---|---|---|
+  | 卡拉OK进度，无按钮 | 34.8% CPU / 286.1 draws/s | **1.2% CPU** / 47.9 moves/s / **0.0 draws/s** | -96.6% |
+  | 卡拉OK进度 + 3 播放按钮 | 43.9% CPU / 1005.4 draws/s | **1.0% CPU** / 47.2 moves/s / **0.0 draws/s** | -97.7% |
+  | 长句滚动，无按钮（3 次中位数） | 44.3% CPU / 350.7 draws/s（textField 48.5%） | **0.9% CPU** / 58.2 moves/s / **0.0 draws/s** | -98.0% |
+  | 长句滚动 + 3 播放按钮 | 44.0% CPU / 1228.1 draws/s（textField 53.8%） | **0.9% CPU** / 58.5 moves/s / **0.0 draws/s** | -98.0% |
 
-  同一场景几次运行之间有 ±5 个百分点的波动。
-- **卡拉OK进度（截图）**：两句短句（居中）加一句长句停在滚动中途，在 4 种外观下各截「还没唱」「唱完」「唱到一半」三张，
-  共 36 张：还没唱的与没有进度的逐像素一致；唱到一半的，界线左边与「唱完」、右边与没有进度的逐像素一致；唱完的必须看得出不同。
-  另外核对字符位置与墨迹（偏差不得超过 1 pt），以及暂停、继续、暂停时重新锚定之后的进度，和文字相同的另一行会让长句从头滚动；
-  换成红色时已唱部分的墨迹必须是红的，换回强调色必须和最初那张逐像素一致（两次都要替换掉已缓存的位图）。
-- **卡拉OK进度（真实条目）**：短句「Let It Go, let it go」在 4 秒里唱完，步长不得超过一个设备像素、每秒步数不得超过 60 的上限，
-  CPU 只打印。本机（Mac Studio M3 Ultra，macOS 27.2，Debug 构建）2026-11-15 的一次：
-
-  | | CPU | 每秒移动 / 每步 |
-  |---|---|---|
-  | 卡拉OK进度，只有歌词 | 43.9% | 47.5 次 / 0.5 pt |
-  | 卡拉OK进度 + 播放按钮 | 45.9% | 47.0 次 / 0.5 pt |
-  | 同一次运行里的长句滚动，只有歌词 | 46.0% | 58.2 次 / 1 pt |
-
-  步数由句子宽度和时长决定（这句约 110 pt 唱 4 秒），比上限低；和滚动一样，开销几乎全是每一步的截图往返。
-- **本次没有做**：在真实 App 里肉眼看菜单栏效果，以及用真实 App 测整体 CPU。
+- **卡拉OK进度（截图）**：36/36 张截图全部通过（0 问题），包含 4 种外观、短句/长句、自定义红色与强调色切回、字符墨迹对齐、暂停与重锚定。
+- **实机肉眼预览**：已在真实菜单栏（Studio Display 5K 60Hz）进行 2×8 秒卡拉OK与长句滚动实机预览并确认 60 fps 流畅度与外观正常。
 
 ## 已知降级
 
-- **滚动时仍有开销**：带播放按钮的长句在走的那一段约 48% CPU，大头是 AppKit 每帧的截图往返和按钮重画，不在画字。
-  滚动只发生在超长的句子、且只在一句里「走」的那一段，整首歌平均要低得多。
-- **静止开销**：画字部分为零。条目若因别的原因变化（播放按钮状态切换等），仍会照常截图。
-- **卡拉OK进度一直在走**：开着进度时，有逐字时间的歌整首都在推进，开销和长句滚动「走」的那一段相当，见「验证」里的实测；
-  所以开关默认关。
+- **多显示器非活跃屏幕的静态副本**：活跃屏幕由 GPU `CAContext` 以 60 fps 实时渲染滚动与卡拉OK进度；
+  非活跃屏幕上的静态菜单栏只在换行、换色、改尺寸、暂停或关闭卡拉OK时同步，不逐帧跟随动画。
 - **卡拉OK进度的几处粗糙**：从右到左书写的文字、以及两种方向混排的行不显示进度（这类行
   从左边填会先显示成全唱完、再从左往右变空）；只有行时间的歌词没有进度；换歌、跳到另一行、在行的交界处调偏移时，
   新行到达前的一瞬间旧行会画成全满或全空。
-- **实机外观没看过**：探针比的是截图字节，真实菜单栏里强调色在各种壁纸、浅色深色菜单栏上的观感还没有肉眼确认。
 - **探针的副作用**：会在菜单栏短暂出现名为「LyricsX Status Item Probe」的测试条目，临时 App
   （bundle id `dev.JH.LyricsX.StatusItemProbe`）会在 LaunchServices 里留下一条记录，可能出现在系统设置的菜单栏 App 列表里。
 
 ## 后续工作
 
-- 播放按钮也改成按外观缓存的贴图（每帧每个按钮约 5 次 SF Symbol 栅格化），是滚动开销里剩下最大的可变项。
+- 评估是否在大幅降耗后将「菜单栏卡拉OK进度」改为默认开启。
 - PR 198 的静态分页（翻页式，不连续滚动）可以作为可见设置项另行提案。
 - 等最低系统升到 macOS 26，再删掉 MarqueeLabel 依赖和旧路径。
 - 长句的滚动目前按固定时间表走，与演唱进度无关；可以改成跟着进度滚，让进度边缘始终在可见区域里。
