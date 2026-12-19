@@ -260,16 +260,6 @@ final class MenuBarLyricsController {
             statusItem.length = targetWidth
         }
 
-        let targetHeight = button.frame.height > 0 ? button.frame.height : NSStatusBar.system.thickness
-        if abs(button.frame.width - targetWidth) > 0.01 || abs(button.frame.height - targetHeight) > 0.01 {
-            button.frame = CGRect(
-                x: button.frame.origin.x,
-                y: button.frame.origin.y,
-                width: targetWidth,
-                height: targetHeight
-            )
-        }
-
         let controlsChanged = contentView.showsControls != showsControls
         if controlsChanged {
             contentView.showsControls = showsControls

@@ -3,24 +3,19 @@ import Foundation
 import Testing
 import StatusItemProbeSupport
 
-/// A long line must scroll as smoothly as MarqueeLabel's, for less CPU,
-/// measured in a real status item of a real app.
+/// A long line must scroll as smoothly as MarqueeLabel's, for less CPU and
+/// zero per-frame view-level redraws, measured in a real status item of a real
+/// app.
 ///
 /// The reference is MarqueeLabel's own motion: a display-rate
 /// `animator().frame` animation that moves its field one whole point per
 /// frame on a 60 Hz display. `MenuBarMarqueeLabel` moves at up to 60 frames a
-/// second in whole device pixels; an earlier 30 fps cap was rejected as
-/// visibly choppy, which is what the smoothness half of the assertion guards.
-///
-/// Every frame the line moves costs AppKit a snapshot for each of the item's
-/// replicants (two on a one-display, two-Space Mac), and each snapshot forces
-/// every view in the item to draw again. The fixed part of that round trip
-/// is most of the cost and is the same for both, so the margin comes from
-/// what each frame draws: a copied bitmap here, a laid-out text field there.
-/// The lyric line is measured alone so the playback buttons — which pay the
-/// same per-frame redraws beside either one — do not drown the difference;
-/// `reportsTheCostBesideThePlaybackButtons` prints the shipped configuration.
-/// Absolute CPU is a property of the machine, so the assertions are relative.
+/// second in whole device pixels by updating its `CALayer` sublayers without
+/// calling `needsDisplay`, so the active display composites its live
+/// `CAContext` on the GPU without waking AppKit's background replicant
+/// snapshots (zero view redraws per move, both alone and beside playback
+/// buttons). Absolute CPU is a property of the machine, so the CPU assertion
+/// remains relative while zero redraws are asserted directly.
 @Suite(.serialized)
 struct StatusItemScrollCostProbes {
     private static let longLine = "终于做了这个决定，别人怎么说我不理，要随着我的心，大步踏出去"

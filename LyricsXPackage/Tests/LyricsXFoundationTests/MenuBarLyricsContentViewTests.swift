@@ -85,4 +85,29 @@ struct MenuBarLyricsContentViewTests {
         contentView.showsControls = false
         #expect(contentView.hitTest(NSPoint(x: 200, y: 11)) == nil)
     }
+
+    @MainActor
+    @Test func hitTestWorksInsideFlippedSuperviewLikeStatusBarButton() {
+        final class FlippedHostView: NSView {
+            override var isFlipped: Bool { true }
+        }
+
+        let marqueeView = NSView(frame: .zero)
+        let buttons = (0 ..< 3).map { _ in NSButton(frame: .zero) }
+        let flippedHostButton = FlippedHostView(frame: NSRect(x: 0, y: 0, width: 269, height: 22))
+        let contentView = MenuBarLyricsContentView(
+            marqueeLabel: marqueeView,
+            controlButtons: buttons,
+            showsControls: true
+        )
+        contentView.frame = flippedHostButton.bounds
+        flippedHostButton.addSubview(contentView)
+        contentView.layoutSubtreeIfNeeded()
+
+        #expect(contentView.hitTest(NSPoint(x: 90, y: 11)) == nil)
+        #expect(contentView.hitTest(NSPoint(x: 186, y: 11)) == nil)
+        #expect(contentView.hitTest(NSPoint(x: 200, y: 11)) === buttons[0])
+        #expect(contentView.hitTest(NSPoint(x: 228, y: 11)) === buttons[1])
+        #expect(contentView.hitTest(NSPoint(x: 256, y: 11)) === buttons[2])
+    }
 }

@@ -931,3 +931,13 @@ Finder 的文件名（`LyricsStoragePolicyTests` 里有回归测试）。下面�
 **裁决：不修。** 现有 6 页都没有这类写法，构造不出现存的漏报；给守卫加 modifier 白名单要随每个新 modifier 改测试，收益很小。
 
 **若理由失效**：某个经典页需要在滚动容器外加限制高度的 modifier 时，把守卫改成只放行已知的 modifier。
+
+## 2026-12-19 · 菜单栏歌词纯 CALayer 渲染（`draft-menu-bar-lyrics-layer-rendering`，自审）
+
+### `swift test --filter "KaraokeLineTimingTests|MenuBarLyricsLinePolicyTests"` 未运行顶层自由 `@Test` 函数 —— 误报
+
+**发现内容**：第 1 轮审查指出 `KaraokeLineTimingTests.swift` 与 `MenuBarLyricsLinePolicyTests.swift` 只有顶层自由 `@Test` 函数、没有包裹 `struct`/`@Suite`，推断 `--filter` 中的这两个名字实际匹配 0 条测试。
+
+**裁决：误报。** Swift Testing 为顶层自由 `@Test` 生成的测试标识符包含源文件名（如 `LyricsXFoundationTests/KaraokeLineTimingTests.swift:22:1/...`），`--filter` 直接匹配文件名。实测执行 `swift test --package-path LyricsXPackage --filter "KaraokeLineTimingTests|MenuBarLyricsLinePolicyTests"` 实际运行并通过了全部 19 条测试（`Test run with 19 tests in 0 suites passed`）。
+
+**复核方式**：直接运行 `queued-build swift test --package-path LyricsXPackage --filter "KaraokeLineTimingTests|MenuBarLyricsLinePolicyTests"` 观察运行条数。

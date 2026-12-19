@@ -141,7 +141,7 @@ public final class MenuBarMarqueeLabel: NSControl {
     package private(set) var sungWidth: CGFloat? {
         didSet {
             if sungWidth != oldValue {
-                if let sungWidth, sungWidth > 0, sungImageLayer.contents == nil {
+                if let sungWidth, sungWidth > 0 {
                     updateLayerContents()
                 }
                 updateLayerGeometry()
@@ -167,6 +167,7 @@ public final class MenuBarMarqueeLabel: NSControl {
     /// is requested on this view. Unit tests verify per-frame ticks never
     /// invalidate the view.
     package var displayInvalidationObserver: (() -> Void)?
+    private var isReportingDisplayInvalidation = false
 
     /// Called whenever the scroll position changes. Probes measure the motion
     /// with it.
@@ -198,16 +199,24 @@ public final class MenuBarMarqueeLabel: NSControl {
     public override var needsDisplay: Bool {
         get { super.needsDisplay }
         set {
-            if newValue {
+            if newValue, !isReportingDisplayInvalidation {
+                isReportingDisplayInvalidation = true
+                defer { isReportingDisplayInvalidation = false }
                 displayInvalidationObserver?()
+                super.needsDisplay = newValue
+                return
             }
             super.needsDisplay = newValue
         }
     }
 
     public override func setNeedsDisplay(_ invalidRect: NSRect) {
-        if !invalidRect.isEmpty {
+        if !invalidRect.isEmpty, !isReportingDisplayInvalidation {
+            isReportingDisplayInvalidation = true
+            defer { isReportingDisplayInvalidation = false }
             displayInvalidationObserver?()
+            super.setNeedsDisplay(invalidRect)
+            return
         }
         super.setNeedsDisplay(invalidRect)
     }
@@ -363,7 +372,7 @@ public final class MenuBarMarqueeLabel: NSControl {
     public override func updateLayer() {
         drawingObserver?()
         ensureLayerHierarchy()
-        updateLayerContents(using: NSAppearance.currentDrawing())
+        updateLayerContents()
         updateLayerGeometry()
     }
 
@@ -409,7 +418,7 @@ public final class MenuBarMarqueeLabel: NSControl {
         }
     }
 
-    private func updateLayerContents(using drawingAppearance: NSAppearance? = nil) {
+    private func updateLayerContents() {
         ensureLayerHierarchy()
         guard !stringValue.isEmpty else {
             CATransaction.begin()
@@ -424,7 +433,7 @@ public final class MenuBarMarqueeLabel: NSControl {
 
         let scale = currentBackingScaleFactor
         let colorSpace = window?.colorSpace?.cgColorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!
-        let appearance = drawingAppearance ?? effectiveAppearance
+        let appearance = effectiveAppearance
         let colorSpaceName = (colorSpace.name as String?) ?? "unnamed"
 
         let unsungBitmapKey = BitmapKey(
@@ -443,7 +452,7 @@ public final class MenuBarMarqueeLabel: NSControl {
         let needsSungBitmap = (sungWidth ?? 0) > 0
         let shouldUpdateUnsung = appliedUnsungBitmapKey != unsungBitmapKey || unsungImageLayer.contents == nil
         let shouldUpdateSung = needsSungBitmap && (appliedSungBitmapKey != sungBitmapKey || sungImageLayer.contents == nil)
-        let shouldClearSung = !needsSungBitmap && appliedSungBitmapKey == nil && sungImageLayer.contents != nil
+        let shouldClearSung = !needsSungBitmap && sungImageLayer.contents != nil && appliedSungBitmapKey != sungBitmapKey
 
         guard shouldUpdateUnsung || shouldUpdateSung || shouldClearSung else { return }
 
@@ -473,6 +482,7 @@ public final class MenuBarMarqueeLabel: NSControl {
             appliedSungBitmapKey = sungBitmap != nil ? sungBitmapKey : nil
         } else if shouldClearSung {
             sungImageLayer.contents = nil
+            appliedSungBitmapKey = nil
         }
         CATransaction.commit()
     }

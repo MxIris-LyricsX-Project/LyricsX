@@ -289,6 +289,13 @@ are in `Documentations/Internal/MenuBarLyricsRendering.md`:
 # buttons from the view hierarchy and passes non-button clicks through.
 swift test --filter "MenuBarMarqueeLabelLayerTests|MenuBarLyricsContentViewTests"
 
+# Real fixed-length NSStatusItem + MenuBarLyricsContentView probe (~2 s):
+# verifies positive statusItem.length (183 / 269) sizes the flipped
+# NSStatusBarButton without writing button.frame, clicks pass through on the
+# lyrics area and hit mounted playback buttons, and repeated idempotent layout
+# refreshes plus karaoke ticks trigger zero view redraws.
+swift test --filter StatusItemFixedLengthProbes
+
 # Pixel parity with MarqueeLabel's text field, snapshotted the way the menu
 # bar's replicants are, offscreen inside the probe host app (~5 s). Nothing in
 # MenuBarLyricsTests touches AppKit in the test process itself: a test process

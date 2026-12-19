@@ -258,6 +258,7 @@ LyricsXPackage/
 ├── Tests/StatusItemProbeSupport/                            # 探针与宿主共用
 │   ├── StatusItemContentFixtures.swift                      # 复刻 MarqueeLabel 文字框、播放按钮、条目布局
 │   ├── LiveStatusItemHarness.swift                          # 真实状态栏条目、绘制与位置计数、进程 CPU 时间
+│   ├── StatusItemFixedLengthProbe.swift                     # 真实固定长度条目 + MenuBarLyricsContentView 探针
 │   ├── StatusItemSnapshotParity.swift                       # 截图逐像素比对本身（在宿主里跑）
 │   ├── StatusItemKaraokeRendering.swift                     # 卡拉OK进度的离屏截图检查与时钟检查（在宿主里跑）
 │   └── StatusItemProbeProtocol.swift                        # 宿主的命令行请求与 JSON 报告
@@ -268,6 +269,7 @@ LyricsXPackage/
     ├── StatusItemKaraokeProbes.swift                        # 卡拉OK进度的画法、字符位置与暂停（宿主里离屏渲染）
     ├── StatusItemKaraokeCostProbes.swift                    # 卡拉OK进度推进时的步长、频率、零重绘与开销（真实条目）
     ├── StatusItemDrawingErrorProbes.swift                   # 真实条目沉淀绘制、推进零重绘与零 CoreGraphics 报错
+    ├── StatusItemFixedLengthProbes.swift                    # 真实固定长度条目尺寸、flipped 点击穿透与重复刷新零重绘
     ├── StatusItemIdleRedrawProbes.swift                     # 静止时是否还在重画（真实条目）
     └── StatusItemScrollCostProbes.swift                     # 滚动流畅度、零重绘与开销（真实条目）
 ```
@@ -293,8 +295,7 @@ App 端：`MenuBarLyricsController` 按系统版本选视图（唯一一处 `#av
 
 ## 与提案的差异
 
-- `MenuBarLyricsContentView` 放在 `LyricsXFoundation`（而非 `MenuBarLyricsController.swift` 私有类），以便纳入无头单元测试
-  `MenuBarLyricsContentViewTests` 覆盖布局、隐藏移除与点击穿透。
+无。
 
 ## 验证
 
@@ -302,6 +303,8 @@ App 端：`MenuBarLyricsController` 按系统版本选视图（唯一一处 `#av
 cd LyricsXPackage
 # 无头单测：纯 CALayer 零逐帧重绘 + 状态栏手算容器（<1 秒）
 swift test --filter "MenuBarMarqueeLabelLayerTests|MenuBarLyricsContentViewTests"
+# 真实固定长度状态栏 + MenuBarLyricsContentView：尺寸、flipped 点击穿透与零重绘（约 2 秒）
+swift test --filter StatusItemFixedLengthProbes
 # 截图逐像素比对：启动一次探针宿主，在里面离屏渲染，约 5 秒
 swift test --filter StatusItemTextParityProbes
 # 卡拉OK进度：同样在宿主里离屏截图，再检查字符位置与暂停（约 1 秒）

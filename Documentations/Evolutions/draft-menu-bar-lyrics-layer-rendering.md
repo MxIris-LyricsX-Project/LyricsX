@@ -93,8 +93,9 @@ macOS 26/27 的状态栏条目在活跃屏幕上实际由核心动画（Core Ani
 | `LyricsXPackage/Tests/MenuBarLyricsTests/StatusItemKaraokeCostProbes.swift` · `StatusItemKaraokeCostProbes` | 修改 | 新增推进期间 `drawCountsBySource` 总和为 0 的断言 | 锁死卡拉OK进度推进不再触发副本重绘 | 2 |
 | `LyricsXPackage/Tests/MenuBarLyricsTests/StatusItemScrollCostProbes.swift` · `StatusItemScrollCostProbes` | 修改 | 滚动比较中补充断言 `MenuBarMarqueeLabel` 每次移动的重绘次数为 0 | 锁死长句滚动不再触发副本重绘 | 2 |
 | `LyricsXPackage/Sources/LyricsXFoundation/MenuBarLyricsContentView.swift` · `MenuBarLyricsContentView` | 新增 | 手算 frame 容器：布局歌词与按钮、关闭按钮时 `removeFromSuperview()`、非按钮区域 `hitTest` 穿透 | 消除 Auto Layout 与隐藏按钮外观翻转开销，并纳入包内单测 | 3 |
-| `LyricsXPackage/Tests/LyricsXFoundationTests/MenuBarLyricsContentViewTests.swift` · `MenuBarLyricsContentViewTests` | 新增 | 无头单测验证固定宽度、隐藏移除、居中布局与点击穿透 | 锁死手算容器布局与事件路由不变量 | 3 |
-| `LyricsX/Controller/MenuBarLyricsController.swift` · `MenuBarLyricsController` | 修改 | 移除 `HStackView`、`SnapKit` 与 `UIFoundation` 导入；接入 `MenuBarLyricsContentView`；改用固定正数 `statusItem.length` 仅在变化时更新 | 简化状态栏视图树并消除切换 App 时的无效重排 | 3 |
+| `LyricsXPackage/Tests/LyricsXFoundationTests/MenuBarLyricsContentViewTests.swift` · `MenuBarLyricsContentViewTests` | 新增 | 无头单测验证固定宽度、隐藏移除、居中布局与点击穿透（含 flipped 宿主） | 锁死手算容器布局与事件路由不变量 | 3 |
+| `LyricsXPackage/Tests/StatusItemProbeSupport/StatusItemFixedLengthProbe.swift` + `StatusItemProbeProtocol.swift` + `StatusItemProbeHost.swift` + `MenuBarLyricsTests/StatusItemFixedLengthProbes.swift` | 新增 / 修改 | 真实固定长度状态栏探针：验证正数 `statusItem.length`（183/269）自动尺寸、flipped `NSStatusBarButton` 点击穿透及重复刷新与推进零重绘 | 在真实 macOS 27 状态栏条目上实证固定长度与手算容器行为 | 3 |
+| `LyricsX/Controller/MenuBarLyricsController.swift` · `MenuBarLyricsController` | 修改 | 移除 `HStackView`、`SnapKit` 与 `UIFoundation` 导入；接入 `MenuBarLyricsContentView`；改用固定正数 `statusItem.length` 仅在变化时更新（不再手动写 `button.frame`） | 简化状态栏视图树并消除切换 App 时的无效重排 | 3 |
 | `Documentations/Internal/MenuBarLyricsRendering.md` | 修改 | 更正 macOS 26/27 双轨渲染机制说明，记录纯 `CALayer` 结构、手算容器、探针变化与最新实测数据 | 保持实现说明与真实实现一致 | 4 |
 | `Documentations/Glossary.md` | 修改 | 更新「截图副本（replicant）」词条，区分活跃屏实时 `CAContext` 与后台副本角色 | 消除术语表中的过时假设 | 4 |
 | `CLAUDE.md` | 修改 | 同步 `MenuBarLyricsTests` 相关测试说明 | 保持项目协作指南与测试断言同步 | 4 |
@@ -206,7 +207,7 @@ public final class MenuBarMarqueeLabel: NSControl {
     private let textContainerLayer = MenuBarMarqueeLabel.makePassiveLayer()
     private let sungClipLayer = MenuBarMarqueeLabel.makePassiveLayer(masksToBounds: true)
     private let sungImageLayer = MenuBarMarqueeLabel.makePassiveLayer()
-    private let unsungClipLayer = MenuBarMarqueeLabel.makePassiveLayer(masksToBounds: true)
+    private let unsungClipLayer = MenuBarMarqueeLabel.makePassiveLayer(anchorPoint: CGPoint(x: 1, y: 0), masksToBounds: true)
     private let unsungImageLayer = MenuBarMarqueeLabel.makePassiveLayer()
 
     private var appliedUnsungBitmapKey: BitmapKey?
@@ -305,7 +306,8 @@ public final class MenuBarLyricsContentView: NSView {
 ## 实测结果
 
 - **自动化验证**：
-  - `queued-build swift test --package-path LyricsXPackage --filter "MenuBarMarqueeLabelLayerTests|MenuBarLyricsContentViewTests|KaraokeLineTimingTests|MenuBarLyricsLinePolicyTests|StatusItemDrawingErrorProbes|StatusItemKaraokeProbes|StatusItemKaraokeCostProbes|StatusItemScrollCostProbes|StatusItemIdleRedrawProbes"` → `EXIT_CODE=0`（全部通过；`StatusItemKaraokeProbes` 36/36 零问题、`StatusItemIdleRedrawProbes` 0/9 异常重绘、`StatusItemDrawingErrorProbes` 0 报错、`MenuBarMarqueeLabelLayerTests` 5/5 与 `MenuBarLyricsContentViewTests` 6/6 全过）。
+  - `queued-build swift test --package-path LyricsXPackage --filter "MenuBarMarqueeLabelLayerTests|MenuBarLyricsContentViewTests|KaraokeLineTimingTests|MenuBarLyricsLinePolicyTests|StatusItemFixedLengthProbes|StatusItemKaraokeProbes|StatusItemDrawingErrorProbes"` → `EXIT_CODE=0`（全部通过：`LyricsXFoundationTests` 31 条测试全过，含 `MenuBarMarqueeLabelLayerTests` 7 条、`MenuBarLyricsContentViewTests` 5 条/7 组参数、`KaraokeLineTimingTests` 13 条、`MenuBarLyricsLinePolicyTests` 6 条；`StatusItemFixedLengthProbes` 实测 `flipped=true`、`183×22` / `269×22`、`moves=3`、`draws=0`；`StatusItemKaraokeProbes` 36/36 零问题；`StatusItemDrawingErrorProbes` 0 报错）。
+  - 亮屏状态下运行 `queued-build swift test --package-path LyricsXPackage --filter "StatusItemKaraokeCostProbes|StatusItemScrollCostProbes|StatusItemIdleRedrawProbes"` → `EXIT_CODE=0`（`StatusItemIdleRedrawProbes` 0/9 异常重绘，滚动与卡拉OK推进均 `0.0 draws/s`，实测数据见下表）。
   - `queued-build swift test --package-path LyricsXPackage --filter StatusItemTextParityProbes` → 28/32 逐像素一致，其余 4 项为 `"Señorita 🎵" @0.0` 在 4 种外观下 8 px 彩色 emoji 差异，与基线 `develop`（`b2cd0ca3`）在 macOS 27.2.1（Build 26B131）上的字节输出完全相同。
   - `queued-build swift-xcode-build build --project LyricsX.xcodeproj --scheme LyricsX --configuration Debug` → `BUILD SUCCEEDED`，本次改动文件零告警。
 - **真实状态栏性能实测（macOS 27.2.1，M3 Ultra，Debug 构建）**：
