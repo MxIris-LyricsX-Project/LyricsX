@@ -295,11 +295,11 @@ public final class MenuBarLyricsContentView: NSView {
    - 行为：`StatusItemDrawingErrorProbes` 断言初始沉淀有绘制、测量期有移动、推进期间零视图级重绘、CoreGraphics 零报错。
    - 行为：`StatusItemKaraokeCostProbes` 与 `StatusItemScrollCostProbes` 断言推进期间零视图级重绘。
 
-3. ✅ **简化 `MenuBarLyricsController` 视图树并改用固定长度** —— 改动地图第 6–8 行
+3. ✅ **简化 `MenuBarLyricsController` 视图树并改用固定长度** —— 改动地图第 6–9 行
    - 行为：`MenuBarLyricsContentView` 手算歌词与播放按钮 frame、隐藏按钮时 `removeFromSuperview()`、非按钮区点击穿透，由 `MenuBarLyricsContentViewTests` 锁死。
    - 行为：`MenuBarLyricsController` 移除 `HStackView`、`SnapKit` 与 `UIFoundation` 依赖，固定正数 `statusItem.length` 仅在变化时赋值，App Debug 构建零新增告警通过。
 
-4. ✅ **同步文档与记录最终实测数据** —— 改动地图第 9–11 行
+4. ✅ **同步文档与记录最终实测数据** —— 改动地图第 10–12 行
    - 行为：更新 `Documentations/Internal/MenuBarLyricsRendering.md`、`Documentations/Glossary.md`、`CLAUDE.md`。
    - 行为：在提案「实测结果」填入最终基准数据并同步更新配套 `.html` 页面且通过样式校验。
 
@@ -335,3 +335,4 @@ public final class MenuBarLyricsContentView: NSView {
 |------|------|------|
 | 2026-12-19 | Created & Accepted | 采样与 AppKit 27.2 逆向证实活跃屏幕状态栏为实时 `CAContext`、性能瓶颈在于 `needsDisplay` 触发双副本 CPU 截图与隐藏按钮布局；用户明确要求保留 60 fps 流畅度，经实机预览确认纯 `CALayer` 效果后批准本提案并限定范围为菜单栏歌词渲染优化 |
 | 2026-12-19 | 放弃 `CAKeyframeAnimation`、独立悬浮窗与 `button.image` | 纯 `CALayer` + `CADisplayLink` 已将 CPU 从 ~44% 压至 ~1% 且保留设备像素步进与暂停/重锚定简洁性；`button.image` 会触发副本截图，悬浮窗丢失系统菜单栏交互特性 |
+| 2026-12-19 | 实现完成，待用户看过后收尾 | 完成纯 `CALayer` 渲染、手算容器、固定长度状态栏、无头单测、真实固定长度探针与全部文档同步，并通过两轮独立代码审查；先在本地合进常驻 `develop` 检出（不推送），待用户实机验收后经 `finish-feature` 正式编号落地 |

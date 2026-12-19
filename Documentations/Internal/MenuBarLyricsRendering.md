@@ -290,7 +290,7 @@ App 端：`MenuBarLyricsController` 按系统版本选视图（唯一一处 `#av
    display link（加在 common modes 上，菜单展开时也会继续走），否则为先开始动的那个挂一次性定时器。每一帧把位置和
    宽度对齐到设备像素后写进 `scrollPosition` 与 `sungWidth`，变化时仅在关闭隐式动画的事务里更新 5 个 `CALayer` 子图层
    （首次出现已唱宽度时懒加载已唱位图），**不触发 `needsDisplay`**；都停了就关掉 display link。
-4. `updateLayer()` 在初始挂载或低频 `needsDisplay` 触发时按当前绘制外观刷新子图层位图与几何；`viewDidChangeEffectiveAppearance()`
+4. `updateLayer()` 在初始挂载或低频 `needsDisplay` 触发时按 `effectiveAppearance` 刷新子图层位图与几何；`viewDidChangeEffectiveAppearance()`
    静默按最新 `effectiveAppearance` 切换缓存位图而不标脏。
 
 ## 与提案的差异

@@ -274,6 +274,12 @@ struct MenuBarMarqueeLabelLayerTests {
         label.sungTextColor = NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)
         #expect(invalidationCount == 1)
 
+        // Switching to a different karaoke timing for repeated identical text dirties once.
+        let repeatedTiming = Self.makeKaraokeTiming(for: "Another lyric line", lineStart: 40)
+        invalidationCount = 0
+        label.setKaraokeTiming(repeatedTiming, lyricsTime: 40.5)
+        #expect(invalidationCount == 1)
+
         // Pausing mid-progress dirties exactly once; calling pause again while paused does not.
         invalidationCount = 0
         currentTime = 1

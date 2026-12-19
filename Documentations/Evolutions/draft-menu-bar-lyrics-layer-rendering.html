@@ -529,7 +529,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <section id="log">
   <h2>决策日志</h2>
   <details open>
-    <summary>2 条，最近一条：2026-12-19 放弃替代方案并批准实施</summary>
+    <summary>3 条，最近一条：2026-12-19 实现完成，待用户看过后收尾</summary>
     <div class="details-body">
       <div class="table-wrap">
       <table>
@@ -537,6 +537,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
         <tbody>
           <tr><td class="numeric">2026-12-19</td><td>Created &amp; Accepted</td><td>采样与 AppKit 27.2 逆向证实活跃屏状态栏为实时 <code>CAContext</code>、瓶颈在 <code>needsDisplay</code> 引发的双副本截图与隐藏按钮重排；用户明确要求保留 60 fps 流畅度，经实机预览确认后批准本提案并限定范围为菜单栏歌词渲染优化。</td></tr>
           <tr><td class="numeric">2026-12-19</td><td>放弃 <code>CAKeyframeAnimation</code>、悬浮窗与 <code>button.image</code></td><td>纯 <code>CALayer</code> + <code>CADisplayLink</code> 已压至 ~1% CPU 且保留设备像素步进与简洁暂停逻辑；其余方案开销更高或丢失系统菜单栏原生行为。</td></tr>
+          <tr><td class="numeric">2026-12-19</td><td>实现完成，待用户看过后收尾</td><td>完成纯 <code>CALayer</code> 渲染、手算容器、固定长度状态栏、无头单测、真实固定长度探针与全部文档同步，并通过两轮独立代码审查；先在本地合进常驻 <code>develop</code> 检出（不推送），待用户实机验收后经 <code>finish-feature</code> 正式编号落地。</td></tr>
         </tbody>
       </table>
       </div>

@@ -41,10 +41,13 @@ struct StatusItemScrollCostProbes {
             marqueeLabel.medianStep <= textField.medianStep + 0.5,
             "MenuBarMarqueeLabel moved \(marqueeLabel.medianStep) pt a frame, the text field \(textField.medianStep) pt"
         )
-        #expect(
-            marqueeLabel.drawsPerMove == 0,
-            "MenuBarMarqueeLabel triggered \(marqueeLabel.drawsPerMove) view redraws per move instead of pure CALayer updates"
-        )
+        for (launchIndex, report) in marqueeLabelReports.enumerated() {
+            let totalDrawCount = report.drawCountsBySource.values.reduce(0, +)
+            #expect(
+                totalDrawCount == 0,
+                "MenuBarMarqueeLabel launch \(launchIndex + 1) triggered \(totalDrawCount) view redraws instead of pure CALayer updates"
+            )
+        }
         #expect(
             marqueeLabel.cpuShare < textField.cpuShare,
             "MenuBarMarqueeLabel cost \(marqueeLabel.cpuShare * 100)% CPU scrolling, the text field \(textField.cpuShare * 100)%"
@@ -55,6 +58,7 @@ struct StatusItemScrollCostProbes {
     @Test func reportsTheCostBesideThePlaybackButtons() async throws {
         _ = try await Self.measure(.marqueeTextField, scrollDriving: .marqueeAnimation, neighbors: .playbackButtons)
         let marqueeReport = try await Self.measure(.menuBarMarqueeLabel, scrollDriving: .ownTiming, neighbors: .playbackButtons)
+        try #require(marqueeReport.positionUpdates.count > 0, "MenuBarMarqueeLabel beside playback buttons never scrolled")
         let totalDrawCount = marqueeReport.drawCountsBySource.values.reduce(0, +)
         #expect(
             totalDrawCount == 0,

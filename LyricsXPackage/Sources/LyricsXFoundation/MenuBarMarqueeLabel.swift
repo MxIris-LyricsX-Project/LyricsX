@@ -272,14 +272,18 @@ public final class MenuBarMarqueeLabel: NSControl {
            abs(lyricsTime - currentLyricsTime) < Self.karaokeReanchorTolerance {
             return
         }
+        let isDifferentKaraokeLine: Bool
         if let previousTiming = karaokeTiming, let timing, previousTiming != timing {
             restartLine()
+            isDifferentKaraokeLine = true
+        } else {
+            isDifferentKaraokeLine = false
         }
         karaokeTiming = timing
         karaokeAnchorLyricsTime = lyricsTime.isFinite ? lyricsTime : 0
         karaokeAnchorClockTime = pausedTime ?? clock()
         updateMotion()
-        if timing == nil || pausedTime != nil {
+        if timing == nil || pausedTime != nil || isDifferentKaraokeLine {
             needsDisplay = true
         }
     }
