@@ -47,7 +47,7 @@ tracking area 在每次换行时都会重建（视图尺寸变了），而它带
 
 ## 日文注音的范围
 
-注音（假名）和罗马音只加在日文上。哪些范围算日文由 `LyricsXFoundation` 的 `JapaneseAnnotationScope` 决定，
+注音（假名）和罗马音只加在日文上。哪些范围算日文由 `LyricsPolicies` 的 `JapaneseAnnotationScope` 决定，
 测试在 `JapaneseAnnotationTests`：
 
 - 整行被系统（`CFStringTokenizerCopyBestStringLanguage`）判为日文：整行都注。2018 年起就是这样。

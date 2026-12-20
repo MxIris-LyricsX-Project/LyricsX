@@ -95,7 +95,7 @@ LyricsX **自己**保存歌词的那个目录（默认 `~/Music/LyricsX/`，或�
   这正是它与[覆盖表](#覆盖表selection-override-table)的分工 —— 覆盖表解决查找**顺序**，
   标记解决**归属**。
 - 旧文件没有标记，一律按自动缓存处理，不做迁移。
-- 定义在 `LyricsXFoundation/LyricsUserPickMark.swift`（`Lyrics.isUserPicked`、
+- 定义在 `LyricsPolicies/LyricsUserPickMark.swift`（`Lyrics.isUserPicked`、
   `markAsUserPicked(origin:)`）。
 
 ## 分数桶（quality bucket）

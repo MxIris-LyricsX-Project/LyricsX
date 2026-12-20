@@ -5,7 +5,7 @@
 
 ## 背景与目标
 
-设置窗口和状态菜单能改的 66 个偏好，从 `UserDefaults` 搬进了包模块 `LyricsXSettings` 的模型 `Settings`
+设置窗口和状态菜单能改的 66 个偏好，从 `UserDefaults` 搬进了包模块 `LyricsSettings` 的模型 `Settings`
 （UIFoundation 的 `PersistentSettings`），存成一个 JSON 文件。升级后第一次启动自动迁移，用户看不到变化。
 此后新加的字段不经迁移、只有默认值，目前只有一个：设置窗口样式 `general.settingsWindowStyle`（0006 加的）。
 设置窗口的页面直接读写这个模型，见[设置窗口](SettingsWindow.md)。
@@ -98,7 +98,7 @@
     `Bool` 接受任何 `NSNumber`，颜色只在归档能解出 `NSColor` 时才拷（字节原样拷贝，色彩空间不丢）。
   - 类型对不上的值跳过、保留默认值，记一条日志，不影响其余项。
   - 翻译引擎没选过时，按旧的 AI 开关 `AILyricsTranslationEnabled` 算出引擎再存。规则在设置模块里重写了一份
-    （不让它依赖 `LyricsXFoundation`），测试逐种输入与 `LyricsTranslationEnginePolicy` 比对。
+    （不让它依赖 `LyricsFoundation`），测试逐种输入与 `LyricsTranslationEnginePolicy` 比对。
   - `UserDefaultsMigrator` 从更旧的勾选框推出的排序模式，仍先写进 `UserDefaults` 的 `LyricsSourceOrderingMode`，再由这次迁移拷走；
     这也是两者顺序不能颠倒的原因。
 - **文件读不出**：见下一节。
@@ -129,13 +129,13 @@ UIFoundation 从 0.54.0 起，读不出时会暂停保存、直到 `resumeSaving
 
 ## 以后加一个设置要改哪几处
 
-1. 在 `LyricsXPackage/Sources/LyricsXSettings/Settings+Branches.swift` 对应的分支里加字段，带 `@Default(…)`。
+1. 在 `LyricsXPackage/Sources/LyricsSettings/Settings+Branches.swift` 对应的分支里加字段，带 `@Default(…)`。
    分支是 struct：嵌套写入就是对分支属性的写入，store 的观察与 `didSet` 都能看到。不要把分支改成 class。
 2. 新加一个**分支**的话还要改：`Settings` 上带 `didSet { notifyChangeRelay() }` 的属性、`accessPersistedValues()`
    （漏了的分支照样编码，但只改它时永远不触发保存）、`SettingsSnapshot` 的字段与初始化、`SettingsAccess.apply(_:)`。
 3. 不要在 `Global.swift` 声明 GenericID 键，也不要往 `UserDefaults.plist` 或 `registerUserDefaults()` 里加默认值；
-   `movedKeysAreDeclaredOnlyInLyricsXSettings` 与 `registeredDefaultsCoverOnlyKeptKeys` 只管迁走的键，新键得靠自觉。
-4. 要在设置窗口里改它，两种样式的页面都要加控件（`bothStylesShowTheSameSettings` 会提醒）、把判断规则写进 `LyricsXSettings` 并测试、
+   `movedKeysAreDeclaredOnlyInLyricsSettings` 与 `registeredDefaultsCoverOnlyKeptKeys` 只管迁走的键，新键得靠自觉。
+4. 要在设置窗口里改它，两种样式的页面都要加控件（`bothStylesShowTheSameSettings` 会提醒）、把判断规则写进 `LyricsSettings` 并测试、
    文案加进 `Localizable.xcstrings`，见[设置窗口](SettingsWindow.md)「怎么写一页」。`LegacySettingsKey.all` 只列从 `UserDefaults` 迁来的键，新字段不加。
 5. 测试里有几处按「迁走的 66 个」写死：`theLegacyKeyTableCoversEveryFieldOnce` 数字段总数，`eachLegacyKeyIsTheOneGlobalSwiftDeclared`
    在冻结的旧声明清单里找每个字段，`everyRegisteredKeyHasAFieldDefault` 数默认值表。新字段不属于迁移：把它的 `branch.field`
@@ -147,14 +147,14 @@ UIFoundation 从 0.54.0 起，读不出时会暂停保存、直到 `resumeSaving
 
 ## 验证
 
-- `LyricsXSettingsTests`（`LyricsXPackage/Tests/LyricsXSettingsTests/`，无界面，不到 1 秒）：
+- `LyricsSettingsTests`（`LyricsXPackage/Tests/LyricsSettingsTests/`，无界面，不到 1 秒）：
   - 默认值：每个字段的默认值等于迁移前 `UserDefaults` 给 app 的值。对照的是冻结的
     `Fixtures/RegisteredDefaultsBeforeSettingsMigration.plist`（分支切出时的 `UserDefaults.plist`）加上测试里抄下的代码注册规则，
     不随现在的 plist 变。
   - 旧键表：每个字段恰有一个旧键，键名与冻结清单 `KeyDeclarationsBeforeSettingsMigration.swift`（分支切出时 `Global.swift` 的声明）一致。
   - 迁移、读不出时的改名、快照与 publisher、解码不碰 live 快照、迁走的键不再在 app 里声明或注册。
   - 设置窗口页面背后的规则、设置文案的本地化、旧窗口不再回来、状态菜单与显示层的订阅，见[设置窗口](SettingsWindow.md)「验证」。
-  - 命令：`cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsXSettingsTests`。
+  - 命令：`cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsSettingsTests`。
 - **真实数据探针**：拿一台真机的 defaults 域跑一遍迁移，逐键比对迁移前后（`realDefaultsMigrationProbe`）；再照启动时的做法
   经 `SettingsAccess.load` 载入一个临时的 `Settings.json`，在模型、快照和写出的文件里各比一遍（`realDefaultsLoadProbe`）：
 
@@ -162,7 +162,7 @@ UIFoundation 从 0.54.0 起，读不出时会暂停保存、直到 `resumeSaving
   defaults export dev.JH.LyricsX /tmp/settings-domain.plist   # Release 用 com.JH.LyricsX
   cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 \
       LYRICSX_SETTINGS_MIGRATION_DOMAIN=/tmp/settings-domain.plist \
-      swift test --filter "LyricsXSettingsTests.realDefaults"
+      swift test --filter "LyricsSettingsTests.realDefaults"
   ```
 
   不设环境变量时探针自己跳过。有不一致的键会逐条列出。

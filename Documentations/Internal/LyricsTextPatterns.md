@@ -144,7 +144,7 @@ LYRICSKIT_LYRICS_LIBRARY_DIRECTORY=/path/to/lyrics swift test --filter "OnTheLyr
   以及 `Documentations/README.md` 术语索引里的「正则引擎」。`Tests/.../Support/LegacyLyricsPatterns.swift`
   不删。
 - 清理提高最低系统后多余的兼容代码：22 处恒为真的 `#available` / `@available`，`PreferenceViewController.swift` 为 macOS 12
-  自带的 `flask` 符号，`AppleMusicLyricsPanel/Polyfill.swift`。
+  自带的 `flask` 符号，`LyricsAppleMusicUI/Polyfill.swift`。
 - 修上面三处怪癖，各自另开提案，同时改特征测试。
 - `LyricsService` 里还有一份 `timeTagRegex` / `resolveTimeTag` / `id3TagRegex` 和 KRC、QRC、网易云、酷狗、QQ 音乐
   的行内标签正则，仍用 `ddddxxx/Regex`。

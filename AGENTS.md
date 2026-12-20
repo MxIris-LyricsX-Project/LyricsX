@@ -28,7 +28,7 @@ swift-xcode-build build --project LyricsX.xcodeproj --scheme LyricsX --configura
 xcodebuild -project LyricsX.xcodeproj -scheme LyricsX -configuration Release archive
 ```
 
-There are no automated tests configured in the Xcode scheme. The `LyricsXPackage` has an empty test target `LyricsXFoundationTests`.
+There are no automated tests configured in the Xcode scheme. Automated tests live in `LyricsXPackage` (`LyricsFoundationTests`, `LyricsSettingsTests`, `LyricsWidgetSharedTests`, `LyricsAppleMusicUITests`, `MenuBarLyricsTests`); see `CLAUDE.md` for filter commands.
 
 ## Linting & Formatting
 
@@ -58,7 +58,10 @@ Hybrid Xcode project + Swift Package Manager. The Xcode project (`LyricsX.xcodep
 
 - **LyricsKit** (`MxIris-LyricsX-Project/LyricsKit`, branch: main) — lyrics search/parsing engine
 - **MusicPlayer** (`MxIris-LyricsX-Project/MusicPlayer`, branch: master) — music player abstraction layer
-- **LyricsXFoundation** (local package in `LyricsXPackage/`) — thin re-export wrapper: `@_exported import LyricsKit`
+- **LyricsFoundation** (local package product in `LyricsXPackage/`) — facade target re-exporting `LyricsPolicies`, `LyricsTranslation`, `LyricsUI`, `LyricsKit`, and `FoundationToolbox`
+- **LyricsAppleMusicUI** (local package product in `LyricsXPackage/`) — Apple Music-style lyrics panel engine and Metal backdrop
+- **LyricsWidgetShared** (local package product in `LyricsXPackage/`) — shared data models and layout/reload policies for the desktop widget
+- **LyricsSettings** (local package product in `LyricsXPackage/`) — `PersistentSettings`-backed preferences store, snapshot reader, migration, and settings page policies
 
 ### App Internal Structure (`LyricsX/`)
 

@@ -43,7 +43,7 @@ To run the pure policy tests, use:
 
 ```sh
 cd LyricsXPackage
-swift test --filter LyricsXFoundationTests
+swift test --filter LyricsFoundationTests
 ```
 
 The suite includes probes that run System Translation against the real Translation framework. Which of them run depends on the languages the Mac has downloaded: each covers one state, such as Japanese to Simplified Chinese being downloaded or not, and skips itself in any other.

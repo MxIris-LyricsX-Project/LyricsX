@@ -130,7 +130,7 @@ bitmap context，色彩空间就是窗口的；其余几次画进 display list�
 与 Auto Layout 重排（占采样墙钟 26.8%）。此外 `NSStatusItem.variableLength` 会把状态栏宽度约束优先级从 `750` 降至 `501`，
 而 `didActivateApplicationNotification` 每次切 App 都会重调 `layoutSubtreeIfNeeded()` 并重设 `button.frame`。
 
-现在 `MenuBarLyricsController` 改用 `LyricsXFoundation` 中的手算容器 `MenuBarLyricsContentView`：
+现在 `MenuBarLyricsController` 改用 `LyricsUI` 中的手算容器 `MenuBarLyricsContentView`：
 
 - 不使用 `HStackView` 或 SnapKit/Auto Layout 约束，在 `layout()` 中直接将歌词（183 × 24）和三个播放按钮（各 24 × 24，
   间隔 6 pt / 4 pt）按 `bounds.height` 垂直居中摆好（兼容 22 pt 外部屏与 37 pt 刘海屏）。
@@ -217,7 +217,7 @@ ad-hoc 签名，再用 `open -n -W` 启动；宿主把测量结果写成 JSON �
   取色器写回的若仍是强调色就不存，否则颜色面板一开就会把动态的强调色固定成当时的颜色（`MenuBarKaraokeProgressPolicy`
   决定这一行哪些控件可用，见[设置窗口](SettingsWindow.md)）。
 
-- **进度怎么算**：`LyricsXFoundation` 的 `KaraokeLineTiming` 从行的 `attachments.timetag` 算出某一时刻已唱了几个字符：
+- **进度怎么算**：`LyricsPolicies` 的 `KaraokeLineTiming` 从行的 `attachments.timetag` 算出某一时刻已唱了几个字符：
   一个标签表示那个字符从这一刻开始唱，两个标签之间按时间线性增长，第一个之前、最后一个之后保持不动；
   行有时长时在行末补一个「全部唱完」的关键帧。这和桌面歌词的进度动画读标签的方式一致。
 - **怎么画**：在原有的按外观缓存的位图之外，再按外观缓存一张强调色版本，由 cell 的副本画出、只换了文字色。
@@ -253,11 +253,11 @@ ad-hoc 签名，再用 `open -n -W` 启动；宿主把测量结果写成 JSON �
 
 ```
 LyricsXPackage/
-├── Sources/LyricsXFoundation/MenuBarMarqueeLabel.swift      # 正式实现：滚动、位图缓存、纯 CALayer 5 层渲染
-├── Sources/LyricsXFoundation/MenuBarMarqueeLabelCell.swift  # 它的 cell，复刻 MarqueeLabel 文字框的全部配置
-├── Sources/LyricsXFoundation/MenuBarLyricsContentView.swift # 状态栏手算布局容器：移除隐藏按钮、点击穿透
-├── Sources/LyricsXFoundation/KaraokeLineTiming.swift        # 卡拉OK进度：从逐字时间标签算已唱的字符数
-├── Tests/LyricsXFoundationTests/
+├── Sources/LyricsUI/MenuBarMarqueeLabel.swift             # 正式实现：滚动、位图缓存、纯 CALayer 5 层渲染
+├── Sources/LyricsUI/MenuBarMarqueeLabelCell.swift         # 它的 cell，复刻 MarqueeLabel 文字框的全部配置
+├── Sources/LyricsUI/MenuBarLyricsContentView.swift        # 状态栏手算布局容器：移除隐藏按钮、点击穿透
+├── Sources/LyricsPolicies/KaraokeLineTiming.swift         # 卡拉OK进度：从逐字时间标签算已唱的字符数
+├── Tests/LyricsFoundationTests/
 │   ├── MenuBarMarqueeLabelLayerTests.swift                  # 无头单测：wantsUpdateLayer、零逐帧重绘、低频同步
 │   └── MenuBarLyricsContentViewTests.swift                  # 无头单测：固定宽度、隐藏按钮移出视图树、居中与点击穿透
 ├── Tests/StatusItemProbeSupport/                            # 探针与宿主共用
@@ -282,7 +282,7 @@ LyricsXPackage/
 App 端：`MenuBarLyricsController` 按系统版本选视图（唯一一处 `#available`），经私有协议 `MenuBarLyricsMarquee`
 转发文字、卡拉OK时间、播放状态和帧率偏好；`Global.swift` 声明隐藏偏好 `menuBarLyricsScrollFramesPerSecond`；暂停开关 `menuBar.menuBarHidesLyricsWhenPaused`
 和卡拉OK开关 `menuBar.menuBarKaraokeProgressEnabled` 在 `Settings` 里。显示哪一行由
-`LyricsXFoundation` 里的 `MenuBarLyricsLinePolicy` 决定，测试是 `LyricsXFoundationTests` 里的
+`LyricsPolicies` 里的 `MenuBarLyricsLinePolicy` 决定，测试是 `LyricsFoundationTests` 里的
 `MenuBarLyricsLinePolicyTests.swift`。
 
 ## 核心数据流

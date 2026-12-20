@@ -203,13 +203,13 @@ After:
    - 验收：`queued-build swift-xcode-build build --workspace ../MxIris-LyricsX-Project.xcworkspace --scheme LyricsX --configuration Debug --derived-data-path ...` 退出码 0；核对构建产物含 `LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib`（或对应 bundle 内 `.metallib`）；`rg` 检查源码与工程文件无旧模块名残留；重跑 `LyricsSettingsTests` 退出码 0。
    - 证据：`swift-xcode-build build --workspace ../MxIris-LyricsX-Project.xcworkspace --scheme LyricsX --configuration Debug` 退出码 0（1m32s，`-DAppleInternal` 30 处）；`LyricsX-Debug.app/Contents/Resources/LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib` 存在；`rg` 核对源码与 `project.pbxproj` 零残留；`LyricsSettingsTests` 退出码 0（191 passed）。
 
-4. **同步项目文档与构建/测试指令** —— 改动地图第 11 行
+4. **✅ 同步项目文档与构建/测试指令** —— 改动地图第 11 行
    - 依赖：步骤 3
    - 行为：
      - `CLAUDE.md`、`AGENTS.md`、实现说明、术语表、文档索引与 CI 注释全部同步到新模块名、路径与测试命令。
      - 历史提案与保留的日志 subsystem / 类型名 / 启动参数保持不变。
    - 验收：`rg 'LyricsXFoundation|AppleMusicLyricsPanel|LyricsXWidgetShared|LyricsXSettings' CLAUDE.md AGENTS.md Documentations/Internal Documentations/LyricsTranslation.md Documentations/Glossary.md .github/workflows/release.yml` 仅命中明确保留项（日志 subsystem、启动参数、`LyricsXSettingsWindowController` 等）；重跑 `LyricsSettingsTests` 退出码 0。
-   - 证据：（实现时填写）
+   - 证据：`rg` 核对上述文档与 `.github/workflows/release.yml` 仅命中 `LyricsXSettingsWindowController`、`-LyricsXSettingsWindowStyle`、`com.JH.LyricsX.AppleMusicLyricsPanel.{Lyrics,Backdrop}` 及 `AppleMusicLyricsAnimation.md:920` 历史报错原文；`LyricsSettingsTests` 退出码 0（191 passed）。
 
 C1. **检查点：端到端完整构建、全量测试与实机启动核验** —— 依赖：步骤 1、2、3、4
    - 验收：经 workspace 完成 Debug 构建（退出码 0）；全量通过 `LyricsFoundationTests`、`LyricsSettingsTests`、`LyricsWidgetSharedTests`（`--no-parallel`）、`LyricsAppleMusicUITests` 关键无头与 Metal 套件、`MenuBarLyricsTests`（`StatusItemTextParityProbes|StatusItemKaraokeProbes|StatusMenuTitleAlignmentProbes|StatusItemFixedLengthProbes|ToolbarSearchFieldProbes`）；在后台启动编出的 `LyricsX-Debug.app`，检查进程存活与系统日志无 `Unknown class` 或着色器加载失败；需交互打开的面板与菜单视觉效果列为「要你看」。
