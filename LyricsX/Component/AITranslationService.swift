@@ -1,5 +1,6 @@
 import Foundation
 import LocalAuthentication
+import LyricsAppCore
 import LyricsFoundation
 import Security
 

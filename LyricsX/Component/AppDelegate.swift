@@ -1,13 +1,14 @@
 import AppKit
 import LyricsAppleMusicUI
+import LyricsAppCore
 import Combine
-import GenericID
 import KeyboardShortcuts
 import LyricsFoundation
 import LyricsSettings
 import LyricsUtilities
 import MusicKit
 import MusicPlayer
+import OpenCC
 import Sparkle
 import Semver
 import FoundationToolbox
@@ -105,6 +106,26 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
     lazy var settingsWindowController = LyricsXSettingsWindowController(style: settingsWindowStyleAtLaunch())
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
+        #if DEBUG
+        let runtimeConfiguration = LyricsAppConfiguration.development
+        #else
+        let runtimeConfiguration = LyricsAppConfiguration.production
+        #endif
+        LyricsAppRuntime.configure(
+            configuration: runtimeConfiguration,
+            environment: LyricsAppEnvironment(
+                convertChineseText: { ChineseConverter.shared?.convert($0) ?? $0 },
+                terminateApplication: {
+                    if Thread.isMainThread {
+                        NSApplication.shared.terminate(nil)
+                    } else {
+                        DispatchQueue.main.async {
+                            NSApplication.shared.terminate(nil)
+                        }
+                    }
+                }
+            )
+        )
         UserDefaultsMigrator.shared.migrateFromSandboxIfNeeded()
         // Both migrations read raw persisted values, so they have to run before
         // `register(defaults:)` puts fallbacks in front of them.

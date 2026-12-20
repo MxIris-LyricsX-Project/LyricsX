@@ -1,6 +1,6 @@
 import Foundation
-import GenericID
 import LocalAuthentication
+import LyricsAppCore
 import LyricsFoundation
 import Security
 

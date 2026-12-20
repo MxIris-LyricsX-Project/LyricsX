@@ -1,5 +1,6 @@
 import Foundation
 import os
+import LyricsAppCore
 import LyricsFoundation
 
 /// One-shot migration of UserDefaults from the sandbox container into the

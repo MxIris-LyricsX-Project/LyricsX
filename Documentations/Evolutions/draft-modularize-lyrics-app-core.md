@@ -362,14 +362,14 @@ public final class LyricsPlaybackCoordinator: NSObject {
    - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift build --target LyricsUtilities --scratch-path /Volumes/DerivedData/Agents.noindex/antigravity/SwiftPM/LyricsX` 退出码 0；`queued-build swift-xcode-build build --workspace ../MxIris-LyricsX-Project.xcworkspace --scheme LyricsX --configuration Debug --derived-data-path /Volumes/DerivedData/Agents.noindex/antigravity/DerivedData/LyricsX` 退出码 0。
    - 证据：`swift build --target LyricsUtilities` 退出码 0（27.29s）；workspace Debug 增量复验退出码 0，零新增警告（顺手删除无调用方的 `MusicPlayers.SystemMedia: Then` 消除 retroactive 警告）。
 
-2. **新建 `LyricsAppCore` 底座、壳配置/环境注入与领域扩展，切断 `Utility ↔ Component` 环** —— 改动地图第 1、3、4、5、10 行
+2. **✅ 新建 `LyricsAppCore` 底座、壳配置/环境注入与领域扩展，切断 `Utility ↔ Component` 环** —— 改动地图第 1、3、4、5、10 行
    - 依赖：步骤 1
    - 行为：
      - `LyricsAppConfiguration`、`LyricsAppEnvironment`、`LyricsAppRuntime` 与 `SelectedPlayer`、运行时 `DefaultsKeys`、歌词优先级/持久化/过滤/元数据扩展迁入 `LyricsAppCore`。
      - `LyricsX.xcodeproj` 移除重复的 `GenericID` 远端包引用，改由 `LyricsAppCore` 承载。
      - `Lyrics.filtrate()` 移除对第三方 `Regex` 的依赖，改用系统 `NSRegularExpression`；`LyricsX/Utility/` 不再反向引用任何 `Component/` 类型。
    - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift build --target LyricsAppCore --scratch-path ...` 退出码 0；`rg 'PlaybackRouteLyricsOffsetController|LyricsMetadata' LyricsX/Utility` 无命中；workspace Debug 构建退出码 0。
-   - 证据：
+   - 证据：`swift build --target LyricsAppCore` 退出码 0（17.24s）；`rg 'PlaybackRouteLyricsOffsetController|LyricsMetadata' LyricsX/Utility` 零命中；workspace Debug 构建退出码 0（36.0s，零新增警告）。
 
 3. **迁入 8 个独立无界面运行时服务至 `LyricsAppCore/Services/`** —— 改动地图第 6 行
    - 依赖：步骤 2

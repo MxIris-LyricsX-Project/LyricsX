@@ -3,6 +3,7 @@ import Combine
 import Regex
 import OpenCC
 import MusicPlayer
+import LyricsAppCore
 import LyricsFoundation
 import LyricsSettings
 import LyricsUtilities

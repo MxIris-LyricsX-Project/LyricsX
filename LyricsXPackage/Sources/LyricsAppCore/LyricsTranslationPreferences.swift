@@ -5,11 +5,11 @@ import LyricsSettings
 /// Whether this Mac can run system translation: the Translation framework's
 /// session for contexts without UI, `init(installedSource:target:)`, is public
 /// from macOS 26.
-var isSystemLyricsTranslationAvailable: Bool {
+public var isSystemLyricsTranslationAvailable: Bool {
     LyricsTranslationSettingsPolicy.isSystemTranslationAvailableOnThisSystem
 }
 
-extension Settings.Translation {
+public extension Settings.Translation {
     /// The engine that translates lyrics. An engine never chosen is off: the
     /// settings migration already turned the AI switch it replaced into an
     /// engine.

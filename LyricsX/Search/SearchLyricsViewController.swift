@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import LyricsAppCore
 import LyricsFoundation
 import LyricsSettings
 import LyricsUtilities

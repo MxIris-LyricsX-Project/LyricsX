@@ -1,7 +1,9 @@
 import Combine
 import CoreAudio
 import Foundation
+import LyricsAppCore
 import LyricsFoundation
+import LyricsSettings
 import LyricsUtilities
 import MusicPlayer
 
@@ -142,5 +144,19 @@ final class PlaybackRouteLyricsOffsetController {
         if didChange {
             currentRouteOffsetDidChange.send()
         }
+    }
+}
+
+extension Lyrics {
+    /// The lyrics' own offset, plus the global one, plus the one set for the
+    /// player and output device playing now — all in milliseconds, a
+    /// positive offset showing the lyrics earlier.
+    var adjustedOffset: Int {
+        @Dependency(\.settingsSnapshot) var settingsSnapshot
+        return offset + settingsSnapshot.current.general.globalLyricsOffset + PlaybackRouteLyricsOffsetController.shared.currentRouteOffset
+    }
+
+    var adjustedTimeDelay: TimeInterval {
+        TimeInterval(adjustedOffset) / 1000
     }
 }

@@ -15,7 +15,7 @@ extension NSCountedSet {
     }
 }
 
-extension Lyrics {
+public extension Lyrics {
     func recognizeLanguage() {
         var lyricsContent = ""
         var translationContent = ""

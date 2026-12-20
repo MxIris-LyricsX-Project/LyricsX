@@ -76,8 +76,16 @@ let package = Package(
             name: "LyricsUtilities",
             targets: ["LyricsUtilities"]
         ),
+        .library(
+            name: "LyricsAppCore",
+            targets: ["LyricsAppCore"]
+        ),
     ],
     dependencies: [
+        .package(
+            url: "https://github.com/MxIris-LyricsX-Project/GenericID",
+            from: "1.8.0"
+        ),
         .package(
             url: "https://github.com/MxIris-Library-Forks/SwiftCF",
             from: "0.2.2"
@@ -145,6 +153,22 @@ let package = Package(
             dependencies: [
                 "LyricsPolicies",
                 .product(name: "SwiftCF", package: "SwiftCF"),
+            ],
+            swiftSettings: [
+                .swiftLanguageMode(.v5),
+            ]
+        ),
+        .target(
+            name: "LyricsAppCore",
+            dependencies: [
+                "LyricsUtilities",
+                "LyricsFoundation",
+                "LyricsSettings",
+                "LyricsWidgetShared",
+                .product(name: "MusicPlayer", package: "MusicPlayer"),
+                .product(name: "GenericID", package: "GenericID"),
+                .product(name: "Dependencies", package: "swift-dependencies"),
+                .product(name: "OSToolbox", package: "FrameworkToolbox"),
             ],
             swiftSettings: [
                 .swiftLanguageMode(.v5),

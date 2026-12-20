@@ -1,4 +1,5 @@
 import AppKit
+import LyricsAppCore
 
 protocol DragNDropDelegate: AnyObject {
     func dragFinished(content: String, filePath: String?)

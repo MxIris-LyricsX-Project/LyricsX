@@ -1,6 +1,6 @@
 import AppKit
 import Combine
-import GenericID
+import LyricsAppCore
 import LyricsFoundation
 import LyricsSettings
 import LyricsUtilities
