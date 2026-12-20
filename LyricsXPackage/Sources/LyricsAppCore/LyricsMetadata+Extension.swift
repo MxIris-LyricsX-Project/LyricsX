@@ -2,7 +2,7 @@ import Foundation
 import LyricsFoundation
 import LyricsSettings
 
-extension Lyrics.Metadata.Key {
+public extension Lyrics.Metadata.Key {
     static var localURL = Lyrics.Metadata.Key("localURL")
     static var title = Lyrics.Metadata.Key("title")
     static var artist = Lyrics.Metadata.Key("artist")
@@ -10,7 +10,7 @@ extension Lyrics.Metadata.Key {
     static var language = Lyrics.Metadata.Key("language")
 }
 
-extension Lyrics.Metadata {
+public extension Lyrics.Metadata {
     var localURL: URL? {
         get { return data[.localURL] as? URL }
         set { data[.localURL] = newValue }
@@ -44,7 +44,7 @@ extension Lyrics.Metadata {
     }
 }
 
-extension Lyrics {
+public extension Lyrics {
     /// Which translation language to show when the user has not named one, or
     /// nil when the file carries none.
     var displayTranslationLanguage: String? {

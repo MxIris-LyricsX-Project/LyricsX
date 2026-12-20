@@ -1,5 +1,6 @@
 import Foundation
 import LyricsFoundation
+import LyricsUtilities
 
 extension NSCountedSet {
     fileprivate var mostFrequentElement: Any? {
@@ -14,7 +15,7 @@ extension NSCountedSet {
     }
 }
 
-extension Lyrics {
+public extension Lyrics {
     func recognizeLanguage() {
         var lyricsContent = ""
         var translationContent = ""

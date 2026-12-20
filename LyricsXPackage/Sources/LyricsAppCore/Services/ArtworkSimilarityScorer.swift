@@ -10,7 +10,7 @@ import LyricsFoundation
 // reference, the downloads and the per-URL cache.
 
 /// What comparing an image against the playing track's artwork established.
-enum ArtworkComparisonOutcome {
+public enum ArtworkComparisonOutcome: Sendable {
     /// The playing track published no artwork, so there is nothing to compare
     /// against — not a rejection.
     case noReference
@@ -18,8 +18,8 @@ enum ArtworkComparisonOutcome {
     case mismatch
 }
 
-actor ArtworkSimilarityScorer {
-    static let shared = ArtworkSimilarityScorer()
+public actor ArtworkSimilarityScorer {
+    public static let shared = ArtworkSimilarityScorer()
 
     /// The playing track's cover fingerprint, worked out in the background
     /// (`ArtworkFingerprint.computed(from:)`). Kept as the task rather than
@@ -45,13 +45,13 @@ actor ArtworkSimilarityScorer {
 
     /// Bonus added to a candidate's quality when its artwork matches the
     /// currently playing track.
-    static let matchBonus = 0.15
+    public static let matchBonus = 0.15
 
-    private init() {}
+    public init() {}
 
     // MARK: - Now-Playing side
 
-    func updateNowPlaying(image: NSImage?, trackId: String?) {
+    public func updateNowPlaying(image: NSImage?, trackId: String?) {
         if trackId == nil {
             currentFingerprint = nil
             currentTrackId = nil
@@ -69,7 +69,7 @@ actor ArtworkSimilarityScorer {
     /// first look at a track comes back empty while the raw AppleEvent bytes are
     /// there for the asking — see `MusicTrack.resolvedArtwork`. Without this the
     /// artwork-bearing players would fall through to the weaker metadata check.
-    func supplyNowPlayingIfMissing(image: NSImage, trackIdentifier: String) async {
+    public func supplyNowPlayingIfMissing(image: NSImage, trackIdentifier: String) async {
         guard trackIdentifier == currentTrackId else { return }
         if await currentFingerprint?.value != nil {
             return
@@ -85,7 +85,7 @@ actor ArtworkSimilarityScorer {
     /// `noReference` is its own answer rather than a `false`: the caller has to
     /// tell "this is a different cover" (reject it) apart from "there is nothing
     /// to compare against" (fall back to comparing metadata).
-    func evaluate(image: NSImage) async -> ArtworkComparisonOutcome {
+    public func evaluate(image: NSImage) async -> ArtworkComparisonOutcome {
         // Read before the reference is awaited: the caller's image stays here.
         let candidateImage = Self.cgImage(of: image)
         guard let target = await currentFingerprint?.value else {
@@ -101,7 +101,7 @@ actor ArtworkSimilarityScorer {
 
     // MARK: - Candidate-side scoring
 
-    func matches(artworkURL: URL) async -> Bool {
+    public func matches(artworkURL: URL) async -> Bool {
         guard let target = await currentFingerprint?.value else {
             NSLog("[ArtworkMatch] skip url=%@ reason=no-now-playing-fingerprint", artworkURL.absoluteString)
             return false

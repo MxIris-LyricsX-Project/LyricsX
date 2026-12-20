@@ -1,6 +1,6 @@
 import Foundation
 
-extension Comparable {
+public extension Comparable {
     func clamped(to limit: ClosedRange<Self>) -> Self {
         return min(max(self, limit.lowerBound), limit.upperBound)
     }
@@ -14,7 +14,7 @@ extension Comparable {
     }
 }
 
-extension Strideable {
+public extension Strideable {
     func clamped(to limit: Range<Self>) -> Self {
         guard !limit.isEmpty else {
             preconditionFailure("Range cannot be empty")
@@ -31,25 +31,25 @@ extension Strideable {
 
 // MARK: - Range
 
-extension NSString {
+public extension NSString {
     var fullRange: NSRange {
         return NSRange(location: 0, length: length)
     }
 }
 
-extension String {
+public extension String {
     var fullRange: NSRange {
         return NSRange(location: 0, length: utf16.count)
     }
 }
 
-extension NSAttributedString {
+public extension NSAttributedString {
     var fullRange: NSRange {
         return NSRange(location: 0, length: length)
     }
 }
 
-extension CharacterSet {
+public extension CharacterSet {
     static let hiragana = CharacterSet(charactersIn: "\u{3040}" ..< "\u{30a0}")
     static let katakana = CharacterSet(charactersIn: "\u{30a0}" ..< "\u{3100}")
     static let kana = CharacterSet(charactersIn: "\u{3040}" ..< "\u{3100}")

@@ -1,13 +1,13 @@
 # Draft - 拆出 LyricsUtilities 与 LyricsAppCore，分解 AppController 并收口核心依赖
 
-- **状态**: Accepted
+- **状态**: In Progress
 - **作者**: JH
 - **创建日期**: 2026-12-20
-- **最后更新**: 2026-12-20
+- **最后更新**: 2026-12-21
 - **所属愿景**: [LyricsX 应用模块化](../Visions/AppModularization.md)
 - **关联提案**: [draft-split-lyricsx-foundation](draft-split-lyricsx-foundation.md)
 - **实现分支 / PR**: `feature/modularize-lyrics-app-core`
-- **配套文档**: 待定
+- **配套文档**: 随本次同步既有实现说明、术语表与项目指令文档
 - **网页版**: [draft-modularize-lyrics-app-core.html](draft-modularize-lyrics-app-core.html)
 
 ## 摘要
@@ -83,7 +83,7 @@
 - **不改动图片资源或本地化文案表**：`Assets.xcassets`（含 14 处 `#imageLiteral`）与 `Localizable.xcstrings` 维持原位，图片随第 2–4 期界面模块迁入 SPM 资源。
 - **不把 `SwiftyOpenCC`、`Sparkle`、`HelperLoginItem` 或 `WidgetPlaybackIntents.swift` 迁入本地包**：理由见愿景《[LyricsX 应用模块化](../Visions/AppModularization.md)》「不在此愿景内」。
 - **不将新模块升至 Swift 6 严格并发模式**：`LyricsUtilities` 与 `LyricsAppCore` 显式使用 `.swiftLanguageMode(.v5)`，聚焦结构拆解，不叠加并发模式改造风险。
-- **不更改持久化格式、键名、文件路径或日志 subsystem**：`Settings.json`、`UserDefaults` 键名、Keychain service（`<bundleID>.ai-translation` / `<bundleID>.source-token`）、高清封面缓存目录（`HighResolutionArtwork-2`）和 `com.JH.LyricsX.AppController` 日志 subsystem 均保持不变。
+- **不更改持久化格式、键名、文件路径或日志 subsystem**：`Settings.json`、`UserDefaults` 键名、Keychain service（`<bundleID>.ai-lyrics-translation` / `<bundleID>.lyrics-source-tokens`）、高清封面缓存目录（`HighResolutionArtwork-2`）和 `com.JH.LyricsX.AppController` 日志 subsystem 均保持不变。
 
 ## 改动地图
 
@@ -147,7 +147,7 @@ After (Phase 1):
     ├──> LyricsLineSynchronizer (DispatchQueue.lyricsDisplay)
     │       └── schedules currentLineIndex updates (pause preservation + repeat-one wrap)
     │
-    ├──> LyricsProviderCoordinator (@MainActor, @Dependency(\.lyricsProviders))
+    ├──> LyricsProviderCoordinator (reloadProviders() @MainActor, @Dependency(\.lyricsProviders))
     │       └── builds LyricsProviders.Group + Apple Music token check (@Published appleMusicTokenCheck)
     │
     ├──> LyricsLibraryRepository (lyricsDisplay + musicScriptingQueue)
@@ -225,12 +225,14 @@ After (Phase 1):
 
 ```swift
 public struct LyricsAppConfiguration: Sendable, Equatable {
+    public let bundleIdentifier: String
     public let groupIdentifier: String
     public let sharedSuiteName: String
     public let helperIdentifier: String
     public let errorDomain: String
 
     public static let development = LyricsAppConfiguration(
+        bundleIdentifier: "dev.JH.LyricsX",
         groupIdentifier: "D5Q73692VW.group.dev.JH.LyricsX",
         sharedSuiteName: "dev.JH.LyricsX.shared",
         helperIdentifier: "dev.JH.LyricsXHelper",
@@ -238,6 +240,7 @@ public struct LyricsAppConfiguration: Sendable, Equatable {
     )
 
     public static let production = LyricsAppConfiguration(
+        bundleIdentifier: "com.JH.LyricsX",
         groupIdentifier: "D5Q73692VW.group.com.JH.LyricsX",
         sharedSuiteName: "com.JH.LyricsX.shared",
         helperIdentifier: "com.JH.LyricsXHelper",
@@ -343,7 +346,7 @@ public final class LyricsPlaybackCoordinator: NSObject {
 
 ### 数据与配置兼容
 
-- `Settings.json`、所有 `UserDefaults` 键名（含 `sharedDefaults` 的 Helper 同步键）、App Group 小组件容器（`D5Q73692VW.group.{dev,com}.JH.LyricsX`）、Keychain service 名称（`<bundleID>.ai-translation` / `<bundleID>.source-token`）与高清封面缓存路径均完全不变。
+- `Settings.json`、所有 `UserDefaults` 键名（含 `sharedDefaults` 的 Helper 同步键）、App Group 小组件容器（`D5Q73692VW.group.{dev,com}.JH.LyricsX`）、Keychain service 名称（`<bundleID>.ai-lyrics-translation` / `<bundleID>.lyrics-source-tokens`）与高清封面缓存路径均完全不变。
 - `LyricsAppConfiguration` 由 `AppDelegate` 按主 App target 的 `#if DEBUG` 显式注入 `.development` 或 `.production`，消除 SwiftPM target 自行判断编译宏带来的错配风险。
 
 ### 发布
@@ -353,70 +356,79 @@ public final class LyricsPlaybackCoordinator: NSObject {
 
 ## 落地步骤
 
-1. **新建 `LyricsUtilities` 模块，迁移纯工具与清理主工程孤立依赖** —— 改动地图第 1、2、3、10 行
+1. **✅ 新建 `LyricsUtilities` 模块，迁移纯工具与清理主工程孤立依赖** —— 改动地图第 1、2、3、10 行
    - 依赖：无
    - 行为：
      - `LyricsUtilities` 仅依赖 `LyricsPolicies` 与 `SwiftCF` 即可独立编译通过，不包含任何业务状态或 `UserDefaults` 引用。
      - `LyricsX.xcodeproj` 链接 `LyricsUtilities`，移除重复的 `SwiftCF` 远端包引用与孤立 `MarqueeLabel` 条目（`E983FA20`）。
      - 原 `LyricsX/Utility/` 下的队列、Combine 扩展、基础值扩展、观察辅助与 `CFExtension` 全部由 `LyricsUtilities` 提供。
    - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift build --target LyricsUtilities --scratch-path /Volumes/DerivedData/Agents.noindex/antigravity/SwiftPM/LyricsX` 退出码 0；`queued-build swift-xcode-build build --workspace ../MxIris-LyricsX-Project.xcworkspace --scheme LyricsX --configuration Debug --derived-data-path /Volumes/DerivedData/Agents.noindex/antigravity/DerivedData/LyricsX` 退出码 0。
-   - 证据：
+   - 证据：`swift build --target LyricsUtilities` 退出码 0（27.29s）；workspace Debug 增量复验退出码 0，零新增警告（顺手删除无调用方的 `MusicPlayers.SystemMedia: Then` 消除 retroactive 警告）。
 
-2. **新建 `LyricsAppCore` 底座、壳配置/环境注入与领域扩展，切断 `Utility ↔ Component` 环** —— 改动地图第 1、3、4、5、10 行
+2. **✅ 新建 `LyricsAppCore` 底座、壳配置/环境注入与领域扩展，切断 `Utility ↔ Component` 环** —— 改动地图第 1、3、4、5、10 行
    - 依赖：步骤 1
    - 行为：
      - `LyricsAppConfiguration`、`LyricsAppEnvironment`、`LyricsAppRuntime` 与 `SelectedPlayer`、运行时 `DefaultsKeys`、歌词优先级/持久化/过滤/元数据扩展迁入 `LyricsAppCore`。
      - `LyricsX.xcodeproj` 移除重复的 `GenericID` 远端包引用，改由 `LyricsAppCore` 承载。
      - `Lyrics.filtrate()` 移除对第三方 `Regex` 的依赖，改用系统 `NSRegularExpression`；`LyricsX/Utility/` 不再反向引用任何 `Component/` 类型。
    - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift build --target LyricsAppCore --scratch-path ...` 退出码 0；`rg 'PlaybackRouteLyricsOffsetController|LyricsMetadata' LyricsX/Utility` 无命中；workspace Debug 构建退出码 0。
-   - 证据：
+   - 证据：`swift build --target LyricsAppCore` 退出码 0（17.24s）；`rg 'PlaybackRouteLyricsOffsetController|LyricsMetadata' LyricsX/Utility` 零命中；workspace Debug 构建退出码 0（36.0s，零新增警告）。
 
-3. **迁入 8 个独立无界面运行时服务至 `LyricsAppCore/Services/`** —— 改动地图第 6 行
+3. **✅ 迁入 8 个独立无界面运行时服务至 `LyricsAppCore/Services/`** —— 改动地图第 6 行
    - 依赖：步骤 2
    - 行为：
      - `PlaybackRouteLyricsOffsetController`、`LyricsSourceTokenStore`、`AITranslationService`、`HighResolutionArtworkService`、`ArtworkSimilarityScorer`、`UserDefaultsMigrator`、`StaleWidgetExtensionTerminator`、`WidgetReloadCoordinator` 全部迁入 `LyricsAppCore/Services/`。
      - 各服务通过 `LyricsAppConfiguration` 读取标识符或默认套件，并保留默认构造以兼容过渡期调用点。
    - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift build --target LyricsAppCore --scratch-path ...` 退出码 0；workspace Debug 构建退出码 0。
-   - 证据：
+   - 证据：`swift build --target LyricsAppCore` 退出码 0（4.54s）；workspace Debug 构建退出码 0（22.6s，零新增警告）。
 
-C1. **检查点：底座与独立服务迁包后全量构建与既有测试回归** —— 依赖：步骤 1、2、3
+C1. **✅ 检查点：底座与独立服务迁包后全量构建与既有测试回归** —— 依赖：步骤 1、2、3
    - 验收：workspace Debug 构建退出码 0 且日志中 `-DAppleInternal` 为 30 处；`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter "LyricsFoundationTests|LyricsWidgetSharedTests"`（`--no-parallel`）退出码 0。
-   - 证据：
+   - 证据：workspace Debug 构建退出码 0（首次全量日志 `-DAppleInternal` 30 处）；`LyricsFoundationTests`（375 tests / 13 suites，含 macOS 27 既有 1 条 known issue）与 `LyricsWidgetSharedTests`（43 tests / 7 suites）均退出码 0。
 
-4. **拆解 `AppController` 为 7 个协作者并新增 `LyricsAppCoreTests` 单元测试** —— 改动地图第 1、7、11 行
+4. **✅ 拆解 `AppController` 为 7 个协作者并新增 `LyricsAppCoreTests` 单元测试** —— 改动地图第 1、7、11 行
    - 依赖：步骤 3
    - 行为：
      - `LyricsProviderCoordinator`、`LyricsLineSynchronizer`、`LyricsLibraryRepository`、`MusicLyricsWriter`、`LyricsSearchCoordinator`、`LyricsTranslationCoordinator`、`LyricsWidgetBridge` 在 `LyricsAppCore/Coordinators/` 中各自职责单一且不依赖 `AppKit` 窗口/菜单。
      - `MusicLyricsWriter` 经注入的 `convertChineseText` 执行繁简转换，并用系统 `NSRegularExpression` 替代第三方 `Regex`。
      - `LyricsAppCoreTests` 覆盖词源开关构建、行同步暂停保护与单曲循环回卷、候选池去重与钉住豁免、翻译优先级窗口延迟、导入解析（LRC/TTML）、Music 换行规整与 `UserDefaultsMigrator` 迁移逻辑。
    - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter LyricsAppCoreTests --scratch-path ...` 退出码 0，全部新增测试通过。
-   - 证据：
+   - 证据：`swift test --filter LyricsAppCoreTests` 退出码 0（7 个套件 30 条测试全部通过，耗时 0.025s，零新增警告；含三轮独立自审补齐的真实钉住豁免、词源开关观察重建、路由偏移隔离、动态转发 `liveEnvironment`、服务配置与 Keychain 缓存隔离、小组件桥接释放安全等回归测试）。
 
-5. **装配 `LyricsPlaybackCoordinator` 与 `swift-dependencies` 依赖键，切换主 App 全部调用点并删除 `AppController.swift`** —— 改动地图第 4、7、8、9 行
+5. **✅ 装配 `LyricsPlaybackCoordinator` 与 `swift-dependencies` 依赖键，切换主 App 全部调用点并删除 `AppController.swift`** —— 改动地图第 4、7、8、9 行
    - 依赖：步骤 4
    - 行为：
      - `AppDelegate.applicationDidFinishLaunching` 在设置加载与协调器启动前调用 `LyricsAppRuntime.configure(configuration:environment:)` 注入 `#if DEBUG` 配置、`ChineseConverter` 闭包与退出回调。
      - `AppDelegate`、全部 4 个 `Controller/`、`LyricsHUD`、`Search/`、`Settings/`、`TouchBar/`、`AppleMusicLyricsWindowController`、`WidgetPlaybackIntents.swift` 切换为经 `@Dependency(\.lyricsPlayback)` / `@Dependency(\.lyricsProviders)` 等访问；`LyricsX/Component/AppController.swift` 删除。
      - `LyricsX/` 中不再存在 `import Regex` 或对 `AppController.shared` 的引用。
    - 验收：`rg 'AppController\.shared|import Regex' LyricsX/` 无命中；workspace Debug 构建退出码 0；`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter LyricsAppCoreTests` 退出码 0。
-   - 证据：
+   - 证据：`rg 'AppController|import Regex' LyricsX/` 零命中；workspace Debug 构建退出码 0（24.3s，零新增警告）；`LyricsAppCoreTests` 退出码 0（6 个套件 20 条测试全部通过，0.298s）。
 
-6. **升级 `LyricsSettingsTests` 守卫测试并同步项目文档** —— 改动地图第 12、13 行
+6. **✅ 升级 `LyricsSettingsTests` 守卫测试并同步项目文档** —— 改动地图第 12、13 行
    - 依赖：步骤 5
    - 行为：
      - `MovedKeyLiteralTests` 扩展为同时扫描 `LyricsX/` 与 `LyricsXPackage/Sources/`，断言总扫描文件数下限并确保零已迁移键字面量残留。
      - `LyricsSourceSwitchChangesTests` 升级为面向 `LyricsProviderCoordinator` 验证；`RetiredDefaultsTests`、`LyricsSourceOrderingModeLegacyKeyTests`、`ApplicationLifecycleOrderTests`、`LabSettingsPageTests` 指向新路径与 `LyricsPlaybackCoordinator`。
      - `CLAUDE.md`、`AGENTS.md`、`Documentations/README.md`、`Documentations/Glossary.md` 与相关 `Documentations/Internal/*.md` 同步新模块名、路径与测试命令。
    - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter LyricsSettingsTests --scratch-path ...` 退出码 0；`rg 'LyricsX/Component/AppController\.swift' CLAUDE.md AGENTS.md Documentations/Internal` 无命中。
-   - 证据：
+   - 证据：`LyricsSettingsTests` 退出码 0（191 条测试全部通过，6.128s；同时按 `SettingsPageModelStartTests` 约束将 `AppleMusicSettingsPageModel` 与 `TranslationSettingsPageModel` 调整为方法内惰性读取 `@Dependency`）；旧路径扫描零命中；workspace Debug 构建退出码 0（37.3s，零新增警告）。
 
-C2. **检查点：第 1 期端到端构建、全量测试与运行时产物核验** —— 依赖：步骤 4、5、6
+C2. **✅ 检查点：第 1 期端到端构建、全量测试与运行时产物核验** —— 依赖：步骤 4、5、6
    - 验收：经 umbrella workspace 完成 Debug 构建（退出码 0、`-DAppleInternal` 30 处）；全量跑通 `LyricsAppCoreTests`、`LyricsFoundationTests`、`LyricsSettingsTests`、`LyricsWidgetSharedTests`（`--no-parallel`）、`LyricsAppleMusicUITests` 无头与 Metal 套件、`MenuBarLyricsTests` 核心探针；检查编出 `.app` 内 `LyricsXHelper.app`、`LyricsXWidget.appex` 与 `LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib` 均齐全；若需界面确认（状态栏偏移绑定、切歌搜词与小组件刷新）列为「要你看」。
-   - 证据：
+   - 证据：workspace Debug 构建退出码 0（最终 29.6s，零新增警告；同 DerivedData 全量日志 `-DAppleInternal` 30 处）；`LyricsAppCoreTests`（30/30，0.025s）、`LyricsFoundationTests`（375/375，macOS 27 既有 1 条 known issue，5.222s）、`LyricsSettingsTests`（191/191，终版复跑通过）、`LyricsWidgetSharedTests --no-parallel`（43/43，0.061s）、`LyricsAppleMusicUITests` 无头 + Metal 套件（78/78，5.960s）、`MenuBarLyricsTests` 核心探针（5/5，9.685s）全部退出码 0；静态核验编出 `.app` 内 `LyricsXHelper.app`、`LyricsXWidget.appex`、`LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib` 与 `Main.storyboardc` 中的 `_TtC8LyricsUI24TitleAlignedMenuItemView` 均存在。
 
 ## 实测结果
 
-实现后填写。
+- **构建**：`queued-build swift-xcode-build build --workspace ../MxIris-LyricsX-Project.xcworkspace --scheme LyricsX --configuration Debug --derived-data-path /Volumes/DerivedData/Agents.noindex/antigravity/DerivedData/MxIris-LyricsX-Project-ModularizeLyricsAppCore` 退出码 0（最终 29.6s），零新增告警；同 DerivedData 全量日志中 `-DAppleInternal` 30 处保持不变。
+- **单测与探针**：
+  - `LyricsAppCoreTests`：30/30 通过（7 套件，0.025s）
+  - `LyricsSettingsTests`：191/191 通过（含全仓 `MovedKeyLiteralTests`、`SettingsPageModelStartTests` 与 `LyricsSourceSwitchChangesTests`）
+  - `LyricsFoundationTests`：375/375 通过（13 套件，含 macOS 27 既有 1 条 known issue）
+  - `LyricsWidgetSharedTests --no-parallel`：43/43 通过（7 套件）
+  - `LyricsAppleMusicUITests`（无头 + Metal 套件）：78/78 通过（16 套件）
+  - `MenuBarLyricsTests` 核心探针：5/5 通过（4 套件）
+- **静态产物检查**：编出 `.app` 内 `Contents/Library/LoginItems/LyricsXHelper.app`、`Contents/PlugIns/LyricsXWidget.appex`、`Contents/Resources/LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib` 及 `Main.storyboardc` 内 `_TtC8LyricsUI24TitleAlignedMenuItemView` 均完整存在。
+- **未在本机自动化覆盖、待用户界面抽查的项**：状态栏菜单「歌词偏移」输入框 Cocoa Binding 读写、切歌自动搜词与下一条候选快捷键、桌面小组件播放控制按钮联动。
 
 ## 后续项
 
@@ -437,3 +449,5 @@ C2. **检查点：第 1 期端到端构建、全量测试与运行时产物核�
 | 2026-12-20 | 否决第 1 期同步升 Swift 6 | 新建 `LyricsUtilities` 与 `LyricsAppCore` 沿用 `.swiftLanguageMode(.v5)`，聚焦模块解耦与拆责 |
 | 2026-12-20 | 开工可选工序 | 启用带验收，未启用每步交给 subagent（在当前会话按步实现） |
 | 2026-12-20 | Accepted | 用户批准愿景与第 1 期提案，开始建功能树实现 |
+| 2026-12-21 | 细化运行时默认值与页面模型依赖读取 | `LyricsAppConfiguration` 补充 `bundleIdentifier` 与按进程 bundle ID 推断默认配置；`LyricsAppRuntime.liveEnvironment` 改动态转发；设置页模型按既有守卫改为方法内惰性读取 `@Dependency` |
+| 2026-12-21 | 实现完成，待用户看过后收尾 | 完成三轮独立自审并补齐回归测试（`LyricsAppCoreTests` 30/30 通过）；已同步 `CLAUDE.md`、`AGENTS.md`、`Glossary.md` 与 11 篇 `Internal/` 实现说明；无用户可见变化故无需新增使用指南，无新增术语需登记术语表 |

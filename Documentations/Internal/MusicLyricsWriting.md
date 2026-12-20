@@ -9,7 +9,7 @@ LyricsX 会把屏幕上的歌词写进「音乐」里这首歌的歌词字段。
 
 ## 什么时候写、写什么
 
-只对「音乐」写，所有入口都经 `AppController.writeLyricsToMusic(for:automatically:)`：
+只对「音乐」写，所有入口都经 `LyricsPlaybackCoordinator.writeLyricsToMusic(for:automatically:)`（委托 `MusicLyricsWriter`）：
 
 | 入口 | 条件 |
 |---|---|
@@ -59,8 +59,7 @@ FNV-1a，不存歌词本身，超过 300 首裁到最近的 200 首）。自动�
 
 ## 怎么复查
 
-`AppController` 在 app target 里，没有测试宿主，所以这三处接线没有自动化测试；判断本身在
-`MusicLyricsWriteRecordTests`。改动之后在「音乐」里手工过一遍：
+格式化逻辑现已有 `LyricsAppCoreTests` 覆盖，纯策略在 `MusicLyricsWriteRecordTests`；涉及真实 Apple Events 写入的三处接线仍建议在「音乐」里手工过一遍：
 
 1. 给一首歌在「音乐」的「显示简介 → 歌词」里填几行纯文本，打开「自动写入」后播放它：搜到歌词后，那几行原样不动。
 2. 清空那首歌的歌词再播放：LyricsX 写入；按「下一条候选歌词」换一份：「音乐」里跟着换。

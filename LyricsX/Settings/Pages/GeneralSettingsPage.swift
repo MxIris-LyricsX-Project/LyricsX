@@ -1,5 +1,6 @@
 import AppKit
 import LaunchAtLogin
+import LyricsAppCore
 import LyricsSettings
 import MusicPlayer
 import SwiftUI

@@ -1,7 +1,9 @@
 import AppKit
 import Combine
+import LyricsAppCore
 import LyricsFoundation
 import LyricsSettings
+import LyricsUtilities
 import MSDisplayLink
 import MusicPlayer
 import UIFoundation
@@ -17,7 +19,7 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
         }
     }
 
-    var lyricsManager: LyricsProvider { AppController.shared.lyricsManager }
+    var lyricsManager: LyricsProvider { lyricsProviders.lyricsManager }
     var searchRequest: LyricsSearchRequest?
     var searchTask: Task<Void, Never>?
     /// The track the current search ran for, which a result the user applies
@@ -59,6 +61,10 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
     private var visibleWindowObservations: Set<AnyCancellable> = []
 
     @Dependency(\.settings) private var settings
+    @Dependency(\.lyricsPlayback) private var lyricsPlayback
+    @Dependency(\.lyricsProviders) private var lyricsProviders
+    @Dependency(\.playbackRouteOffsets) private var playbackRouteOffsets
+    @Dependency(\.artworkSimilarityScorer) private var artworkSimilarityScorer
 
     private var previewScrollObservation: AnyCancellable?
 
@@ -190,7 +196,7 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
         var title = track.title ?? ""
         // Prefer the native-script name a search plugin recovered for this
         // track over the localized title/artist the player reports.
-        if case let .info(recoveredTitle, recoveredArtist)? = AppController.shared.currentLyrics?.searchPluginTerm {
+        if case let .info(recoveredTitle, recoveredArtist)? = lyricsPlayback.currentLyrics?.searchPluginTerm {
             title = recoveredTitle
             artist = recoveredArtist
         }
@@ -293,7 +299,7 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
         guard didPersist, let persistedURL = lrc.metadata.localURL else {
             return
         }
-        AppController.shared.rememberLyricsSelection(.file(persistedURL), for: track)
+        lyricsPlayback.rememberLyricsSelection(.file(persistedURL), for: track)
     }
 
     private func apply(_ lrc: Lyrics, to track: MusicTrack) {
@@ -309,7 +315,7 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
             // there is, so the file records that a person chose it — the "ignore
             // saved lyrics" switch skips what LyricsX saved on its own, not this.
             lrc.markAsUserPicked(origin: .searchPanel)
-            AppController.shared.currentLyrics = lrc
+            lyricsPlayback.currentLyrics = lrc
             // Written now rather than at the next track change: the mark is only
             // worth anything once it is on disk, and the choice is already made.
             lrc.metadata.needsPersist = true
@@ -318,10 +324,10 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
         // Hand the whole sorted list over, not just the pick: the
         // next-candidate shortcut should carry on from what the user chose
         // here instead of walking a pool built by the automatic search.
-        AppController.shared.adoptLyricsCandidates(searchResult, selecting: lrc, for: track)
+        lyricsPlayback.adoptLyricsCandidates(searchResult, selecting: lrc, for: track)
         rememberSelection(of: lrc, for: track, ifPersisted: didPersist)
         if settings.lab.writeToiTunesAutomatically {
-            AppController.shared.writeLyricsToMusic(for: track, automatically: true)
+            lyricsPlayback.writeLyricsToMusic(for: track, automatically: true)
         }
     }
 
@@ -348,7 +354,7 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
         // The preview shows the lyrics as applying them would, so it moves
         // with every offset `adjustedTimeDelay` adds up.
         settings.snapshot.changes(of: \.general.globalLyricsOffset)
-            .merge(with: PlaybackRouteLyricsOffsetController.shared.currentRouteOffsetDidChange)
+            .merge(with: playbackRouteOffsets.currentRouteOffsetDidChange)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in
                 self?.refreshPreviewProgress(animated: false)
@@ -461,7 +467,7 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
             previewMovesEveryFrame = view.window?.occlusionState.contains(.visible) == true
             return
         }
-        // Past the last line, check every second, as `AppController` does,
+        // Past the last line, check every second, as `LyricsPlaybackCoordinator` does,
         // for a repeat that starts the track over without a state change.
         let delayUntilNextCheck = lyricsPreviewView.nextHighlightChange(after: position)
             .map { max(0, $0 - position) } ?? 1
@@ -619,8 +625,9 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
     private func scheduleArtworkScoring(for lyrics: Lyrics) {
         guard settings.lyricsSources.artworkSimilarityBoostEnabled,
               let url = lyrics.metadata.artworkURL else { return }
+        let artworkScorer = artworkSimilarityScorer
         let task = Task.detached {
-            let matched = await ArtworkSimilarityScorer.shared.matches(artworkURL: url)
+            let matched = await artworkScorer.matches(artworkURL: url)
             guard matched, !Task.isCancelled else { return }
             await MainActor.run { [weak self] in
                 guard let self else { return }

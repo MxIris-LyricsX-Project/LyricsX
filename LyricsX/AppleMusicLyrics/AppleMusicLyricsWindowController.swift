@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import LyricsAppCore
 import LyricsFoundation
 import LyricsSettings
 import MusicPlayer
@@ -10,11 +11,15 @@ extension AppleMusicLyrics {
     final class WindowController: NSWindowController, NSWindowDelegate {
         private static let windowFrameName = NSWindow.FrameAutosaveName("AppleMusicLyricsWindow")
 
+        @Dependency(\.lyricsPlayback) private var lyricsPlayback
+        @Dependency(\.highResolutionArtwork) private var highResolutionArtwork
+
         private var cancellables: Set<AnyCancellable> = []
         private var delayedArtworkUpgrade: DispatchWorkItem?
 
         init() {
             @Dependency(\.settingsSnapshot) var settingsSnapshot
+            @Dependency(\.highResolutionArtwork) var highResolutionArtwork
             AppleMusicLyrics.hostEnvironment = .init(
                 player: MusicPlayers.Selected.shared,
                 isBilingualPreferred: { settingsSnapshot.current.general.preferBilingualLyrics },
@@ -26,7 +31,7 @@ extension AppleMusicLyrics {
                     \.general.chineseConversionIndex,
                     \.translation.preferredLyricsTranslationLanguage
                 ),
-                artworkUpgrades: HighResolutionArtworkService.shared.artworkPublisher
+                artworkUpgrades: highResolutionArtwork.artworkPublisher
                     .map { AppleMusicLyrics.ArtworkUpgrade(trackIdentifier: $0.trackIdentifier, image: $0.image) }
                     .eraseToAnyPublisher()
             )
@@ -48,8 +53,8 @@ extension AppleMusicLyrics {
 
         override func loadWindow() {
             let viewController = LyricsPanelViewController(
-                lyricsPublisher: AppController.shared.$currentLyrics.eraseToAnyPublisher(),
-                currentLineIndexPublisher: AppController.shared.$currentLineIndex.eraseToAnyPublisher()
+                lyricsPublisher: lyricsPlayback.currentLyricsPublisher,
+                currentLineIndexPublisher: lyricsPlayback.currentLineIndexPublisher
             )
 
             let window = NSWindow(contentViewController: viewController)
@@ -90,12 +95,12 @@ extension AppleMusicLyrics {
                 .removeDuplicates()
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] track in
-                    self?.requestArtworkUpgrade(for: track, lyrics: AppController.shared.currentLyrics)
+                    self?.requestArtworkUpgrade(for: track, lyrics: self?.lyricsPlayback.currentLyrics)
                     self?.scheduleDelayedArtworkUpgrade()
                 }
                 .store(in: &cancellables)
 
-            AppController.shared.$currentLyrics
+            lyricsPlayback.currentLyricsPublisher
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] lyrics in
                     self?.requestArtworkUpgrade(for: selectedPlayer.currentTrack, lyrics: lyrics)
@@ -112,7 +117,7 @@ extension AppleMusicLyrics {
             let upgrade = DispatchWorkItem { [weak self] in
                 self?.requestArtworkUpgrade(
                     for: selectedPlayer.currentTrack,
-                    lyrics: AppController.shared.currentLyrics
+                    lyrics: self?.lyricsPlayback.currentLyrics
                 )
             }
             delayedArtworkUpgrade = upgrade
@@ -142,7 +147,7 @@ extension AppleMusicLyrics {
                 mayRecordMiss: lyrics != nil
             )
             Task {
-                await HighResolutionArtworkService.shared.resolve(request)
+                await highResolutionArtwork.resolve(request)
             }
         }
 

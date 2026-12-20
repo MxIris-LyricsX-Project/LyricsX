@@ -1,8 +1,10 @@
 import AppKit
 import Combine
 import CoreText
+import LyricsAppCore
 import LyricsFoundation
 import LyricsSettings
+import LyricsUtilities
 import OpenCC
 
 protocol ScrollLyricsViewDelegate: AnyObject {

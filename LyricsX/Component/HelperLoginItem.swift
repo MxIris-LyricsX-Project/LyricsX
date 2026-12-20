@@ -1,4 +1,5 @@
 import FoundationToolbox
+import LyricsAppCore
 import ServiceManagement
 
 /// LyricsXHelper as a login item: registered while "Auto launch & quit with

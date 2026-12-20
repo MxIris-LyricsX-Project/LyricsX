@@ -22,7 +22,7 @@ func choosingAnOrderingModeWritesTheLegacyKey() throws {
 
 @Test
 func theModeSeededFromTheLegacyKeyWritesItBack() throws {
-    let source = try ApplicationSource.text(of: "LyricsX/Component/UserDefaultsMigrator.swift")
+    let source = try ApplicationSource.text(of: "LyricsXPackage/Sources/LyricsAppCore/Services/UserDefaultsMigrator.swift")
     let seeding = try ApplicationSource.functionBody(named: "migrateSourceOrderingModeIfNeeded", in: source)
 
     #expect(seeding.contains("let legacyKey = UserDefaults.DefaultsKeys.lyricsSourcePriorityEnabled.key"), "the seeding does not read the legacy checkbox")

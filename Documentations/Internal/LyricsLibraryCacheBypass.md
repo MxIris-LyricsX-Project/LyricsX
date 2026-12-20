@@ -46,8 +46,7 @@
 ### 一、`markAsUserPicked` 不设 `needsPersist`，写盘由调用方负责
 
 提案的代码草案里 `markAsUserPicked` 顺手把 `metadata.needsPersist = true` 也做了。做不到：
-`needsPersist` 是 **app target** 里的 `Lyrics.Metadata` 扩展
-（`LyricsX/Component/LyricsMetadata+Extension.swift`），而标记的定义在 `LyricsPolicies`
+`needsPersist` 最初是 **app target** 里的 `Lyrics.Metadata` 扩展（现已迁入 `LyricsXPackage/Sources/LyricsAppCore/LyricsMetadata+Extension.swift`），而标记的定义在 `LyricsPolicies`
 包里，包看不见 app。把 `needsPersist` 整个搬进包里会牵动十几处调用点，为一行赋值不值得。
 
 四个入口本来就都在写盘，所以调用方各自设一次是零成本的。
@@ -113,7 +112,7 @@
 
 ## 已知空白
 
-开关与回退的分支都在 `AppController` 里，而 app target 没有测试宿主，因此只能手工验证。
+开关与回退的分支原在 `AppController`（现为 `LyricsAppCore` 的 `LyricsLibraryRepository` 与 `LyricsPlaybackCoordinator`），当时 app target 没有测试宿主，手工验证项仍适用：
 提案已经预判了这一点，实现没有为了「有个测试」而把两三个布尔与的判断硬抽成 policy ——
 那样的测试只会把代码翻译一遍。手工验证项：
 
@@ -126,4 +125,4 @@
 有测试兜底的是标记本身与文件创建这两块 policy：`LyricsUserPickMarkTests`（打标记 → 序列化 →
 重新解析的往返、未知取值仍算手选、只有标记行的文件不解析成歌词）与 `LyricsStoragePolicyTests`
 （`prepareEmptyFile` 的预置内容只对新文件生效、已存在的文件原样返回）。
-`AppController` 里那两个布尔判断仍然只能靠上面的手工项。
+`LyricsLibraryRepository` 与 `LyricsPlaybackCoordinator` 里的回退链路可配合上面的手工项复查。

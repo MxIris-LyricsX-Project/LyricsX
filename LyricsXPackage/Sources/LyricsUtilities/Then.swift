@@ -10,7 +10,7 @@ extension Then where Self: Any {
         return copy
     }
 
-    public func `do`<T>(_ block: (Self) throws -> T) rethrows -> T {
+    public func `do`<Result>(_ block: (Self) throws -> Result) rethrows -> Result {
         return try block(self)
     }
 }

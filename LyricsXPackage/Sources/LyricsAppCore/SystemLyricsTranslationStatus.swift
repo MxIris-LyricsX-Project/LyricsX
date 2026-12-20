@@ -1,7 +1,7 @@
 import Foundation
 import LyricsFoundation
 
-extension SystemTranslationLanguagePair {
+public extension SystemTranslationLanguagePair {
     /// "Japanese → Chinese, Simplified", named in the language the app is
     /// shown in rather than the one its region formats with.
     var localizedDescription: String {
@@ -19,7 +19,7 @@ extension SystemTranslationLanguagePair {
     }
 }
 
-extension SystemLyricsTranslationError {
+public extension SystemLyricsTranslationError {
     /// What the Translation page's status line says about it.
     var statusDescription: String {
         switch self {

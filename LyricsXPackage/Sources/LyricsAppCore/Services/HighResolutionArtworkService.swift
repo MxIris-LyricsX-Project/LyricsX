@@ -4,41 +4,74 @@ import Foundation
 import LyricsFoundation
 import LyricsSettings
 import MusicPlayer
+import OSToolbox
 
 /// A cover found on the network for a track that is playing now.
-struct HighResolutionArtwork {
-    let trackIdentifier: String
-    let image: NSImage
+public struct HighResolutionArtwork {
+    public let trackIdentifier: String
+    public let image: NSImage
+
+    public init(trackIdentifier: String, image: NSImage) {
+        self.trackIdentifier = trackIdentifier
+        self.image = image
+    }
 }
 
 /// One place a cover can come from, together with whatever the source claims the
 /// recording is. The claim is what stands in for a fingerprint comparison when
 /// the player published no artwork to compare against.
-struct ArtworkCandidateSource {
-    let url: URL
-    let title: String?
-    let artist: String?
-    let duration: TimeInterval?
+public struct ArtworkCandidateSource {
+    public let url: URL
+    public let title: String?
+    public let artist: String?
+    public let duration: TimeInterval?
+
+    public init(url: URL, title: String?, artist: String?, duration: TimeInterval?) {
+        self.url = url
+        self.title = title
+        self.artist = artist
+        self.duration = duration
+    }
 }
 
 /// Everything the service needs about the playing track, snapshotted on the main
 /// thread by the caller so the actor never reaches back into the player.
-struct HighResolutionArtworkRequest {
-    let trackIdentifier: String
-    let title: String?
-    let artist: String?
-    let album: String?
-    let duration: TimeInterval?
+public struct HighResolutionArtworkRequest {
+    public let trackIdentifier: String
+    public let title: String?
+    public let artist: String?
+    public let album: String?
+    public let duration: TimeInterval?
     /// What the player itself published, if anything. Doubles as the reference
     /// the candidates are fingerprinted against and as the size to beat.
-    let localArtwork: NSImage?
+    public let localArtwork: NSImage?
     /// The cover URL the matched lyrics carried, once lyrics have arrived.
-    let lyricsArtwork: ArtworkCandidateSource?
+    public let lyricsArtwork: ArtworkCandidateSource?
     /// Whether a fruitless search may be remembered. The pass triggered by a
     /// track change must not: the lyrics — and with them a second source — have
     /// not arrived yet, and a miss recorded now would suppress that whole route
     /// on every later replay.
-    let mayRecordMiss: Bool
+    public let mayRecordMiss: Bool
+
+    public init(
+        trackIdentifier: String,
+        title: String?,
+        artist: String?,
+        album: String?,
+        duration: TimeInterval?,
+        localArtwork: NSImage?,
+        lyricsArtwork: ArtworkCandidateSource?,
+        mayRecordMiss: Bool
+    ) {
+        self.trackIdentifier = trackIdentifier
+        self.title = title
+        self.artist = artist
+        self.album = album
+        self.duration = duration
+        self.localArtwork = localArtwork
+        self.lyricsArtwork = lyricsArtwork
+        self.mayRecordMiss = mayRecordMiss
+    }
 }
 
 /// Finds a higher-resolution copy of the playing track's cover than the music
@@ -53,12 +86,12 @@ struct HighResolutionArtworkRequest {
 /// Nothing here runs unless the panel window is open: the window controller owns
 /// the subscriptions that drive it.
 @Loggable(subsystem: "com.JH.LyricsX.HighResolutionArtwork", category: "HighResolutionArtwork")
-actor HighResolutionArtworkService {
-    static let shared = HighResolutionArtworkService()
+public actor HighResolutionArtworkService {
+    public static let shared = HighResolutionArtworkService()
 
     private nonisolated let artworkSubject = PassthroughSubject<HighResolutionArtwork, Never>()
 
-    nonisolated var artworkPublisher: AnyPublisher<HighResolutionArtwork, Never> {
+    public nonisolated var artworkPublisher: AnyPublisher<HighResolutionArtwork, Never> {
         artworkSubject.eraseToAnyPublisher()
     }
 
@@ -70,7 +103,7 @@ actor HighResolutionArtworkService {
         return URLSession(configuration: configuration)
     }()
 
-    private let cacheDirectoryURL: URL?
+    public nonisolated let cacheDirectoryURL: URL?
 
     /// The track every piece of per-track state below belongs to.
     private var currentTrackIdentifier: String?
@@ -99,13 +132,27 @@ actor HighResolutionArtworkService {
 
     @Dependency(\.settingsSnapshot) private var settingsSnapshot
 
-    private init() {
-        cacheDirectoryURL = Self.makeCacheDirectory()
+    public init(
+        cacheDirectoryURL: URL? = nil,
+        bundleIdentifier: String? = nil
+    ) {
+        if let cacheDirectoryURL {
+            try? FileManager.default.createDirectory(
+                at: cacheDirectoryURL,
+                withIntermediateDirectories: true
+            )
+            self.cacheDirectoryURL = cacheDirectoryURL
+        } else {
+            @Dependency(\.lyricsAppConfiguration) var configuration
+            self.cacheDirectoryURL = Self.makeCacheDirectory(
+                bundleIdentifier: bundleIdentifier ?? configuration.bundleIdentifier
+            )
+        }
     }
 
     // MARK: - Resolution
 
-    func resolve(_ request: HighResolutionArtworkRequest) async {
+    public func resolve(_ request: HighResolutionArtworkRequest) async {
         guard settingsSnapshot.current.lyricsSources.highResolutionPanelArtworkEnabled else { return }
 
         if request.trackIdentifier != currentTrackIdentifier {
@@ -126,10 +173,11 @@ actor HighResolutionArtworkService {
 
         // The panel's own artwork lookup falls back to reading the raw
         // AppleEvent bytes when ScriptingBridge hands back a cached `NSNull`, so
-        // the track can have artwork that `AppController` never saw and never
-        // fingerprinted. Fill that in before anything is compared against it.
+        // the track can have artwork that `LyricsPlaybackCoordinator` never saw
+        // and never fingerprinted. Fill that in before anything is compared against it.
         if let localArtwork = request.localArtwork {
-            await ArtworkSimilarityScorer.shared.supplyNowPlayingIfMissing(
+            @Dependency(\.artworkSimilarityScorer) var artworkSimilarityScorer
+            await artworkSimilarityScorer.supplyNowPlayingIfMissing(
                 image: localArtwork,
                 trackIdentifier: request.trackIdentifier
             )
@@ -435,7 +483,8 @@ actor HighResolutionArtworkService {
         _ candidate: DownloadedCandidate,
         request: HighResolutionArtworkRequest
     ) async -> Bool {
-        switch await ArtworkSimilarityScorer.shared.evaluate(image: candidate.image) {
+        @Dependency(\.artworkSimilarityScorer) var artworkSimilarityScorer
+        switch await artworkSimilarityScorer.evaluate(image: candidate.image) {
         case .match:
             return true
         case .mismatch:
@@ -461,14 +510,13 @@ actor HighResolutionArtworkService {
 
     // MARK: - Disk cache
 
-    private static func makeCacheDirectory() -> URL? {
+    private static func makeCacheDirectory(bundleIdentifier: String) -> URL? {
         guard let cachesURL = FileManager.default.urls(
             for: .cachesDirectory,
             in: .userDomainMask
         ).first else {
             return nil
         }
-        let bundleIdentifier = Bundle.main.bundleIdentifier ?? "com.JH.LyricsX"
         let applicationCachesURL = cachesURL.appendingPathComponent(bundleIdentifier, isDirectory: true)
         // Covers cached before a pass re-checked the track after each wait
         // may be another song's, filed under the song played just before it.
@@ -596,7 +644,7 @@ actor HighResolutionArtworkService {
     }
 }
 
-extension NSImage {
+public extension NSImage {
     /// The longest edge in *pixels*. `size` is in points and follows whatever
     /// resolution the source declared — a 1200×1200 JPEG tagged at 144 dpi
     /// reports a 600 pt size — so comparing sizes would rank a large image small.

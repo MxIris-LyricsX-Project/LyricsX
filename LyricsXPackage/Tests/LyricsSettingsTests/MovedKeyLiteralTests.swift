@@ -12,30 +12,45 @@ import Testing
 private let permittedLiterals: [String: Set<String>] = [
     // The two values the app still writes into sharedDefaults, the suite
     // LyricsXHelper reads under these names.
-    "LyricsX/Utility/Global.swift": ["LaunchAndQuitWithPlayer", "PreferredPlayerIndex"],
+    "LyricsXPackage/Sources/LyricsAppCore/Runtime/RuntimeDefaultsKeys.swift": ["LaunchAndQuitWithPlayer", "PreferredPlayerIndex"],
     // Runs before the settings migration and writes the old domain, which the
     // migration then copies from.
-    "LyricsX/Component/UserDefaultsMigrator.swift": ["LyricsSourceOrderingMode"],
+    "LyricsXPackage/Sources/LyricsAppCore/Services/UserDefaultsMigrator.swift": ["LyricsSourceOrderingMode"],
+    // Reads the legacy translation engine key during one-shot Settings.json migration.
+    "LyricsXPackage/Sources/LyricsSettings/SettingsMigration.swift": ["LyricsTranslationEngine"],
+]
+
+/// The migration table itself defines `LegacySettingsKey.all`.
+private let migrationTableRelativePaths: Set<String> = [
+    "LyricsXPackage/Sources/LyricsSettings/LegacySettingsKey.swift",
 ]
 
 @Test
 func noMovedKeyIsReadThroughUserDefaults() throws {
     let movedKeyNames = LegacySettingsKey.all.map(\.name)
-    let sourceDirectoryURL = ApplicationSource.repositoryURL.appending(path: "LyricsX", directoryHint: .isDirectory)
-    let enumerator = try #require(FileManager.default.enumerator(at: sourceDirectoryURL, includingPropertiesForKeys: nil))
+    let scannedRoots = [
+        ApplicationSource.repositoryURL.appending(path: "LyricsX", directoryHint: .isDirectory),
+        ApplicationSource.repositoryURL.appending(path: "LyricsXPackage/Sources", directoryHint: .isDirectory),
+    ]
 
     var findings: [String] = []
     var scannedFileCount = 0
-    for case let fileURL as URL in enumerator where fileURL.pathExtension == "swift" {
-        scannedFileCount += 1
-        let relativePath = String(fileURL.path.dropFirst(ApplicationSource.repositoryURL.path.count + 1))
-        let source = try String(contentsOf: fileURL, encoding: .utf8)
-        let permitted = permittedLiterals[relativePath] ?? []
-        for name in movedKeyNames where !permitted.contains(name) && source.contains("\"\(name)\"") {
-            findings.append("\(relativePath): \"\(name)\"")
+    for rootDirectoryURL in scannedRoots {
+        let enumerator = try #require(FileManager.default.enumerator(at: rootDirectoryURL, includingPropertiesForKeys: nil))
+        for case let fileURL as URL in enumerator where fileURL.pathExtension == "swift" {
+            let relativePath = String(fileURL.path.dropFirst(ApplicationSource.repositoryURL.path.count + 1))
+            if migrationTableRelativePaths.contains(relativePath) {
+                continue
+            }
+            scannedFileCount += 1
+            let source = try String(contentsOf: fileURL, encoding: .utf8)
+            let permitted = permittedLiterals[relativePath] ?? []
+            for name in movedKeyNames where !permitted.contains(name) && source.contains("\"\(name)\"") {
+                findings.append("\(relativePath): \"\(name)\"")
+            }
         }
     }
 
-    #expect(scannedFileCount > 50)
+    #expect(scannedFileCount > 100)
     #expect(findings.isEmpty, "moved keys spelled as strings: \(findings)")
 }

@@ -2,10 +2,11 @@ import Foundation
 import MusicPlayer
 import Combine
 import LyricsSettings
+import LyricsUtilities
 
-extension MusicPlayers {
+public extension MusicPlayers {
     final class Selected: Agent {
-        static let shared = MusicPlayers.Selected()
+        public static let shared = MusicPlayers.Selected()
 
         @Dependency(\.settingsSnapshot) private var settingsSnapshot
 
@@ -13,13 +14,13 @@ extension MusicPlayers {
 
         private var manualUpdateObservation: AnyCancellable?
 
-        var manualUpdateInterval: TimeInterval = 1.0 {
+        public var manualUpdateInterval: TimeInterval = 1.0 {
             didSet {
                 scheduleManualUpdate()
             }
         }
 
-        override init() {
+        public override init() {
             super.init()
             selectPlayer()
             scheduleManualUpdate()
@@ -65,7 +66,7 @@ extension MusicPlayers {
         /// polls running.
         private let manualUpdateSchedulingQueue = DispatchQueue(label: "LyricsX.PlayerPollScheduling")
 
-        func scheduleManualUpdate() {
+        public func scheduleManualUpdate() {
             manualUpdateSchedulingQueue.async { [self] in
                 scheduleCanceller?.cancel()
                 guard manualUpdateInterval > 0 else { return }
@@ -91,7 +92,7 @@ extension MusicPlayers {
     }
 }
 
-extension MusicPlayers.Agent {
+public extension MusicPlayers.Agent {
     /// The bundle identifier of the app the designated player plays its track
     /// in, looking through the agents that only pass another player's events
     /// on; `nil` when no player can be told.
@@ -112,5 +113,3 @@ private func playerBundleIdentifier(of player: MusicPlayerProtocol?) -> String? 
         return nil
     }
 }
-
-extension MusicPlayers.SystemMedia: Then {}
