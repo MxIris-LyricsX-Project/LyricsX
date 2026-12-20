@@ -31,7 +31,7 @@
 `lyricsReceived` 会照常判定它优先级更高并替换 `currentLyrics` —— 屏幕自己跳回去了，
 而用户完全无法理解发生了什么。
 
-`candidateSelectionIsPinned` 因此有三个作用点，缺一不可：
+`selectionIsPinned` 因此有三个作用点，缺一不可：
 
 - `lyricsReceived`：钉住后新结果**继续入池**（用户还可以继续往下切），但不再上屏；
 - `applyArtworkBonus`：封面加分同样不得移动用户的选择，但**仍然要重排池子**；
@@ -101,12 +101,12 @@
 
 - 提案写的是「候选池为空时触发补充搜索，完成后再切」。实现改成**收到第一条与当前内容不同的
   候选就立刻切**，不等搜索跑完。一次完整搜索可能几十秒，按键后几十秒没反应等同于快捷键坏了。
-- 提案没提去重。实现按**时间轴正文指纹**（`lyricsContentFingerprint`，只算行时间与文本、
+- 提案没提去重。实现按**时间轴正文指纹**（`LyricsSearchCoordinator.contentFingerprint(for:)`，只算行时间与文本、
   不算 metadata）去重：不同源返回一模一样的歌词很常见，切过去看不出变化同样等同于坏了。
 - 提案没提 `importLyrics`。实现顺带把它也接进了池子并钉住 —— 拖入一个 lrc 文件后，
   在途的搜索结果原本同样能把它顶掉，这是同一个竞态。
 - 提案里 `advanceToNextCandidate()` 有返回值。实现改成返回 `Void`，结果走
-  `lyricsCandidateSwitchOutcomes`（`PassthroughSubject`）：补充搜索那条路径的结果是**异步**产生的，
+  `candidateSwitchOutcomes`（`PassthroughSubject`）：补充搜索那条路径的结果是**异步**产生的，
   按键返回时还不知道切没切成，返回值天然表达不了它。两条路径因此汇到同一个显示入口。
 - 提案计划把「钉住后不被自动替换」做成自动化测试。首版**没做成**（判定散在
   `AppController` 里，而 app target 没有测试宿主）；补窗口缺口时把整段判定抽成了
@@ -210,7 +210,7 @@
 跑在 `DispatchQueue.lyricsDisplay` 上，搜索结果与用户动作跑在主线程。这是既有设计，
 本次没有改变它，因此候选池的方法也一律不标 `@MainActor`。
 
-真正的防线不是隔离而是**身份校验**：`candidatePoolTrackId` 保证跨曲目的结果不会串池，
+真正的防线不是隔离而是**身份校验**：`candidatePoolTrackIdentifier` 保证跨曲目的结果不会串池，
 `searchRequest.id` 保证跨搜索的结果不会串。改并发模型是另一件事，不要顺手在这里做半套。
 
 同样因为没有约定，显示层读到的 `currentLyrics` 和 `currentLineIndex` 可能不是一对：桌面歌词先后读这两个属性，

@@ -44,7 +44,7 @@
 ### 主线程写模型，后台只读快照
 
 `SettingsStore` 与 `SettingsAccess` 都隔离在主 actor 上，而以前约 55 处在后台读偏好（`DispatchQueue.lyricsDisplay` 上的桌面歌词、
-菜单栏、小组件快照，`musicScriptingQueue`，`actor HighResolutionArtworkService`……）。所以分成两条路：
+菜单栏、小组件快照，`MusicLyricsWriter.scriptingQueue`，`actor HighResolutionArtworkService`……）。所以分成两条路：
 
 - **主线程**经 `@Dependency(\.settings)` 拿 `SettingsAccess`，读写 `settings.desktopLyrics.desktopLyricsEnabled`。
   这是**唯一**能写的地方。Debug 构建里 `SettingsAccess` 的访问器 `dispatchPrecondition(.onQueue(.main))`，

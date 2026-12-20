@@ -25,8 +25,8 @@ public final class LyricsWidgetBridge {
     /// writes it back. Read and written on `DispatchQueue.lyricsDisplay`.
     private var widgetSnapshotIsRetired = false
 
-    private lazy var reloadCoordinator = WidgetReloadCoordinator { [unowned self] playbackState in
-        self.writeSnapshot(playbackState: playbackState)
+    private lazy var reloadCoordinator = WidgetReloadCoordinator { [weak self] playbackState in
+        self?.writeSnapshot(playbackState: playbackState)
     }
 
     private var observations = Set<AnyCancellable>()

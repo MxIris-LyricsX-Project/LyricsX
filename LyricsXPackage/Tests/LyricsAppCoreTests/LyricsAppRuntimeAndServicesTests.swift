@@ -2,6 +2,7 @@ import Dependencies
 import Foundation
 @testable import LyricsAppCore
 import LyricsFoundation
+import LyricsUtilities
 import Testing
 
 @Suite("LyricsAppRuntime & Service Isolation", .serialized)
@@ -89,5 +90,61 @@ struct LyricsAppRuntimeAndServicesTests {
         fixedController.setOffset(350, for: route, playerName: "Isolated", outputDeviceName: "Device")
         #expect(fixedController.offsets.offset(for: route) == 350)
         #expect(UserDefaults.standard.data(forKey: "PlaybackRouteLyricsOffsets") == beforeData)
+    }
+
+    @Test("AILyricsTranslationCredentialStore isolates cached API keys by Keychain service")
+    func credentialStoreCacheIsolatesByService() {
+        let configurationAlpha = LyricsAppConfiguration(
+            bundleIdentifier: "test.alpha.LyricsX",
+            groupIdentifier: "test.group.alpha",
+            sharedSuiteName: "test.suite.alpha",
+            helperIdentifier: "test.helper.alpha",
+            errorDomain: "test.alpha.LyricsX"
+        )
+        let configurationBeta = LyricsAppConfiguration(
+            bundleIdentifier: "test.beta.LyricsX",
+            groupIdentifier: "test.group.beta",
+            sharedSuiteName: "test.suite.beta",
+            helperIdentifier: "test.helper.beta",
+            errorDomain: "test.beta.LyricsX"
+        )
+        let serviceAlpha = "test.alpha.LyricsX.ai-lyrics-translation"
+        let serviceBeta = "test.beta.LyricsX.ai-lyrics-translation"
+        let origin = "https://api.example.com"
+        defer {
+            AILyricsTranslationCredentialStore.cacheAPIKeyForTesting(nil, endpointOrigin: origin, serviceName: serviceAlpha)
+            AILyricsTranslationCredentialStore.cacheAPIKeyForTesting(nil, endpointOrigin: origin, serviceName: serviceBeta)
+        }
+
+        AILyricsTranslationCredentialStore.cacheAPIKeyForTesting("key-alpha", endpointOrigin: origin, serviceName: serviceAlpha)
+        withDependencies {
+            $0.lyricsAppConfiguration = configurationAlpha
+        } operation: {
+            #expect(AILyricsTranslationCredentialStore.cachedAPIKey(forEndpointOrigin: origin) == "key-alpha")
+        }
+        withDependencies {
+            $0.lyricsAppConfiguration = configurationBeta
+        } operation: {
+            #expect(AILyricsTranslationCredentialStore.cachedAPIKey(forEndpointOrigin: origin) == nil)
+        }
+    }
+
+    @Test("deallocating a standalone LyricsWidgetBridge while a reload is pending does not crash")
+    func deallocatingWidgetBridgeWithPendingReloadDoesNotCrash() async {
+        weak var weakBridge: LyricsWidgetBridge?
+        do {
+            let bridge = LyricsWidgetBridge(
+                groupIdentifier: "test.group.dealloc.\(UUID().uuidString)",
+                currentLyrics: { nil }
+            )
+            weakBridge = bridge
+            bridge.noteTrackChanged()
+        }
+        #expect(weakBridge == nil)
+        await withCheckedContinuation { continuation in
+            DispatchQueue.lyricsDisplay.async {
+                continuation.resume()
+            }
+        }
     }
 }

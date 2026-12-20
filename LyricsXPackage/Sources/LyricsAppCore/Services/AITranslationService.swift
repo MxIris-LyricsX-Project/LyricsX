@@ -29,7 +29,7 @@ public enum AILyricsTranslationCredentialStore {
     private static let account = "api-key-v2"
     private static let legacyAccount = "api-key"
     private static let cacheLock = NSLock()
-    private static var cachedCredential: StoredCredential?
+    private static var cachedCredentialsByService: [String: StoredCredential] = [:]
 
     static var service: String {
         @Dependency(\.lyricsAppConfiguration) var configuration
@@ -55,8 +55,9 @@ public enum AILyricsTranslationCredentialStore {
         guard let endpointOrigin = AILyricsTranslationPolicy.endpointOrigin(endpoint) else {
             throw AILyricsTranslationCredentialError.invalidStoredValue
         }
+        let currentService = service
         if useCache,
-           let cachedCredential = cachedCredentialValue(),
+           let cachedCredential = cachedCredentialValue(forService: currentService),
            cachedCredential.endpointOrigin == endpointOrigin {
             return cachedCredential.apiKey
         }
@@ -66,7 +67,7 @@ public enum AILyricsTranslationCredentialStore {
         authenticationContext.interactionNotAllowed = !allowingAuthenticationUI
         let status = SecItemCopyMatching([
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
+            kSecAttrService as String: currentService,
             kSecAttrAccount as String: account,
             kSecMatchLimit as String: kSecMatchLimitOne,
             kSecReturnData as String: true,
@@ -95,7 +96,7 @@ public enum AILyricsTranslationCredentialStore {
             endpointOrigin: endpointOrigin,
             apiKey: apiKey
         )
-        cacheCredential(validatedCredential)
+        cacheCredential(validatedCredential, forService: currentService)
         return apiKey
     }
 
@@ -133,15 +134,16 @@ public enum AILyricsTranslationCredentialStore {
             throw AILyricsTranslationCredentialError.invalidStoredValue
         }
 
+        let currentService = service
         let query = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
+            kSecAttrService as String: currentService,
             kSecAttrAccount as String: account,
         ] as CFDictionary
         let attributes = [kSecValueData as String: credentialData] as CFDictionary
         let updateStatus = SecItemUpdate(query, attributes)
         if updateStatus == errSecSuccess {
-            cacheCredential(storedCredential)
+            cacheCredential(storedCredential, forService: currentService)
             return
         }
         guard updateStatus == errSecItemNotFound else {
@@ -150,7 +152,7 @@ public enum AILyricsTranslationCredentialStore {
 
         let addStatus = SecItemAdd([
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
+            kSecAttrService as String: currentService,
             kSecAttrAccount as String: account,
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
             kSecValueData as String: credentialData,
@@ -158,16 +160,17 @@ public enum AILyricsTranslationCredentialStore {
         guard addStatus == errSecSuccess else {
             throw AILyricsTranslationCredentialError.keychain(addStatus)
         }
-        cacheCredential(storedCredential)
+        cacheCredential(storedCredential, forService: currentService)
     }
 
     public static func removeAPIKey() throws {
-        cacheCredential(nil)
+        let currentService = service
+        cacheCredential(nil, forService: currentService)
         var firstError: OSStatus?
         for account in [account, legacyAccount] {
             let status = SecItemDelete([
                 kSecClass as String: kSecClassGenericPassword,
-                kSecAttrService as String: service,
+                kSecAttrService as String: currentService,
                 kSecAttrAccount as String: account,
             ] as CFDictionary)
             if status != errSecSuccess,
@@ -193,15 +196,34 @@ public enum AILyricsTranslationCredentialStore {
         return value
     }
 
-    private static func cachedCredentialValue() -> StoredCredential? {
-        cacheLock.lock()
-        defer { cacheLock.unlock() }
-        return cachedCredential
+    static func cacheAPIKeyForTesting(_ apiKey: String?, endpointOrigin: String, serviceName: String) {
+        if let apiKey {
+            cacheCredential(
+                StoredCredential(version: 1, endpointOrigin: endpointOrigin, apiKey: apiKey),
+                forService: serviceName
+            )
+        } else {
+            cacheCredential(nil, forService: serviceName)
+        }
     }
 
-    private static func cacheCredential(_ value: StoredCredential?) {
+    static func cachedAPIKey(forEndpointOrigin endpointOrigin: String) -> String? {
+        guard let credential = cachedCredentialValue(forService: service),
+              credential.endpointOrigin == endpointOrigin else {
+            return nil
+        }
+        return credential.apiKey
+    }
+
+    private static func cachedCredentialValue(forService serviceName: String) -> StoredCredential? {
         cacheLock.lock()
-        cachedCredential = value
+        defer { cacheLock.unlock() }
+        return cachedCredentialsByService[serviceName]
+    }
+
+    private static func cacheCredential(_ value: StoredCredential?, forService serviceName: String) {
+        cacheLock.lock()
+        cachedCredentialsByService[serviceName] = value
         cacheLock.unlock()
     }
 }

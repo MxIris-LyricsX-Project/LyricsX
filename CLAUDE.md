@@ -752,7 +752,7 @@ From the main thread, wrap the change and the write in
 `Documentations/ReviewDecisions.md`.
 
 Preferences are written on the main thread only, through `@Dependency(\.settings)`;
-off the main thread — `DispatchQueue.lyricsDisplay`, `musicScriptingQueue`, an
+off the main thread — `DispatchQueue.lyricsDisplay`, `MusicLyricsWriter.scriptingQueue`, an
 actor, a plain `Task {}` — read `@Dependency(\.settingsSnapshot)` instead.
 `SettingsAccess` traps in Debug builds when reached from another queue, and a
 write to the live model from anywhere but the main thread traps in every build.
