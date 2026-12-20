@@ -184,14 +184,14 @@ After:
    - 验收：运行 `queued-build swift build --target LyricsPolicies|LyricsTranslation|LyricsUI|LyricsFoundation` 与 `LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter LyricsFoundationTests` → 全部退出码 0，测试全绿。
    - 证据：7 个目标（`LyricsPolicies`、`LyricsTranslation`、`LyricsUI`、`LyricsFoundation`、`AppleMusicLyricsPanel`、`StatusItemProbeSupport`、`StatusItemProbeHost`）独立 `swift build --target` 均退出码 0；`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter LyricsFoundationTests` 退出码 0，`375 tests in 13 suites passed`（含 macOS 27 既有的 1 条 known issue）。
 
-2. **重命名其余三个包产品模块与测试目标（`LyricsAppleMusicUI`、`LyricsWidgetShared`、`LyricsSettings`）** —— 改动地图第 1、5–7 行
+2. **✅ 重命名其余三个包产品模块与测试目标（`LyricsAppleMusicUI`、`LyricsWidgetShared`、`LyricsSettings`）** —— 改动地图第 1、5–7 行
    - 依赖：步骤 1
    - 行为：
      - 包内全部四个产品模块与四个测试目标统一以 `Lyrics` 开头、不带 `X`。
      - `LyricsAppleMusicUITests` 的无头测试与 Metal 背景离屏渲染测试在新路径与新资源包名下通过。
      - `LyricsSettingsTests`（含全部源码与本地化守卫测试）与 `LyricsWidgetSharedTests` 全部通过。
    - 验收：在 `LyricsXPackage/` 下带 `LYRICSX_USE_LOCAL_DEPENDENCY=1` 运行 `LyricsFoundationTests`、`LyricsSettingsTests`、`LyricsWidgetSharedTests`（`--no-parallel` 避开既有 `WidgetDataStoreTests` 并行竞态）及 `LyricsAppleMusicUITests` 的无头与 Metal 背景套件 → 全部退出码 0。
-   - 证据：（实现时填写）
+   - 证据：五组 `swift test` 均退出码 0：`LyricsFoundationTests`（375 passed，1 known issue）、`LyricsSettingsTests`（191 passed）、`LyricsWidgetSharedTests --no-parallel`（43 passed）、`LyricsAppleMusicUITests` 无头（36 passed）与 Metal 背景（42 passed）；`rg` 核对 `LyricsXPackage/` 无非保留旧模块名残留。
 
 3. **切换 App、小组件扩展、Storyboard 与 Xcode 工程到新模块名** —— 改动地图第 8–10 行
    - 依赖：步骤 2

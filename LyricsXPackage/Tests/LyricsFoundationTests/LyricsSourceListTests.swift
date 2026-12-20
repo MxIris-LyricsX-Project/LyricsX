@@ -65,7 +65,7 @@ func switchingARowKeepsWhatANewerBuildSwitchedOff() {
 /// choosing a mode still sets it to the nearest equivalent. That the page
 /// writes it, and that `UserDefaultsMigrator` seeds the mode from it as the
 /// mode that writes the same state back, is read from the app's source in
-/// `LyricsXSettingsTests` (`LyricsSourceOrderingModeLegacyKeyTests`).
+/// `LyricsSettingsTests` (`LyricsSourceOrderingModeLegacyKeyTests`).
 @Test
 func orderingModeStillWritesTheLegacyKey() {
     #expect(LyricsSourceOrderingMode.qualityOnly.legacySourcePriorityEnabled == false)
