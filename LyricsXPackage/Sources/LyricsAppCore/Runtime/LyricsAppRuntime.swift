@@ -90,7 +90,7 @@ private enum PlaybackRouteOffsetsDependencyKey: DependencyKey {
     }
 
     static var testValue: PlaybackRouteLyricsOffsetController {
-        PlaybackRouteLyricsOffsetController.shared
+        PlaybackRouteLyricsOffsetController.fixed(offset: 0)
     }
 }
 

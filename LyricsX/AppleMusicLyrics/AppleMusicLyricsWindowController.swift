@@ -19,6 +19,7 @@ extension AppleMusicLyrics {
 
         init() {
             @Dependency(\.settingsSnapshot) var settingsSnapshot
+            @Dependency(\.highResolutionArtwork) var highResolutionArtwork
             AppleMusicLyrics.hostEnvironment = .init(
                 player: MusicPlayers.Selected.shared,
                 isBilingualPreferred: { settingsSnapshot.current.general.preferBilingualLyrics },
@@ -30,7 +31,7 @@ extension AppleMusicLyrics {
                     \.general.chineseConversionIndex,
                     \.translation.preferredLyricsTranslationLanguage
                 ),
-                artworkUpgrades: HighResolutionArtworkService.shared.artworkPublisher
+                artworkUpgrades: highResolutionArtwork.artworkPublisher
                     .map { AppleMusicLyrics.ArtworkUpgrade(trackIdentifier: $0.trackIdentifier, image: $0.image) }
                     .eraseToAnyPublisher()
             )

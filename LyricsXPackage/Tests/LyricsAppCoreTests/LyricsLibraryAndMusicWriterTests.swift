@@ -9,33 +9,42 @@ import Testing
 struct LyricsLibraryAndMusicWriterTests {
     @Test("parseImportedLyrics parses LRC content and TTML by extension or tag prefix")
     func parseImportedLyricsSupportsLRCAndTTML() throws {
-        let lrc = try LyricsLibraryRepository.parseImportedLyrics("[00:01.00]Hello world")
-        #expect(lrc.lines.count == 1)
-        #expect(lrc.lines[0].content == "Hello world")
+        let parsedLRC = try LyricsLibraryRepository.parseImportedLyrics("[00:01.00]Hello world")
+        #expect(parsedLRC.lines.count == 1)
+        #expect(parsedLRC.lines[0].content == "Hello world")
 
-        let ttml = """
+        let ttmlContent = """
         <tt xmlns="http://www.w3.org/ns/ttml">
           <body><div><p begin="00:00:01.000" end="00:00:03.000">TTML Line</p></div></body>
         </tt>
         """
-        let byExtension = try LyricsLibraryRepository.parseImportedLyrics(ttml, filePath: "/tmp/sample.ttml")
+        let byExtension = try LyricsLibraryRepository.parseImportedLyrics(ttmlContent, filePath: "/tmp/sample.ttml")
         #expect(byExtension.lines.first?.content == "TTML Line")
 
-        let byPrefix = try LyricsLibraryRepository.parseImportedLyrics("  " + ttml, filePath: nil)
+        let byPrefix = try LyricsLibraryRepository.parseImportedLyrics("  " + ttmlContent, filePath: nil)
         #expect(byPrefix.lines.first?.content == "TTML Line")
     }
 
     @Test("parseImportedLyrics throws with the configured error domain for unparseable text")
     func parseImportedLyricsRejectsInvalidContent() {
-        do {
-            _ = try LyricsLibraryRepository.parseImportedLyrics(
-                "plain text without timestamps",
-                filePath: nil,
-                errorDomain: "test.domain.LyricsX"
-            )
-            Issue.record("Expected invalid lyrics text to throw")
-        } catch let error as NSError {
-            #expect(error.domain == "test.domain.LyricsX")
+        let customConfiguration = LyricsAppConfiguration(
+            groupIdentifier: "test.group",
+            sharedSuiteName: "test.suite",
+            helperIdentifier: "test.helper",
+            errorDomain: "test.domain.LyricsX"
+        )
+        withDependencies {
+            $0.lyricsAppConfiguration = customConfiguration
+        } operation: {
+            do {
+                _ = try LyricsLibraryRepository.parseImportedLyrics(
+                    "plain text without timestamps",
+                    filePath: nil
+                )
+                Issue.record("Expected invalid lyrics text to throw")
+            } catch let error as NSError {
+                #expect(error.domain == "test.domain.LyricsX")
+            }
         }
     }
 

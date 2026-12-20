@@ -23,7 +23,7 @@
 
 ## 什么留在 `UserDefaults`，为什么
 
-`LyricsXPackage/Sources/LyricsAppCore/Runtime/RuntimeDefaultsKeys.swift`（以及 `LyricsX/Utility/Global.swift` 里的纯界面键）只声明留下的键，按下面几类分组，每组注释写了理由。迁走的 66 个键与没人读写的 3 个键
+`LyricsXPackage/Sources/LyricsAppCore/Runtime/RuntimeDefaultsKeys.swift` 只声明留下的 `UserDefaults` 键（`LyricsX/Utility/Global.swift` 仅保留界面控件/场景标识），按下面几类分组，每组注释写了理由。迁走的 66 个键与没人读写的 3 个键
 （`LyricsWindowFontNameFallback`、`AppleMusicLyricsBackgroundMode`、`NotifiedUpdateVersion`）都删掉了声明：
 声明还在，就有人会再经 `defaults[.键]` 读到升级那一刻冻结的旧值，或写一个没人读的值。
 

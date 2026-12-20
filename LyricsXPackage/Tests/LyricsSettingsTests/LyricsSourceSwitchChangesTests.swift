@@ -61,8 +61,11 @@ func providerCoordinatorRebuildsTheLyricsManagerOnEachSwitchChange() throws {
     let rebuild = try ApplicationSource.functionBody(named: "reloadProviders", in: source)
     let readsTheSwitches = #/let (\w+) = LyricsSourceSwitches\(\s*disabledSourceIdentifiers: settingsSnapshot\.current\.lyricsSources\.disabledLyricsSources\s*\)/#
     let switchesName = try #require(rebuild.firstMatch(of: readsTheSwitches)?.output.1, "reloadProviders does not read the switches")
-    #expect(rebuild.contains(".filter { \(switchesName).isEnabled($0.id) }"), "the token-free sources are not filtered by the switches")
-    #expect(rebuild.contains("if \(switchesName).isEnabled(.musixmatch)"), "Musixmatch is not filtered by the switches")
+    #expect(rebuild.contains("enabledTokenFreeServiceIdentifiers(using: \(switchesName))"), "reloadProviders does not filter token-free sources through enabledTokenFreeServiceIdentifiers")
     #expect(rebuild.contains("\(switchesName).isEnabled(.appleMusic)"), "Apple Music is not filtered by the switches")
     #expect(rebuild.contains("lyricsManager = LyricsProviders.Group(providers: tokenFreeProviders"), "reloadProviders does not install the filtered sources")
+
+    let filterHelper = try ApplicationSource.functionBody(named: "enabledTokenFreeServiceIdentifiers", in: source)
+    #expect(filterHelper.contains(".filter { sourceSwitches.isEnabled($0) }"), "the token-free sources are not filtered by the switches")
+    #expect(filterHelper.contains("if sourceSwitches.isEnabled(.musixmatch)"), "Musixmatch is not filtered by the switches")
 }

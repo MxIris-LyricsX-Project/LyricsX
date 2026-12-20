@@ -390,7 +390,7 @@ C1. **✅ 检查点：底座与独立服务迁包后全量构建与既有测试�
      - `MusicLyricsWriter` 经注入的 `convertChineseText` 执行繁简转换，并用系统 `NSRegularExpression` 替代第三方 `Regex`。
      - `LyricsAppCoreTests` 覆盖词源开关构建、行同步暂停保护与单曲循环回卷、候选池去重与钉住豁免、翻译优先级窗口延迟、导入解析（LRC/TTML）、Music 换行规整与 `UserDefaultsMigrator` 迁移逻辑。
    - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter LyricsAppCoreTests --scratch-path ...` 退出码 0，全部新增测试通过。
-   - 证据：`swift test --filter LyricsAppCoreTests` 退出码 0（6 个套件 20 条测试全部通过，耗时 0.241s，零新增警告）。
+   - 证据：`swift test --filter LyricsAppCoreTests` 退出码 0（6 个套件 23 条测试全部通过，耗时 0.030s，零新增警告；含第 1 轮自审补齐的真实钉住豁免、词源开关观察重建与路由偏移依赖隔离回归测试）。
 
 5. **✅ 装配 `LyricsPlaybackCoordinator` 与 `swift-dependencies` 依赖键，切换主 App 全部调用点并删除 `AppController.swift`** —— 改动地图第 4、7、8、9 行
    - 依赖：步骤 4
@@ -412,11 +412,20 @@ C1. **✅ 检查点：底座与独立服务迁包后全量构建与既有测试�
 
 C2. **✅ 检查点：第 1 期端到端构建、全量测试与运行时产物核验** —— 依赖：步骤 4、5、6
    - 验收：经 umbrella workspace 完成 Debug 构建（退出码 0、`-DAppleInternal` 30 处）；全量跑通 `LyricsAppCoreTests`、`LyricsFoundationTests`、`LyricsSettingsTests`、`LyricsWidgetSharedTests`（`--no-parallel`）、`LyricsAppleMusicUITests` 无头与 Metal 套件、`MenuBarLyricsTests` 核心探针；检查编出 `.app` 内 `LyricsXHelper.app`、`LyricsXWidget.appex` 与 `LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib` 均齐全；若需界面确认（状态栏偏移绑定、切歌搜词与小组件刷新）列为「要你看」。
-   - 证据：workspace Debug 构建退出码 0（37.3s，零新增警告；同 DerivedData 全量日志 `-DAppleInternal` 30 处）；`LyricsAppCoreTests`（20/20，0.314s）、`LyricsFoundationTests`（375/375，macOS 27 既有 1 条 known issue，5.222s）、`LyricsSettingsTests`（191/191，4.756s）、`LyricsWidgetSharedTests --no-parallel`（43/43，0.061s）、`LyricsAppleMusicUITests` 无头 + Metal 套件（78/78，5.960s）、`MenuBarLyricsTests` 核心探针（5/5，9.685s）全部退出码 0；静态核验编出 `.app` 内 `LyricsXHelper.app`、`LyricsXWidget.appex`、`LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib` 与 `Main.storyboardc` 中的 `_TtC8LyricsUI24TitleAlignedMenuItemView` 均存在。
+   - 证据：workspace Debug 构建退出码 0（21.9s，零新增警告；同 DerivedData 全量日志 `-DAppleInternal` 30 处）；`LyricsAppCoreTests`（23/23，0.030s）、`LyricsFoundationTests`（375/375，macOS 27 既有 1 条 known issue，5.222s）、`LyricsSettingsTests`（191/191，4.756s）、`LyricsWidgetSharedTests --no-parallel`（43/43，0.061s）、`LyricsAppleMusicUITests` 无头 + Metal 套件（78/78，5.960s）、`MenuBarLyricsTests` 核心探针（5/5，9.685s）全部退出码 0；静态核验编出 `.app` 内 `LyricsXHelper.app`、`LyricsXWidget.appex`、`LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib` 与 `Main.storyboardc` 中的 `_TtC8LyricsUI24TitleAlignedMenuItemView` 均存在。
 
 ## 实测结果
 
-实现后填写。
+- **构建**：`queued-build swift-xcode-build build --workspace ../MxIris-LyricsX-Project.xcworkspace --scheme LyricsX --configuration Debug --derived-data-path /Volumes/DerivedData/Agents.noindex/antigravity/DerivedData/MxIris-LyricsX-Project-ModularizeLyricsAppCore` 退出码 0，零新增告警；同 DerivedData 全量日志中 `-DAppleInternal` 30 处保持不变。
+- **单测与探针**：
+  - `LyricsAppCoreTests`：23/23 通过（6 套件，0.030s）
+  - `LyricsSettingsTests`：191/191 通过（含全仓 `MovedKeyLiteralTests`、`SettingsPageModelStartTests` 与 `LyricsSourceSwitchChangesTests`）
+  - `LyricsFoundationTests`：375/375 通过（13 套件，含 macOS 27 既有 1 条 known issue）
+  - `LyricsWidgetSharedTests --no-parallel`：43/43 通过（7 套件）
+  - `LyricsAppleMusicUITests`（无头 + Metal 套件）：78/78 通过（16 套件）
+  - `MenuBarLyricsTests` 核心探针：5/5 通过（4 套件）
+- **静态产物检查**：编出 `.app` 内 `Contents/Library/LoginItems/LyricsXHelper.app`、`Contents/PlugIns/LyricsXWidget.appex`、`Contents/Resources/LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib` 及 `Main.storyboardc` 内 `_TtC8LyricsUI24TitleAlignedMenuItemView` 均完整存在。
+- **未在本机自动化覆盖、待用户界面抽查的项**：状态栏菜单「歌词偏移」输入框 Cocoa Binding 读写、切歌自动搜词与下一条候选快捷键、桌面小组件播放控制按钮联动。
 
 ## 后续项
 

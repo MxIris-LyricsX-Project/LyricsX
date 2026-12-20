@@ -67,7 +67,7 @@ public final class LyricsLibraryRepository {
     public static func parseImportedLyrics(
         _ lyricsString: String,
         filePath: String? = nil,
-        errorDomain: String = LyricsAppRuntime.configuration.errorDomain
+        errorDomain: String? = nil
     ) throws -> Lyrics {
         let isTTML: Bool = {
             if let filePath {
@@ -77,11 +77,13 @@ public final class LyricsLibraryRepository {
         }()
         let parsed: Lyrics? = isTTML ? Lyrics(ttmlContent: lyricsString) : Lyrics(lyricsString)
         guard let lyrics = parsed else {
-            let errorInfo = [
+            @Dependency(\.lyricsAppConfiguration) var configuration
+            let resolvedErrorDomain = errorDomain ?? configuration.errorDomain
+            let errorUserInfo = [
                 NSLocalizedDescriptionKey: "Invalid lyric file",
                 NSLocalizedRecoverySuggestionErrorKey: "Please try another one.",
             ]
-            throw NSError(domain: errorDomain, code: 0, userInfo: errorInfo)
+            throw NSError(domain: resolvedErrorDomain, code: 0, userInfo: errorUserInfo)
         }
         return lyrics
     }
@@ -252,11 +254,11 @@ public final class LyricsLibraryRepository {
             errorDomain: configuration.errorDomain
         )
         guard let track else {
-            let errorInfo = [
+            let errorUserInfo = [
                 NSLocalizedDescriptionKey: "No music playing",
                 NSLocalizedRecoverySuggestionErrorKey: "Play a music and try again.",
             ]
-            throw NSError(domain: configuration.errorDomain, code: 0, userInfo: errorInfo)
+            throw NSError(domain: configuration.errorDomain, code: 0, userInfo: errorUserInfo)
         }
         lyrics.metadata.title = track.title
         lyrics.metadata.artist = track.artist

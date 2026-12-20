@@ -105,17 +105,23 @@ public final class LyricsProviderCoordinator {
             disabledSourceIdentifiers: settingsSnapshot.current.lyricsSources.disabledLyricsSources
         )
         let musixmatchToken = tokenReader(.musixmatch)
-        var tokenFreeProviders: [LyricsProvider] = [
-            LyricsProviders.Service.netease,
-            LyricsProviders.Service.qq,
-            LyricsProviders.Service.kugou,
-            LyricsProviders.Service.lrclib,
-        ]
-        .filter { sourceSwitches.isEnabled($0.id) }
-        .map { $0.create() }
-        if sourceSwitches.isEnabled(.musixmatch) {
-            tokenFreeProviders.append(LyricsProviders.Service.musixmatch.create(.init(usertoken: musixmatchToken)))
-        }
+        let tokenFreeProviders: [LyricsProvider] = Self.enabledTokenFreeServiceIdentifiers(using: sourceSwitches)
+            .compactMap { serviceIdentifier in
+                switch serviceIdentifier {
+                case .netease:
+                    return LyricsProviders.Service.netease.create()
+                case .qq:
+                    return LyricsProviders.Service.qq.create()
+                case .kugou:
+                    return LyricsProviders.Service.kugou.create()
+                case .lrclib:
+                    return LyricsProviders.Service.lrclib.create()
+                case .musixmatch:
+                    return LyricsProviders.Service.musixmatch.create(.init(usertoken: musixmatchToken))
+                case .appleMusic:
+                    return nil
+                }
+            }
 
         // Route B: for Apple Music tracks, a search plugin recovers the
         // native-script name via the Apple Music catalog so the providers

@@ -180,7 +180,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
   <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">Draft</span></p>
   <h1><span class="proposal-number">Draft</span> 拆出 <code>LyricsUtilities</code> 与 <code>LyricsAppCore</code>，分解 <code>AppController</code> 并收口核心依赖</h1>
   <dl class="meta">
-    <div><dt>状态</dt><dd><span class="status status-accepted">Accepted</span></dd></div>
+    <div><dt>状态</dt><dd><span class="status status-in-progress">In Progress</span></dd></div>
     <div><dt>最后更新</dt><dd>2026-12-20</dd></div>
     <div><dt>项目类型</dt><dd>App（macOS）</dd></div>
     <div><dt>实现分支</dt><dd><code>feature/modularize-lyrics-app-core</code></dd></div>
@@ -192,7 +192,6 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <nav class="toc" aria-label="目录">
   <ol>
     <li><a href="#summary">摘要</a></li>
-    <li><a href="#decide">要你定</a></li>
     <li><a href="#architecture">架构图</a></li>
     <li><a href="#map">改动地图</a></li>
     <li><a href="#proposal">提议方案</a></li>
@@ -200,6 +199,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
     <li><a href="#research">前期调研</a></li>
     <li><a href="#impact">影响</a></li>
     <li><a href="#steps">落地步骤</a></li>
+    <li><a href="#results">实测结果</a></li>
     <li><a href="#follow-ups">后续项</a></li>
     <li><a href="#log">决策日志</a></li>
   </ol>
@@ -210,16 +210,6 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <section id="summary">
   <h2>摘要</h2>
   <p>在 <code>LyricsXPackage</code> 中新建 <code>LyricsUtilities</code> 与 <code>LyricsAppCore</code> 两个模块，将主应用里的纯工具扩展、核心运行时服务以及拆责重构后的 <code>AppController</code> 迁入本地包，并通过 <code>swift-dependencies</code> 向各界面层暴露；同时将核心层依赖的 <code>GenericID</code> 与 <code>SwiftCF</code> 收口进 <code>Package.swift</code>，清理主工程中的重复依赖与两处旧 <code>Regex</code> 引用。用户看到的所有功能与配置行为保持完全不变，开发者获得编译期单向依赖边界与可直接 <code>swift test</code> 的核心逻辑。</p>
-</section>
-
-<section id="decide">
-  <h2>要你定</h2>
-  <div class="callout">
-    <p class="callout-title">待批准进入实现</p>
-    <ol>
-      <li>确认愿景《LyricsX 应用模块化》与本第 1 期提案的模块边界、7 个协作者拆分与带验收步骤，批准后状态置为 <code>Accepted</code> 并建功能树开工。</li>
-    </ol>
-  </div>
 </section>
 
 <section id="architecture">
@@ -476,15 +466,24 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <section id="steps">
   <h2>落地步骤（带验收）</h2>
   <ol>
-    <li><strong>新建 <code>LyricsUtilities</code> 模块并清理主工程孤立依赖</strong> —— 独立编译 <code>LyricsUtilities</code> 与 workspace Debug 构建均退出码 0。</li>
-    <li><strong>新建 <code>LyricsAppCore</code> 底座与领域扩展，切断 <code>Utility ↔ Component</code> 环</strong> —— 独立编译 <code>LyricsAppCore</code>、核对 <code>LyricsX/Utility</code> 零反向引用、workspace 构建退出码 0。</li>
-    <li><strong>迁入 8 个独立无界面运行时服务</strong> —— 独立编译 <code>LyricsAppCore</code> 与 workspace 构建均退出码 0。</li>
-    <li><strong>检查点 C1</strong>（依赖 1–3）—— workspace Debug 构建退出码 0、<code>-DAppleInternal</code> 30 处；<code>LyricsFoundationTests</code> 与 <code>LyricsWidgetSharedTests</code> 全绿。</li>
-    <li><strong>拆解 <code>AppController</code> 为 7 个协作者并补 <code>LyricsAppCoreTests</code></strong> —— <code>swift test --filter LyricsAppCoreTests</code> 退出码 0。</li>
-    <li><strong>装配 <code>LyricsPlaybackCoordinator</code>、切换主 App 调用点并删除 <code>AppController.swift</code></strong> —— 确认 <code>LyricsX/</code> 无 <code>AppController.shared</code> 与 <code>import Regex</code>，构建与核心测试全绿。</li>
-    <li><strong>升级 <code>LyricsSettingsTests</code> 守卫测试并同步项目文档</strong> —— <code>LyricsSettingsTests</code> 全绿，文档无旧路径残留。</li>
-    <li><strong>检查点 C2</strong>（依赖 4–6）—— 端到端 Debug 构建、全量 SwiftPM 套件与 `.app` 产物（Helper/Widget/metallib）核验全部通过。</li>
+    <li><strong>✅ 新建 <code>LyricsUtilities</code> 模块并清理主工程孤立依赖</strong> —— 独立编译 <code>LyricsUtilities</code>（27.29s）与 workspace Debug 构建均退出码 0，零新增警告。</li>
+    <li><strong>✅ 新建 <code>LyricsAppCore</code> 底座与领域扩展，切断 <code>Utility ↔ Component</code> 环</strong> —— 独立编译 <code>LyricsAppCore</code>（17.24s）、<code>LyricsX/Utility</code> 零反向引用、workspace 构建（36.0s）退出码 0。</li>
+    <li><strong>✅ 迁入 8 个独立无界面运行时服务</strong> —— 独立编译 <code>LyricsAppCore</code>（4.54s）与 workspace 构建（22.6s）均退出码 0。</li>
+    <li><strong>✅ 检查点 C1</strong>（依赖 1–3）—— workspace Debug 构建退出码 0（<code>-DAppleInternal</code> 30 处）；<code>LyricsFoundationTests</code>（375/375）与 <code>LyricsWidgetSharedTests</code>（43/43）全绿。</li>
+    <li><strong>✅ 拆解 <code>AppController</code> 为 7 个协作者并补 <code>LyricsAppCoreTests</code></strong> —— <code>swift test --filter LyricsAppCoreTests</code> 退出码 0（6 套件 23 条测试，0.030s，含第 1 轮自审回归测试）。</li>
+    <li><strong>✅ 装配 <code>LyricsPlaybackCoordinator</code>、切换主 App 调用点并删除 <code>AppController.swift</code></strong> —— 确认 <code>LyricsX/</code> 零 <code>AppController</code> 与 <code>import Regex</code>，构建与核心测试全绿。</li>
+    <li><strong>✅ 升级 <code>LyricsSettingsTests</code> 守卫测试并同步项目文档</strong> —— <code>LyricsSettingsTests</code>（191/191）全绿，文档无旧路径残留。</li>
+    <li><strong>✅ 检查点 C2</strong>（依赖 4–6）—— 端到端 Debug 构建、全量 SwiftPM 套件与 <code>.app</code> 产物（Helper/Widget/metallib/Main.storyboardc）核验全部通过。</li>
   </ol>
+</section>
+
+<section id="results">
+  <h2>实测结果</h2>
+  <ul>
+    <li><strong>构建</strong>：umbrella workspace Debug 构建退出码 0，零新增告警，同 DerivedData 全量日志 <code>-DAppleInternal</code> 为 30 处。</li>
+    <li><strong>测试</strong>：<code>LyricsAppCoreTests</code>（23/23）、<code>LyricsSettingsTests</code>（191/191）、<code>LyricsFoundationTests</code>（375/375，含 macOS 27 既有 1 条 known issue）、<code>LyricsWidgetSharedTests --no-parallel</code>（43/43）、<code>LyricsAppleMusicUITests</code> 无头 + Metal（78/78）、<code>MenuBarLyricsTests</code> 核心探针（5/5）全部通过。</li>
+    <li><strong>产物核验</strong>：编出 <code>.app</code> 内 <code>LyricsXHelper.app</code>、<code>LyricsXWidget.appex</code>、<code>LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib</code> 与 <code>_TtC8LyricsUI24TitleAlignedMenuItemView</code> 均存在。</li>
+  </ul>
 </section>
 
 <section id="follow-ups">

@@ -63,4 +63,21 @@ struct LyricsLineSynchronizerTests {
         #expect(LyricsLineSynchronizer.lastLineCheckDelay(playbackTime: 10, trackDuration: nil) == 1)
         #expect(LyricsLineSynchronizer.lastLineCheckDelay(playbackTime: .nan, trackDuration: 100) == 1)
     }
+
+    @Test("Lyrics.adjustedOffset and adjustedTimeDelay read the injected playbackRouteOffsets dependency")
+    func adjustedOffsetUsesInjectedPlaybackRouteOffsetsDependency() throws {
+        var snapshot = SettingsSnapshot()
+        snapshot.general.globalLyricsOffset = 250
+        try withDependencies {
+            $0.settingsSnapshot = SettingsSnapshotReader(snapshot)
+            $0.playbackRouteOffsets = .fixed(offset: 1200)
+        } operation: {
+            let lyrics = try #require(Lyrics("""
+            [offset:100]
+            [00:05.00]Sample line
+            """))
+            #expect(lyrics.adjustedOffset == 1550)
+            #expect(abs(lyrics.adjustedTimeDelay - 1.55) < 0.0001)
+        }
+    }
 }

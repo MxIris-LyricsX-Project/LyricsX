@@ -1,8 +1,9 @@
+import Combine
 import Dependencies
 import Foundation
 import LyricsAppCore
 import LyricsFoundation
-import LyricsSettings
+@testable import LyricsSettings
 import Testing
 
 @Suite("LyricsProviderCoordinator")
@@ -15,6 +16,62 @@ struct LyricsProviderCoordinatorTests {
         ])
         let enabled = LyricsProviderCoordinator.enabledTokenFreeServiceIdentifiers(using: switches)
         #expect(enabled == [.qq, .kugou, .lrclib])
+    }
+
+    @Test("reloadProviders builds only the token-free providers enabled by source switches")
+    @MainActor
+    func reloadProvidersFiltersActiveProviderGroup() async throws {
+        var snapshot = SettingsSnapshot()
+        snapshot.lyricsSources.disabledLyricsSources = [
+            LyricsProviders.Service.netease.id.rawValue,
+            LyricsProviders.Service.musixmatch.id.rawValue,
+        ]
+        try await withDependencies {
+            $0.settingsSnapshot = SettingsSnapshotReader(snapshot)
+        } operation: {
+            let coordinator = LyricsProviderCoordinator(
+                tokenReader: { _ in nil },
+                appleMusicAuthorizationChecker: { _ in .denied },
+                activePlayerName: { nil }
+            )
+            await coordinator.reloadProviders()
+            let providerGroup = try #require(coordinator.lyricsManager as? LyricsProviders.Group)
+            #expect(providerGroup.providers.count == 3)
+        }
+    }
+
+    @Test("startObserving rebuilds provider group when disabledLyricsSources changes")
+    @MainActor
+    func startObservingRebuildsOnSourceSwitchChange() async throws {
+        let settings = SettingsAccess.preview
+        try await withDependencies {
+            $0.settingsSnapshot = settings.snapshot
+        } operation: {
+            let coordinator = LyricsProviderCoordinator(
+                tokenReader: { _ in nil },
+                appleMusicAuthorizationChecker: { _ in .denied },
+                activePlayerName: { nil }
+            )
+            coordinator.startObserving(playerTrackChanges: Empty().eraseToAnyPublisher())
+            await coordinator.reloadProviders()
+            let initialGroup = try #require(coordinator.lyricsManager as? LyricsProviders.Group)
+            #expect(initialGroup.providers.count == 5)
+
+            settings.lyricsSources.disabledLyricsSources = [
+                LyricsProviders.Service.netease.id.rawValue,
+                LyricsProviders.Service.kugou.id.rawValue,
+            ]
+
+            for _ in 0 ..< 50 {
+                if let updatedGroup = coordinator.lyricsManager as? LyricsProviders.Group,
+                   updatedGroup.providers.count == 3 {
+                    break
+                }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            let updatedGroup = try #require(coordinator.lyricsManager as? LyricsProviders.Group)
+            #expect(updatedGroup.providers.count == 3)
+        }
     }
 
     @Test("reloadProviders reports noToken when Apple Music token is absent")

@@ -9,8 +9,24 @@ import Testing
 
 @Suite("LyricsSearchCoordinator")
 struct LyricsSearchCoordinatorTests {
-    private func makeTrack(id: String = "track-1", title: String = "Song (Remastered)", artist: String = "Artist") -> MusicTrack {
-        MusicTrack(id: id, title: title, album: "Album", artist: artist, duration: 200)
+    private final class PendingLyricsProvider: LyricsProvider, @unchecked Sendable {
+        var isAuthorized: Bool {
+            get async { true }
+        }
+
+        func lyrics(for request: LyricsSearchRequest) -> AsyncThrowingStream<Lyrics, Error> {
+            AsyncThrowingStream { continuation in
+                continuation.onTermination = { _ in }
+            }
+        }
+    }
+
+    private func makeTrack(
+        identifier: String = "track-1",
+        title: String = "Song (Remastered)",
+        artist: String = "Artist"
+    ) -> MusicTrack {
+        MusicTrack(id: identifier, title: title, album: "Album", artist: artist, duration: 200)
     }
 
     @Test("makeSearchRequest strips bracketed suffixes when stripSearchTitleBracketsEnabled is on")
@@ -38,8 +54,8 @@ struct LyricsSearchCoordinatorTests {
         try withDependencies {
             $0.settingsSnapshot = SettingsSnapshotReader(snapshot)
         } operation: {
-            let track = makeTrack(id: "track-1")
-            let foreignTrack = makeTrack(id: "track-2")
+            let track = makeTrack(identifier: "track-1")
+            let foreignTrack = makeTrack(identifier: "track-2")
             let first = try #require(Lyrics("[00:01.00]Hello\n[00:05.00]World"))
             let duplicateContent = try #require(Lyrics("[00:01.00]Hello\n[00:05.00]World"))
             let distinct = try #require(Lyrics("[00:01.00]Hello\n[00:05.00]Different"))
@@ -61,33 +77,73 @@ struct LyricsSearchCoordinatorTests {
         }
     }
 
-    @Test("pinned user selection prevents subsequent arrivals from replacing displayed lyrics")
+    @Test("pinned user selection accepts higher-priority arrivals into pool without replacing displayed lyrics")
     func pinnedSelectionResistsReplacement() throws {
-        let snapshot = SettingsSnapshot()
+        var snapshot = SettingsSnapshot()
+        snapshot.general.strictSearchEnabled = false
         try withDependencies {
             $0.settingsSnapshot = SettingsSnapshotReader(snapshot)
         } operation: {
-            let track = makeTrack(id: "track-1")
-            let picked = try #require(Lyrics("[00:01.00]User Picked"))
-            let incoming = try #require(Lyrics("[00:01.00]Incoming Higher"))
-            var displayed: Lyrics? = picked
+            let track = makeTrack(identifier: "track-1", title: "Target Song", artist: "Target Artist")
+            let pendingProvider = PendingLyricsProvider()
 
-            let coordinator = LyricsSearchCoordinator(
-                providerGroup: { LyricsProviders.Group() },
+            // Control case: an unpinned coordinator replaces `picked` when a higher-priority
+            // candidate (with translation + word timing + matching metadata) arrives on the active search.
+            let unpinnedPicked = try #require(Lyrics("[00:01.00]Plain line"))
+            let unpinnedIncoming = try #require(Lyrics("""
+            [ti:Target Song]
+            [ar:Target Artist]
+            [00:01.00]Better line
+            [00:01.00][tr:zh-Hans]更好的译文
+            [00:01.00][tt]<0,0>Better <200,7>line
+            """))
+            var unpinnedDisplayed: Lyrics? = unpinnedPicked
+            let unpinnedCoordinator = LyricsSearchCoordinator(
+                providerGroup: { pendingProvider },
                 currentTrack: { track },
                 currentPlayerBundleIdentifier: { nil },
-                currentLyrics: { displayed },
-                setCurrentLyrics: { displayed = $0 }
+                currentLyrics: { unpinnedDisplayed },
+                setCurrentLyrics: { unpinnedDisplayed = $0 }
             )
-            coordinator.adoptCandidates([picked], selecting: picked, for: track)
-            #expect(coordinator.selectionIsPinned)
+            unpinnedCoordinator.resetForTrackChange(newTrackIdentifier: track.id)
+            unpinnedCoordinator.adoptAsSoleCandidate(unpinnedPicked)
+            unpinnedCoordinator.startAutomaticSearch(for: track, title: "Target Song", artist: "Target Artist")
+            defer { unpinnedCoordinator.cancelSearches() }
 
-            let request = coordinator.makeSearchRequest(for: track)
-            incoming.metadata.request = request
-            // Without matching an active searchRequest, lyricsReceived ignores it;
-            // verify pool adoption preserves pin and displayed lyrics remain unchanged.
-            coordinator.lyricsReceived(lyrics: incoming)
-            #expect(displayed === picked)
+            let unpinnedRequest = try #require(unpinnedCoordinator.searchRequest)
+            unpinnedIncoming.metadata.request = unpinnedRequest
+            unpinnedCoordinator.lyricsReceived(lyrics: unpinnedIncoming)
+            #expect(unpinnedCoordinator.candidatePool.count == 2)
+            #expect(unpinnedDisplayed === unpinnedIncoming)
+
+            // Pinned case: identical higher-priority candidate enters the pool, but displayed lyrics stay pinned.
+            let pinnedPicked = try #require(Lyrics("[00:01.00]Plain line"))
+            let pinnedIncoming = try #require(Lyrics("""
+            [ti:Target Song]
+            [ar:Target Artist]
+            [00:01.00]Better line
+            [00:01.00][tr:zh-Hans]更好的译文
+            [00:01.00][tt]<0,0>Better <200,7>line
+            """))
+            var pinnedDisplayed: Lyrics? = pinnedPicked
+            let pinnedCoordinator = LyricsSearchCoordinator(
+                providerGroup: { pendingProvider },
+                currentTrack: { track },
+                currentPlayerBundleIdentifier: { nil },
+                currentLyrics: { pinnedDisplayed },
+                setCurrentLyrics: { pinnedDisplayed = $0 }
+            )
+            pinnedCoordinator.resetForTrackChange(newTrackIdentifier: track.id)
+            pinnedCoordinator.startAutomaticSearch(for: track, title: "Target Song", artist: "Target Artist")
+            defer { pinnedCoordinator.cancelSearches() }
+            pinnedCoordinator.adoptCandidates([pinnedPicked], selecting: pinnedPicked, for: track)
+            #expect(pinnedCoordinator.selectionIsPinned)
+
+            let pinnedRequest = try #require(pinnedCoordinator.searchRequest)
+            pinnedIncoming.metadata.request = pinnedRequest
+            pinnedCoordinator.lyricsReceived(lyrics: pinnedIncoming)
+            #expect(pinnedCoordinator.candidatePool.count == 2)
+            #expect(pinnedDisplayed === pinnedPicked)
         }
     }
 

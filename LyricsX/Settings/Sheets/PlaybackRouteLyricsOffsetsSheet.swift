@@ -166,7 +166,8 @@ final class PlaybackRouteLyricsOffsetsSheetModel {
     /// Reached when it is used rather than stored when the model is made:
     /// the sheet makes a model on every update and keeps only the first.
     private var routeController: PlaybackRouteLyricsOffsetController {
-        .shared
+        @Dependency(\.playbackRouteOffsets) var playbackRouteOffsets
+        return playbackRouteOffsets
     }
 
     /// Names and icons found so far, so each player is looked up once.

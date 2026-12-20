@@ -69,12 +69,12 @@ Hybrid Xcode project + Swift Package Manager. The Xcode project (`LyricsX.xcodep
 
 The app uses a **Combine-driven reactive architecture** wired to `LyricsAppCore` via `swift-dependencies`:
 
-- **`Component/`** — App lifecycle and shell wiring: `AppDelegate` (configures `LyricsAppRuntime` at launch, binds status menu / shortcuts / updater, coordinates windows) and `HelperLoginItem`
+- **`Component/`** — App lifecycle and shell wiring: `AppDelegate` (configures `LyricsAppRuntime` at launch, binds status menu / shortcuts / updater, coordinates windows), `ChineseConverter+Singleton`, and `HelperLoginItem`
 - **`Controller/`** — Display controllers: `KaraokeLyricsController` (desktop karaoke overlay), `MenuBarLyricsController` (menu bar text), `LocalLyricsMenuController`, `TouchBarLyricsController`
 - **`LyricsHUD/`** — Floating lyrics panel (`LyricsHUDViewController`)
 - **`Settings/`** — The settings window: SwiftUI pages on UIFoundation's `SettingsWindowController` (`LyricsXSettingsWindowController`), in two styles the user picks — the sidebar's ten pages (`Pages/`) or the old window's six toolbar tabs (`ClassicPanes/`) — that lay out the same shared controls (`Controls/`); a setting added to one style goes into the other too. See `Documentations/Internal/SettingsWindow.md`
 - **`View/`** — Custom views: `KaraokeLabel`, `KaraokeLyricsView`, `ScrollLyricsView`
-- **`Utility/`** — App-side UI identifiers, `#imageLiteral` helpers (`Global.swift`, `Extension.swift`), and `ChineseConverter+Singleton.swift`
+- **`Utility/`** — App-side UI identifiers (`NSUserInterfaceItemIdentifier` / `NSStoryboard.SceneIdentifier` in `Global.swift`) and `#imageLiteral` / AppKit helpers (`Extension.swift`, `IBInspection.swift`)
 
 ### Data Flow
 

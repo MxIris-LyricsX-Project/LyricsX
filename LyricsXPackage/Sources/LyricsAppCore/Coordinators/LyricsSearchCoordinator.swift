@@ -342,7 +342,7 @@ public final class LyricsSearchCoordinator {
                 }
                 guard completion == .finished else { return }
             } catch {
-                log("Failed to fetch replenish candidates: \(error.localizedDescription)")
+                #log(.error, "Failed to fetch replenish candidates: \(error.localizedDescription, privacy: .public)")
                 guard !Task.isCancelled else { return }
             }
             if !hasSwitched {

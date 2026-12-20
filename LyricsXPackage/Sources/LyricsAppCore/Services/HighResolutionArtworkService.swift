@@ -159,10 +159,11 @@ public actor HighResolutionArtworkService {
 
         // The panel's own artwork lookup falls back to reading the raw
         // AppleEvent bytes when ScriptingBridge hands back a cached `NSNull`, so
-        // the track can have artwork that `AppController` never saw and never
-        // fingerprinted. Fill that in before anything is compared against it.
+        // the track can have artwork that `LyricsPlaybackCoordinator` never saw
+        // and never fingerprinted. Fill that in before anything is compared against it.
         if let localArtwork = request.localArtwork {
-            await ArtworkSimilarityScorer.shared.supplyNowPlayingIfMissing(
+            @Dependency(\.artworkSimilarityScorer) var artworkSimilarityScorer
+            await artworkSimilarityScorer.supplyNowPlayingIfMissing(
                 image: localArtwork,
                 trackIdentifier: request.trackIdentifier
             )
@@ -468,7 +469,8 @@ public actor HighResolutionArtworkService {
         _ candidate: DownloadedCandidate,
         request: HighResolutionArtworkRequest
     ) async -> Bool {
-        switch await ArtworkSimilarityScorer.shared.evaluate(image: candidate.image) {
+        @Dependency(\.artworkSimilarityScorer) var artworkSimilarityScorer
+        switch await artworkSimilarityScorer.evaluate(image: candidate.image) {
         case .match:
             return true
         case .mismatch:

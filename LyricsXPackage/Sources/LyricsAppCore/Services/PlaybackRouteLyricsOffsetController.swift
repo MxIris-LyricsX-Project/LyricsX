@@ -11,7 +11,14 @@ import MusicPlayer
 /// which `Lyrics.adjustedOffset` adds to the lyrics' own offset and the
 /// global one.
 public final class PlaybackRouteLyricsOffsetController {
-    public static let shared = PlaybackRouteLyricsOffsetController()
+    public static let shared = PlaybackRouteLyricsOffsetController(observeSystemState: true, initialOffset: 0)
+
+    /// Returns a lightweight, isolated controller with a fixed offset and no
+    /// system player, `UserDefaults`, or Core Audio observers — suitable for
+    /// unit tests via `withDependencies { $0.playbackRouteOffsets = .fixed(...) }`.
+    public static func fixed(offset: Int = 0) -> PlaybackRouteLyricsOffsetController {
+        PlaybackRouteLyricsOffsetController(observeSystemState: false, initialOffset: offset)
+    }
 
     /// The bundle identifier of the app the current track plays in, or `nil`
     /// when no player can be told. Changes on the main queue.
@@ -34,7 +41,15 @@ public final class PlaybackRouteLyricsOffsetController {
 
     private var cancelBag = Set<AnyCancellable>()
 
-    private init() {
+    private init(observeSystemState: Bool, initialOffset: Int) {
+        guard observeSystemState else {
+            currentPlayerBundleIdentifier = nil
+            currentOutputDevice = nil
+            offsets = PlaybackRouteLyricsOffsets(storedData: nil)
+            lockedCurrentRouteOffset = initialOffset
+            return
+        }
+
         currentPlayerBundleIdentifier = selectedPlayer.currentPlayerBundleIdentifier
         currentOutputDevice = AudioOutputDevice.systemDefault()
         offsets = PlaybackRouteLyricsOffsets(storedData: defaults[.playbackRouteLyricsOffsets])
@@ -152,7 +167,8 @@ public extension Lyrics {
     /// positive offset showing the lyrics earlier.
     var adjustedOffset: Int {
         @Dependency(\.settingsSnapshot) var settingsSnapshot
-        return offset + settingsSnapshot.current.general.globalLyricsOffset + PlaybackRouteLyricsOffsetController.shared.currentRouteOffset
+        @Dependency(\.playbackRouteOffsets) var playbackRouteOffsets
+        return offset + settingsSnapshot.current.general.globalLyricsOffset + playbackRouteOffsets.currentRouteOffset
     }
 
     var adjustedTimeDelay: TimeInterval {

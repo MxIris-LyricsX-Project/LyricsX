@@ -32,11 +32,12 @@ public final class LyricsWidgetBridge {
     private var observations = Set<AnyCancellable>()
 
     public init(
-        groupIdentifier: String = LyricsAppRuntime.configuration.groupIdentifier,
+        groupIdentifier: String? = nil,
         player: @escaping () -> MusicPlayers.Selected = { selectedPlayer },
         currentLyrics: @escaping () -> Lyrics?
     ) {
-        self.widgetDataStore = WidgetDataStore(groupIdentifier: groupIdentifier)
+        @Dependency(\.lyricsAppConfiguration) var configuration
+        self.widgetDataStore = WidgetDataStore(groupIdentifier: groupIdentifier ?? configuration.groupIdentifier)
         self.player = player
         self.currentLyrics = currentLyrics
     }
