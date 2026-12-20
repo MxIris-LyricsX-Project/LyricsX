@@ -297,9 +297,6 @@ final class TranslationSettingsPageModel {
     private var aiConnectionTestTask: Task<Void, Never>?
 
     @ObservationIgnored
-    @Dependency(\.lyricsPlayback) private var lyricsPlayback
-
-    @ObservationIgnored
     private var statusObservation: AnyCancellable?
 
     @ObservationIgnored
@@ -327,6 +324,7 @@ final class TranslationSettingsPageModel {
                     self?.status = defaults[.lyricsTranslationStatus]
                 }
             }
+        @Dependency(\.lyricsPlayback) var lyricsPlayback
         languagePairToDownloadObservation = lyricsPlayback.translation.$systemTranslationLanguagePairToDownload
             .receive(on: DispatchQueue.main)
             .sink { [weak self] languagePair in
@@ -350,6 +348,7 @@ final class TranslationSettingsPageModel {
     /// screen again and, for "Save and Test", tests the connection, which the
     /// status line reports.
     func aiTranslationSettingsSaved(_ save: AILyricsTranslationSettingsSave) {
+        @Dependency(\.lyricsPlayback) var lyricsPlayback
         lyricsPlayback.retryLyricsTranslation()
         if save.runsConnectionTest {
             testAITranslationConnection(configuration: save.configuration)
@@ -400,7 +399,8 @@ final class TranslationSettingsPageModel {
                 self?.showStatus(String(localized: "The languages for \(languagePair.localizedDescription) were not downloaded."))
                 return
             }
-            self?.lyricsPlayback.retryLyricsTranslation()
+            @Dependency(\.lyricsPlayback) var lyricsPlayback
+            lyricsPlayback.retryLyricsTranslation()
         }
     }
 }

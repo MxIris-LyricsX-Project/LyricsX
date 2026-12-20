@@ -181,7 +181,7 @@ live view 一直在刷新，占着立即刷新的名额，重新添加的四个�
 
 ### 封面每首歌只生成一次，而且只用 CPU
 
-app 每换一行歌词就写一次快照（`AppController.updateWidgetSnapshot`），以前每次都把封面重新缩放、编成 JPEG，再算一遍
+app 每换一行歌词就写一次快照（`LyricsPlaybackCoordinator.updateWidgetSnapshot` / `LyricsWidgetBridge.updateSnapshot`），以前每次都把封面重新缩放、编成 JPEG，再算一遍
 背景色。缩放用的是 `NSImage.lockFocus`，它给出的是扩展色域的半精度位图；ImageIO 编 JPEG 前要把它色调映射回标准
 范围，走的是 GPU 上的 `HDRImageConverter_Metal`。2026-11-15 在 Mac Studio（M3 Ultra）上用 1.9.1 测得：每写一次快照，
 进程就有 19 块 16 MiB、共 304 MB 的显存变成占用，要几秒才放掉；歌词换行比这快，所以这些显存大部分时间都占着。
@@ -201,7 +201,7 @@ Apple 文档（*Adding interactivity to widgets and Live Activities*）写明：
 必须在返回之前写好。原来三个 intent 发完命令就返回，这次一定会有的刷新读到的还是按下之前的状态。新状态要等 app
 自己请求的刷新，而那一次可能被上一节说的节流推迟到 5 秒后。
 
-现在三个 intent 调 `AppController` 里对应的方法，等快照写好才返回：
+现在三个 intent 调 `LyricsPlaybackCoordinator` 里对应的方法（委托 `LyricsWidgetBridge`），等快照写好才返回：
 
 - **播放/暂停**直接写入切换之后的状态：暂停就停在当前进度，播放就从当前进度接着走，不等播放器回报。之后照常记一次
   播放状态变化，1 秒后拿播放器实际回报的状态和写进去的比一比，不一样才刷新。万一播放器没照做，小组件会改回来。
@@ -288,7 +288,7 @@ timeline，读到的仍是那份「正在播放」的快照，于是接着往后
 看起来也还在播放。
 
 现在 app 退出时（`applicationWillTerminate`）在 `lyricsDisplay` 队列上清掉快照，立刻刷新一次，不等节流窗口；
-小组件回到没有歌曲时的样子。`AppController` 同时记下一个标志，之后再有写快照的请求一律当作没在播放，退出途中
+小组件回到没有歌曲时的样子。`LyricsWidgetBridge` 同时记下一个标志，之后再有写快照的请求一律当作没在播放，退出途中
 排着的刷新不会把快照写回来。2026-10-28 实测：Debug 版退出后约 50 毫秒，小组件来取 timeline，读到的是空快照。
 
 退出 LyricsX 之后音乐可能还在放，小组件说「没在播放」不一定对；但它已经无从知道播放状态，总比继续滚一份过时的
@@ -318,11 +318,12 @@ macOS 26 起，桌面不在前台时，小组件改用 accented 渲染模式：�
 | `LyricsXWidget/LyricsTimelineProvider.swift` | 静态配置的 timeline provider：从快照给每行生成一条 entry |
 | `LyricsXPackage/Sources/LyricsWidgetShared/WidgetLyricsLayoutPolicy.swift` | 纯函数：给定每行高度，决定显示哪些行、每行的上边缘在哪 |
 | `LyricsXPackage/Sources/LyricsWidgetShared/WidgetReloadPolicy.swift` | 纯规则：一串变化之后什么时候刷新，新快照值不值得刷新 |
-| `LyricsX/Component/WidgetReloadCoordinator.swift` | 在 `lyricsDisplay` 队列上执行上面的规则：记下变化、到点写快照、该刷新才刷新 |
+| `LyricsXPackage/Sources/LyricsAppCore/Services/WidgetReloadCoordinator.swift` | 在 `lyricsDisplay` 队列上执行上面的规则：记下变化、到点写快照、该刷新才刷新 |
+| `LyricsXPackage/Sources/LyricsAppCore/Coordinators/LyricsWidgetBridge.swift` | 维护封面缓存与退出退订标志，写快照并响应小组件播放按钮 intent |
 | `LyricsXWidget/Views/LyricsWindowView.swift` | 大号和超大号共用的歌词区，以及量高度、调用策略、摆放行的 `LyricsWindowLayout` |
-| `LyricsX/Intents/WidgetPlaybackIntents.swift` | 三个播放按钮的 intent，同时编进 app 和小组件；在 app 里调 `AppController` 的 `togglePlaybackFromWidget()` 等方法 |
+| `LyricsX/Intents/WidgetPlaybackIntents.swift` | 三个播放按钮的 intent，同时编进 app 和小组件；在 app 里经 `@Dependency(\.lyricsPlayback)` 调 `togglePlaybackFromWidget()` 等方法 |
 | `LyricsXPackage/Sources/LyricsWidgetShared/WidgetExtensionProcessPolicy.swift` | 纯规则：一个正在运行的小组件扩展进程是不是更新留下的旧进程 |
-| `LyricsX/Component/StaleWidgetExtensionTerminator.swift` | app 启动时枚举进程、读出每个小组件进程运行的文件，按上面的规则结束旧进程 |
+| `LyricsXPackage/Sources/LyricsAppCore/Services/StaleWidgetExtensionTerminator.swift` | app 启动时枚举进程、读出每个小组件进程运行的文件，按上面的规则结束旧进程 |
 | `LyricsXWidget/Views/CoverScrimView.swift` | 小号封面底部的黑色渐变，画成声明 `fullColor` 的图片，桌面失焦时不被染白 |
 | `LyricsXPackage/Sources/LyricsWidgetShared/WidgetCoverArtwork.swift` | 在 CPU 上生成封面 JPEG 和背景色；`WidgetCoverArtworkCache` 让同一首歌只生成一次 |
 

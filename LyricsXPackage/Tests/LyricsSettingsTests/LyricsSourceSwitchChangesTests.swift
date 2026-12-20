@@ -6,10 +6,11 @@ import UIFoundationSettings
 @testable import LyricsSettings
 
 // A lyrics source switched off is never created for the search, so switching
-// one on or off has to rebuild the app's lyrics manager. `AppController`
-// rebuilds it on each signal of `lyricsSourceSwitchChanges`; the Lyrics
-// Sources page only writes the switches. Reordering sends nothing: ranking
-// reads the order each time it compares two candidates.
+// one on or off has to rebuild the app's lyrics manager.
+// `LyricsProviderCoordinator` rebuilds it on each signal of
+// `lyricsSourceSwitchChanges`; the Lyrics Sources page only writes the switches.
+// Reordering sends nothing: ranking reads the order each time it compares two
+// candidates.
 
 @MainActor
 private func makeSettings() -> SettingsAccess {
@@ -43,21 +44,25 @@ func togglingASourceRebuildsTheLyricsManager() {
     #expect(rebuildCount == 2)
 }
 
-/// The test above stops at the signal; `AppController` lives in the app
-/// target, so this reads its source: each signal rebuilds the lyrics manager,
-/// and the rebuild creates only the sources the switches leave on.
+/// The test above stops at the signal; this locks `LyricsProviderCoordinator`
+/// and `LyricsPlaybackCoordinator`: the playback coordinator starts provider
+/// observation, each signal reloads the providers, and the reload creates only
+/// the sources the switches leave on.
 @Test
-func appControllerRebuildsTheLyricsManagerOnEachSwitchChange() throws {
-    let source = try ApplicationSource.text(of: "LyricsX/Component/AppController.swift")
+func providerCoordinatorRebuildsTheLyricsManagerOnEachSwitchChange() throws {
+    let playbackSource = try ApplicationSource.text(of: "LyricsXPackage/Sources/LyricsAppCore/Coordinators/LyricsPlaybackCoordinator.swift")
+    #expect(playbackSource.contains("providers.startObserving("), "LyricsPlaybackCoordinator does not start observing provider settings")
 
-    let rebuildOnSignal = #/settingsSnapshot\.lyricsSourceSwitchChanges\s*(?:\.receive\(on: DispatchQueue\.main\)\s*)?\.sink \{ \[weak self\] in\s*Task \{ @MainActor in await self\?\.updateLyricsManager\(\) \}\s*\}\s*\.store\(in: &cancelBag\)/#
-    #expect(source.firstMatch(of: rebuildOnSignal) != nil, "AppController does not rebuild the lyrics manager on lyricsSourceSwitchChanges")
+    let source = try ApplicationSource.text(of: "LyricsXPackage/Sources/LyricsAppCore/Coordinators/LyricsProviderCoordinator.swift")
 
-    let rebuild = try ApplicationSource.functionBody(named: "updateLyricsManager", in: source)
-    let readsTheSwitches = #/let (\w+) = LyricsSourceSwitches\(disabledSourceIdentifiers: settingsSnapshot\.current\.lyricsSources\.disabledLyricsSources\)/#
-    let switchesName = try #require(rebuild.firstMatch(of: readsTheSwitches)?.output.1, "updateLyricsManager does not read the switches")
+    let rebuildOnSignal = #/settingsSnapshot\.lyricsSourceSwitchChanges\s*(?:\.receive\(on: DispatchQueue\.main\)\s*)?\.sink \{ \[weak self\] in\s*Task \{ @MainActor in await self\?\.reloadProviders\(\) \}\s*\}\s*\.store\(in: &observations\)/#
+    #expect(source.firstMatch(of: rebuildOnSignal) != nil, "LyricsProviderCoordinator does not rebuild the lyrics manager on lyricsSourceSwitchChanges")
+
+    let rebuild = try ApplicationSource.functionBody(named: "reloadProviders", in: source)
+    let readsTheSwitches = #/let (\w+) = LyricsSourceSwitches\(\s*disabledSourceIdentifiers: settingsSnapshot\.current\.lyricsSources\.disabledLyricsSources\s*\)/#
+    let switchesName = try #require(rebuild.firstMatch(of: readsTheSwitches)?.output.1, "reloadProviders does not read the switches")
     #expect(rebuild.contains(".filter { \(switchesName).isEnabled($0.id) }"), "the token-free sources are not filtered by the switches")
     #expect(rebuild.contains("if \(switchesName).isEnabled(.musixmatch)"), "Musixmatch is not filtered by the switches")
     #expect(rebuild.contains("\(switchesName).isEnabled(.appleMusic)"), "Apple Music is not filtered by the switches")
-    #expect(rebuild.contains("lyricsManager = LyricsProviders.Group(providers: tokenFreeProviders"), "updateLyricsManager does not install the filtered sources")
+    #expect(rebuild.contains("lyricsManager = LyricsProviders.Group(providers: tokenFreeProviders"), "reloadProviders does not install the filtered sources")
 }

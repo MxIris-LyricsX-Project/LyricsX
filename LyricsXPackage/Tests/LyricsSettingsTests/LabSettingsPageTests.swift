@@ -24,8 +24,8 @@ func searchPanelLayoutStillWritesUserDefaults(layout: LyricsSearchPanelLayout) t
     #expect(controlSource.contains("searchLyricsPanelLayout.choose(layout)"), "the picker does not choose through SearchLyricsPanelLayoutChoice")
 
     // `defaults` is the standard domain, the one the panel reads.
-    let globalSource = try ApplicationSource.text(of: "LyricsX/Utility/Global.swift")
-    #expect(globalSource.contains("let defaults = UserDefaults.standard"))
+    let runtimeSource = try ApplicationSource.text(of: "LyricsXPackage/Sources/LyricsAppCore/Runtime/LyricsAppRuntime.swift")
+    #expect(runtimeSource.contains("let defaults = UserDefaults.standard"))
     let panelSource = try ApplicationSource.text(of: "LyricsX/Search/SearchLyricsWindowController.swift")
     #expect(panelSource.contains("LyricsSearchPanelLayout.resolve(from: .standard)"), "the panel does not read the layout from the standard domain")
 

@@ -119,14 +119,12 @@ final class AppleMusicSettingsPageModel {
     private(set) var tokenStatus = AppleMusicTokenStatus.noToken
 
     @ObservationIgnored
-    @Dependency(\.lyricsProviders) private var lyricsProviders
-
-    @ObservationIgnored
     private var tokenCheckObservation: AnyCancellable?
 
     /// Follows `LyricsProviderCoordinator`'s token check, once.
     func start() {
         guard tokenCheckObservation == nil else { return }
+        @Dependency(\.lyricsProviders) var lyricsProviders
         tokenStatus = AppleMusicTokenStatus(lyricsProviders.appleMusicTokenCheck)
         tokenCheckObservation = lyricsProviders.$appleMusicTokenCheck
             .receive(on: DispatchQueue.main)
@@ -140,6 +138,7 @@ final class AppleMusicSettingsPageModel {
     /// Asks Apple Music about the saved token again. `LyricsProviderCoordinator`
     /// runs the check, so the Apple Music source follows the same verdict.
     func checkTokenAgain() {
+        @Dependency(\.lyricsProviders) var lyricsProviders
         Task { @MainActor in await lyricsProviders.reloadProviders() }
     }
 

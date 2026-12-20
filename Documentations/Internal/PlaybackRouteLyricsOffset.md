@@ -68,7 +68,7 @@ transport 与 data source。要看 AirPlay，就在 HomePod 当输出时跑；�
 `Lyrics.adjustedOffset` 在歌词显示队列、主线程和 Apple Music 面板的每一帧上都会被读，所以当前组合的偏移放在锁里，
 任何线程都能读。其余状态（当前播放器、当前设备、整张表）只在主队列上改，设置表单在主队列上订阅它们。
 
-偏移变了要让显示立刻跟上，不能等下一行：`AppController`、桌面歌词、菜单栏原来只在全局偏移或本曲偏移变化时
+偏移变了要让显示立刻跟上，不能等下一行：`LyricsPlaybackCoordinator`、桌面歌词、菜单栏原来只在全局偏移或本曲偏移变化时
 重排当前行，现在把 `currentRouteOffsetDidChange` 并进同一个信号。切歌、换播放器、换输出设备、改表，
 只要当前组合的偏移变了，它就发一次。
 

@@ -3,8 +3,8 @@ import Foundation
 /// The app target's sources, read as text.
 ///
 /// The app target has no tests, so where a page, `AppDelegate` or
-/// `AppController` wires a setting to what it drives, the tests read the
-/// wiring from the source and lock it there.
+/// `LyricsPlaybackCoordinator` wires a setting to what it drives, the tests
+/// read the wiring from the source and lock it there.
 ///
 /// `text(of:)` reads every Swift file with its comments left out, so no guard
 /// can be satisfied by wiring that only a comment mentions, and a guard written

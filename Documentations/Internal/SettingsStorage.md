@@ -23,7 +23,7 @@
 
 ## 什么留在 `UserDefaults`，为什么
 
-`LyricsX/Utility/Global.swift` 只声明留下的键，按下面几类分组，每组注释写了理由。迁走的 66 个键与没人读写的 3 个键
+`LyricsXPackage/Sources/LyricsAppCore/Runtime/RuntimeDefaultsKeys.swift`（以及 `LyricsX/Utility/Global.swift` 里的纯界面键）只声明留下的键，按下面几类分组，每组注释写了理由。迁走的 66 个键与没人读写的 3 个键
 （`LyricsWindowFontNameFallback`、`AppleMusicLyricsBackgroundMode`、`NotifiedUpdateVersion`）都删掉了声明：
 声明还在，就有人会再经 `defaults[.键]` 读到升级那一刻冻结的旧值，或写一个没人读的值。
 
@@ -51,7 +51,7 @@
   从别的队列碰到就停下；对 live 模型的写入经 `MainActor.assumeIsolated` 转给快照，Release 里也会停下，宁可崩也不悄悄弄坏状态。
 - **其余线程**经 `@Dependency(\.settingsSnapshot)` 读 `SettingsSnapshotReader.current`：8 个分支值组成的 `Sendable` struct，
   放在 `OSAllocatedUnfairLock` 里（`Synchronization.Mutex` 要 macOS 15，部署目标是 14）。
-  不在主 actor 上隔离的自由函数（如 `Global.swift` 里的排序函数）即使只在主线程调用，也读快照。
+  不在主 actor 上隔离的自由函数（如 `LyricsAppCore/Runtime/LyricsPriority.swift` 里的排序函数）即使只在主线程调用，也读快照。
 
 以前唯一的后台写——存储路径书签过期时在读线程上续期——改为本次读用已解析出的 URL，续期后的书签回主线程，
 由 `SettingsAccess.replaceCustomSavingPathBookmark` 写，只在设置里存的还是那份旧书签时才写（`SettingsBookmarkRenewalTests`）。
@@ -88,8 +88,8 @@
 
 ## 迁移与降级
 
-`SettingsAccess.load(legacyDomainName:)` 在 `applicationDidFinishLaunching` 里同步调用：在 `UserDefaultsMigrator` 的两段迁移与
-`registerUserDefaults()` 之后、创建 `AppController.shared` 之前。`store.load()` 有三种结果：
+`SettingsAccess.load(legacyDomainName:)` 在 `applicationDidFinishLaunching` 里同步调用：在 `LyricsAppRuntime.configure`、`UserDefaultsMigrator` 的两段迁移与
+`registerUserDefaults()` 之后、启动 `LyricsPlaybackCoordinator` 之前。`store.load()` 有三种结果：
 
 - **读到文件**：照用，不看 `UserDefaults`。
 - **没有文件**（升级后第一次启动）：从 `UserDefaults.standard.persistentDomain(forName: 包 ID)` 逐个旧键拷贝，拷完立即保存。
@@ -133,7 +133,7 @@ UIFoundation 从 0.54.0 起，读不出时会暂停保存、直到 `resumeSaving
    分支是 struct：嵌套写入就是对分支属性的写入，store 的观察与 `didSet` 都能看到。不要把分支改成 class。
 2. 新加一个**分支**的话还要改：`Settings` 上带 `didSet { notifyChangeRelay() }` 的属性、`accessPersistedValues()`
    （漏了的分支照样编码，但只改它时永远不触发保存）、`SettingsSnapshot` 的字段与初始化、`SettingsAccess.apply(_:)`。
-3. 不要在 `Global.swift` 声明 GenericID 键，也不要往 `UserDefaults.plist` 或 `registerUserDefaults()` 里加默认值；
+3. 不要在 `RuntimeDefaultsKeys.swift` 或 `Global.swift` 声明 GenericID 键，也不要往 `UserDefaults.plist` 或 `registerUserDefaults()` 里加默认值；
    `movedKeysAreDeclaredOnlyInLyricsSettings` 与 `registeredDefaultsCoverOnlyKeptKeys` 只管迁走的键，新键得靠自觉。
 4. 要在设置窗口里改它，两种样式的页面都要加控件（`bothStylesShowTheSameSettings` 会提醒）、把判断规则写进 `LyricsSettings` 并测试、
    文案加进 `Localizable.xcstrings`，见[设置窗口](SettingsWindow.md)「怎么写一页」。`LegacySettingsKey.all` 只列从 `UserDefaults` 迁来的键，新字段不加。

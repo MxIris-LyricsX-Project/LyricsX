@@ -39,7 +39,7 @@ APFS 一个文件名最多 255 个 UTF-16 单元（按分解形式数），HFS+�
 
 ## 读库里的文件时，从子文件 URL 开始访问是可以的
 
-体检时怀疑：读歌词库时，`AppController` 把「书签目录 + 文件名」拼出的子文件 URL 当作 security-scoped URL 传给
+体检时怀疑：读歌词库时，`LyricsLibraryRepository`（原 `AppController`）把「书签目录 + 文件名」拼出的子文件 URL 当作 security-scoped URL 传给
 `loadLyrics`，而它在 `startAccessingSecurityScopedResource()` 失败时直接返回 `nil`，于是自定义目录下的歌词库
 可能一直读不到。实测不成立：LyricsX 没开沙盒，在同样不开沙盒的进程里，这个调用对子文件 URL 返回 `true`。
 

@@ -2,28 +2,31 @@ import Foundation
 import Testing
 
 // AppDelegate lives in the app target, which has no tests, so these read its
-// source. Settings have to be loaded — migrated, the first time — after both
-// UserDefaults migrations and the defaults registration they rely on, and
-// before AppController, the first code to read a setting; and quitting has to
-// write what the auto-save delay still holds.
+// source. Runtime configuration runs first; settings have to be loaded —
+// migrated, the first time — after both UserDefaults migrations and the
+// defaults registration they rely on, and before `LyricsPlaybackCoordinator`,
+// the first code to read a setting; and quitting has to write what the
+// auto-save delay still holds.
 
 private func appDelegateSource() throws -> String {
     try ApplicationSource.text(of: "LyricsX/Component/AppDelegate.swift")
 }
 
 @Test
-func settingsLoadBeforeAppControllerStarts() throws {
+func settingsLoadBeforePlaybackCoordinatorStarts() throws {
     let body = try ApplicationSource.functionBody(named: "applicationDidFinishLaunching", in: try appDelegateSource())
+    let runtimeConfigure = try #require(body.range(of: "LyricsAppRuntime.configure("))
     let sandboxMigration = try #require(body.range(of: "migrateFromSandboxIfNeeded()"))
     let sourceOrderingMigration = try #require(body.range(of: "migrateSourceOrderingModeIfNeeded()"))
     let defaultsRegistration = try #require(body.range(of: "registerUserDefaults()"))
     let settingsLoad = try #require(body.range(of: "loadSettings()"))
-    let appController = try #require(body.range(of: "AppController.shared"))
+    let playbackCoordinator = try #require(body.range(of: "let controller = lyricsPlayback"))
 
+    #expect(runtimeConfigure.lowerBound < sandboxMigration.lowerBound)
     #expect(sandboxMigration.lowerBound < settingsLoad.lowerBound)
     #expect(sourceOrderingMigration.lowerBound < settingsLoad.lowerBound)
     #expect(defaultsRegistration.lowerBound < settingsLoad.lowerBound)
-    #expect(settingsLoad.lowerBound < appController.lowerBound)
+    #expect(settingsLoad.lowerBound < playbackCoordinator.lowerBound)
 }
 
 @Test

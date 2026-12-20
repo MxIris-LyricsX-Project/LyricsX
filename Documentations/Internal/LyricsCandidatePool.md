@@ -7,7 +7,7 @@
 ## 一句话
 
 自动搜索原本是擂台赛（新结果赢了就替换、输了就丢），现在改成擂台赛**加**一份完整名单：
-落败的候选全部留在 `AppController.lyricsCandidatePool` 里，`advanceToNextLyricsCandidate()`
+落败的候选全部留在 `LyricsSearchCoordinator.candidatePool` 里，`LyricsPlaybackCoordinator.advanceToNextLyricsCandidate()`
 在名单里循环前进。上屏规则一个字没改。
 
 ## 三个「看起来更简单的路走不通」
@@ -57,7 +57,7 @@
 - **（采用）按 track id 记一张覆盖表** —— 不碰用户任何文件，加载时把表里那条插到查找顺序最前。
 
 表只在**自动顺序确实会压过这次选择时**才写，否则反而要把旧条目删掉；所以大多数用户这张表始终
-是空的。判断由 `AppController.rememberLyricsSelection` 做：它用 `automaticLocalLookup`（自动查找
+是空的。判断由 `LyricsLibraryRepository.rememberSelection`（经 `LyricsPlaybackCoordinator.rememberLyricsSelection`）做：它用 `automaticLocalLookup`（自动查找
 里读本地歌词的那一段，`currentTrackChanged` 也调它）算出不看这张表时查找会停在哪个本地来源——
 上屏后不再继续搜索的第一个；保存目录里的普通 `.lrc` 上屏后还会搜索，不算停下——再交给纯函数
 `LyricsSelectionOverrideTable.remembering`：停在的正是这次选择就删掉条目，否则记下。
@@ -74,7 +74,7 @@
 **这次查找不在主线程上做，也只在那首歌还在播放时才算数。** 开着「读取音轨旁边的歌词」时，查找要经 Apple Event
 向「音乐」读这首歌的内嵌歌词和文件位置；「音乐」忙着（同步资料库、开着对话框）时，这一读会一直等。2026-11-18 起
 四个入口都在主线程调 `rememberLyricsSelection`，于是点「使用」或按快捷键会转彩球（2026-12-04 代码库体检第 3 条）。
-现在它立即返回，查找与写表放到 `AppController` 的 Music 脚本队列（`musicScriptingQueue`，串行，连续几次选择按先后
+现在它立即返回，查找与写表放到 `MusicLyricsWriter` 的 Music 脚本队列（`scriptingQueue`，串行，连续几次选择按先后
 落表）上做；写入「音乐」、否掉时撤回「音乐」里的歌词也在这个队列上。`MusicTrack` 的 `lyrics`、`setLyrics`、
 `localFileURL` 在 Debug 版里一被主线程调用就 trap。
 
@@ -174,7 +174,7 @@
 
 ## 七、否掉歌词时两种搜索都要停
 
-「错误的歌词」和「禁用整张专辑的歌词」都经 `AppController.cancelLyricsSearches()`，同时取消
+「错误的歌词」和「禁用整张专辑的歌词」都经 `LyricsPlaybackCoordinator.cancelLyricsSearches()`，同时取消
 自动搜索和「下一条」的补充搜索。原先「错误的歌词」只取消自动搜索，「禁用整张专辑的歌词」
 哪个都不取消：
 
@@ -185,11 +185,7 @@
 
 ## 已知空白
 
-候选池的状态机本身（`candidatePoolTrackId` 的串池防护、补充搜索的取消与重入、否掉歌词时
-停掉两种搜索）仍然没有端到端的自动化测试：它们是 `AppController` 的状态，而 app target 没有
-测试宿主，项目的自动化测试只覆盖 `LyricsXPackage`。可测的部分已经尽量外移成纯策略（排序、
-索引修正、回绕、覆盖表、上屏资格、候选归属、搜索面板的选中、搜索的结束方式），剩下的只能
-手工验证：
+候选池的部分核心状态机（`candidatePoolTrackIdentifier` 的串池防护、内容去重与钉住）现已在 `LyricsAppCoreTests` 中有单元测试覆盖，但补充搜索的取消与重入、否掉歌词时停掉两种搜索的完整端到端链路仍建议配合下列手工项复查：
 
 - 播一首有多个候选的歌 → 立刻按快捷键 → 观察后续到达的结果不再改变屏幕、但按「下一条」
   仍能切到它们。
@@ -245,7 +241,7 @@ LyricsKit 的 `Lyrics.quality` 第一次被读时，把算出的分数写进 `me
 这只堵住「读分数时写」这一处。`currentLyrics` 与候选池在主线程和歌词队列上都有人改，这个大问题仍在（见上文与
 PR #183 的讨论）。
 
-**怎么复现**：没有单元测试够得着 `AppController`，用 Thread Sanitizer（TSan，运行时检测线程数据竞争）跑 App：
+**怎么复现**：针对跨线程竞态，用 Thread Sanitizer（TSan，运行时检测线程数据竞争）跑 App：
 
 1. `xcodebuild … -enableThreadSanitizer YES build`，用单独的 DerivedData。
 2. `open --env TSAN_OPTIONS="log_path=/tmp/tsan/report halt_on_error=0" <App>` 启动，报告写到 `/tmp/tsan/report.<pid>`。

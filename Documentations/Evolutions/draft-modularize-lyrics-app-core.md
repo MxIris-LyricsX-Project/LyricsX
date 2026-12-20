@@ -401,14 +401,14 @@ C1. **✅ 检查点：底座与独立服务迁包后全量构建与既有测试�
    - 验收：`rg 'AppController\.shared|import Regex' LyricsX/` 无命中；workspace Debug 构建退出码 0；`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter LyricsAppCoreTests` 退出码 0。
    - 证据：`rg 'AppController|import Regex' LyricsX/` 零命中；workspace Debug 构建退出码 0（24.3s，零新增警告）；`LyricsAppCoreTests` 退出码 0（6 个套件 20 条测试全部通过，0.298s）。
 
-6. **升级 `LyricsSettingsTests` 守卫测试并同步项目文档** —— 改动地图第 12、13 行
+6. **✅ 升级 `LyricsSettingsTests` 守卫测试并同步项目文档** —— 改动地图第 12、13 行
    - 依赖：步骤 5
    - 行为：
      - `MovedKeyLiteralTests` 扩展为同时扫描 `LyricsX/` 与 `LyricsXPackage/Sources/`，断言总扫描文件数下限并确保零已迁移键字面量残留。
      - `LyricsSourceSwitchChangesTests` 升级为面向 `LyricsProviderCoordinator` 验证；`RetiredDefaultsTests`、`LyricsSourceOrderingModeLegacyKeyTests`、`ApplicationLifecycleOrderTests`、`LabSettingsPageTests` 指向新路径与 `LyricsPlaybackCoordinator`。
      - `CLAUDE.md`、`AGENTS.md`、`Documentations/README.md`、`Documentations/Glossary.md` 与相关 `Documentations/Internal/*.md` 同步新模块名、路径与测试命令。
    - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter LyricsSettingsTests --scratch-path ...` 退出码 0；`rg 'LyricsX/Component/AppController\.swift' CLAUDE.md AGENTS.md Documentations/Internal` 无命中。
-   - 证据：
+   - 证据：`LyricsSettingsTests` 退出码 0（191 条测试全部通过，6.128s；同时按 `SettingsPageModelStartTests` 约束将 `AppleMusicSettingsPageModel` 与 `TranslationSettingsPageModel` 调整为方法内惰性读取 `@Dependency`）；旧路径扫描零命中；workspace Debug 构建退出码 0（37.3s，零新增警告）。
 
 C2. **检查点：第 1 期端到端构建、全量测试与运行时产物核验** —— 依赖：步骤 4、5、6
    - 验收：经 umbrella workspace 完成 Debug 构建（退出码 0、`-DAppleInternal` 30 处）；全量跑通 `LyricsAppCoreTests`、`LyricsFoundationTests`、`LyricsSettingsTests`、`LyricsWidgetSharedTests`（`--no-parallel`）、`LyricsAppleMusicUITests` 无头与 Metal 套件、`MenuBarLyricsTests` 核心探针；检查编出 `.app` 内 `LyricsXHelper.app`、`LyricsXWidget.appex` 与 `LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib` 均齐全；若需界面确认（状态栏偏移绑定、切歌搜词与小组件刷新）列为「要你看」。
