@@ -103,7 +103,7 @@ public actor HighResolutionArtworkService {
         return URLSession(configuration: configuration)
     }()
 
-    private let cacheDirectoryURL: URL?
+    public nonisolated let cacheDirectoryURL: URL?
 
     /// The track every piece of per-track state below belongs to.
     private var currentTrackIdentifier: String?
@@ -132,8 +132,22 @@ public actor HighResolutionArtworkService {
 
     @Dependency(\.settingsSnapshot) private var settingsSnapshot
 
-    private init() {
-        cacheDirectoryURL = Self.makeCacheDirectory()
+    public init(
+        cacheDirectoryURL: URL? = nil,
+        bundleIdentifier: String? = nil
+    ) {
+        if let cacheDirectoryURL {
+            try? FileManager.default.createDirectory(
+                at: cacheDirectoryURL,
+                withIntermediateDirectories: true
+            )
+            self.cacheDirectoryURL = cacheDirectoryURL
+        } else {
+            @Dependency(\.lyricsAppConfiguration) var configuration
+            self.cacheDirectoryURL = Self.makeCacheDirectory(
+                bundleIdentifier: bundleIdentifier ?? configuration.bundleIdentifier
+            )
+        }
     }
 
     // MARK: - Resolution
@@ -496,14 +510,13 @@ public actor HighResolutionArtworkService {
 
     // MARK: - Disk cache
 
-    private static func makeCacheDirectory() -> URL? {
+    private static func makeCacheDirectory(bundleIdentifier: String) -> URL? {
         guard let cachesURL = FileManager.default.urls(
             for: .cachesDirectory,
             in: .userDomainMask
         ).first else {
             return nil
         }
-        let bundleIdentifier = Bundle.main.bundleIdentifier ?? "com.JH.LyricsX"
         let applicationCachesURL = cachesURL.appendingPathComponent(bundleIdentifier, isDirectory: true)
         // Covers cached before a pass re-checked the track after each wait
         // may be another song's, filed under the song played just before it.

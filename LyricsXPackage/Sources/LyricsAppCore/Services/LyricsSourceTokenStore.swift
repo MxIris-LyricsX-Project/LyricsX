@@ -1,3 +1,4 @@
+import Dependencies
 import Foundation
 import LocalAuthentication
 import LyricsFoundation
@@ -44,8 +45,9 @@ public enum LyricsSourceToken: CaseIterable, Sendable {
 public enum LyricsSourceTokenStore {
     private static let migrationLock = NSLock()
 
-    private static var service: String {
-        return "\(Bundle.main.bundleIdentifier ?? "com.JH.LyricsX").lyrics-source-tokens"
+    static var service: String {
+        @Dependency(\.lyricsAppConfiguration) var configuration
+        return "\(configuration.bundleIdentifier).lyrics-source-tokens"
     }
 
     /// The token, or `nil` when there is none. Also `nil` when the Keychain

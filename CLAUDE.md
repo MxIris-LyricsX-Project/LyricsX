@@ -42,7 +42,9 @@ Actions workflow runs on pull requests — `release.yml` is tag-triggered only, 
 the package tests below are the only automated gate and they have to be run by
 hand.
 
-`LyricsXPackage` has five suites. `LyricsFoundationTests` covers the pure
+`LyricsXPackage` has six suites (`LyricsAppCoreTests`, `LyricsFoundationTests`,
+`LyricsSettingsTests`, `LyricsWidgetSharedTests`, `LyricsAppleMusicUITests`,
+`MenuBarLyricsTests`). `LyricsFoundationTests` covers the pure
 policies — lyrics storage destinations and what rejecting lyrics may take
 with it (LyricsX's library file, and Music's lyrics only while they are
 still the text LyricsX wrote there), what automatic writing may replace in

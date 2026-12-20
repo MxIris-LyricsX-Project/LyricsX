@@ -160,9 +160,7 @@ return a > b
 
 ## 已知空白
 
-`lyricsHasHigherPriority` 这一层（读偏好、把 `Lyrics` 摊成分数与源下标）仍然没有自动化测试，
-因为它依赖 `defaults`，而 app target 没有测试宿主。可测的部分已经全部外移到
-`LyricsSourceOrderingPolicy`；留在 app 侧的只有两件事，改动时请当心：
+`lyricsHasHigherPriority`（`LyricsXPackage/Sources/LyricsAppCore/Runtime/LyricsPriority.swift`）已随第 1 期迁入 `LyricsAppCore` 并改读 `@Dependency(\.settingsSnapshot)`；核心排序规则已在 `LyricsSourceOrderingPolicyTests` 覆盖，胶水层改动时仍请当心两件事：
 
 - 源下标只在 `mode.usesSourcePriorityOrder` 为真时才去算（省掉整张列表的 lowercase），
   否则两边都填 `unlistedSourceIndex`，让所有涉源的判断落空、退到比分数；

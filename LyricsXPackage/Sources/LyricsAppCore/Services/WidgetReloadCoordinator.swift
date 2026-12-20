@@ -7,7 +7,7 @@ import LyricsWidgetShared
 
 /// Turns the app's changes into as few widget reloads as it can, each carrying
 /// everything that changed. The rules are `WidgetReloadPolicy`'s; this runs
-/// them on `DispatchQueue.lyricsDisplay`, where `AppController` writes the
+/// them on `DispatchQueue.lyricsDisplay`, where `LyricsWidgetBridge` writes the
 /// widget's snapshot.
 ///
 /// `@unchecked Sendable` because every stored property is read and written on

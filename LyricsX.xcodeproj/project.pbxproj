@@ -122,9 +122,6 @@
 				E9A91BB32FED62D5004BFEEA /* Exceptions for "LyricsX" folder in "LyricsX" target */,
 				E9A91BB42FED62D5004BFEEA /* Exceptions for "LyricsX" folder in "LyricsXWidget" target */,
 			);
-			explicitFileTypes = {
-				Component/ArtworkSimilarityScorer.swift = sourcecode.swift;
-			};
 			path = LyricsX;
 			sourceTree = "<group>";
 		};

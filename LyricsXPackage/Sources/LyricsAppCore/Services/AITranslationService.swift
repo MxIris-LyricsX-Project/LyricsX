@@ -1,3 +1,4 @@
+import Dependencies
 import Foundation
 import LocalAuthentication
 import LyricsFoundation
@@ -30,8 +31,9 @@ public enum AILyricsTranslationCredentialStore {
     private static let cacheLock = NSLock()
     private static var cachedCredential: StoredCredential?
 
-    private static var service: String {
-        return "\(Bundle.main.bundleIdentifier ?? "com.JH.LyricsX").ai-lyrics-translation"
+    static var service: String {
+        @Dependency(\.lyricsAppConfiguration) var configuration
+        return "\(configuration.bundleIdentifier).ai-lyrics-translation"
     }
 
     public static func apiKey(

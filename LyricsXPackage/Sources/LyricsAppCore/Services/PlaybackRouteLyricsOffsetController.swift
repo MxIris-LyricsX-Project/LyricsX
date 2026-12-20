@@ -39,9 +39,12 @@ public final class PlaybackRouteLyricsOffsetController {
 
     private var outputDeviceObserver: SystemDefaultAudioOutputDeviceObserver?
 
+    private let persistsToUserDefaults: Bool
+
     private var cancelBag = Set<AnyCancellable>()
 
     private init(observeSystemState: Bool, initialOffset: Int) {
+        persistsToUserDefaults = observeSystemState
         guard observeSystemState else {
             currentPlayerBundleIdentifier = nil
             currentOutputDevice = nil
@@ -56,12 +59,12 @@ public final class PlaybackRouteLyricsOffsetController {
         lockedCurrentRouteOffset = offsets.offset(for: currentRoute)
 
         // The handler runs on the main queue, after this initializer is done.
-        outputDeviceObserver = SystemDefaultAudioOutputDeviceObserver(queue: .main) { outputDevice in
-            let controller = PlaybackRouteLyricsOffsetController.shared
-            if outputDevice != controller.currentOutputDevice {
-                controller.currentOutputDevice = outputDevice
+        outputDeviceObserver = SystemDefaultAudioOutputDeviceObserver(queue: .main) { [weak self] outputDevice in
+            guard let self else { return }
+            if outputDevice != self.currentOutputDevice {
+                self.currentOutputDevice = outputDevice
             }
-            controller.updateCurrentRouteOffset()
+            self.updateCurrentRouteOffset()
         }
 
         // A new track can play in another app — the system-wide now-playing
@@ -145,7 +148,9 @@ public final class PlaybackRouteLyricsOffsetController {
     private func store(_ newOffsets: PlaybackRouteLyricsOffsets) {
         guard newOffsets != offsets else { return }
         offsets = newOffsets
-        defaults[.playbackRouteLyricsOffsets] = newOffsets.storedData
+        if persistsToUserDefaults {
+            defaults[.playbackRouteLyricsOffsets] = newOffsets.storedData
+        }
         updateCurrentRouteOffset()
     }
 

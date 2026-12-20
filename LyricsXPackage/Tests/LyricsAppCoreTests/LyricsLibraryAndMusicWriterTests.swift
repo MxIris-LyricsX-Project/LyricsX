@@ -28,6 +28,7 @@ struct LyricsLibraryAndMusicWriterTests {
     @Test("parseImportedLyrics throws with the configured error domain for unparseable text")
     func parseImportedLyricsRejectsInvalidContent() {
         let customConfiguration = LyricsAppConfiguration(
+            bundleIdentifier: "test.domain.LyricsX",
             groupIdentifier: "test.group",
             sharedSuiteName: "test.suite",
             helperIdentifier: "test.helper",

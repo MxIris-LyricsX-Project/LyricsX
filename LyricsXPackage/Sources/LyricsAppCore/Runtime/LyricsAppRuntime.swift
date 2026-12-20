@@ -10,10 +10,11 @@ import MusicPlayer
 /// mutating global state.
 public enum LyricsAppRuntime {
     private static let lock = NSLock()
-    private static var storedConfiguration: LyricsAppConfiguration = .production
+    private static var storedConfiguration: LyricsAppConfiguration = .defaultConfiguration()
     private static var storedEnvironment = LyricsAppEnvironment()
     private static var cachedGroupDefaults: UserDefaults?
     private static var cachedSharedDefaults: UserDefaults?
+    private static var resolvedLiveConfiguration: LyricsAppConfiguration?
 
     /// Configures host identifiers and shell-injected closures before any
     /// `LyricsAppCore` coordinator starts.
@@ -22,11 +23,35 @@ public enum LyricsAppRuntime {
         environment: LyricsAppEnvironment
     ) {
         lock.lock()
-        defer { lock.unlock() }
+        let priorLiveConfiguration = resolvedLiveConfiguration
         storedConfiguration = configuration
         storedEnvironment = environment
         cachedGroupDefaults = UserDefaults(suiteName: configuration.groupIdentifier)
         cachedSharedDefaults = UserDefaults(suiteName: configuration.sharedSuiteName)
+        lock.unlock()
+
+        if let priorLiveConfiguration, priorLiveConfiguration != configuration {
+            assertionFailure(
+                "LyricsAppRuntime.configure(...) received \(configuration.bundleIdentifier) after @Dependency(\\.lyricsAppConfiguration) already cached \(priorLiveConfiguration.bundleIdentifier)."
+            )
+        }
+    }
+
+    /// Dynamic forwarding wrapper used as `DependencyValues.lyricsAppEnvironment`'s
+    /// live value so closures registered by `configure(...)` take effect even if
+    /// `swift-dependencies` cached the live value before launch configuration ran.
+    public static var liveEnvironment: LyricsAppEnvironment {
+        LyricsAppEnvironment(
+            convertChineseText: { environment.convertChineseText($0) },
+            terminateApplication: { environment.terminateApplication() }
+        )
+    }
+
+    fileprivate static func resolveLiveConfiguration() -> LyricsAppConfiguration {
+        lock.lock()
+        defer { lock.unlock() }
+        resolvedLiveConfiguration = storedConfiguration
+        return storedConfiguration
     }
 
     public static var configuration: LyricsAppConfiguration {
@@ -66,7 +91,7 @@ public enum LyricsAppRuntime {
 
 private enum LyricsAppConfigurationDependencyKey: DependencyKey {
     static var liveValue: LyricsAppConfiguration {
-        LyricsAppRuntime.configuration
+        LyricsAppRuntime.resolveLiveConfiguration()
     }
 
     static var testValue: LyricsAppConfiguration {
@@ -76,7 +101,7 @@ private enum LyricsAppConfigurationDependencyKey: DependencyKey {
 
 private enum LyricsAppEnvironmentDependencyKey: DependencyKey {
     static var liveValue: LyricsAppEnvironment {
-        LyricsAppRuntime.environment
+        LyricsAppRuntime.liveEnvironment
     }
 
     static var testValue: LyricsAppEnvironment {
@@ -106,10 +131,6 @@ private enum ArtworkSimilarityScorerDependencyKey: DependencyKey {
 
 private enum HighResolutionArtworkDependencyKey: DependencyKey {
     static var liveValue: HighResolutionArtworkService {
-        HighResolutionArtworkService.shared
-    }
-
-    static var testValue: HighResolutionArtworkService {
         HighResolutionArtworkService.shared
     }
 }

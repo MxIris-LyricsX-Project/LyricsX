@@ -1,3 +1,4 @@
+import Dependencies
 import Foundation
 import os
 import LyricsFoundation
@@ -30,11 +31,12 @@ public final class UserDefaultsMigrator {
     private let fileManager: FileManager
 
     public init(
-        bundleIdentifier: String = Bundle.main.bundleIdentifier ?? "com.JH.LyricsX",
+        bundleIdentifier: String? = nil,
         userDefaults: UserDefaults = .standard,
         fileManager: FileManager = .default
     ) {
-        self.bundleIdentifier = bundleIdentifier
+        @Dependency(\.lyricsAppConfiguration) var configuration
+        self.bundleIdentifier = bundleIdentifier ?? configuration.bundleIdentifier
         self.userDefaults = userDefaults
         self.fileManager = fileManager
     }

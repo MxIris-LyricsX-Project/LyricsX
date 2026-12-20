@@ -352,7 +352,7 @@ cd LyricsXPackage && swift test --filter WidgetExtensionProcessPolicyTests
 cd LyricsXPackage && swift test --filter "WidgetCoverArtworkTests|WidgetCoverEncodingProbes"
 ```
 
-结束旧进程这一步在 app 里，没有测试宿主，是这样实测的：复制一份 `/bin/sleep`，放到某个
+`StaleWidgetExtensionTerminator` 现位于 `LyricsXPackage/Sources/LyricsAppCore/Services/StaleWidgetExtensionTerminator.swift`，判断规则由 `WidgetExtensionProcessPolicyTests` 覆盖；涉及真实系统进程终止的端到端行为按下列方式手工实测：复制一份 `/bin/sleep`，放到某个
 `…/LyricsXWidget.appex/Contents/MacOS/LyricsXWidget` 路径下运行，再删掉它的目录，就得到一个和 Sparkle 更新后
 一样、跑着已删除文件的「小组件」进程（系统不会替它收拾，它不是真的扩展）。然后启动 app，几秒内这个进程应当消失，
 日志里有 `Ended stale widget extension <pid> at <路径>`：

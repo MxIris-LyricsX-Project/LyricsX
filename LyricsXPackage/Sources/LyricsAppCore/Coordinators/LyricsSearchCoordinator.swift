@@ -51,7 +51,7 @@ public final class LyricsSearchCoordinator {
     }
 
     private let userDefaults: UserDefaults
-    private let artworkScorer: ArtworkSimilarityScorer
+    let artworkScorer: ArtworkSimilarityScorer
     private let providerGroup: () -> LyricsProvider
     private let currentTrack: () -> MusicTrack?
     private let currentPlayerBundleIdentifier: () -> String?
@@ -68,7 +68,7 @@ public final class LyricsSearchCoordinator {
 
     public init(
         userDefaults: UserDefaults = defaults,
-        artworkScorer: ArtworkSimilarityScorer = .shared,
+        artworkScorer: ArtworkSimilarityScorer? = nil,
         providerGroup: @escaping () -> LyricsProvider,
         currentTrack: @escaping () -> MusicTrack?,
         currentPlayerBundleIdentifier: @escaping () -> String?,
@@ -84,7 +84,12 @@ public final class LyricsSearchCoordinator {
         onWriteLyricsAutomatically: @escaping (MusicTrack) -> Void = { _ in }
     ) {
         self.userDefaults = userDefaults
-        self.artworkScorer = artworkScorer
+        if let artworkScorer {
+            self.artworkScorer = artworkScorer
+        } else {
+            @Dependency(\.artworkSimilarityScorer) var injectedArtworkScorer
+            self.artworkScorer = injectedArtworkScorer
+        }
         self.providerGroup = providerGroup
         self.currentTrack = currentTrack
         self.currentPlayerBundleIdentifier = currentPlayerBundleIdentifier
