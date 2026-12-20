@@ -1,112 +1,238 @@
 # Draft - 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头
 
-- **状态**: Draft
+- **状态**: Accepted
+- **作者**: JH
 - **创建日期**: 2026-11-15
-- **最后更新**: 2026-11-16
+- **最后更新**: 2026-12-20
+- **所属愿景**: 无
+- **关联提案**: [0036-settings-persistent-storage](0036-settings-persistent-storage.md)、[0037-menu-bar-lyrics-layer-rendering](0037-menu-bar-lyrics-layer-rendering.md)
+- **实现分支 / PR**: `feature/split-lyricsx-foundation`
+- **配套文档**: 随本次同步既有实现说明与项目指令文档
+- **网页版**: [draft-split-lyricsx-foundation.html](draft-split-lyricsx-foundation.html)
 
 ## 摘要
 
-`LyricsXFoundation` 现在有 32 个文件、约 4,350 行，里面混着五类东西：纯策略、两套歌词翻译、菜单栏和窗口用的 AppKit 视图、
-MusicPlayer 类型的扩展，以及一层 `@_exported import LyricsKit` / `FoundationToolbox` 的转发。它的三个使用方各只用到其中一块：
-歌词面板只用两个 MusicPlayer 扩展和转发过来的 `Lyrics` / `LyricsLine`，菜单栏探针宿主（`StatusItemProbeSupport`）只用
-菜单栏歌词行、偏移行和 `KaraokeLineTiming`，但两者都要连带编译 AI 翻译和 Translation 框架的代码。
-这次按内容拆成 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI` 三个模块，总入口只负责转发；同时把 `LyricsXPackage` 里的模块
-统一改成以 `Lyrics` 开头、不带 X。拆分让依赖关系更清楚：面板和探针不会因为翻译或菜单栏视图的改动而重编，策略层也引用不到界面层，
-这一点由编译器检查。编译时间本身省不了多少，4,000 多行本来就编得很快。
+将 `LyricsXFoundation` 按职责拆分为 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI` 三个内部模块，保留总入口模块 `LyricsFoundation` 只做 `@_exported import` 转发；同时把 `LyricsXPackage` 中的四个对外产品模块及其测试目标统一改为以 `Lyrics` 开头、不带 `X`（`LyricsFoundation`、`LyricsAppleMusicUI`、`LyricsWidgetShared`、`LyricsSettings`）。拆分后，歌词面板与状态栏探针不再连带编译翻译层代码，策略层引用不到界面层由编译器直接保证。
 
-## 方案
+## 动机
 
-### 拆分
+`LyricsXFoundation` 已膨胀到 54 个文件，混装了五类不同职责的代码：纯业务策略与数据模型、两套歌词翻译引擎及设置规则、菜单栏与搜索面板等 AppKit 视图、MusicPlayer/LyricsKit 扩展，以及总入口的 `@_exported import` 转发。
 
-| 模块 | 放什么 | 依赖 |
-|------|--------|------|
-| `LyricsPolicies`（新） | 21 个文件：`ArtworkFingerprint`、`AutomaticLyricsReplacementWindow`、`HighResolutionArtworkPolicy`、`KaraokeLineTiming`、`LyricsDisplayEligibilityPolicy`、`LyricsEditingPolicy`、`LyricsOffsetStepPolicy`、`LyricsPlaybackPositionPolicy`、`LyricsSearchCompletion`、`LyricsSearchPanelResults`、`LyricsSelectionOverrideTable`、`LyricsSourceOrderingPolicy`、`LyricsStoragePolicy`、`LyricsUserPickMark`、`LyricsWindowPresentationDecision`、`MenuBarLyricsLinePolicy`、`MenuItemTitleAlignmentPolicy`、`PlaybackRouteLyricsOffsets`、`PriorityOrderedCandidatePool`、`StringNormalization`、`MusicPlayerExtensions` | LyricsKit、MusicPlayer |
-| `LyricsTranslation`（新） | `AILyricsTranslation`、`SystemLyricsTranslation`、`LyricsTranslationEngine`。前两个互相调用（共用语言标识归一化、输入行整理、「原样返回」判断），只能放在一起 | LyricsKit |
-| `LyricsUI`（新） | `MenuBarMarqueeLabel` 与它的 cell、`TitleAlignedMenuItemView`、`LyricsInteractionViews`、`AppleMusicLyricsWindowConfiguration`、`LyricsHUDWindowConfiguration` | LyricsPolicies（用到 `KaraokeLineTiming`、`MenuItemTitleAlignmentPolicy`）、OSToolbox |
-| `LyricsFoundation`（总入口） | 只剩一个 `LyricsFoundation.swift`：`@_exported import` 上面三个以及 LyricsKit、FoundationToolbox | 上面三个、LyricsKit、FoundationToolbox |
+- 歌词面板（`AppleMusicLyricsPanel`）仅使用 `LyricsKit` 类型与策略层的扩展，却不得不依赖整个 `LyricsXFoundation`，连带编译 AI 翻译、Translation 框架和 AppKit 菜单栏视图。
+- 菜单栏探针宿主（`StatusItemProbeSupport`、`StatusItemProbeHost`）仅使用菜单栏视图、对齐/计时策略与 `LyricsCore`，同样被迫牵连翻译层。
+- 策略层与界面层混在同一 target 中，编译器无法阻止纯策略代码意外依赖 AppKit 视图。
+- `LyricsXPackage` 内产品模块命名不统一（既有 `LyricsX` 前缀，也有不带统一前缀的 `AppleMusicLyricsPanel`），需要统一收敛为 `Lyrics` 前缀。
 
-### 改名
+## 前期调研
+
+- **文件规模与分组核查（`LyricsXPackage/Sources/LyricsXFoundation/`）**：共 54 个 Swift 文件，按引用关系可分为四组：
+  - 纯策略、数据模型与播放扩展 35 个（含 0029 引入的 `AudioOutputDevice.swift`，`PlaybackRouteLyricsOffsets.swift` 仅在注释中提及它，代码中零依赖；`MusicPlayerExtensions.swift` 因 `MusicTrack.artwork` 暴露 `NSImage` 而 import AppKit）。
+  - 翻译层 5 个（`AILyricsTranslation.swift`、`SystemLyricsTranslation.swift`、`LyricsTranslationEngine.swift`、`AILyricsTranslationSettingsForm.swift`、`LyricsTranslationSettingsPolicy.swift`，彼此互相引用并共享语言标识与输入行处理）。
+  - AppKit 视图与控件辅助 13 个（`AppleMusicLyricsWindowConfiguration.swift`、`LyricsHUDWindowConfiguration.swift`、`LyricsInteractionViews.swift`、`MenuBarMarqueeLabel.swift`、`MenuBarMarqueeLabelCell.swift`、`TitleAlignedMenuItemView.swift`、`LyricsFilePromiseProvider.swift`、`LyricsSearchPanelSearchField.swift`、`LyricsSearchResultsTable.swift`、`MenuBarLyricsContentView.swift`、`MenuItemSwitch.swift`、`SecureColorUnarchiveTransformer.swift`、`StatusMessageRowView.swift`）；跨组仅引用策略层的 `public` 类型 `KaraokeLineTiming` 与 `MenuItemTitleAlignmentPolicy`。
+  - 总入口 1 个（`LyricsXFoundation.swift`）。
+- **包内消费方核查**：
+  - `AppleMusicLyricsPanel`（6 个文件）：引用 `LyricsKit` 类型、`MusicPlayerExtensions` 与 `LyricsOffsetStepPolicy`，完全不依赖 `LyricsUI` 和 `LyricsTranslation`。
+  - `StatusItemProbeSupport`（6 个文件）与 `StatusItemProbeHost`（1 个文件）：引用 `LyricsUI` 视图、`KaraokeLineTiming` 及 `LyricsCore`（`LyricsLine.Attachments.InlineTimeTag`），完全不依赖 `LyricsTranslation`。
+  - `LyricsXSettingsTests`（7 个文件）：仅普通 `import LyricsXFoundation`，无 `@testable import`，适合经 `LyricsFoundation` 总入口同时验证重导出。
+- **非 `import` 的运行时与静态路径依赖核查**：
+  - `LyricsX/Supporting Files/Base.lproj/Main.storyboard:379` 显式声明 `customClass="TitleAlignedMenuItemView" customModule="LyricsXFoundation"`。ObjC runtime 按定义模块名解析 Swift 类（`_TtC8LyricsUI24TitleAlignedMenuItemView`），`@_exported import` 不会在 `LyricsFoundation` 下注册类名，因此必须改为 `customModule="LyricsUI"`。
+  - `LyricsXPackage/Sources/AppleMusicLyricsPanel/ArtworkGradientShaders.metal` 通过 `Bundle.module` 打包为 `LyricsXPackage_<ModuleName>.bundle`；三个背景渲染测试（`NowPlayingBackdropRenderingTests.swift`、`ArtworkBackdropRenderingTests.swift`、`BackdropFrameCostProbes.swift`）硬编码了源码相对路径 `Sources/AppleMusicLyricsPanel/ArtworkGradientShaders.metal`。
+  - `LyricsXPackage/Sources/LyricsXSettings/Settings.swift:94` 使用 `"LyricsXSettings.Unbundled"` 作为无 bundle 进程的回退目录名；`LyricsXSettingsTests` 中 `SettingsLocalizationTests.swift`、`OldSettingsWindowRemovalTests.swift` 硬编码了 `LyricsXPackage/Tests/LyricsXSettingsTests/Fixtures/...` 与 `LyricsXPackage/Sources/LyricsXSettings/...` 路径，`MenuBarKaraokeProgressPolicyTests.swift` 及 App 侧 3 个文件（`LyricsXSettingsWindowController.swift`、`AppleMusicSettingsControls.swift`、`TranslationSettingsControls.swift`）使用了模块限定符 `LyricsXSettings.Settings`。
+  - `LyricsX.xcodeproj/project.pbxproj` 共有 5 个本地 package product 依赖条目：App 链接 4 个，小组件扩展链接 1 个。
+  - 各模块的 `NSCoding` / `NSKeyedArchiver` 仅归档系统类 `NSColor`，未将自定义 Swift 模块名写入持久化文件；日志 subsystem（`com.JH.LyricsX.AppleMusicLyricsPanel.{Lyrics,Backdrop}`）与 App 侧类型/通知/启动参数（`LyricsXSettingsWindowController`、`LyricsXSettingsWindowStyle` 等）均不随模块改名而变。
+
+## 提议方案
+
+### 1. 拆分 `LyricsXFoundation`
+
+| 模块 | 归属内容（共 54 文件） | 直接依赖 |
+|---|---|---|
+| `LyricsPolicies` | 35 个纯策略、数据模型与扩展文件：`AppleMusicTokenCheck`、`AppleMusicTokenStatus`、`ArtworkFingerprint`、`AudioOutputDevice`、`AutomaticLyricsReplacementWindow`、`HighResolutionArtworkPolicy`、`JapaneseAnnotation`、`KaraokeLineTiming`、`LocalLyricsSource`、`LyricsDisplayEligibilityPolicy`、`LyricsEditingPolicy`、`LyricsOffsetStepPolicy`、`LyricsPlaybackPositionPolicy`、`LyricsSearchCompletion`、`LyricsSearchPanelLayout`、`LyricsSearchPanelLayoutSwitch`、`LyricsSearchPanelOpening`、`LyricsSearchPanelResults`、`LyricsSearchResultPresentation`、`LyricsSelectionOverrideTable`、`LyricsSourceList`、`LyricsSourceOrderingPolicy`、`LyricsSourceSwitches`、`LyricsStoragePolicy`、`LyricsUserPickMark`、`LyricsWindowPresentationDecision`、`MenuBarLyricsLinePolicy`、`MenuItemTitleAlignmentPolicy`、`MusicLyricsWriteRecord`、`MusicPlayerExtensions`、`PlaybackRouteLyricsOffsets`、`PlayerLyricsSourcePolicy`、`PriorityOrderedCandidatePool`、`StringNormalization`、`TimestampedEntryTable` | `LyricsKit`、`MusicPlayer`、`OSToolbox` |
+| `LyricsTranslation` | 5 个翻译与翻译设置策略文件：`AILyricsTranslation`、`AILyricsTranslationSettingsForm`、`LyricsTranslationEngine`、`LyricsTranslationSettingsPolicy`、`SystemLyricsTranslation` | `LyricsKit` |
+| `LyricsUI` | 13 个 AppKit 视图与控件辅助文件：`AppleMusicLyricsWindowConfiguration`、`LyricsFilePromiseProvider`、`LyricsHUDWindowConfiguration`、`LyricsInteractionViews`、`LyricsSearchPanelSearchField`、`LyricsSearchResultsTable`、`MenuBarLyricsContentView`、`MenuBarMarqueeLabel`、`MenuBarMarqueeLabelCell`、`MenuItemSwitch`、`SecureColorUnarchiveTransformer`、`StatusMessageRowView`、`TitleAlignedMenuItemView` | `LyricsPolicies`、`OSToolbox` |
+| `LyricsFoundation` | 1 个总入口文件 `LyricsFoundation.swift`，仅做 `@_exported import` 转发 | `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`、`LyricsKit`、`FoundationToolbox` |
+
+- 只有总入口 `LyricsFoundation` 转发 `LyricsKit` 与 `FoundationToolbox`，三个子模块各自显式声明与 `import` 所需依赖，不对外二次重导出。
+- 跨模块引用的符号仅在需要时调整为 `package` 或 `public`；已核查到的跨组引用均为既有 `public` API。
+
+### 2. 统一改名（全员以 `Lyrics` 开头、不带 `X`）
 
 | 现名 | 新名 |
-|------|------|
-| `LyricsXFoundation`（target 与 product） | `LyricsFoundation` |
-| `AppleMusicLyricsPanel`（target 与 product） | `LyricsAppleMusicUI` |
-| `LyricsXWidgetShared`（target 与 product） | `LyricsWidgetShared` |
+|---|---|
+| `LyricsXFoundation`（product 与 target） | `LyricsFoundation` |
+| `AppleMusicLyricsPanel`（product 与 target） | `LyricsAppleMusicUI` |
+| `LyricsXWidgetShared`（product 与 target） | `LyricsWidgetShared` |
+| `LyricsXSettings`（product 与 target） | `LyricsSettings` |
 | `LyricsXFoundationTests` | `LyricsFoundationTests` |
 | `AppleMusicLyricsPanelTests` | `LyricsAppleMusicUITests` |
 | `LyricsXWidgetSharedTests` | `LyricsWidgetSharedTests` |
+| `LyricsXSettingsTests` | `LyricsSettingsTests` |
 
-源码与测试目录跟着 target 名一起改（`Sources/LyricsAppleMusicUI/` 等），用 `git mv`，文件内容除 import 外不改。
+所有源码与测试目录通过 `git mv` 同步更名，保留完整 git 历史。
 
-### 使用方怎么接
+### 3. 使用方接入
 
-- **app**：29 处 `import LyricsXFoundation` 换成 `import LyricsFoundation`，2 处 `import AppleMusicLyricsPanel` 换成
-  `import LyricsAppleMusicUI`。
-- **app 与小组件扩展**：13 处 `import LyricsXWidgetShared` 换成 `import LyricsWidgetShared`。
-- **Xcode 工程**：`project.pbxproj` 里四个 package product 依赖改名（app 的三个，小组件扩展的一个）。改之前先确认 Xcode
-  没开着这个工程，否则它会用内存里的旧版本覆盖掉改动。
-- **面板**改为依赖 `LyricsPolicies` 和 `LyricsKit`，不再依赖总入口；6 个文件的 `import LyricsXFoundation` 换成这两个。
-- **`StatusItemProbeSupport`** 改为依赖 `LyricsUI`。
-- **测试**：`LyricsFoundationTests` 仍是一个 target，改为依赖三个新模块。25 处 `@testable import LyricsXFoundation` 改成
-  `@testable import` 被测类型所在的模块，因为 `@testable` 不会穿过总入口的转发。面板测试的 27 处 import、三个背景渲染测试里写死的
-  `Sources/AppleMusicLyricsPanel/ArtworkGradientShaders.metal` 路径，以及小组件测试的 5 处 import 和它的 suite 名一并改。
-- **Metal 着色器**：`Bundle.module` 跟着模块名走，资源包会变成 `LyricsXPackage_LyricsAppleMusicUI.bundle`，代码不用改，
-  但要实测 app 里着色器还能加载。
-- **访问级别**：只有跨模块用到 internal 符号时才补 `package` 或 `public`；目前查到的两处跨组引用（`KaraokeLineTiming`、
-  `MenuItemTitleAlignmentPolicy`）本来就是 `public`。
+- **App 与小组件扩展**：切换 `LyricsX.xcodeproj/project.pbxproj` 中全部 5 处 package product 依赖与源码中的 `import` / 模块限定名；`Main.storyboard` 中 `TitleAlignedMenuItemView` 的 `customModule` 改为 `LyricsUI`。
+- **歌词面板（`LyricsAppleMusicUI`）**：不再依赖总入口，改为直接依赖 `LyricsPolicies` 与 `LyricsKit`。
+- **状态栏探针（`StatusItemProbeSupport` / `StatusItemProbeHost` / `MenuBarLyricsTests`）**：切换为依赖 `LyricsUI`、`LyricsPolicies`（`StatusItemProbeSupport` 另加 `LyricsKit`），移除与翻译层的耦合及 `ToolbarSearchFieldProbes` 中多余的 `import`。
+- **测试目标**：`LyricsFoundationTests` 保留单个测试 target，同时依赖 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI` 与 `LyricsFoundation`，所有 `@testable import` 指向被测类型实际所在模块；`LyricsSettingsTests` 通过 `LyricsFoundation` 接入被对比的策略/翻译/UI 类型，并更新硬编码源码路径。
 
-### 验证
+### 非目标
 
-- 经 workspace 做一次 Debug 构建，在 Xcode 外启动，确认面板的渐变背景正常显示（着色器从改名后的资源包里加载）。
-- 跑完整的 `LyricsFoundationTests`、`LyricsWidgetSharedTests`，面板的 headless 测试（`SyllableSweepPlanTests` 等）和背景渲染测试
-  （`NowPlayingBackdrop|ArtworkBackdrop|ArtworkGradient|ArtworkRendering`），以及 `StatusItemTextParityProbes`、
-  `StatusItemKaraokeProbes`、`StatusMenuTitleAlignmentProbes`。
-- 下次发版前跑一次 CI 试运行（`gh workflow run release.yml --ref develop`），确认改名后的 product 与资源包能签名、能过公证。
+- **不改包名 `LyricsXPackage`**：包目录名牵连 Xcode 工程本地包引用与全部文档命令，不属于模块命名。
+- **不改测试专用 target 名称**：`StatusItemProbeSupport`、`StatusItemProbeHost`、`MenuBarLyricsTests` 不是对外产品模块。
+- **不改 Xcode target 与 App 目录名**：`LyricsX`、`LyricsXHelper`、`LyricsXWidget` 以及 `LyricsX/AppleMusicLyrics/`、`LyricsX/Settings/` 保持原样。
+- **不改类型名、通知名、启动参数与日志 subsystem**：`AppleMusicLyrics.HostEnvironment`、`LyricsXSettingsWindowController`、`-LyricsXSettingsWindowStyle`、`com.JH.LyricsX.AppleMusicLyricsPanel.{Lyrics,Backdrop}` 均保持不变，确保既有排查命令、测试与使用习惯不失效。
+- **不拆分 `LyricsFoundationTests`**：拆成三个只增加测试过滤成本，无实际收益。
+- **不将 `AppleMusicLyricsWindowConfiguration` 挪入 `LyricsAppleMusicUI`**：该文件仅由 App 使用，且面板仍处于 Swift 5 语言模式。
+- **不修改已落地的历史提案快照与体检报告**：它们记录当时状态，仅更新当前有效的项目指令、实现说明、术语表与 CI 注释。
 
-### 文档同批更新
+## 改动地图
 
-`CLAUDE.md` 与 `AGENTS.md` 里的模块名、内容描述和测试命令（`AGENTS.md` 那段还写着 `LyricsXFoundation` 只是转发壳，早已过时）；
-写了旧模块名、旧源码路径或旧测试名的实现说明：`AppleMusicLyricsAnimation`、`AppleMusicMetalGradient`、`DesktopWidget`、
-`LyricsCandidatePool`、`HighResolutionPanelArtwork`、`MenuBarLyricsRendering`、`StatusMenuTitleAlignment`、`LyricsLibraryCacheBypass`；
-`LyricsTranslation.md` 里的测试命令；`Glossary.md` 里的定义位置。已落地的提案是当时的快照，不改。
+| 文件 / 类型 | 动作 | 改什么 | 为什么 | 步骤 |
+|---|---|---|---|---|
+| `LyricsXPackage/Package.swift` | 修改 | 新增 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI` target，并完成 4 个 product 与 4 个测试 target 改名及最小依赖收敛 | 建立清晰模块边界并统一 `Lyrics` 前缀命名 | 1, 2 |
+| `LyricsXPackage/Sources/LyricsXFoundation/*` (54 files) | 移动/修改 | 按分层 `git mv` 至 `LyricsPolicies/` (35)、`LyricsTranslation/` (5)、`LyricsUI/` (13)、`LyricsFoundation/LyricsFoundation.swift` (1)，补显式 `import` | 拆分混合职责，由编译器保证策略层不依赖 UI 层 | 1 |
+| `LyricsXPackage/Tests/LyricsXFoundationTests/*` | 移动/修改 | 目录改名为 `LyricsFoundationTests/`，将 `@testable import` / `import` 指向实际子模块 | `@testable` 不穿透总入口的 `@_exported import` | 1 |
+| `LyricsXPackage/Sources/AppleMusicLyricsPanel/*`、`Tests/StatusItemProbe*/*`、`Tests/MenuBarLyricsTests/*` | 修改 | 将 `import LyricsXFoundation` 替换为最小模块依赖（`LyricsPolicies` / `LyricsKit` / `LyricsUI`） | 面板与探针不再连带依赖翻译层 | 1 |
+| `LyricsXPackage/Sources/AppleMusicLyricsPanel/`、`Tests/AppleMusicLyricsPanelTests/` | 移动/修改 | 改名为 `LyricsAppleMusicUI/` 与 `LyricsAppleMusicUITests/`，更新测试 `import` 与 3 处 `.metal` 源码路径 | 统一模块前缀，确保 Metal 测试路径正确 | 2 |
+| `LyricsXPackage/Sources/LyricsXWidgetShared/`、`Tests/LyricsXWidgetSharedTests/` | 移动/修改 | 改名为 `LyricsWidgetShared/` 与 `LyricsWidgetSharedTests/`，更新测试 `import` 与 suite 名 | 统一模块前缀 | 2 |
+| `LyricsXPackage/Sources/LyricsXSettings/`、`Tests/LyricsXSettingsTests/` | 移动/修改 | 改名为 `LyricsSettings/` 与 `LyricsSettingsTests/`，更新 `Unbundled` 回退名、模块限定名、测试 `import` 及硬编码路径 | 统一模块前缀，保持源码守卫测试绿灯 | 2 |
+| `LyricsX.xcodeproj/project.pbxproj` | 修改 | 将 5 处 package product 依赖更新为 `LyricsFoundation`、`LyricsAppleMusicUI`、`LyricsWidgetShared`、`LyricsSettings` | 让 App 与小组件链接改名后的 product | 3 |
+| `LyricsX/Supporting Files/Base.lproj/Main.storyboard` | 修改 | `TitleAlignedMenuItemView` 的 `customModule` 从 `LyricsXFoundation` 改为 `LyricsUI` | 让运行期 ObjC 类解析找到真实模块 | 3 |
+| `LyricsX/**/*.swift`、`LyricsXWidget/**/*.swift` | 修改 | 替换全部 4 个旧模块 `import` 与 3 处 `LyricsXSettings.` 限定符及注释 | 接入新模块名 | 3 |
+| `CLAUDE.md`、`AGENTS.md`、`Documentations/Internal/*.md`、`Documentations/LyricsTranslation.md`、`Documentations/Glossary.md`、`Documentations/README.md`、`.github/workflows/release.yml` | 修改 | 同步最新模块划分、源码路径、测试命令与注释 | 文档与代码同批保持准确 | 4 |
 
-### 没有询问就采用的假设
+## 架构图
 
-- **命名规则只管 `LyricsXPackage` 里的产品模块和它们的测试 target。** 以下不改：包名 `LyricsXPackage`（它不是模块，改目录名
-  要动 Xcode 工程的本地包引用和每条 `cd LyricsXPackage`）；测试专用的 `StatusItemProbeSupport`、`StatusItemProbeHost`、
-  `MenuBarLyricsTests`；Xcode 里的 `LyricsX`、`LyricsXHelper`、`LyricsXWidget` 三个 target；app 侧的 `LyricsX/AppleMusicLyrics/` 目录。
-- **类型名不跟着改**：`AppleMusicLyrics.HostEnvironment` 这类命名空间与类型照旧，这次只改模块名。
-- **日志 subsystem 不改**：`com.JH.LyricsX.AppleMusicLyricsPanel.Lyrics` / `.Backdrop` 写在实现说明的 `log show` 命令里，
-  改了旧命令就查不到日志。
-- **MusicPlayer 扩展和 `LyricsUserPickMark`**（给 LyricsKit 类型加的扩展）也归策略层，不再为它们单建模块。
-- **策略层不保证不 import AppKit**：MusicPlayer 自己在 `MusicTrack.artwork` 上就暴露了 `NSImage`，`resolvedArtwork` 只能 import AppKit。
-  编译器检查的只是「策略层引用不到界面层」。
-- **只有总入口转发 LyricsKit**，新模块不加 `@_exported`；要用 LyricsKit 的地方自己声明依赖。
-- **`LyricsFoundationTests` 不跟着拆**：拆成三个只多出三条 `--filter`，没有别的收益。
-- **`AppleMusicLyricsWindowConfiguration` 留在 `LyricsUI`**，不挪进面板：它只有 app 在用，面板还是 Swift 5 语言模式，挪进去要另外讨论。
+```text
+Before:
+  LyricsX (app) ──┬──> LyricsXFoundation (54 files: policies + translation + UI + re-exports)
+                  ├──> AppleMusicLyricsPanel ──> LyricsXFoundation
+                  ├──> LyricsXWidgetShared
+                  └──> LyricsXSettings
+  LyricsXWidget ─────> LyricsXWidgetShared
+  StatusItemProbe* ──> LyricsXFoundation
 
-### 开工前提
+After:
+  LyricsX (app) ──┬──> ~ LyricsFoundation (1 file: @_exported re-export facade)
+                  │       ├──> + LyricsPolicies (35 files) ──> LyricsKit, MusicPlayer, OSToolbox
+                  │       ├──> + LyricsTranslation (5 files) ─> LyricsKit
+                  │       ├──> + LyricsUI (13 files) ─────────> LyricsPolicies, OSToolbox
+                  │       └──> LyricsKit, FoundationToolbox
+                  ├──> ~ LyricsAppleMusicUI ──> LyricsPolicies, LyricsKit, MusicPlayer, OSToolbox, UIFoundation, MSDisplayLink
+                  ├──> ~ LyricsWidgetShared ──> FoundationToolbox
+                  └──> ~ LyricsSettings ──────> UIFoundationSettings, Dependencies, MetaCodable, OSToolbox
 
-这次要搬目录、改 import，和正在进行的改动同时做会处处冲突，所以先让下面这些落进 `develop`，再开工：
+  LyricsXWidget ─────> ~ LyricsWidgetShared
+  StatusItemProbe* ──> LyricsUI, LyricsPolicies, LyricsKit  (- LyricsTranslation)
+  Main.storyboard ───> TitleAlignedMenuItemView (customModule: LyricsUI)
+```
 
-- ~~**菜单栏卡拉OK进度**收尾~~：已作为 [0027](0027-menu-bar-karaoke-progress.md) 落地，它改的 `MenuBarMarqueeLabel`、
-  `KaraokeLineTiming` 已经在 develop 上。
-- **往 `LyricsXFoundation` 里加文件的两个 PR**：合进来之后，再按本提案的分层把新文件归位，并把结果补进上面的拆分表。
-  - #217（本地歌词子菜单）：`LocalLyricsSource` 及其测试。
-  - #201（优先用网易云、QQ 音乐客户端的歌曲 ID）：`ClientPlaybackIdentity`、`NetEaseClientTrackResolver`、
-    `NetEasePlaybackState`、`QQMusicClientTrackResolver` 及其测试。
-- **`AudioOutputDevice` 的归属**（0029 加的，读 CoreAudio 的默认输出设备并监听它的变化）：它不是策略，而是系统适配器，
-  和 #201 的客户端歌曲 ID 解析器同属「读取播放环境」一类。等 #201 合进来后一起定：要么放进 `LyricsPolicies`
-  （策略层因此多依赖 CoreAudio 与 OSToolbox），要么为这类适配器另建一个模块（候选名 `LyricsPlayback`）。
-- **只改 app 的 PR**（#220、#218、#199、#183）：不碰包里的文件，但 app 里的 import 要全部改写，先合进来能省得贡献者再 rebase 一次。
-  打算不合的，不必等。
+## 界面原型图
+
+无。本次改动仅调整 SwiftPM 模块划分、命名与工程依赖，不新增也不修改任何界面布局或交互。
+
+## 详细设计
+
+### 总入口转发文件（`LyricsXPackage/Sources/LyricsFoundation/LyricsFoundation.swift`）
+
+```swift
+@_exported import FoundationToolbox
+@_exported import LyricsKit
+@_exported import LyricsPolicies
+@_exported import LyricsTranslation
+@_exported import LyricsUI
+```
+
+### `LyricsXPackage/Package.swift` 产品与目标结构
+
+- `products` 保持四个对外库：`LyricsFoundation`、`LyricsAppleMusicUI`、`LyricsWidgetShared`、`LyricsSettings`。
+- 新增内部目标：
+  - `LyricsPolicies`: 依赖 `LyricsKit`、`MusicPlayer`、`OSToolbox`
+  - `LyricsTranslation`: 依赖 `LyricsKit`
+  - `LyricsUI`: 依赖 `LyricsPolicies`、`OSToolbox`
+- `LyricsFoundation`: 依赖 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`、`LyricsKit`、`FoundationToolbox`。
+- `LyricsAppleMusicUI`: 依赖 `LyricsPolicies`、`LyricsKit`、`MusicPlayer`、`OSToolbox`、`UIFoundation`、`MSDisplayLink`（维持 `.swiftLanguageMode(.v5)` 与 `.process("ArtworkGradientShaders.metal")`）。
+- `StatusItemProbeSupport`: 依赖 `LyricsUI`、`LyricsPolicies`、`LyricsKit`。
+- `StatusItemProbeHost`: 依赖 `StatusItemProbeSupport`、`LyricsUI`、`LyricsPolicies`。
+- `MenuBarLyricsTests`: 依赖 `StatusItemProbeSupport`、`StatusItemProbeHost`（视源码直接引用情况按需补充 `LyricsUI` / `LyricsPolicies`）。
+- `LyricsFoundationTests`: 依赖 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`、`LyricsFoundation`。
+- `LyricsSettingsTests`: 依赖 `LyricsSettings`、`LyricsFoundation`（保持 `.swiftLanguageMode(.v6)` 与 `.copy("Fixtures")`）。
+- `LyricsAppleMusicUITests`: 依赖 `LyricsAppleMusicUI`、`UIFoundation`（保持 `.swiftLanguageMode(.v5)`）。
+- `LyricsWidgetSharedTests`: 依赖 `LyricsWidgetShared`。
+
+### 运行时关键点
+
+- `Main.storyboard` 中 `LV9-pp-2tz` 节点：`customClass="TitleAlignedMenuItemView" customModule="LyricsUI"`。
+- `LyricsAppleMusicUI` 的 Metal 着色器通过 `Bundle.module` 自动加载 `LyricsXPackage_LyricsAppleMusicUI.bundle` 中的默认金属库，需在打包后的 `.app` 中实查资源包存在且启动无报错。
+
+## 影响
+
+- **用户可见变化**：无任何功能、界面或交互变化。
+- **配置与数据兼容**：偏好文件 `Settings.json`、钥匙串条目、App Group 小组件快照、`UserDefaults` 键名与 `.lrcx` 歌词文件格式完全不变；`ArchivedColor` 仅归档系统 `NSColor`，不受模块改名影响。
+- **发布流程**：`Release.zsh` 与 GitHub Actions 会打包改名后的 `LyricsXPackage_LyricsAppleMusicUI.bundle`，下次发版前应执行一次 `gh workflow run release.yml --ref develop` 试运行，验证签名与公证无误。
+
+## 落地步骤
+
+1. **拆分 `LyricsXFoundation` 为 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI` 与总入口 `LyricsFoundation`** —— 改动地图第 1–4 行
+   - 依赖：无
+   - 行为：
+     - `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`、`LyricsFoundation` 各自独立编译通过，策略层不依赖界面层与翻译层。
+     - 面板与菜单栏探针切换到最小模块依赖，不再依赖 `LyricsTranslation`。
+     - `LyricsFoundationTests` 全部测试在新模块划分下编译并通过。
+   - 验收：运行 `queued-build swift build --target LyricsPolicies|LyricsTranslation|LyricsUI|LyricsFoundation` 与 `LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter LyricsFoundationTests` → 全部退出码 0，测试全绿。
+   - 证据：（实现时填写）
+
+2. **重命名其余三个包产品模块与测试目标（`LyricsAppleMusicUI`、`LyricsWidgetShared`、`LyricsSettings`）** —— 改动地图第 1、5–7 行
+   - 依赖：步骤 1
+   - 行为：
+     - 包内全部四个产品模块与四个测试目标统一以 `Lyrics` 开头、不带 `X`。
+     - `LyricsAppleMusicUITests` 的无头测试与 Metal 背景离屏渲染测试在新路径与新资源包名下通过。
+     - `LyricsSettingsTests`（含全部源码与本地化守卫测试）与 `LyricsWidgetSharedTests` 全部通过。
+   - 验收：在 `LyricsXPackage/` 下带 `LYRICSX_USE_LOCAL_DEPENDENCY=1` 运行 `LyricsFoundationTests`、`LyricsSettingsTests`、`LyricsWidgetSharedTests`（`--no-parallel` 避开既有 `WidgetDataStoreTests` 并行竞态）及 `LyricsAppleMusicUITests` 的无头与 Metal 背景套件 → 全部退出码 0。
+   - 证据：（实现时填写）
+
+3. **切换 App、小组件扩展、Storyboard 与 Xcode 工程到新模块名** —— 改动地图第 8–10 行
+   - 依赖：步骤 2
+   - 行为：
+     - `LyricsX`（含 `LyricsXHelper` 与 `LyricsXWidget`）通过 umbrella workspace 完整编译通过。
+     - 编出的 `.app` 包含 `LyricsXPackage_LyricsAppleMusicUI.bundle` 及编译后的 `default.metallib`。
+     - `Main.storyboard` 中 `TitleAlignedMenuItemView` 指向 `LyricsUI`，且源码与工程文件中无旧模块名残留。
+     - `LyricsSettingsTests` 的源码守卫测试在新 App 源码上依然全绿。
+   - 验收：`queued-build swift-xcode-build build --workspace ../MxIris-LyricsX-Project.xcworkspace --scheme LyricsX --configuration Debug --derived-data-path ...` 退出码 0；核对构建产物含 `LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib`（或对应 bundle 内 `.metallib`）；`rg` 检查源码与工程文件无旧模块名残留；重跑 `LyricsSettingsTests` 退出码 0。
+   - 证据：（实现时填写）
+
+4. **同步项目文档与构建/测试指令** —— 改动地图第 11 行
+   - 依赖：步骤 3
+   - 行为：
+     - `CLAUDE.md`、`AGENTS.md`、实现说明、术语表、文档索引与 CI 注释全部同步到新模块名、路径与测试命令。
+     - 历史提案与保留的日志 subsystem / 类型名 / 启动参数保持不变。
+   - 验收：`rg 'LyricsXFoundation|AppleMusicLyricsPanel|LyricsXWidgetShared|LyricsXSettings' CLAUDE.md AGENTS.md Documentations/Internal Documentations/LyricsTranslation.md Documentations/Glossary.md .github/workflows/release.yml` 仅命中明确保留项（日志 subsystem、启动参数、`LyricsXSettingsWindowController` 等）；重跑 `LyricsSettingsTests` 退出码 0。
+   - 证据：（实现时填写）
+
+C1. **检查点：端到端完整构建、全量测试与实机启动核验** —— 依赖：步骤 1、2、3、4
+   - 验收：经 workspace 完成 Debug 构建（退出码 0）；全量通过 `LyricsFoundationTests`、`LyricsSettingsTests`、`LyricsWidgetSharedTests`（`--no-parallel`）、`LyricsAppleMusicUITests` 关键无头与 Metal 套件、`MenuBarLyricsTests`（`StatusItemTextParityProbes|StatusItemKaraokeProbes|StatusMenuTitleAlignmentProbes|StatusItemFixedLengthProbes|ToolbarSearchFieldProbes`）；在后台启动编出的 `LyricsX-Debug.app`，检查进程存活与系统日志无 `Unknown class` 或着色器加载失败；需交互打开的面板与菜单视觉效果列为「要你看」。
+   - 证据：（实现时填写）
+
+## 实测结果
+
+实现后填写。
+
+## 后续项
+
+- **PR #201（客户端歌曲 ID 解析器）合入后的模块归属**：PR #201 截至本次开工仍未合并；将来若合入并引入多个播放环境适配器，可再评估是否将 `AudioOutputDevice` 与它们一并从 `LyricsPolicies` 拆出为 `LyricsPlayback`。
+- **发版前 CI 试运行**：合并落地后，下次发版前执行 `gh workflow run release.yml --ref develop`，确认改名后的 product 与资源包可正常签名并通过公证。
 
 ## 决策日志
 
-| 日期 | 决定 | 理由 |
-|------|------|------|
-| 2026-11-15 | Created as Draft | 用户看过模块内容的分组后，选定按「纯策略 / 翻译 / AppKit 视图」拆成三个 target，原名保留为总入口 |
-| 2026-11-15 | 三个新模块定名为 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI` | 用户定下命名规则：模块一律以 `Lyrics` 开头、不带 X。这三个名字与 LyricsKit 的 `LyricsCore`、`LyricsService`、`LyricsServiceUI` 都不重名 |
-| 2026-11-15 | 总入口改名为 `LyricsFoundation`，测试 target 改名为 `LyricsFoundationTests` | 按同一条命名规则。原先「app 与工程不改」的好处不再成立：app 的 import、工程里的 product 引用和文档里的测试命令都要跟着改 |
-| 2026-11-15 | 面板模块改名为 `LyricsAppleMusicUI`，`LyricsXWidgetShared` 改名为 `LyricsWidgetShared` | 用户指定了面板的新名字，命名规则因此覆盖包里所有产品模块；小组件共享模块按同一规则改名 |
-| 2026-11-16 | 0028、0029 新加的 `ArtworkFingerprint`、`PlaybackRouteLyricsOffsets` 归入 `LyricsPolicies`；`AudioOutputDevice` 待定 | 前两个只依赖 Foundation 与 CoreGraphics，是纯判断；`AudioOutputDevice` 是 CoreAudio 适配器，和 #201 的同类文件一起决定 |
+| 日期 | 变更 | 说明 |
+|---|---|---|
+| 2026-11-15 | Created as Draft | 按「纯策略 / 翻译 / AppKit 视图」拆成三个 target，保留原总入口做转发 |
+| 2026-11-15 | 定名三个新模块 | 定为 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`，统一以 `Lyrics` 开头、不带 `X`，与 LyricsKit 的 `LyricsCore`/`LyricsService`/`LyricsServiceUI` 不重名 |
+| 2026-11-15 | 总入口与测试改名 | 总入口改名 `LyricsFoundation`，测试改名 `LyricsFoundationTests` |
+| 2026-11-15 | 面板与小组件模块改名 | `AppleMusicLyricsPanel` 改名 `LyricsAppleMusicUI`，`LyricsXWidgetShared` 改名 `LyricsWidgetShared` |
+| 2026-11-16 | 归位 0028、0029 新增文件 | `ArtworkFingerprint`、`PlaybackRouteLyricsOffsets` 归入 `LyricsPolicies`，`AudioOutputDevice` 当时暂留待定 |
+| 2026-12-20 | 定下增量归属 | 0036 引入的 `LyricsXSettings` 一并改名为 `LyricsSettings`（测试改名 `LyricsSettingsTests`）以落实全员去 `X` 规则；PR #201 仍未合并，暂不为单文件新建模块，将 `AudioOutputDevice` 归入 `LyricsPolicies`；2026-11-16 之后新增的 22 个文件按职责归入对应三层 |
+| 2026-12-20 | 可选工序 | 用了带验收，没用每步交给 subagent |
+| 2026-12-20 | Accepted | 用户批准，按带验收流程补齐改动地图、架构图与落地步骤，开始实现 |
