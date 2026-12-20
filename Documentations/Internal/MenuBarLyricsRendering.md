@@ -78,6 +78,11 @@ macOS 26 起，`NSSceneStatusItem` 在启用 Control Center 管线后采用**双
 （`lineBreakStrategy`）设成了空集，而这个属性只在 `NSTextField` 上公开，这里的 cell 保持 `.standard`。
 它影响的是多行折行，单行歌词的截图里看不出差别（32/32 一致）。
 
+- **纵向基线对齐**：原 `MarqueeLabel` 在 24 pt 非翻转框里对 `(24 - 17) / 2 = 3.5` 用 `.rounded(.up)` 取成 `4.0 pt`，
+  使文字比 AppKit `-[NSStatusBarButtonCell titleRectForBounds:]` 对 >13 pt 字体规定的基线（24 pt 框顶下 `17.0 pt`，30 pt 菜单栏第 40 px）
+  偏高 0.5 pt（1 px）。现改为按设备像素向下取整居中（`(((bounds.height - fieldSize.height) * 0.5) * scale).rounded(.down) / scale`，
+  Retina 下精确为 `3.5 pt`），既保持整设备像素零重采样，又精准贴齐系统菜单栏基线。
+
 ### 位图按外观分别缓存
 
 因为每次截图都会把外观切走再切回，一个视图每张截图要按两种外观各画一次。只缓存一份位图的话，
