@@ -46,15 +46,10 @@ struct DesktopLyricsSettingsPage: View {
                 ColorPicker("Background", selection: $desktopLyrics.desktopLyricsBackgroundColor.color, supportsOpacity: true)
             }
 
-            Section {
-                LabeledContent("Disable lyrics when:") {
-                    VStack(alignment: .leading) {
-                        Toggle("Music is not playing", isOn: $desktopLyrics.disableLyricsWhenPaused)
-                        Toggle("Taking a screenshot", isOn: $desktopLyrics.disableLyricsWhenSreenShot)
-                        Toggle("Mouse passing by", isOn: $desktopLyrics.hideLyricsWhenMousePassingBy)
-                    }
-                    .toggleStyle(.checkbox)
-                }
+            Section("Hide Lyrics When") {
+                Toggle("Music is not playing", isOn: $desktopLyrics.disableLyricsWhenPaused)
+                Toggle("Taking a screenshot", isOn: $desktopLyrics.disableLyricsWhenSreenShot)
+                Toggle("Mouse passing by", isOn: $desktopLyrics.hideLyricsWhenMousePassingBy)
             }
         }
     }

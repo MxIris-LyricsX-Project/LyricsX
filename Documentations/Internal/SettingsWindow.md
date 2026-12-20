@@ -49,7 +49,7 @@ LyricsX/Settings/
 | `DesktopLyricsFontPicker(style:)` | 桌面歌词的字体，换字体时把旧字体推进回退列表（`DesktopLyricsFontFallbackPolicy`） |
 | `DesktopLyricsFontFallbackRow` | 回退字体说明与移除按钮，列表为空时不显示 |
 | `LyricsSavingLocationPicker` | 保存位置菜单、「Other…」的文件夹面板与书签、Finder 按钮、`BookmarkResolutionCache` |
-| `GlobalLyricsOffsetEditor` | 全局偏移输入框（`GlobalLyricsOffsetField`）与「Per Player & Output…」表 |
+| `GlobalLyricsOffsetEditor(style:)` | 全局偏移输入框（`GlobalLyricsOffsetField`）与按播放器/输出设备偏移表；`.grouped` 拆为两行（圆角边框输入框配 ±100 ms 步进器，下一行放「Configure…」入口），`.classic` 为经典单行 |
 | `InterfaceLanguagePicker` | 界面语言菜单与 `SelectedLanguage` / `AppleLanguages` 的写入 |
 | `MenuBarKaraokeColorRow` | 卡拉OK颜色与「Use Accent Color」（`MenuBarKaraokeProgressPolicy`），标签随取色器一起变灰 |
 | `ConflictCheckedShortcutRecorder` | 一个录制器加重复拦截；10 项的名字与标签是 `SettingsShortcutActions.all` |
@@ -435,7 +435,7 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 - [ ] 「Other…」选文件夹后，它出现在菜单里并被选中；在面板里取消，菜单不变。
 - [ ] 开着通用页时在 Finder 里给保存目录改名：菜单仍显示原名，播一首歌（读写歌词续期书签）后变成新名字；页面不卡、CPU 不持续占用。
 - [ ] 「Per Player & Output…」：改一行，留在原位；改成 0，这一行消失；多选删除一次删掉。
-- [ ] 全局偏移填一个数，不按回车直接切到别的页、或直接 ⌘W 关窗，再打开时仍是新数；填非数字后回车，退回原来的值。
+- [ ] 全局偏移填一个数，不按回车直接切到别的页、或直接 ⌘W 关窗，再打开时仍是新数；填非数字后回车，退回原来的值；侧栏样式点 ±100 ms 步进器立即更新并保存。
 
 **桌面歌词 / 歌词窗口**
 

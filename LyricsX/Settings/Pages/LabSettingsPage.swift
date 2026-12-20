@@ -58,15 +58,10 @@ struct LabSettingsPage: View {
                 .disabled(!touchBarLyricsEnabled)
             }
 
-            Section {
-                LabeledContent("Write lyrics to iTunes:") {
-                    VStack(alignment: .leading) {
-                        Toggle("Automatically", isOn: $lab.writeToiTunesAutomatically)
-                        Toggle("With translation", isOn: $lab.writeiTunesWithTranslation)
-                        Toggle("Convert to plain LRC (no karaoke)", isOn: $lab.writeiTunesConvertToPlainLRC)
-                    }
-                    .toggleStyle(.checkbox)
-                }
+            Section("Write Lyrics to iTunes") {
+                Toggle("Automatically", isOn: $lab.writeToiTunesAutomatically)
+                Toggle("With translation", isOn: $lab.writeiTunesWithTranslation)
+                Toggle("Convert to plain LRC (no karaoke)", isOn: $lab.writeiTunesConvertToPlainLRC)
             }
 
             Section {

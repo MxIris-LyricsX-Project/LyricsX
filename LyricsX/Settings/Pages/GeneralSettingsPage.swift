@@ -84,9 +84,7 @@ struct GeneralSettingsPage: View {
                     Text("Traditional Chinese(Taiwan)").tag(3)
                     Text("Traditional Chinese(Hong Kong)").tag(4)
                 }
-                LabeledContent("Global offset (ms):") {
-                    GlobalLyricsOffsetEditor()
-                }
+                GlobalLyricsOffsetEditor(style: .grouped)
             }
 
             Section("App") {
