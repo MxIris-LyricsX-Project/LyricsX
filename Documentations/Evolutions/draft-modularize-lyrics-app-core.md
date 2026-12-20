@@ -371,17 +371,17 @@ public final class LyricsPlaybackCoordinator: NSObject {
    - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift build --target LyricsAppCore --scratch-path ...` 退出码 0；`rg 'PlaybackRouteLyricsOffsetController|LyricsMetadata' LyricsX/Utility` 无命中；workspace Debug 构建退出码 0。
    - 证据：`swift build --target LyricsAppCore` 退出码 0（17.24s）；`rg 'PlaybackRouteLyricsOffsetController|LyricsMetadata' LyricsX/Utility` 零命中；workspace Debug 构建退出码 0（36.0s，零新增警告）。
 
-3. **迁入 8 个独立无界面运行时服务至 `LyricsAppCore/Services/`** —— 改动地图第 6 行
+3. **✅ 迁入 8 个独立无界面运行时服务至 `LyricsAppCore/Services/`** —— 改动地图第 6 行
    - 依赖：步骤 2
    - 行为：
      - `PlaybackRouteLyricsOffsetController`、`LyricsSourceTokenStore`、`AITranslationService`、`HighResolutionArtworkService`、`ArtworkSimilarityScorer`、`UserDefaultsMigrator`、`StaleWidgetExtensionTerminator`、`WidgetReloadCoordinator` 全部迁入 `LyricsAppCore/Services/`。
      - 各服务通过 `LyricsAppConfiguration` 读取标识符或默认套件，并保留默认构造以兼容过渡期调用点。
    - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift build --target LyricsAppCore --scratch-path ...` 退出码 0；workspace Debug 构建退出码 0。
-   - 证据：
+   - 证据：`swift build --target LyricsAppCore` 退出码 0（4.54s）；workspace Debug 构建退出码 0（22.6s，零新增警告）。
 
-C1. **检查点：底座与独立服务迁包后全量构建与既有测试回归** —— 依赖：步骤 1、2、3
+C1. **✅ 检查点：底座与独立服务迁包后全量构建与既有测试回归** —— 依赖：步骤 1、2、3
    - 验收：workspace Debug 构建退出码 0 且日志中 `-DAppleInternal` 为 30 处；`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter "LyricsFoundationTests|LyricsWidgetSharedTests"`（`--no-parallel`）退出码 0。
-   - 证据：
+   - 证据：workspace Debug 构建退出码 0（首次全量日志 `-DAppleInternal` 30 处）；`LyricsFoundationTests`（375 tests / 13 suites，含 macOS 27 既有 1 条 known issue）与 `LyricsWidgetSharedTests`（43 tests / 7 suites）均退出码 0。
 
 4. **拆解 `AppController` 为 7 个协作者并新增 `LyricsAppCoreTests` 单元测试** —— 改动地图第 1、7、11 行
    - 依赖：步骤 3

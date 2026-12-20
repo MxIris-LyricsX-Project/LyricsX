@@ -1,6 +1,7 @@
 import Foundation
 import LyricsUtilities
 @preconcurrency import MusicPlayer
+import OSToolbox
 import WidgetKit
 import LyricsWidgetShared
 
@@ -12,7 +13,7 @@ import LyricsWidgetShared
 /// `@unchecked Sendable` because every stored property is read and written on
 /// `DispatchQueue.lyricsDisplay` only, which is serial.
 @Loggable(subsystem: "com.JH.LyricsX.diagnostics", category: "WidgetReloadCoordinator")
-final class WidgetReloadCoordinator: @unchecked Sendable {
+public final class WidgetReloadCoordinator: @unchecked Sendable {
     /// Writes the snapshot the widget reads and returns it, or `nil` when
     /// nothing is playing and the snapshot was cleared. A playback state
     /// passed in is used instead of the player's. Runs on
@@ -31,12 +32,12 @@ final class WidgetReloadCoordinator: @unchecked Sendable {
     /// the next ones may still correct.
     private var previousPlaybackMoment: WidgetReloadPolicy.PlaybackMoment?
 
-    init(writeSnapshot: @escaping (PlaybackState?) -> LyricsWidgetData?) {
+    public init(writeSnapshot: @escaping (PlaybackState?) -> LyricsWidgetData?) {
         self.writeSnapshot = writeSnapshot
     }
 
     /// Callable from any thread. The change counts from the moment of the call.
-    func note(_ change: WidgetReloadPolicy.Change) {
+    public func note(_ change: WidgetReloadPolicy.Change) {
         guard #available(macOS 14, *) else { return }
         let changeDate = Date()
         DispatchQueue.lyricsDisplay.async { [self] in
@@ -50,7 +51,7 @@ final class WidgetReloadCoordinator: @unchecked Sendable {
 
     /// A playback report from the player. Callable from any thread, as the
     /// report arrives: a playing position is only meaningful at its moment.
-    func notePlaybackState(isPlaying: Bool, position: TimeInterval, trackDuration: TimeInterval?) {
+    public func notePlaybackState(isPlaying: Bool, position: TimeInterval, trackDuration: TimeInterval?) {
         guard #available(macOS 14, *) else { return }
         let moment = WidgetReloadPolicy.PlaybackMoment(isPlaying: isPlaying, position: position, date: Date())
         DispatchQueue.lyricsDisplay.async { [self] in
@@ -74,7 +75,7 @@ final class WidgetReloadCoordinator: @unchecked Sendable {
 
     /// For the play/pause button: writes the state the player was just asked
     /// for, ahead of the player reporting it.
-    func deliverPlaybackToggle(expectedPlaybackState: PlaybackState) async {
+    public func deliverPlaybackToggle(expectedPlaybackState: PlaybackState) async {
         await withCheckedContinuation { continuation in
             DispatchQueue.lyricsDisplay.async { [self] in
                 deliver(writeSnapshot(expectedPlaybackState))
@@ -89,7 +90,7 @@ final class WidgetReloadCoordinator: @unchecked Sendable {
 
     /// For the skip buttons: waits until the next track and its lyrics are
     /// in the snapshot, or `timeout` if no track change comes.
-    func waitForTrackChangeDelivery(timeout: TimeInterval) async {
+    public func waitForTrackChangeDelivery(timeout: TimeInterval) async {
         await withCheckedContinuation { continuation in
             DispatchQueue.lyricsDisplay.async { [self] in
                 let waiterIdentifier = UUID()
@@ -104,7 +105,7 @@ final class WidgetReloadCoordinator: @unchecked Sendable {
     /// For the app quitting, once the snapshot is cleared: reloads the widget
     /// at once, past any wait, and drops the reload that was waiting. Runs on
     /// `DispatchQueue.lyricsDisplay`.
-    func deliverClearedSnapshotNow() {
+    public func deliverClearedSnapshotNow() {
         scheduledReload?.cancel()
         scheduledReload = nil
         deliver(nil)

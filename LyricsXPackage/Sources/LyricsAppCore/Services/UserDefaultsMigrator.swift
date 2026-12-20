@@ -1,7 +1,7 @@
 import Foundation
 import os
-import LyricsAppCore
 import LyricsFoundation
+import OSToolbox
 
 /// One-shot migration of UserDefaults from the sandbox container into the
 /// non-sandbox preferences domain after the app drops `com.apple.security.app-sandbox`.
@@ -16,8 +16,8 @@ import LyricsFoundation
 /// container plist invisible. This class copies the values across and records
 /// completion in the destination domain so it never runs twice.
 @Loggable(subsystem: "com.JH.LyricsX.diagnostics")
-final class UserDefaultsMigrator {
-    static let shared = UserDefaultsMigrator()
+public final class UserDefaultsMigrator {
+    public static let shared = UserDefaultsMigrator()
 
     private static let migrationCompletionKey = "Migration.SandboxToNonSandbox.v1"
     private static let sourceOrderingModeMigrationCompletionKey = "Migration.SourceOrderingMode.v1"
@@ -29,7 +29,7 @@ final class UserDefaultsMigrator {
     private let userDefaults: UserDefaults
     private let fileManager: FileManager
 
-    init(
+    public init(
         bundleIdentifier: String = Bundle.main.bundleIdentifier ?? "com.JH.LyricsX",
         userDefaults: UserDefaults = .standard,
         fileManager: FileManager = .default
@@ -42,7 +42,7 @@ final class UserDefaultsMigrator {
     /// Idempotent. Must be called before any other UserDefaults read or
     /// `register(defaults:)` happens — i.e. at the very top of
     /// `applicationDidFinishLaunching(_:)`.
-    func migrateFromSandboxIfNeeded() {
+    public func migrateFromSandboxIfNeeded() {
         guard !userDefaults.bool(forKey: Self.migrationCompletionKey) else { return }
 
         let sourceURL = sandboxContainerPlistURL
@@ -83,7 +83,7 @@ final class UserDefaultsMigrator {
     /// `object(forKey:)`, so registering a default for the new key first would
     /// make it look like the user had already chosen a mode, and the legacy
     /// setting would be silently dropped.
-    func migrateSourceOrderingModeIfNeeded() {
+    public func migrateSourceOrderingModeIfNeeded() {
         guard !userDefaults.bool(forKey: Self.sourceOrderingModeMigrationCompletionKey) else { return }
         defer { userDefaults.set(true, forKey: Self.sourceOrderingModeMigrationCompletionKey) }
 

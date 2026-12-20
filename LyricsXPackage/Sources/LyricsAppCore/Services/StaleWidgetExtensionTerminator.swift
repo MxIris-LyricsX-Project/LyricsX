@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import LyricsWidgetShared
+import OSToolbox
 import WidgetKit
 
 /// Ends the widget extension processes an earlier version of the app left
@@ -14,7 +15,8 @@ import WidgetKit
 /// Which processes count is `WidgetExtensionProcessPolicy`'s call; why it
 /// matters is in `Documentations/Internal/DesktopWidget.md`.
 @Loggable(subsystem: "com.JH.LyricsX.diagnostics", category: "StaleWidgetExtension")
-final class StaleWidgetExtensionTerminator {
+public final class StaleWidgetExtensionTerminator {
+    public init() {}
     private static let widgetExtensionPointIdentifier = "com.apple.widgetkit-extension"
     /// Regions to look through for the one a process's executable is mapped
     /// in. It comes right after the zero page, so the first few hold it.
@@ -25,7 +27,7 @@ final class StaleWidgetExtensionTerminator {
 
     /// Ends every stale widget extension process and, if there was one, asks
     /// the widgets to reload, which starts the installed extension.
-    func terminateStaleProcesses() {
+    public func terminateStaleProcesses() {
         guard let installed = installedWidgetExtension() else { return }
         let executableName = (installed.executablePath as NSString).lastPathComponent
         // The kernel keeps a process's name at most this long.

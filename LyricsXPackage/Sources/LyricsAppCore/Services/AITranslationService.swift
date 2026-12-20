@@ -1,14 +1,13 @@
 import Foundation
 import LocalAuthentication
-import LyricsAppCore
 import LyricsFoundation
 import Security
 
-enum AILyricsTranslationCredentialError: Error {
+public enum AILyricsTranslationCredentialError: Error {
     case keychain(OSStatus)
     case invalidStoredValue
 
-    var isTransient: Bool {
+    public var isTransient: Bool {
         guard case let .keychain(status) = self else {
             return false
         }
@@ -19,7 +18,7 @@ enum AILyricsTranslationCredentialError: Error {
     }
 }
 
-enum AILyricsTranslationCredentialStore {
+public enum AILyricsTranslationCredentialStore {
     private struct StoredCredential: Codable {
         let version: Int
         let endpointOrigin: String
@@ -35,7 +34,7 @@ enum AILyricsTranslationCredentialStore {
         return "\(Bundle.main.bundleIdentifier ?? "com.JH.LyricsX").ai-lyrics-translation"
     }
 
-    static func apiKey(
+    public static func apiKey(
         for endpoint: URL,
         allowingAuthenticationUI: Bool = false
     ) throws -> String? {
@@ -102,7 +101,7 @@ enum AILyricsTranslationCredentialStore {
     /// it. The cache is deliberately bypassed: the point of asking is to tell
     /// the user what the Keychain actually holds, so a key removed out of band
     /// must not keep reporting as present for the rest of the session.
-    static func hasAccessibleAPIKey(
+    public static func hasAccessibleAPIKey(
         for endpoint: URL,
         allowingAuthenticationUI: Bool = false
     ) throws -> Bool {
@@ -113,7 +112,7 @@ enum AILyricsTranslationCredentialStore {
         ) != nil
     }
 
-    static func store(apiKey: String, for endpoint: URL) throws {
+    public static func store(apiKey: String, for endpoint: URL) throws {
         let apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !apiKey.isEmpty else {
             try removeAPIKey()
@@ -160,7 +159,7 @@ enum AILyricsTranslationCredentialStore {
         cacheCredential(storedCredential)
     }
 
-    static func removeAPIKey() throws {
+    public static func removeAPIKey() throws {
         cacheCredential(nil)
         var firstError: OSStatus?
         for account in [account, legacyAccount] {
@@ -180,7 +179,7 @@ enum AILyricsTranslationCredentialStore {
         }
     }
 
-    static func validatedAPIKey(_ value: String) throws -> String {
+    public static func validatedAPIKey(_ value: String) throws -> String {
         let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty,
               value.utf8.count <= 16_384,
@@ -205,25 +204,27 @@ enum AILyricsTranslationCredentialStore {
     }
 }
 
-extension AILyricsTranslationCredentialStore {
+public extension AILyricsTranslationCredentialStore {
     /// The Keychain item, as the AI translation settings sheet's form uses
     /// it (`AILyricsTranslationSettingsForm`).
     struct Keychain: AILyricsTranslationCredentialStoring {
-        func hasAPIKey(for endpoint: URL) throws -> Bool {
+        public init() {}
+
+        public func hasAPIKey(for endpoint: URL) throws -> Bool {
             try AILyricsTranslationCredentialStore.hasAccessibleAPIKey(for: endpoint)
         }
 
-        func store(apiKey: String, for endpoint: URL) throws {
+        public func store(apiKey: String, for endpoint: URL) throws {
             try AILyricsTranslationCredentialStore.store(apiKey: apiKey, for: endpoint)
         }
 
-        func removeAPIKey() throws {
+        public func removeAPIKey() throws {
             try AILyricsTranslationCredentialStore.removeAPIKey()
         }
     }
 }
 
-enum OpenAICompatibleLyricsTranslatorError: Error {
+public enum OpenAICompatibleLyricsTranslatorError: Error {
     case invalidResponse
     case httpStatus(Int)
     case responseTooLarge
@@ -231,20 +232,27 @@ enum OpenAICompatibleLyricsTranslatorError: Error {
     case requestLimitReached
 }
 
-struct AILyricsTranslationResult {
+public struct AILyricsTranslationResult {
     /// Line index → translated text, for every line the endpoint answered.
     /// Returned as data rather than as a merged `Lyrics` so the caller applies
     /// it to the lyrics on screen when the answer lands, instead of replacing
     /// them with a snapshot taken before the request went out.
-    let translations: [Int: String]
+    public let translations: [Int: String]
     /// Lines that never came back: dropped for size, or unanswered after every retry.
-    let failedLineCount: Int
+    public let failedLineCount: Int
     /// Why lines failed, as the last of them ended: what their final request
     /// came back with, or `requestLimitReached`. Nil when every line came back.
-    let failure: Error?
+    public let failure: Error?
+
+    public init(translations: [Int: String], failedLineCount: Int, failure: Error?) {
+        self.translations = translations
+        self.failedLineCount = failedLineCount
+        self.failure = failure
+    }
 }
 
-final class OpenAICompatibleLyricsTranslator {
+public final class OpenAICompatibleLyricsTranslator {
+    public init() {}
     private static let maximumRequestBytes = 2_097_152
     private static let maximumResponseBytes = 2_097_152
     private static let maximumAttempts = 3
@@ -421,7 +429,7 @@ final class OpenAICompatibleLyricsTranslator {
         }
     }
 
-    func translate(
+    public func translate(
         lyrics: Lyrics,
         configuration: AILyricsTranslationConfiguration,
         apiKey: String
@@ -595,7 +603,7 @@ final class OpenAICompatibleLyricsTranslator {
     /// Settling for a non-empty body is not enough: an endpoint that ignores
     /// `response_format: json_object` answers with prose, passes that check,
     /// and then fails every real request behind a green "Connection succeeded."
-    func testConnection(
+    public func testConnection(
         configuration: AILyricsTranslationConfiguration,
         apiKey: String
     ) async throws {
@@ -679,7 +687,7 @@ extension OpenAICompatibleLyricsTranslator {
     /// Says what failed, for the Translation page's status line, after a connection
     /// test or a translation. One generic sentence sent the user hunting
     /// through three settings when the endpoint had answered 401.
-    static func failureDescription(for error: Error) -> String {
+    public static func failureDescription(for error: Error) -> String {
         let noTranslationDescription = NSLocalizedString(
             "The endpoint did not answer with a translation. It may not support JSON mode.",
             comment: "Status shown when the AI translation endpoint gives a well-formed HTTP answer that is not a translation."

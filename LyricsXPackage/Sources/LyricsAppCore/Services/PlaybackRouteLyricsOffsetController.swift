@@ -1,7 +1,6 @@
 import Combine
 import CoreAudio
 import Foundation
-import LyricsAppCore
 import LyricsFoundation
 import LyricsSettings
 import LyricsUtilities
@@ -11,21 +10,21 @@ import MusicPlayer
 /// device the system plays sound through — and the lyrics offset set for it,
 /// which `Lyrics.adjustedOffset` adds to the lyrics' own offset and the
 /// global one.
-final class PlaybackRouteLyricsOffsetController {
-    static let shared = PlaybackRouteLyricsOffsetController()
+public final class PlaybackRouteLyricsOffsetController {
+    public static let shared = PlaybackRouteLyricsOffsetController()
 
     /// The bundle identifier of the app the current track plays in, or `nil`
     /// when no player can be told. Changes on the main queue.
-    @Published private(set) var currentPlayerBundleIdentifier: String?
+    @Published public private(set) var currentPlayerBundleIdentifier: String?
 
     /// The device the system plays sound through. Changes on the main queue.
-    @Published private(set) var currentOutputDevice: AudioOutputDevice?
+    @Published public private(set) var currentOutputDevice: AudioOutputDevice?
 
     /// Every offset set so far. Changes on the main queue.
-    @Published private(set) var offsets: PlaybackRouteLyricsOffsets
+    @Published public private(set) var offsets: PlaybackRouteLyricsOffsets
 
     /// Sends on the main queue whenever ``currentRouteOffset`` changes.
-    let currentRouteOffsetDidChange = PassthroughSubject<Void, Never>()
+    public let currentRouteOffsetDidChange = PassthroughSubject<Void, Never>()
 
     private let currentRouteOffsetLock = NSLock()
 
@@ -82,7 +81,7 @@ final class PlaybackRouteLyricsOffsetController {
 
     /// The route the lyrics play through now, or `nil` while the player or
     /// the output device cannot be told.
-    var currentRoute: PlaybackRoute? {
+    public var currentRoute: PlaybackRoute? {
         guard let currentPlayerBundleIdentifier, let currentOutputDevice else { return nil }
         return PlaybackRoute(
             playerBundleIdentifier: currentPlayerBundleIdentifier,
@@ -93,21 +92,21 @@ final class PlaybackRouteLyricsOffsetController {
     /// The offset set for the current route, in milliseconds; 0 when there is
     /// none. Safe to read from any thread: the lyrics displays read it on the
     /// lyrics display queue and on every frame.
-    var currentRouteOffset: Int {
+    public var currentRouteOffset: Int {
         currentRouteOffsetLock.lock()
         defer { currentRouteOffsetLock.unlock() }
         return lockedCurrentRouteOffset
     }
 
     /// Sets the offset for `route`; 0 removes it. Call on the main queue.
-    func setOffset(_ offset: Int, for route: PlaybackRoute, playerName: String, outputDeviceName: String) {
+    public func setOffset(_ offset: Int, for route: PlaybackRoute, playerName: String, outputDeviceName: String) {
         var newOffsets = offsets
         newOffsets.setOffset(offset, for: route, playerName: playerName, outputDeviceName: outputDeviceName)
         store(newOffsets)
     }
 
     /// Removes the offset set for `route`. Call on the main queue.
-    func removeOffset(for route: PlaybackRoute) {
+    public func removeOffset(for route: PlaybackRoute) {
         var newOffsets = offsets
         newOffsets.removeOffset(for: route)
         store(newOffsets)
@@ -115,14 +114,14 @@ final class PlaybackRouteLyricsOffsetController {
 
     /// Changes the offset of `route`'s entry, keeping the names stored with
     /// it; 0 removes it. Call on the main queue.
-    func changeOffset(ofEntryFor route: PlaybackRoute, to offset: Int) {
+    public func changeOffset(ofEntryFor route: PlaybackRoute, to offset: Int) {
         var newOffsets = offsets
         newOffsets.changeOffset(ofEntryFor: route, to: offset)
         store(newOffsets)
     }
 
     /// Removes the offsets set for `routes`. Call on the main queue.
-    func removeOffsets(for routes: some Sequence<PlaybackRoute>) {
+    public func removeOffsets(for routes: some Sequence<PlaybackRoute>) {
         var newOffsets = offsets
         newOffsets.removeOffsets(for: routes)
         store(newOffsets)
@@ -147,7 +146,7 @@ final class PlaybackRouteLyricsOffsetController {
     }
 }
 
-extension Lyrics {
+public extension Lyrics {
     /// The lyrics' own offset, plus the global one, plus the one set for the
     /// player and output device playing now — all in milliseconds, a
     /// positive offset showing the lyrics earlier.

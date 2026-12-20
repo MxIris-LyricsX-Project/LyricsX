@@ -84,6 +84,36 @@ private enum LyricsAppEnvironmentDependencyKey: DependencyKey {
     }
 }
 
+private enum PlaybackRouteOffsetsDependencyKey: DependencyKey {
+    static var liveValue: PlaybackRouteLyricsOffsetController {
+        PlaybackRouteLyricsOffsetController.shared
+    }
+
+    static var testValue: PlaybackRouteLyricsOffsetController {
+        PlaybackRouteLyricsOffsetController.shared
+    }
+}
+
+private enum ArtworkSimilarityScorerDependencyKey: DependencyKey {
+    static var liveValue: ArtworkSimilarityScorer {
+        ArtworkSimilarityScorer.shared
+    }
+
+    static var testValue: ArtworkSimilarityScorer {
+        ArtworkSimilarityScorer()
+    }
+}
+
+private enum HighResolutionArtworkDependencyKey: DependencyKey {
+    static var liveValue: HighResolutionArtworkService {
+        HighResolutionArtworkService.shared
+    }
+
+    static var testValue: HighResolutionArtworkService {
+        HighResolutionArtworkService.shared
+    }
+}
+
 public extension DependencyValues {
     var lyricsAppConfiguration: LyricsAppConfiguration {
         get { self[LyricsAppConfigurationDependencyKey.self] }
@@ -93,6 +123,21 @@ public extension DependencyValues {
     var lyricsAppEnvironment: LyricsAppEnvironment {
         get { self[LyricsAppEnvironmentDependencyKey.self] }
         set { self[LyricsAppEnvironmentDependencyKey.self] = newValue }
+    }
+
+    var playbackRouteOffsets: PlaybackRouteLyricsOffsetController {
+        get { self[PlaybackRouteOffsetsDependencyKey.self] }
+        set { self[PlaybackRouteOffsetsDependencyKey.self] = newValue }
+    }
+
+    var artworkSimilarityScorer: ArtworkSimilarityScorer {
+        get { self[ArtworkSimilarityScorerDependencyKey.self] }
+        set { self[ArtworkSimilarityScorerDependencyKey.self] = newValue }
+    }
+
+    var highResolutionArtwork: HighResolutionArtworkService {
+        get { self[HighResolutionArtworkDependencyKey.self] }
+        set { self[HighResolutionArtworkDependencyKey.self] = newValue }
     }
 }
 

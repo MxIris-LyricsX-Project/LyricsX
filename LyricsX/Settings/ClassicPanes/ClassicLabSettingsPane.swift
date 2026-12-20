@@ -1,6 +1,7 @@
 import AppKit
 import FoundationToolbox
 import LyricsFoundation
+import LyricsAppCore
 import LyricsSettings
 import SwiftUI
 import UIFoundationSettingsUI

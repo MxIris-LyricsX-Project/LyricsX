@@ -1,3 +1,4 @@
+import LyricsAppCore
 import LyricsSettings
 import SwiftUI
 import UIFoundationSettingsUI

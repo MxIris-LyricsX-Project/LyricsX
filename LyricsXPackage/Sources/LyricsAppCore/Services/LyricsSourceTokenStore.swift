@@ -1,11 +1,11 @@
 import Foundation
 import LocalAuthentication
-import LyricsAppCore
 import LyricsFoundation
+import OSToolbox
 import Security
 
 /// The tokens LyricsX signs in to lyrics sources with.
-enum LyricsSourceToken: CaseIterable {
+public enum LyricsSourceToken: CaseIterable, Sendable {
     /// Apple Music's `media-user-token`, copied from the cookies of
     /// `music.apple.com`.
     case appleMusicMediaUser
@@ -41,7 +41,7 @@ enum LyricsSourceToken: CaseIterable {
 /// A token still in the preferences moves to the Keychain the first time it
 /// is read, and leaves the preferences only once the Keychain holds it.
 @Loggable(subsystem: "com.JH.LyricsX.LyricsSourceTokens", category: "LyricsSourceTokenStore")
-enum LyricsSourceTokenStore {
+public enum LyricsSourceTokenStore {
     private static let migrationLock = NSLock()
 
     private static var service: String {
@@ -52,7 +52,7 @@ enum LyricsSourceTokenStore {
     /// would have to ask first — after the app's signature changed, say:
     /// tokens are read in the background, where an authentication sheet
     /// would come out of nowhere.
-    static func token(_ token: LyricsSourceToken) -> String? {
+    public static func token(_ token: LyricsSourceToken) -> String? {
         if let storedToken = readToken(token) {
             return storedToken
         }
@@ -63,7 +63,7 @@ enum LyricsSourceTokenStore {
     /// empty. The preference it used to sit in goes too, so an old token
     /// cannot come back from there. Should the Keychain refuse, the token
     /// stays usable from the preferences until a later read moves it.
-    static func store(_ value: String, for token: LyricsSourceToken) {
+    public static func store(_ value: String, for token: LyricsSourceToken) {
         let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
             if value.isEmpty {
@@ -163,6 +163,6 @@ enum LyricsSourceTokenStore {
     }
 }
 
-enum LyricsSourceTokenError: Error {
+public enum LyricsSourceTokenError: Error {
     case keychain(OSStatus)
 }

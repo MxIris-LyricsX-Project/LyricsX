@@ -1,3 +1,4 @@
+import LyricsAppCore
 import SwiftUI
 
 /// A secure field for a lyrics source's token — Musixmatch's user token,
