@@ -392,14 +392,14 @@ C1. **✅ 检查点：底座与独立服务迁包后全量构建与既有测试�
    - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter LyricsAppCoreTests --scratch-path ...` 退出码 0，全部新增测试通过。
    - 证据：`swift test --filter LyricsAppCoreTests` 退出码 0（6 个套件 20 条测试全部通过，耗时 0.241s，零新增警告）。
 
-5. **装配 `LyricsPlaybackCoordinator` 与 `swift-dependencies` 依赖键，切换主 App 全部调用点并删除 `AppController.swift`** —— 改动地图第 4、7、8、9 行
+5. **✅ 装配 `LyricsPlaybackCoordinator` 与 `swift-dependencies` 依赖键，切换主 App 全部调用点并删除 `AppController.swift`** —— 改动地图第 4、7、8、9 行
    - 依赖：步骤 4
    - 行为：
      - `AppDelegate.applicationDidFinishLaunching` 在设置加载与协调器启动前调用 `LyricsAppRuntime.configure(configuration:environment:)` 注入 `#if DEBUG` 配置、`ChineseConverter` 闭包与退出回调。
      - `AppDelegate`、全部 4 个 `Controller/`、`LyricsHUD`、`Search/`、`Settings/`、`TouchBar/`、`AppleMusicLyricsWindowController`、`WidgetPlaybackIntents.swift` 切换为经 `@Dependency(\.lyricsPlayback)` / `@Dependency(\.lyricsProviders)` 等访问；`LyricsX/Component/AppController.swift` 删除。
      - `LyricsX/` 中不再存在 `import Regex` 或对 `AppController.shared` 的引用。
    - 验收：`rg 'AppController\.shared|import Regex' LyricsX/` 无命中；workspace Debug 构建退出码 0；`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter LyricsAppCoreTests` 退出码 0。
-   - 证据：
+   - 证据：`rg 'AppController|import Regex' LyricsX/` 零命中；workspace Debug 构建退出码 0（24.3s，零新增警告）；`LyricsAppCoreTests` 退出码 0（6 个套件 20 条测试全部通过，0.298s）。
 
 6. **升级 `LyricsSettingsTests` 守卫测试并同步项目文档** —— 改动地图第 12、13 行
    - 依赖：步骤 5

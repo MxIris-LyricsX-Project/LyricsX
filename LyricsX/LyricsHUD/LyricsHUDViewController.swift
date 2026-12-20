@@ -23,6 +23,8 @@ class LyricsHUDViewController: NSViewController, NSWindowDelegate, ScrollLyricsV
 
     private var isWillTerminate = false
 
+    @Dependency(\.lyricsPlayback) private var lyricsPlayback
+
     private var cancelBag = Set<AnyCancellable>()
 
     override func awakeFromNib() {
@@ -48,10 +50,11 @@ class LyricsHUDViewController: NSViewController, NSWindowDelegate, ScrollLyricsV
         noLyricsLabel.contextMenuProvider = { [weak self] _ in
             self?.lyricsViewContextMenu()
         }
-        lyricsScrollView.setupTextContents(lyrics: AppController.shared.currentLyrics)
-
-        // A local: `awakeFromNib` is not isolated to the main actor, and a
+        // Locals: `awakeFromNib` is not isolated to the main actor, and a
         // stored property of this view controller is.
+        @Dependency(\.lyricsPlayback) var lyricsPlayback
+        lyricsScrollView.setupTextContents(lyrics: lyricsPlayback.currentLyrics)
+
         @Dependency(\.settingsSnapshot) var settingsSnapshot
         // Each publisher sends the current value first, then every change, on
         // the main thread, where preferences are written.
@@ -77,12 +80,12 @@ class LyricsHUDViewController: NSViewController, NSWindowDelegate, ScrollLyricsV
             }
             .store(in: &cancelBag)
 
-        AppController.shared.$currentLyrics
+        lyricsPlayback.currentLyricsPublisher
             .signal()
             .receive(on: DispatchQueue.main)
             .invoke(LyricsHUDViewController.lyricsChanged, weaklyOn: self)
             .store(in: &cancelBag)
-        AppController.shared.$currentLineIndex
+        lyricsPlayback.currentLineIndexPublisher
             .receive(on: DispatchQueue.main)
             .sink { [unowned self] _ in
                 self.displayLyrics()
@@ -97,7 +100,7 @@ class LyricsHUDViewController: NSViewController, NSWindowDelegate, ScrollLyricsV
     }
 
     override func viewWillAppear() {
-        noLyricsLabel.isHidden = AppController.shared.currentLyrics != nil
+        noLyricsLabel.isHidden = lyricsPlayback.currentLyrics != nil
         updateBackgroundContextMenu()
         displayLyrics(animation: false)
     }
@@ -106,7 +109,7 @@ class LyricsHUDViewController: NSViewController, NSWindowDelegate, ScrollLyricsV
 
     private func lyricsChanged() {
         DispatchQueue.main.async {
-            let newLyrics = AppController.shared.currentLyrics
+            let newLyrics = self.lyricsPlayback.currentLyrics
             self.lyricsScrollView.setupTextContents(lyrics: newLyrics)
             self.noLyricsLabel.isHidden = newLyrics != nil
             self.updateBackgroundContextMenu()
@@ -120,7 +123,7 @@ class LyricsHUDViewController: NSViewController, NSWindowDelegate, ScrollLyricsV
 
     private func displayLyrics(animation: Bool = true) {
         var pos = selectedPlayer.playbackTime
-        pos += AppController.shared.currentLyrics?.adjustedTimeDelay ?? 0
+        pos += lyricsPlayback.currentLyrics?.adjustedTimeDelay ?? 0
         lyricsScrollView.highlight(position: pos)
         guard isTracking else {
             return
@@ -140,7 +143,7 @@ class LyricsHUDViewController: NSViewController, NSWindowDelegate, ScrollLyricsV
     // MARK: ScrollLyricsViewDelegate
 
     func doubleClickLyricsLine(at position: TimeInterval) {
-        let pos = position - (AppController.shared.currentLyrics?.adjustedTimeDelay ?? 0)
+        let pos = position - (lyricsPlayback.currentLyrics?.adjustedTimeDelay ?? 0)
         selectedPlayer.playbackTime = pos
         isTracking = true
     }
@@ -180,7 +183,7 @@ class LyricsHUDViewController: NSViewController, NSWindowDelegate, ScrollLyricsV
                 accessibilityDescription: editItem.title
             )
         }
-        if AppController.shared.currentLyrics != nil, !editItem.isEnabled {
+        if lyricsPlayback.currentLyrics != nil, !editItem.isEnabled {
             editItem.toolTip = NSLocalizedString(
                 "Embedded lyrics cannot be edited.",
                 comment: "Disabled Edit menu explanation"
@@ -208,7 +211,7 @@ class LyricsHUDViewController: NSViewController, NSWindowDelegate, ScrollLyricsV
 
     func dragFinished(content: String, filePath: String?) {
         do {
-            try AppController.shared.importLyrics(content, filePath: filePath)
+            try lyricsPlayback.importLyrics(content, filePath: filePath)
         } catch {
             let alert = NSAlert(error: error)
             alert.beginSheetModal(for: view.window!)

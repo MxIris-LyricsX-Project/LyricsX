@@ -13,7 +13,7 @@ import UIFoundationSettingsUI
 /// The list is rebuilt from the stored order and switches on every change
 /// (`LyricsSourceList`, tested in the package), so a change made elsewhere
 /// shows at once. A switch turned on or off rebuilds the lyrics manager
-/// through `AppController`'s subscription to `lyricsSourceSwitchChanges`.
+/// through `LyricsProviderCoordinator`'s subscription to `lyricsSourceSwitchChanges`.
 /// Both looks show the one list, so they drag and switch alike: rows can be
 /// dragged only where `LyricsSourceList.canReorder(in:)` allows it, where the
 /// numbers are dimmed otherwise, and the switches work in every mode.

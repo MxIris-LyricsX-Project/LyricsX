@@ -15,8 +15,10 @@ final class LocalLyricsMenuController: NSObject, NSMenuDelegate {
     private let submenu = NSMenu(title: NSLocalizedString("Local Lyrics", comment: "Local lyrics submenu title"))
     private let readQueue = DispatchQueue(label: "LocalLyricsMenu", qos: .userInitiated)
 
+    @Dependency(\.lyricsPlayback) private var lyricsPlayback
+
     /// The last read, and the track it was made for.
-    private var choices: [AppController.LocalLyricsChoice] = []
+    private var choices: [LocalLyricsChoice] = []
     private var choicesTrack: MusicTrack?
     /// Counts reads, so one that a later read overtook is dropped.
     private var readGeneration = 0
@@ -52,8 +54,9 @@ final class LocalLyricsMenuController: NSObject, NSMenuDelegate {
         readGeneration += 1
         let generation = readGeneration
         isReading = true
+        let lyricsPlayback = lyricsPlayback
         readQueue.async { [weak self] in
-            let choices = AppController.shared.localLyricsChoices(for: track)
+            let choices = lyricsPlayback.localLyricsChoices(for: track)
             DispatchQueue.main.async {
                 guard let self, generation == self.readGeneration else { return }
                 self.isReading = false
@@ -81,7 +84,7 @@ final class LocalLyricsMenuController: NSObject, NSMenuDelegate {
             menu.addItem(item)
             return
         }
-        let onScreenLyrics = performOnLyricsDisplayQueue { AppController.shared.currentLyrics }
+        let onScreenLyrics = performOnLyricsDisplayQueue { lyricsPlayback.currentLyrics }
         let checkedSource = onScreenLyrics.flatMap {
             LocalLyricsSource.onScreen(
                 localURL: $0.metadata.localURL,
@@ -102,7 +105,7 @@ final class LocalLyricsMenuController: NSObject, NSMenuDelegate {
         }
     }
 
-    private func title(of choice: AppController.LocalLyricsChoice) -> String {
+    private func title(of choice: LocalLyricsChoice) -> String {
         switch choice.source {
         case .embedded:
             return NSLocalizedString("Embedded Lyrics", comment: "Local lyrics menu option")
@@ -115,6 +118,6 @@ final class LocalLyricsMenuController: NSObject, NSMenuDelegate {
         guard let track = choicesTrack, choices.indices.contains(sender.tag) else {
             return
         }
-        AppController.shared.applyLocalLyrics(choices[sender.tag], for: track)
+        lyricsPlayback.applyLocalLyrics(choices[sender.tag], for: track)
     }
 }

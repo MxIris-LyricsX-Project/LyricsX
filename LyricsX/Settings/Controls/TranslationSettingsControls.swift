@@ -14,8 +14,8 @@ import UIFoundationSettingsUI
 /// Which engines can be picked, when "Configure…" works and when "Download…"
 /// shows are `LyricsTranslationSettingsPolicy`'s, and the language fields'
 /// check is `LanguageTagPolicy`'s; both are tested in the package. The status
-/// line lives in `UserDefaults`, where `AppController` writes it from the
-/// lyrics display queue.
+/// line lives in `UserDefaults`, where `LyricsTranslationCoordinator` writes it
+/// from the lyrics display queue.
 ///
 /// Each language field stores its language when editing ends, as the old
 /// fields did: on Return, and when it loses focus, goes away or the settings
@@ -261,7 +261,7 @@ final class TranslationSettingsPageModel {
 
     var targetLanguageText = ""
 
-    /// `AppController`'s translation status, kept in `UserDefaults`.
+    /// `LyricsTranslationCoordinator`'s translation status, kept in `UserDefaults`.
     private(set) var status = ""
 
     /// Whether `start()` has read the settings and begun following the
@@ -269,9 +269,9 @@ final class TranslationSettingsPageModel {
     @ObservationIgnored
     private(set) var isStarted = false
 
-    /// `AppController.systemTranslationLanguagePairToDownload` as last
-    /// delivered on the main queue; the controller sets it on the lyrics
-    /// display queue, so the controls never read it there.
+    /// `LyricsTranslationCoordinator.systemTranslationLanguagePairToDownload`
+    /// as last delivered on the main queue; the coordinator sets it on the
+    /// lyrics display queue, so the controls never read it there.
     private(set) var languagePairToDownload: SystemTranslationLanguagePair?
 
     /// While the system's download prompt is up.
@@ -297,6 +297,9 @@ final class TranslationSettingsPageModel {
     private var aiConnectionTestTask: Task<Void, Never>?
 
     @ObservationIgnored
+    @Dependency(\.lyricsPlayback) private var lyricsPlayback
+
+    @ObservationIgnored
     private var statusObservation: AnyCancellable?
 
     @ObservationIgnored
@@ -315,8 +318,8 @@ final class TranslationSettingsPageModel {
         if #available(macOS 26.0, *) {
             systemTranslationLanguageDownloaderStorage = SystemTranslationLanguageDownloader()
         }
-        // Key-value observing, which also hears the writes AppController
-        // makes on the lyrics display queue.
+        // Key-value observing, which also hears the writes
+        // `LyricsTranslationCoordinator` makes on the lyrics display queue.
         statusObservation = defaults.publisher(for: .lyricsTranslationStatus)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
@@ -324,7 +327,7 @@ final class TranslationSettingsPageModel {
                     self?.status = defaults[.lyricsTranslationStatus]
                 }
             }
-        languagePairToDownloadObservation = AppController.shared.$systemTranslationLanguagePairToDownload
+        languagePairToDownloadObservation = lyricsPlayback.translation.$systemTranslationLanguagePairToDownload
             .receive(on: DispatchQueue.main)
             .sink { [weak self] languagePair in
                 MainActor.assumeIsolated {
@@ -347,7 +350,7 @@ final class TranslationSettingsPageModel {
     /// screen again and, for "Save and Test", tests the connection, which the
     /// status line reports.
     func aiTranslationSettingsSaved(_ save: AILyricsTranslationSettingsSave) {
-        AppController.shared.retryLyricsTranslation()
+        lyricsPlayback.retryLyricsTranslation()
         if save.runsConnectionTest {
             testAITranslationConnection(configuration: save.configuration)
         }
@@ -397,7 +400,7 @@ final class TranslationSettingsPageModel {
                 self?.showStatus(String(localized: "The languages for \(languagePair.localizedDescription) were not downloaded."))
                 return
             }
-            AppController.shared.retryLyricsTranslation()
+            self?.lyricsPlayback.retryLyricsTranslation()
         }
     }
 }

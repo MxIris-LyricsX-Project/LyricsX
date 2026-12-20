@@ -119,13 +119,16 @@ final class AppleMusicSettingsPageModel {
     private(set) var tokenStatus = AppleMusicTokenStatus.noToken
 
     @ObservationIgnored
+    @Dependency(\.lyricsProviders) private var lyricsProviders
+
+    @ObservationIgnored
     private var tokenCheckObservation: AnyCancellable?
 
-    /// Follows `AppController`'s token check, once.
+    /// Follows `LyricsProviderCoordinator`'s token check, once.
     func start() {
         guard tokenCheckObservation == nil else { return }
-        tokenStatus = AppleMusicTokenStatus(AppController.shared.appleMusicTokenCheck)
-        tokenCheckObservation = AppController.shared.$appleMusicTokenCheck
+        tokenStatus = AppleMusicTokenStatus(lyricsProviders.appleMusicTokenCheck)
+        tokenCheckObservation = lyricsProviders.$appleMusicTokenCheck
             .receive(on: DispatchQueue.main)
             .sink { [weak self] check in
                 MainActor.assumeIsolated {
@@ -134,10 +137,10 @@ final class AppleMusicSettingsPageModel {
             }
     }
 
-    /// Asks Apple Music about the saved token again. `AppController` runs
-    /// the check, so the Apple Music source follows the same verdict.
+    /// Asks Apple Music about the saved token again. `LyricsProviderCoordinator`
+    /// runs the check, so the Apple Music source follows the same verdict.
     func checkTokenAgain() {
-        Task { @MainActor in await AppController.shared.updateLyricsManager() }
+        Task { @MainActor in await lyricsProviders.reloadProviders() }
     }
 
     func checkTokenAgainIfOneIsStored() {
@@ -195,7 +198,8 @@ final class AppleMusicOverrideField {
         settings.lyricsSources[keyPath: keyPath] = trimmedText.isEmpty ? nil : trimmedText
         self.storedText = trimmedText
         text = trimmedText
-        Task { @MainActor in await AppController.shared.updateLyricsManager() }
+        @Dependency(\.lyricsProviders) var lyricsProviders
+        Task { @MainActor in await lyricsProviders.reloadProviders() }
     }
 }
 

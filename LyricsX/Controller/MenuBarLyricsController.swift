@@ -117,6 +117,8 @@ final class MenuBarLyricsController {
     /// main-thread code reads too: this type is not isolated to the main
     /// actor, so the settings model is out of its reach.
     @Dependency(\.settingsSnapshot) private var settingsSnapshot
+    @Dependency(\.lyricsPlayback) private var lyricsPlayback
+    @Dependency(\.playbackRouteOffsets) private var playbackRouteOffsets
 
     private init() {
         setupControlButtons()
@@ -125,8 +127,8 @@ final class MenuBarLyricsController {
         if !settingsSnapshot.current.general.hideMenuBarItems {
             updateStatusItems()
         }
-        AppController.shared.$currentLyrics
-            .combineLatest(AppController.shared.$currentLineIndex)
+        lyricsPlayback.currentLyricsPublisher
+            .combineLatest(lyricsPlayback.currentLineIndexPublisher)
             .receive(on: DispatchQueue.lyricsDisplay)
             .invoke(MenuBarLyricsController.handleLyricsDisplay, weaklyOn: self)
             .store(in: &cancelBag)
@@ -189,9 +191,9 @@ final class MenuBarLyricsController {
             .store(in: &cancelBag)
         // A new offset moves where the karaoke progress is, not which line
         // is on screen.
-        AppController.shared.publisher(for: \.lyricsOffset)
+        lyricsPlayback.publisher(for: \.lyricsOffset)
             .signal()
-            .merge(with: PlaybackRouteLyricsOffsetController.shared.currentRouteOffsetDidChange)
+            .merge(with: playbackRouteOffsets.currentRouteOffsetDidChange)
             .receive(on: DispatchQueue.lyricsDisplay)
             .sink { [weak self] in
                 self?.showLyricsLine(isPlaying: selectedPlayer.playbackState.isPlaying)

@@ -17,6 +17,8 @@ class KaraokeLyricsWindowController: NSWindowController {
     /// What `handleLyricsDisplay` reads on `DispatchQueue.lyricsDisplay`, and
     /// what the window's own preferences are read and watched through.
     @Dependency(\.settingsSnapshot) private var settingsSnapshot
+    @Dependency(\.lyricsPlayback) private var lyricsPlayback
+    @Dependency(\.playbackRouteOffsets) private var playbackRouteOffsets
 
     private var cancelBag = Set<AnyCancellable>()
 
@@ -40,19 +42,19 @@ class KaraokeLyricsWindowController: NSWindowController {
         lyricsView.displayLrc("LyricsX")
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
             self.lyricsView.displayLrc("")
-            AppController.shared.$currentLyrics
+            self.lyricsPlayback.currentLyricsPublisher
                 .signal()
                 .receive(on: DispatchQueue.lyricsDisplay)
                 .invoke(KaraokeLyricsWindowController.handleLyricsDisplay, weaklyOn: self)
                 .store(in: &self.cancelBag)
-            AppController.shared.$currentLineIndex
+            self.lyricsPlayback.currentLineIndexPublisher
                 .signal()
                 .receive(on: DispatchQueue.lyricsDisplay)
                 .invoke(KaraokeLyricsWindowController.handleLyricsDisplay, weaklyOn: self)
                 .store(in: &self.cancelBag)
-            AppController.shared.publisher(for: \.lyricsOffset)
+            self.lyricsPlayback.publisher(for: \.lyricsOffset)
                 .signal()
-                .merge(with: PlaybackRouteLyricsOffsetController.shared.currentRouteOffsetDidChange)
+                .merge(with: self.playbackRouteOffsets.currentRouteOffsetDidChange)
                 .receive(on: DispatchQueue.lyricsDisplay)
                 .invoke(KaraokeLyricsWindowController.lyricsOffsetChanged, weaklyOn: self)
                 .store(in: &self.cancelBag)
@@ -230,8 +232,8 @@ class KaraokeLyricsWindowController: NSWindowController {
         let currentSettings = settingsSnapshot.current
         guard currentSettings.desktopLyrics.desktopLyricsEnabled,
               !currentSettings.desktopLyrics.disableLyricsWhenPaused || isPlaying,
-              let lyrics = AppController.shared.currentLyrics,
-              let index = AppController.shared.currentLineIndex else {
+              let lyrics = lyricsPlayback.currentLyrics,
+              let index = lyricsPlayback.currentLineIndex else {
             clearDisplayedLyricsIfNeeded()
             return
         }
@@ -281,7 +283,7 @@ class KaraokeLyricsWindowController: NSWindowController {
 
         // Capture the offset on `lyricsDisplay` so the progress animation
         // below is computed against the same lyrics that produced `lrc`
-        // and `index`. Re-reading `AppController.shared.currentLyrics`
+        // and `index`. Re-reading `lyricsPlayback.currentLyrics`
         // inside the `main.async` block would race with track switching
         // and could mix the old line with the new song's offset.
         let timeDelay = lyrics.adjustedTimeDelay

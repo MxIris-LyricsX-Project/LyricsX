@@ -1,5 +1,5 @@
 import AppKit
-import Dependencies
+@_exported import Dependencies
 import Foundation
 import MusicPlayer
 
@@ -114,7 +114,29 @@ private enum HighResolutionArtworkDependencyKey: DependencyKey {
     }
 }
 
+private enum LyricsPlaybackDependencyKey: DependencyKey {
+    static var liveValue: LyricsPlaybackCoordinator {
+        LyricsPlaybackCoordinator.shared
+    }
+}
+
+private enum LyricsProvidersDependencyKey: DependencyKey {
+    static var liveValue: LyricsProviderCoordinator {
+        LyricsPlaybackCoordinator.shared.providers
+    }
+}
+
 public extension DependencyValues {
+    var lyricsPlayback: LyricsPlaybackCoordinator {
+        get { self[LyricsPlaybackDependencyKey.self] }
+        set { self[LyricsPlaybackDependencyKey.self] = newValue }
+    }
+
+    var lyricsProviders: LyricsProviderCoordinator {
+        get { self[LyricsProvidersDependencyKey.self] }
+        set { self[LyricsProvidersDependencyKey.self] = newValue }
+    }
+
     var lyricsAppConfiguration: LyricsAppConfiguration {
         get { self[LyricsAppConfigurationDependencyKey.self] }
         set { self[LyricsAppConfigurationDependencyKey.self] = newValue }
