@@ -79,8 +79,8 @@ LyricsX/Settings/
   `MenuBarKaraokeProgressPolicy`、`AppleMusicLyricsWindowSwitchPolicy`、`AppleMusicNameRecoveryPolicy` 与 `AppleMusicNameRecoverySwitch`、
   `NowPlayingApplicationListPolicy`、`BookmarkResolutionCache`、`SettingsWindowToggle`、`SettingsWindowPageMapping`；颜色绑定在
   `ArchivedColor+SwiftUI.swift`，保存目录书签的解析在 `LyricsCustomSavingDirectory.swift`。
-- `LyricsPolicies` / `LyricsTranslation` 里要用到它们自己类型的几个：`LyricsSourceList`、`LyricsTranslationSettingsPolicy`、`AppleMusicTokenStatus`、
-  `AILyricsTranslationSettingsForm`，以及状态菜单两个勾选用的 `MenuItemSwitch`。
+- `LyricsPolicies` / `LyricsTranslation` / `LyricsUI` 里要用到它们自己类型的几个：`LyricsSourceList`、`AppleMusicTokenStatus`（`LyricsPolicies`），
+  `LyricsTranslationSettingsPolicy`、`AILyricsTranslationSettingsForm`（`LyricsTranslation`），以及状态菜单两个勾选用的 `MenuItemSwitch`（`LyricsUI`）。
 
 ## 侧栏样式的十个页
 
