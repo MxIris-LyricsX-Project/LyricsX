@@ -50,6 +50,19 @@ struct MenuBarMarqueeLabelLayerTests {
     }
 
     @MainActor
+    @Test func textFrameVerticallyCentersOnDevicePixelsWithoutUpwardBias() throws {
+        guard #available(macOS 26, *) else { return }
+        let label = MenuBarMarqueeLabel(frame: NSRect(x: 0, y: 0, width: 183, height: 24))
+        label.setStringValue("是否还会有感觉", lineDisplayTime: 10)
+
+        let scale = NSScreen.main?.backingScaleFactor ?? 2
+        let expectedOriginY = (((24 - label.fieldSize.height) * 0.5) * scale).rounded(.down) / scale
+        #expect(label.textFrame.origin.y == expectedOriginY)
+        let layers = try Self.sublayers(of: label)
+        #expect(layers.textContainer.position.y == expectedOriginY)
+    }
+
+    @MainActor
     @Test func advancingScrollPositionDoesNotInvalidateViewDisplay() throws {
         guard #available(macOS 26, *) else { return }
         var currentTime: CFTimeInterval = 0

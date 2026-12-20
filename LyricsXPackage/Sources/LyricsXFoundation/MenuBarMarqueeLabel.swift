@@ -536,11 +536,13 @@ public final class MenuBarMarqueeLabel: NSControl {
         CATransaction.commit()
     }
 
-    /// Where MarqueeLabel's `-layoutTextField` puts its field: centred
-    /// vertically (rounded up), centred horizontally when it fits, otherwise
-    /// at the scroll position.
+    /// Centred vertically on whole device pixels without upward bias (matching
+    /// AppKit's `NSStatusBarButtonCell` 14 pt menu bar baseline instead of
+    /// `MLMarqueeLabel`'s whole-point `.rounded(.up)` upward shift), centred
+    /// horizontally when it fits, otherwise at the scroll position.
     package var textFrame: NSRect {
-        let originY = ((bounds.height - fieldSize.height) * 0.5).rounded(.up)
+        let scale = currentBackingScaleFactor
+        let originY = (((bounds.height - fieldSize.height) * 0.5) * scale).rounded(.down) / scale
         let originX = fieldSize.width <= bounds.width
             ? ((bounds.width - fieldSize.width) * 0.5).rounded()
             : scrollPosition

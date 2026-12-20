@@ -72,11 +72,18 @@ package func marqueeFieldWidth(of text: String) -> CGFloat {
     return textField.frame.width
 }
 
-/// Where `-layoutTextField` puts the field inside the marquee box: centred
-/// vertically (rounded up), centred horizontally when it fits, otherwise
-/// at the scroll position the marquee animation has reached.
-package func marqueeTextFieldFrame(fieldSize: NSSize, in boxBounds: NSRect, scrollPosition: CGFloat = 0) -> NSRect {
-    let originY = ((boxBounds.height - fieldSize.height) * 0.5).rounded(.up)
+/// Where the marquee box places its field: centred vertically on whole device
+/// pixels without upward bias (matching `MenuBarMarqueeLabel.textFrame` and
+/// `NSStatusBarButtonCell`'s 14 pt menu bar baseline), centred horizontally
+/// when it fits, otherwise at the scroll position the marquee animation has
+/// reached.
+package func marqueeTextFieldFrame(
+    fieldSize: NSSize,
+    in boxBounds: NSRect,
+    scrollPosition: CGFloat = 0,
+    scale: CGFloat = 2
+) -> NSRect {
+    let originY = (((boxBounds.height - fieldSize.height) * 0.5) * scale).rounded(.down) / scale
     let originX = fieldSize.width <= boxBounds.width
         ? ((boxBounds.width - fieldSize.width) * 0.5).rounded()
         : scrollPosition
@@ -90,11 +97,20 @@ package final class MarqueeTextFieldBox: NSView {
     package let textField: TalliedTextField
     private let fieldSize: NSSize
 
+    private var currentBackingScaleFactor: CGFloat {
+        window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+    }
+
     /// Where the field starts when the line is wider than the box — zero at
     /// rest, negative while scrolling.
     package var scrollPosition: CGFloat = 0 {
         didSet {
-            textField.frame = marqueeTextFieldFrame(fieldSize: fieldSize, in: bounds, scrollPosition: scrollPosition)
+            textField.frame = marqueeTextFieldFrame(
+                fieldSize: fieldSize,
+                in: bounds,
+                scrollPosition: scrollPosition,
+                scale: currentBackingScaleFactor
+            )
         }
     }
 
@@ -107,7 +123,11 @@ package final class MarqueeTextFieldBox: NSView {
         wantsLayer = true
         layer?.masksToBounds = true
         addSubview(textField)
-        textField.frame = marqueeTextFieldFrame(fieldSize: fieldSize, in: bounds)
+        textField.frame = marqueeTextFieldFrame(
+            fieldSize: fieldSize,
+            in: bounds,
+            scale: currentBackingScaleFactor
+        )
     }
 
     @available(*, unavailable)

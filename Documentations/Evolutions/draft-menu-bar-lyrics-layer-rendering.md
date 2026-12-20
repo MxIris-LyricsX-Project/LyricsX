@@ -3,7 +3,7 @@
 - **状态**: In Progress
 - **作者**: JH
 - **创建日期**: 2026-12-19
-- **最后更新**: 2026-12-19
+- **最后更新**: 2026-12-20
 - **所属愿景**: 无
 - **关联提案**: [0017 菜单栏歌词改为自绘，不再用 NSTextField](0017-menu-bar-lyrics-without-text-field.md)；[0027 菜单栏歌词的卡拉OK进度](0027-menu-bar-karaoke-progress.md)
 - **实现分支 / PR**: `feature/menu-bar-lyrics-layer-rendering`
@@ -336,3 +336,4 @@ public final class MenuBarLyricsContentView: NSView {
 | 2026-12-19 | Created & Accepted | 采样与 AppKit 27.2 逆向证实活跃屏幕状态栏为实时 `CAContext`、性能瓶颈在于 `needsDisplay` 触发双副本 CPU 截图与隐藏按钮布局；用户明确要求保留 60 fps 流畅度，经实机预览确认纯 `CALayer` 效果后批准本提案并限定范围为菜单栏歌词渲染优化 |
 | 2026-12-19 | 放弃 `CAKeyframeAnimation`、独立悬浮窗与 `button.image` | 纯 `CALayer` + `CADisplayLink` 已将 CPU 从 ~44% 压至 ~1% 且保留设备像素步进与暂停/重锚定简洁性；`button.image` 会触发副本截图，悬浮窗丢失系统菜单栏交互特性 |
 | 2026-12-19 | 实现完成，待用户看过后收尾 | 完成纯 `CALayer` 渲染、手算容器、固定长度状态栏、无头单测、真实固定长度探针与全部文档同步，并通过两轮独立代码审查；先在本地合进常驻 `develop` 检出（不推送），待用户实机验收后经 `finish-feature` 正式编号落地 |
+| 2026-12-20 | 修正 `textFrame` 纵向基线偏高 0.5 pt（1 px） | 验收对比发现沿用 `MLMarqueeLabel` 的 `.rounded(.up)`（`4.0 pt`）比 AppKit `NSStatusBarButtonCell` 对 >13 pt 字体的菜单栏基线（40 px）偏高 0.5 pt；改为按设备像素向下取整居中（Retina 下精确 `3.5 pt`），补齐红转绿回归测试并同步参照探针 |
