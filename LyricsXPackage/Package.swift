@@ -219,6 +219,19 @@ let package = Package(
             ]
         ),
         .testTarget(
+            name: "LyricsAppCoreTests",
+            dependencies: [
+                "LyricsAppCore",
+                "LyricsUtilities",
+                "LyricsSettings",
+                "LyricsFoundation",
+                "LyricsWidgetShared",
+            ],
+            swiftSettings: [
+                .swiftLanguageMode(.v5),
+            ]
+        ),
+        .testTarget(
             name: "LyricsSettingsTests",
             dependencies: [
                 "LyricsSettings",

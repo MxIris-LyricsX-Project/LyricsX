@@ -178,23 +178,18 @@ public extension Lyrics {
     }
 }
 
-private extension NSPredicate {
-    static var lyricsPredicate: NSPredicate {
-        _ = NSPredicate.observer
-        return _lyricsPredicate
-    }
+private enum LyricsFilterPredicateCache {
+    private static let lock = NSLock()
+    private static var cachedKeys: [String]?
+    private static var cachedPredicate: NSPredicate = NSCompoundPredicate(andPredicateWithSubpredicates: [])
 
-    static var _lyricsPredicate: NSPredicate!
-
-    static let observer: AnyCancellable = {
-        @Dependency(\.settingsSnapshot) var settingsSnapshot
-        return settingsSnapshot.publisher(for: \.filter.lyricsFilterKeys).sink { lyricsFilterKeys in
-            updateLyricsPredicate(lyricsFilterKeys: lyricsFilterKeys)
+    static func predicate(for filterKeys: [String]) -> NSPredicate {
+        lock.lock()
+        defer { lock.unlock() }
+        if cachedKeys == filterKeys {
+            return cachedPredicate
         }
-    }()
-
-    static func updateLyricsPredicate(lyricsFilterKeys: [String]) {
-        let predicates = lyricsFilterKeys.compactMap { (key: String) -> NSPredicate? in
+        let predicates = filterKeys.compactMap { (key: String) -> NSPredicate? in
             let isRegex = key.hasPrefix("/")
             let pattern = isRegex ? String(key.dropFirst()) : key
             let options: NSRegularExpression.Options = isRegex ? [] : [.ignoreMetacharacters]
@@ -205,7 +200,10 @@ private extension NSPredicate {
                 return regularExpression.firstMatch(in: line.content, options: [], range: range) == nil
             }
         }
-        _lyricsPredicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
+        let compound = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
+        cachedKeys = filterKeys
+        cachedPredicate = compound
+        return compound
     }
 }
 
@@ -214,9 +212,10 @@ public extension Lyrics {
     /// "Enable lyrics filter" switch is off.
     func filtrate() {
         @Dependency(\.settingsSnapshot) var settingsSnapshot
-        guard settingsSnapshot.current.filter.lyricsFilterEnabled else {
+        let filterSettings = settingsSnapshot.current.filter
+        guard filterSettings.lyricsFilterEnabled else {
             return
         }
-        filtrate(isIncluded: NSPredicate.lyricsPredicate)
+        filtrate(isIncluded: LyricsFilterPredicateCache.predicate(for: filterSettings.lyricsFilterKeys))
     }
 }

@@ -383,14 +383,14 @@ C1. **✅ 检查点：底座与独立服务迁包后全量构建与既有测试�
    - 验收：workspace Debug 构建退出码 0 且日志中 `-DAppleInternal` 为 30 处；`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter "LyricsFoundationTests|LyricsWidgetSharedTests"`（`--no-parallel`）退出码 0。
    - 证据：workspace Debug 构建退出码 0（首次全量日志 `-DAppleInternal` 30 处）；`LyricsFoundationTests`（375 tests / 13 suites，含 macOS 27 既有 1 条 known issue）与 `LyricsWidgetSharedTests`（43 tests / 7 suites）均退出码 0。
 
-4. **拆解 `AppController` 为 7 个协作者并新增 `LyricsAppCoreTests` 单元测试** —— 改动地图第 1、7、11 行
+4. **✅ 拆解 `AppController` 为 7 个协作者并新增 `LyricsAppCoreTests` 单元测试** —— 改动地图第 1、7、11 行
    - 依赖：步骤 3
    - 行为：
      - `LyricsProviderCoordinator`、`LyricsLineSynchronizer`、`LyricsLibraryRepository`、`MusicLyricsWriter`、`LyricsSearchCoordinator`、`LyricsTranslationCoordinator`、`LyricsWidgetBridge` 在 `LyricsAppCore/Coordinators/` 中各自职责单一且不依赖 `AppKit` 窗口/菜单。
      - `MusicLyricsWriter` 经注入的 `convertChineseText` 执行繁简转换，并用系统 `NSRegularExpression` 替代第三方 `Regex`。
      - `LyricsAppCoreTests` 覆盖词源开关构建、行同步暂停保护与单曲循环回卷、候选池去重与钉住豁免、翻译优先级窗口延迟、导入解析（LRC/TTML）、Music 换行规整与 `UserDefaultsMigrator` 迁移逻辑。
    - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter LyricsAppCoreTests --scratch-path ...` 退出码 0，全部新增测试通过。
-   - 证据：
+   - 证据：`swift test --filter LyricsAppCoreTests` 退出码 0（6 个套件 20 条测试全部通过，耗时 0.241s，零新增警告）。
 
 5. **装配 `LyricsPlaybackCoordinator` 与 `swift-dependencies` 依赖键，切换主 App 全部调用点并删除 `AppController.swift`** —— 改动地图第 4、7、8、9 行
    - 依赖：步骤 4
