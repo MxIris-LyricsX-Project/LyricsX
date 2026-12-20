@@ -5,6 +5,10 @@
 > **项目类型：App（macOS）**。提案的「影响」一节关注用户可见变化、可发现性、
 > 数据与配置兼容、平台与最低版本、发布流程，不涉及 ABI。
 
+## 愿景
+
+- [LyricsX 应用模块化](Visions/AppModularization.md) —— 统辖主应用向 `LyricsXPackage` 分期迁包的终态架构、按功能域拆分 `Lyrics*UI` 与 `LyricsApp` 门面的边界、第三方依赖收口及资源/语言/测试演进原则。
+
 ## 提案
 
 - [提案索引](Evolutions/README.md) —— 所有 evolution 提案及其状态。**新功能与架构级改动动手前必须
@@ -110,6 +114,8 @@
   - [Draft 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头](Evolutions/draft-split-lyricsx-foundation.md)
     —— 拆出 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`，总入口改名 `LyricsFoundation`、只做转发；
     面板改名 `LyricsAppleMusicUI`、只依赖策略层，`LyricsXWidgetShared` 改名 `LyricsWidgetShared`，`LyricsXSettings` 改名 `LyricsSettings`。
+  - [Draft 拆出 LyricsUtilities 与 LyricsAppCore，分解 AppController 并收口核心依赖](Evolutions/draft-modularize-lyrics-app-core.md)
+    —— 应用模块化第 1 期：拆分纯工具层 `LyricsUtilities` 与核心运行时层 `LyricsAppCore`，将 `AppController` 拆解为 7 个协作者并经 `swift-dependencies` 暴露，收口 `GenericID` / `SwiftCF` 依赖并升级核心测试与源码守卫。
 
 ## 使用说明
 
