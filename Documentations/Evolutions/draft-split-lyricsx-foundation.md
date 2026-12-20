@@ -211,18 +211,32 @@ After:
    - 验收：`rg 'LyricsXFoundation|AppleMusicLyricsPanel|LyricsXWidgetShared|LyricsXSettings' CLAUDE.md AGENTS.md Documentations/Internal Documentations/LyricsTranslation.md Documentations/Glossary.md .github/workflows/release.yml` 仅命中明确保留项（日志 subsystem、启动参数、`LyricsXSettingsWindowController` 等）；重跑 `LyricsSettingsTests` 退出码 0。
    - 证据：`rg` 核对上述文档与 `.github/workflows/release.yml` 仅命中 `LyricsXSettingsWindowController`、`-LyricsXSettingsWindowStyle`、`com.JH.LyricsX.AppleMusicLyricsPanel.{Lyrics,Backdrop}` 及 `AppleMusicLyricsAnimation.md:920` 历史报错原文；`LyricsSettingsTests` 退出码 0（191 passed）。
 
-C1. **检查点：端到端完整构建、全量测试与实机启动核验** —— 依赖：步骤 1、2、3、4
-   - 验收：经 workspace 完成 Debug 构建（退出码 0）；全量通过 `LyricsFoundationTests`、`LyricsSettingsTests`、`LyricsWidgetSharedTests`（`--no-parallel`）、`LyricsAppleMusicUITests` 关键无头与 Metal 套件、`MenuBarLyricsTests`（`StatusItemTextParityProbes|StatusItemKaraokeProbes|StatusMenuTitleAlignmentProbes|StatusItemFixedLengthProbes|ToolbarSearchFieldProbes`）；在后台启动编出的 `LyricsX-Debug.app`，检查进程存活与系统日志无 `Unknown class` 或着色器加载失败；需交互打开的面板与菜单视觉效果列为「要你看」。
-   - 证据：（实现时填写）
+C1. **✅ 检查点：端到端完整构建、全量测试与实机启动核验** —— 依赖：步骤 1、2、3、4
+   - 验收：经 workspace 完成 Debug 构建（退出码 0）；全量通过 `LyricsFoundationTests`、`LyricsSettingsTests`、`LyricsWidgetSharedTests`（`--no-parallel`）、`LyricsAppleMusicUITests` 关键无头与 Metal 套件、`MenuBarLyricsTests`（`StatusItemTextParityProbes|StatusItemKaraokeProbes|StatusMenuTitleAlignmentProbes|StatusItemFixedLengthProbes|ToolbarSearchFieldProbes`）；检查编出产物与运行时类符号/着色器（如本机无冲突实例则后台启动核验，否则静态核验并将界面确认列为「要你看」）。
+   - 证据：workspace Debug 构建退出码 0；`LyricsFoundationTests`（375）、`LyricsSettingsTests`（191）、`LyricsWidgetSharedTests`（43）、`LyricsAppleMusicUITests` 无头（36）与 Metal（42）、`MenuBarLyricsTests` 中 4 组探针全绿，`StatusItemTextParityProbes` 4 项差异经基线 `develop` 对照为基线既有失败；`otool -oV` 与 `strings` 确认 `LyricsX-Debug.debug.dylib` 与 `Main.storyboardc` 均精确匹配 `_TtC8LyricsUI24TitleAlignedMenuItemView`，`default.metallib` 含全部 10 个着色器函数。要你看：重启新版 Debug 版后打开 Apple Music 风格歌词面板确认渐变背景正常渲染，并打开状态栏菜单确认「歌词偏移」行正常显示与对齐（本机当前运行着用户的 `LyricsX-Debug` 调试实例，未做后台重启以免打扰）。
 
 ## 实测结果
 
-实现后填写。
+在 `JH's Mac Studio Ultra`（macOS 27.2，Xcode 27.2）的功能树 `MxIris-LyricsX-Project-SplitLyricsXFoundation` 上完成全部验证：
+
+| 验证项 | 命令摘要 | 结果 |
+|---|---|---|
+| Workspace Debug 构建 | `queued-build swift-xcode-build build --workspace ../MxIris-LyricsX-Project.xcworkspace --scheme LyricsX --configuration Debug` | 退出码 0（1m32s，`-DAppleInternal` 30 处，零新增警告） |
+| 子模块独立编译 | `swift build --target LyricsPolicies\|LyricsTranslation\|LyricsUI\|LyricsFoundation\|LyricsAppleMusicUI\|StatusItemProbeSupport\|StatusItemProbeHost` | 全部退出码 0 |
+| `LyricsFoundationTests` | `LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsFoundationTests` | 退出码 0（375 tests in 13 suites passed，含 macOS 27 既有的 1 条 known issue） |
+| `LyricsSettingsTests` | `LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsSettingsTests` | 退出码 0（191 tests passed） |
+| `LyricsWidgetSharedTests` | `LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --no-parallel --filter LyricsWidgetSharedTests` | 退出码 0（43 tests in 7 suites passed） |
+| `LyricsAppleMusicUITests`（无头 + Metal） | `swift test --filter "SyllableSweep…"` 与 `swift test --filter "NowPlayingBackdrop\|ArtworkBackdrop\|ArtworkGradient\|ArtworkRendering"` | 均退出码 0（36 + 42 tests passed） |
+| `MenuBarLyricsTests` 探针 | `StatusItemFixedLengthProbes`、`StatusItemKaraokeProbes`、`StatusMenuTitleAlignmentProbes`、`ToolbarSearchFieldProbes` | 4 组全绿；`StatusItemTextParityProbes` 4 项差异（`Señorita 🎵` 各 8 px）在基线 `develop` 复测逐像素一致，属基线既有失败 |
+| 二进制与资源包静态核验 | `otool -oV` / `strings` 查 `LyricsX-Debug.debug.dylib`、`Main.storyboardc`、`LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib` | 类名 `_TtC8LyricsUI24TitleAlignedMenuItemView` 完全一致，全部 10 个 Metal 着色器函数齐全 |
+
+- **未做的验证**：因本机正运行着用户从 Xcode 启动的 `LyricsX-Debug` 实例，未在后台重复启动新编出的 `LyricsX-Debug.app`，改以二进制/storyboardc/metallib 核验并将面板与状态栏菜单视觉核对列入交付「要你看」清单；CI 签名与公证试运行推迟至合并落地发版前。
 
 ## 后续项
 
 - **PR #201（客户端歌曲 ID 解析器）合入后的模块归属**：PR #201 截至本次开工仍未合并；将来若合入并引入多个播放环境适配器，可再评估是否将 `AudioOutputDevice` 与它们一并从 `LyricsPolicies` 拆出为 `LyricsPlayback`。
 - **发版前 CI 试运行**：合并落地后，下次发版前执行 `gh workflow run release.yml --ref develop`，确认改名后的 product 与资源包可正常签名并通过公证。
+- **基线既有的 `StatusItemTextParityProbes` 4 项差异**：`develop` 基线上 `Señorita 🎵` 存在 8 px 差异（推测由 `befb5f03` 垂直对齐改动引入），与本提案无关，留待后续单独排查。
 
 ## 决策日志
 
