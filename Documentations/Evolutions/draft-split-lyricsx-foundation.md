@@ -250,3 +250,4 @@ C1. **✅ 检查点：端到端完整构建、全量测试与实机启动核验*
 | 2026-12-20 | 定下增量归属 | 0036 引入的 `LyricsXSettings` 一并改名为 `LyricsSettings`（测试改名 `LyricsSettingsTests`）以落实全员去 `X` 规则；PR #201 仍未合并，暂不为单文件新建模块，将 `AudioOutputDevice` 归入 `LyricsPolicies`；2026-11-16 之后新增的 22 个文件按职责归入对应三层 |
 | 2026-12-20 | 可选工序 | 用了带验收，没用每步交给 subagent |
 | 2026-12-20 | Accepted | 用户批准，按带验收流程补齐改动地图、架构图与落地步骤，开始实现 |
+| 2026-12-20 | 实现完成，待用户看过后收尾 | 全部 4 步与检查点 C1 验收通过；显式判断文档同步：不新增独立使用指南或实现说明（既有 14 篇实现说明、`CLAUDE.md`、`AGENTS.md`、`Glossary.md`、`Documentations/README.md` 已同批同步），无新增项目术语 |
