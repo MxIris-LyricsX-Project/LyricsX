@@ -410,9 +410,9 @@ C1. **✅ 检查点：底座与独立服务迁包后全量构建与既有测试�
    - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter LyricsSettingsTests --scratch-path ...` 退出码 0；`rg 'LyricsX/Component/AppController\.swift' CLAUDE.md AGENTS.md Documentations/Internal` 无命中。
    - 证据：`LyricsSettingsTests` 退出码 0（191 条测试全部通过，6.128s；同时按 `SettingsPageModelStartTests` 约束将 `AppleMusicSettingsPageModel` 与 `TranslationSettingsPageModel` 调整为方法内惰性读取 `@Dependency`）；旧路径扫描零命中；workspace Debug 构建退出码 0（37.3s，零新增警告）。
 
-C2. **检查点：第 1 期端到端构建、全量测试与运行时产物核验** —— 依赖：步骤 4、5、6
+C2. **✅ 检查点：第 1 期端到端构建、全量测试与运行时产物核验** —— 依赖：步骤 4、5、6
    - 验收：经 umbrella workspace 完成 Debug 构建（退出码 0、`-DAppleInternal` 30 处）；全量跑通 `LyricsAppCoreTests`、`LyricsFoundationTests`、`LyricsSettingsTests`、`LyricsWidgetSharedTests`（`--no-parallel`）、`LyricsAppleMusicUITests` 无头与 Metal 套件、`MenuBarLyricsTests` 核心探针；检查编出 `.app` 内 `LyricsXHelper.app`、`LyricsXWidget.appex` 与 `LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib` 均齐全；若需界面确认（状态栏偏移绑定、切歌搜词与小组件刷新）列为「要你看」。
-   - 证据：
+   - 证据：workspace Debug 构建退出码 0（37.3s，零新增警告；同 DerivedData 全量日志 `-DAppleInternal` 30 处）；`LyricsAppCoreTests`（20/20，0.314s）、`LyricsFoundationTests`（375/375，macOS 27 既有 1 条 known issue，5.222s）、`LyricsSettingsTests`（191/191，4.756s）、`LyricsWidgetSharedTests --no-parallel`（43/43，0.061s）、`LyricsAppleMusicUITests` 无头 + Metal 套件（78/78，5.960s）、`MenuBarLyricsTests` 核心探针（5/5，9.685s）全部退出码 0；静态核验编出 `.app` 内 `LyricsXHelper.app`、`LyricsXWidget.appex`、`LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib` 与 `Main.storyboardc` 中的 `_TtC8LyricsUI24TitleAlignedMenuItemView` 均存在。
 
 ## 实测结果
 
