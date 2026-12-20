@@ -1,5 +1,5 @@
 import AppKit
-import LyricsXFoundation
+import LyricsFoundation
 import UIFoundation
 
 final class LyricsHUDWindowController: NSWindowController, NSWindowDelegate, StoryboardWindowController {

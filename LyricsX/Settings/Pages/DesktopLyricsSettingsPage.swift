@@ -1,4 +1,4 @@
-import LyricsXSettings
+import LyricsSettings
 import SwiftUI
 import UIFoundationSettingsUI
 
@@ -9,7 +9,7 @@ import UIFoundationSettingsUI
 /// makes the old one the fallback (`DesktopLyricsFontPicker`), which
 /// `DesktopLyricsFontFallbackRow` shows and removes, and the colours go
 /// through `Binding<ArchivedColor>.color`, which reads and writes them without
-/// loss; both are tested in `LyricsXSettingsTests`.
+/// loss; both are tested in `LyricsSettingsTests`.
 struct DesktopLyricsSettingsPage: View {
     static var settingsPage: SettingsPage {
         SettingsPage(

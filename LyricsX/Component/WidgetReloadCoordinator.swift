@@ -1,7 +1,7 @@
 import Foundation
 @preconcurrency import MusicPlayer
 import WidgetKit
-import LyricsXWidgetShared
+import LyricsWidgetShared
 
 /// Turns the app's changes into as few widget reloads as it can, each carrying
 /// everything that changed. The rules are `WidgetReloadPolicy`'s; this runs

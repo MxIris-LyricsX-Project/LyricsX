@@ -1,6 +1,6 @@
 import Foundation
-import LyricsXFoundation
-import LyricsXSettings
+import LyricsFoundation
+import LyricsSettings
 
 /// Whether this Mac can run system translation: the Translation framework's
 /// session for contexts without UI, `init(installedSource:target:)`, is public

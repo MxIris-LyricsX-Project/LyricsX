@@ -1,6 +1,6 @@
 import AppKit
 import Combine
-import LyricsXSettings
+import LyricsSettings
 import SwiftUI
 import UIFoundationSettingsUI
 
@@ -8,7 +8,7 @@ import UIFoundationSettingsUI
 /// `@Setting(\.desktopLyrics) var desktopLyrics`.
 ///
 /// Spelled with the module name because SwiftUI has a `Settings` of its own.
-typealias Setting<Value> = AppSettings<LyricsXSettings.Settings, Value>
+typealias Setting<Value> = AppSettings<LyricsSettings.Settings, Value>
 
 /// The settings window, in either of its styles: a sidebar of ten pages
 /// beside the selected page, or the old window's six panes as toolbar tabs.

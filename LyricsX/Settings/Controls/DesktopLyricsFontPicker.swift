@@ -1,4 +1,4 @@
-import LyricsXSettings
+import LyricsSettings
 import SwiftUI
 import UIFoundationSettingsUI
 
@@ -6,7 +6,7 @@ import UIFoundationSettingsUI
 /// asks for.
 ///
 /// Changing the font makes the one the user leaves the fallback
-/// (`DesktopLyricsFontFallbackPolicy`, tested in `LyricsXSettingsTests`), so
+/// (`DesktopLyricsFontFallbackPolicy`, tested in `LyricsSettingsTests`), so
 /// characters the new font lacks still draw as they did. Both window styles
 /// show this control, so the rule is applied here only;
 /// `DesktopLyricsFontFallbackRow` shows the fallback and removes it.

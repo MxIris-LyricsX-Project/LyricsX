@@ -1,5 +1,5 @@
 import Foundation
-import LyricsXFoundation
+import LyricsFoundation
 
 extension SystemTranslationLanguagePair {
     /// "Japanese → Chinese, Simplified", named in the language the app is

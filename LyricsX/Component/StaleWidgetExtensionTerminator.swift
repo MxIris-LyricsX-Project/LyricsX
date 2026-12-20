@@ -1,6 +1,6 @@
 import Darwin
 import Foundation
-import LyricsXWidgetShared
+import LyricsWidgetShared
 import WidgetKit
 
 /// Ends the widget extension processes an earlier version of the app left

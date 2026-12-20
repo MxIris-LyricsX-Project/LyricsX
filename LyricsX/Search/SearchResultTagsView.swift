@@ -1,5 +1,5 @@
 import AppKit
-import LyricsXFoundation
+import LyricsFoundation
 
 /// One rounded tag beside the selected search result: a text, optionally led
 /// by a source's colour dot and followed by a green bonus.

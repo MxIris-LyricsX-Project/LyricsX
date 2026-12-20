@@ -1,6 +1,6 @@
 import Foundation
 import os
-import LyricsXFoundation
+import LyricsFoundation
 
 /// One-shot migration of UserDefaults from the sandbox container into the
 /// non-sandbox preferences domain after the app drops `com.apple.security.app-sandbox`.

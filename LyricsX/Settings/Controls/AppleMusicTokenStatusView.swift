@@ -1,4 +1,4 @@
-import LyricsXFoundation
+import LyricsFoundation
 import SwiftUI
 
 /// The row under the Apple Music token field: where the token check stands,

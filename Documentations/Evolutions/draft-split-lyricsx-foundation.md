@@ -193,7 +193,7 @@ After:
    - 验收：在 `LyricsXPackage/` 下带 `LYRICSX_USE_LOCAL_DEPENDENCY=1` 运行 `LyricsFoundationTests`、`LyricsSettingsTests`、`LyricsWidgetSharedTests`（`--no-parallel` 避开既有 `WidgetDataStoreTests` 并行竞态）及 `LyricsAppleMusicUITests` 的无头与 Metal 背景套件 → 全部退出码 0。
    - 证据：五组 `swift test` 均退出码 0：`LyricsFoundationTests`（375 passed，1 known issue）、`LyricsSettingsTests`（191 passed）、`LyricsWidgetSharedTests --no-parallel`（43 passed）、`LyricsAppleMusicUITests` 无头（36 passed）与 Metal 背景（42 passed）；`rg` 核对 `LyricsXPackage/` 无非保留旧模块名残留。
 
-3. **切换 App、小组件扩展、Storyboard 与 Xcode 工程到新模块名** —— 改动地图第 8–10 行
+3. **✅ 切换 App、小组件扩展、Storyboard 与 Xcode 工程到新模块名** —— 改动地图第 8–10 行
    - 依赖：步骤 2
    - 行为：
      - `LyricsX`（含 `LyricsXHelper` 与 `LyricsXWidget`）通过 umbrella workspace 完整编译通过。
@@ -201,7 +201,7 @@ After:
      - `Main.storyboard` 中 `TitleAlignedMenuItemView` 指向 `LyricsUI`，且源码与工程文件中无旧模块名残留。
      - `LyricsSettingsTests` 的源码守卫测试在新 App 源码上依然全绿。
    - 验收：`queued-build swift-xcode-build build --workspace ../MxIris-LyricsX-Project.xcworkspace --scheme LyricsX --configuration Debug --derived-data-path ...` 退出码 0；核对构建产物含 `LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib`（或对应 bundle 内 `.metallib`）；`rg` 检查源码与工程文件无旧模块名残留；重跑 `LyricsSettingsTests` 退出码 0。
-   - 证据：（实现时填写）
+   - 证据：`swift-xcode-build build --workspace ../MxIris-LyricsX-Project.xcworkspace --scheme LyricsX --configuration Debug` 退出码 0（1m32s，`-DAppleInternal` 30 处）；`LyricsX-Debug.app/Contents/Resources/LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib` 存在；`rg` 核对源码与 `project.pbxproj` 零残留；`LyricsSettingsTests` 退出码 0（191 passed）。
 
 4. **同步项目文档与构建/测试指令** —— 改动地图第 11 行
    - 依赖：步骤 3

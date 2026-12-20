@@ -1,6 +1,6 @@
 import Foundation
 import LocalAuthentication
-import LyricsXFoundation
+import LyricsFoundation
 import Security
 
 enum AILyricsTranslationCredentialError: Error {

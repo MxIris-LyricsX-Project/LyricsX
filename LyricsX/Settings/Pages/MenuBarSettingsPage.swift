@@ -1,4 +1,4 @@
-import LyricsXSettings
+import LyricsSettings
 import SwiftUI
 import UIFoundationSettingsUI
 
@@ -8,7 +8,7 @@ import UIFoundationSettingsUI
 /// It holds the menu bar switches the old Lab pane had. The karaoke progress
 /// needs macOS 26; below it the switch is off-limits and says so. Whether the
 /// switch can be used is `MenuBarKaraokeProgressPolicy`'s, tested in
-/// `LyricsXSettingsTests`; the colour row is a shared control
+/// `LyricsSettingsTests`; the colour row is a shared control
 /// (`MenuBarKaraokeColorRow`) that follows the same policy.
 struct MenuBarSettingsPage: View {
     static var settingsPage: SettingsPage {

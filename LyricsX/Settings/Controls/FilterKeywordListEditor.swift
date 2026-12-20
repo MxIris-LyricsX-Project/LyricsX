@@ -1,4 +1,4 @@
-import LyricsXSettings
+import LyricsSettings
 import SwiftUI
 import UIFoundationSettingsUI
 
@@ -12,7 +12,7 @@ import UIFoundationSettingsUI
 /// the user types; the old pane stored its list only when it closed. Going
 /// away and closing the window store at once what the rows hold. Which rows
 /// are stored, and when the stored keywords replace the rows, is
-/// `FilterKeywordList`'s, tested in `LyricsXSettingsTests`.
+/// `FilterKeywordList`'s, tested in `LyricsSettingsTests`.
 struct FilterKeywordListEditor: View {
     /// Where the buttons go; both looks edit the keywords the same way.
     enum Style {

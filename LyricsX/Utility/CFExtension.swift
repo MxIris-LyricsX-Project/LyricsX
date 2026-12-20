@@ -1,5 +1,5 @@
 import Foundation
-import LyricsXFoundation
+import LyricsFoundation
 import SwiftCF
 
 // MARK: - CFStringTokenizer

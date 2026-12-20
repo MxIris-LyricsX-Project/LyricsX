@@ -1,6 +1,6 @@
 import WidgetKit
 import SwiftUI
-import LyricsXWidgetShared
+import LyricsWidgetShared
 
 @main
 struct LyricsXWidgetBundle: WidgetBundle {

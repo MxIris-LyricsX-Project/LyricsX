@@ -1,8 +1,8 @@
 import AppKit
 import Combine
 import GenericID
-import LyricsXFoundation
-import LyricsXSettings
+import LyricsFoundation
+import LyricsSettings
 import MusicPlayer
 
 // 7 days. after this period of time since the app built, the app is not considered as "in review".
@@ -99,7 +99,7 @@ extension NSStoryboard.SceneIdentifier {
 // MARK: - User Defaults
 
 // Only what stays in `UserDefaults`. The preferences the settings window and
-// the status menu change live in `Settings` (LyricsXSettings),
+// the status menu change live in `Settings` (LyricsSettings),
 // stored in `Settings.json`; read them through `@Dependency(\.settings)` on
 // the main thread and `@Dependency(\.settingsSnapshot)` anywhere else. Their
 // old keys are not declared here, so nothing reads a value frozen at the

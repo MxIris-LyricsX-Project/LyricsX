@@ -1,6 +1,6 @@
 import Foundation
-import LyricsXFoundation
-import LyricsXSettings
+import LyricsFoundation
+import LyricsSettings
 
 extension Lyrics.Metadata.Key {
     static var localURL = Lyrics.Metadata.Key("localURL")

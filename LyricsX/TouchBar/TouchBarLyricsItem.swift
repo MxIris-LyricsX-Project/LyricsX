@@ -1,6 +1,6 @@
 import AppKit
 import Combine
-import LyricsXFoundation
+import LyricsFoundation
 import OpenCC
 
 class TouchBarLyricsItem: NSCustomTouchBarItem {

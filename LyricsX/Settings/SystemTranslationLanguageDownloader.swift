@@ -1,4 +1,4 @@
-import LyricsXFoundation
+import LyricsFoundation
 import SwiftUI
 import Translation
 

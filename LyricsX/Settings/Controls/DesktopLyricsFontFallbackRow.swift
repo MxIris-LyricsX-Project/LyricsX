@@ -1,4 +1,4 @@
-import LyricsXSettings
+import LyricsSettings
 import SwiftUI
 import UIFoundationSettingsUI
 
@@ -6,7 +6,7 @@ import UIFoundationSettingsUI
 /// while there is none.
 ///
 /// Changing the desktop lyrics' font makes the old one the fallback
-/// (`DesktopLyricsFontFallbackPolicy`, tested in `LyricsXSettingsTests`). The
+/// (`DesktopLyricsFontFallbackPolicy`, tested in `LyricsSettingsTests`). The
 /// row names the font itself, so its text is part of the control.
 struct DesktopLyricsFontFallbackRow: View {
     @Setting(\.desktopLyrics.desktopLyricsFontNameFallback)

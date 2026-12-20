@@ -1,6 +1,6 @@
 import AppKit
 import LaunchAtLogin
-import LyricsXSettings
+import LyricsSettings
 import MusicPlayer
 import SwiftUI
 import UIFoundationSettingsUI

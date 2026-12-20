@@ -1,6 +1,6 @@
 import SwiftUI
 import WidgetKit
-import LyricsXWidgetShared
+import LyricsWidgetShared
 
 struct ExtraLargeWidgetView: View {
     let entry: LyricsTimelineEntry

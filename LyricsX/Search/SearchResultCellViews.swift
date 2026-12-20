@@ -1,5 +1,5 @@
 import AppKit
-import LyricsXFoundation
+import LyricsFoundation
 
 /// What a search result row shows, worked out once per row from the lyrics.
 struct SearchResultRowContent {

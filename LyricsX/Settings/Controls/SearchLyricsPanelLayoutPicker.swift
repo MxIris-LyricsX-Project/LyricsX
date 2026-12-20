@@ -1,5 +1,5 @@
 import Combine
-import LyricsXFoundation
+import LyricsFoundation
 import SwiftUI
 
 /// The menu that picks the Search Lyrics panel's layout. The panel follows a

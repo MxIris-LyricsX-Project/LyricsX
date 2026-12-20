@@ -1,6 +1,6 @@
 import AppKit
 import Combine
-import LyricsXFoundation
+import LyricsFoundation
 import SwiftUI
 
 /// The lyrics offsets set per player and output device, shown over the

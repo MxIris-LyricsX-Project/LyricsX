@@ -1,4 +1,4 @@
-import LyricsXSettings
+import LyricsSettings
 import SwiftUI
 
 /// The menu that picks the settings window's style: the sidebar or the
