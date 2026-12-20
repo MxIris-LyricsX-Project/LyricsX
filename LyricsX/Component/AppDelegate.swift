@@ -1,10 +1,10 @@
 import AppKit
-import AppleMusicLyricsPanel
+import LyricsAppleMusicUI
 import Combine
 import GenericID
 import KeyboardShortcuts
-import LyricsXFoundation
-import LyricsXSettings
+import LyricsFoundation
+import LyricsSettings
 import MusicKit
 import MusicPlayer
 import Sparkle

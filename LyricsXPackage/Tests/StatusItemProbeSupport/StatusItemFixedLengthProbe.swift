@@ -1,6 +1,7 @@
 import AppKit
-import LyricsCore
-import LyricsXFoundation
+import LyricsKit
+import LyricsPolicies
+import LyricsUI
 
 /// Result of mounting `MenuBarLyricsContentView` in a real fixed-length
 /// `NSStatusItem` inside the bundled probe host.

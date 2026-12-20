@@ -26,7 +26,7 @@ Apple Music TTML
   → LyricsKit Lyrics+TTML
   → LyricsLine.Attachments.SynchronizedTextTiming
   → LRCX [synchronized-timing] + 既有 [tt]
-  → AppleMusicLyricsPanel LineTextLayout
+  → LyricsAppleMusicUI LineTextLayout
   → WordEmphasisPlan / LineTransitionPlan / LineBlurPlan / viewport mask
   → CALayer 显式动画
 ```
@@ -705,7 +705,7 @@ AppKit 开一层嵌套的 event tracking 循环，拖动期间默认模式的回
 歌词动画使用 `com.JH.LyricsX.AppleMusicLyricsPanel.Lyrics` subsystem，并把不同边界分到四个 category；背景
 渲染单独用 `com.JH.LyricsX.AppleMusicLyricsPanel.Backdrop`（见 `AppleMusicMetalGradient.md`），这样在 Console
 里按 subsystem 过滤就能把歌词动画和背景的记录分开看。实现依赖 FrameworkToolbox 0.10.0 的 `OSToolbox`，由
-`AppleMusicLyricsPanel` target 直接导入，避免依赖其它模块的 transitive import。
+`LyricsAppleMusicUI` target 直接导入，避免依赖其它模块的 transitive import。
 
 - `LyricsFrame` 每两秒汇总一次 display-link source cadence 与 main queue arrival cadence，同时记录
   nominal frames per second、两侧漏帧数、最大 frame gap、最大 delivery lateness，以及当前歌词长度与

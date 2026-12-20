@@ -1,5 +1,5 @@
 import KeyboardShortcuts
-import LyricsXSettings
+import LyricsSettings
 import SwiftUI
 
 /// A recorder for one global shortcut that refuses a combination another
@@ -9,7 +9,7 @@ import SwiftUI
 /// The recorders read and write KeyboardShortcuts' own storage under the
 /// names in `KeyboardShortcutNames.swift`, as the old pane's did, so the
 /// shortcuts the user recorded stay where they were. Which action is named is
-/// `ShortcutConflictPolicy`'s, tested in `LyricsXSettingsTests`, among
+/// `ShortcutConflictPolicy`'s, tested in `LyricsSettingsTests`, among
 /// `SettingsShortcutActions.all`. The label is the layout's, as a
 /// `Recorder`'s.
 struct ConflictCheckedShortcutRecorder<Label: View>: View {

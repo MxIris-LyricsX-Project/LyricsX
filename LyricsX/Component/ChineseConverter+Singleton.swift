@@ -1,5 +1,5 @@
 import Combine
-import LyricsXSettings
+import LyricsSettings
 import OpenCC
 
 extension ChineseConverter {

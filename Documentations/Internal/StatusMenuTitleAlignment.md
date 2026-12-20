@@ -77,20 +77,20 @@ AppKit 每次改版都可能挪标题：macOS 27 把有勾选列时「勾选列�
 ## 模块结构
 
 ```
-LyricsXPackage/Sources/LyricsXFoundation/
-├── MenuItemTitleAlignmentPolicy.swift  # 挑参照项、判断有没有勾选列、后备常数表（纯逻辑）
-└── TitleAlignedMenuItemView.swift      # 菜单打开时量参照项的标题并移动标签；量不到时用常数表、记日志
+LyricsXPackage/Sources/
+├── LyricsPolicies/MenuItemTitleAlignmentPolicy.swift  # 挑参照项、判断有没有勾选列、后备常数表（纯逻辑）
+└── LyricsUI/TitleAlignedMenuItemView.swift            # 菜单打开时量参照项的标题并移动标签；量不到时用常数表、记日志
 LyricsX/Supporting Files/Base.lproj/Main.storyboard
-                                        # Lyrics Offset View 的 customClass 与 label、labelLeadingConstraint 两个 outlet
+                                                       # Lyrics Offset View 的 customClass、customModule（LyricsUI）与 outlet
 LyricsXPackage/Tests/
-├── LyricsXFoundationTests/MenuItemTitleAlignmentPolicyTests.swift
+├── LyricsFoundationTests/MenuItemTitleAlignmentPolicyTests.swift
 ├── StatusItemProbeSupport/MenuTitleAlignmentProbe.swift   # 在探针宿主里弹出真实菜单并测量
 └── MenuBarLyricsTests/StatusMenuTitleAlignmentProbes.swift
 ```
 
 ## 验证
 
-- `MenuItemTitleAlignmentPolicyTests`（在 `LyricsXFoundationTests` 里，不到 1 秒）：参照项怎么挑、勾选列怎么判断、常数表。
+- `MenuItemTitleAlignmentPolicyTests`（在 `LyricsFoundationTests` 里，不到 1 秒）：参照项怎么挑、勾选列怎么判断、常数表。
 - `StatusMenuTitleAlignmentProbes`：在探针宿主里弹出真实菜单四次（有、无勾选列 × 测量、只用常数表），
   比较标签与三个普通标题第一个字形的左边缘，误差不超过 0.5 pt；测量的两种情况还必须确实是量出来的。
   每个位置 = 文本框在菜单窗口里的 frame + 它自己渲染出的第一列非透明像素。不截整个菜单，是因为鼠标停留的那一行
@@ -131,7 +131,7 @@ LyricsXPackage/Tests/
 菜单项视图「收得到鼠标事件，但不支持键盘事件」。打开可编辑之后能不能打字，只能在真实菜单里试；不行的话，
 改成点输入框时弹出一个输入窗口。
 
-**验证。** `LyricsOffsetStepPolicyTests`（在 `LyricsXFoundationTests` 里）：自带偏移能走回 0、整百偏移照常走一步、
+**验证。** `LyricsOffsetStepPolicyTests`（在 `LyricsFoundationTests` 里）：自带偏移能走回 0、整百偏移照常走一步、
 零头偏移走到下一个整百、范围两端。换回旧的 ±100 算法时 14 处断言失败。输入框没有自动化测试：菜单里的键盘输入
 只能在真实菜单里试。
 

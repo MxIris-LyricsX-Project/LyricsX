@@ -57,20 +57,20 @@ let package = Package(
     platforms: [.macOS(.v14)],
     products: [
         .library(
-            name: "LyricsXFoundation",
-            targets: ["LyricsXFoundation"]
+            name: "LyricsFoundation",
+            targets: ["LyricsFoundation"]
         ),
         .library(
-            name: "AppleMusicLyricsPanel",
-            targets: ["AppleMusicLyricsPanel"]
+            name: "LyricsAppleMusicUI",
+            targets: ["LyricsAppleMusicUI"]
         ),
         .library(
-            name: "LyricsXWidgetShared",
-            targets: ["LyricsXWidgetShared"]
+            name: "LyricsWidgetShared",
+            targets: ["LyricsWidgetShared"]
         ),
         .library(
-            name: "LyricsXSettings",
-            targets: ["LyricsXSettings"]
+            name: "LyricsSettings",
+            targets: ["LyricsSettings"]
         ),
     ],
     dependencies: [
@@ -133,16 +133,38 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "LyricsXFoundation",
+            name: "LyricsPolicies",
             dependencies: [
                 .product(name: "LyricsKit", package: "LyricsKit"),
                 .product(name: "MusicPlayer", package: "MusicPlayer"),
-                .product(name: "FoundationToolbox", package: "FrameworkToolbox"),
                 .product(name: "OSToolbox", package: "FrameworkToolbox"),
             ]
         ),
         .target(
-            name: "LyricsXSettings",
+            name: "LyricsTranslation",
+            dependencies: [
+                .product(name: "LyricsKit", package: "LyricsKit"),
+            ]
+        ),
+        .target(
+            name: "LyricsUI",
+            dependencies: [
+                "LyricsPolicies",
+                .product(name: "OSToolbox", package: "FrameworkToolbox"),
+            ]
+        ),
+        .target(
+            name: "LyricsFoundation",
+            dependencies: [
+                "LyricsPolicies",
+                "LyricsTranslation",
+                "LyricsUI",
+                .product(name: "LyricsKit", package: "LyricsKit"),
+                .product(name: "FoundationToolbox", package: "FrameworkToolbox"),
+            ]
+        ),
+        .target(
+            name: "LyricsSettings",
             dependencies: [
                 .product(name: "UIFoundationSettings", package: "UIFoundation"),
                 .product(name: "Dependencies", package: "swift-dependencies"),
@@ -155,16 +177,16 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "LyricsXSettingsTests",
+            name: "LyricsSettingsTests",
             dependencies: [
-                "LyricsXSettings",
-                // For the tests that meet LyricsXFoundation's types: the
+                "LyricsSettings",
+                // For the tests that meet LyricsFoundation's types: the
                 // rules both modules keep a copy of, checked to agree (the
                 // translation engine, language tags, saving locations), the
                 // Lyrics Sources page's list and ordering mode, the status
                 // menu's MenuItemSwitch and the Search Lyrics panel's layout.
-                // LyricsXSettings itself does not depend on it.
-                "LyricsXFoundation",
+                // LyricsSettings itself does not depend on it.
+                "LyricsFoundation",
             ],
             resources: [
                 .copy("Fixtures"),
@@ -174,15 +196,16 @@ let package = Package(
             ]
         ),
         .target(
-            name: "LyricsXWidgetShared",
+            name: "LyricsWidgetShared",
             dependencies: [
                 .product(name: "FoundationToolbox", package: "FrameworkToolbox"),
             ]
         ),
         .target(
-            name: "AppleMusicLyricsPanel",
+            name: "LyricsAppleMusicUI",
             dependencies: [
-                "LyricsXFoundation",
+                "LyricsPolicies",
+                .product(name: "LyricsKit", package: "LyricsKit"),
                 .product(name: "MusicPlayer", package: "MusicPlayer"),
                 .product(name: "OSToolbox", package: "FrameworkToolbox"),
                 .product(name: "UIFoundation", package: "UIFoundation"),
@@ -200,9 +223,11 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "AppleMusicLyricsPanelTests",
+            name: "LyricsAppleMusicUITests",
             dependencies: [
-                "AppleMusicLyricsPanel",
+                "LyricsAppleMusicUI",
+                "LyricsUI",
+                .product(name: "LyricsKit", package: "LyricsKit"),
                 .product(name: "UIFoundation", package: "UIFoundation"),
             ],
             swiftSettings: [
@@ -210,29 +235,40 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "LyricsXFoundationTests",
+            name: "LyricsFoundationTests",
             dependencies: [
-                "LyricsXFoundation",
+                "LyricsPolicies",
+                "LyricsTranslation",
+                "LyricsUI",
+                "LyricsFoundation",
             ]
         ),
         .testTarget(
-            name: "LyricsXWidgetSharedTests",
-            dependencies: ["LyricsXWidgetShared"]
+            name: "LyricsWidgetSharedTests",
+            dependencies: ["LyricsWidgetShared"]
         ),
         .target(
             name: "StatusItemProbeSupport",
-            dependencies: ["LyricsXFoundation"],
+            dependencies: [
+                "LyricsUI",
+                "LyricsPolicies",
+                .product(name: "LyricsKit", package: "LyricsKit"),
+            ],
             path: "Tests/StatusItemProbeSupport"
         ),
         .executableTarget(
             name: "StatusItemProbeHost",
-            dependencies: ["StatusItemProbeSupport"],
+            dependencies: [
+                "StatusItemProbeSupport",
+                "LyricsUI",
+                "LyricsPolicies",
+                .product(name: "LyricsKit", package: "LyricsKit"),
+            ],
             path: "Tests/StatusItemProbeHost"
         ),
         .testTarget(
             name: "MenuBarLyricsTests",
             dependencies: [
-                "LyricsXFoundation",
                 "StatusItemProbeSupport",
                 "StatusItemProbeHost",
             ]

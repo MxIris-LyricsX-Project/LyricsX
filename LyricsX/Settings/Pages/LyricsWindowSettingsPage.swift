@@ -1,4 +1,4 @@
-import LyricsXSettings
+import LyricsSettings
 import SwiftUI
 import UIFoundationSettingsUI
 

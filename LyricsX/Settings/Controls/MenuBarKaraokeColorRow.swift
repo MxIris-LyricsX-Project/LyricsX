@@ -1,5 +1,5 @@
 import AppKit
-import LyricsXSettings
+import LyricsSettings
 import SwiftUI
 import UIFoundationSettingsUI
 
@@ -9,7 +9,7 @@ import UIFoundationSettingsUI
 /// Which of the two can be used, and what "Use Accent Color" does, are
 /// `MenuBarKaraokeProgressPolicy`'s; the colour picker goes through
 /// `Binding<ArchivedColor?>.color(fallback:)`, which shows the accent colour
-/// while none is picked. Both are tested in `LyricsXSettingsTests`. The label
+/// while none is picked. Both are tested in `LyricsSettingsTests`. The label
 /// is the layout's, and is dimmed with the colour picker.
 struct MenuBarKaraokeColorRow<Label: View>: View {
     @Setting(\.menuBar)

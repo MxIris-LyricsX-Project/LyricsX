@@ -1,4 +1,4 @@
-import LyricsXSettings
+import LyricsSettings
 import SwiftUI
 
 /// The menu of languages the app can show its interface in, after
@@ -7,7 +7,7 @@ import SwiftUI
 /// The choice lives in `UserDefaults` as `SelectedLanguage` beside
 /// `AppleLanguages`, which nothing observes, so the menu keeps its own copy
 /// and writes both on each change (`InterfaceLanguagePolicy`, tested in
-/// `LyricsXSettingsTests`). The label is the layout's, as a `Picker`'s.
+/// `LyricsSettingsTests`). The label is the layout's, as a `Picker`'s.
 struct InterfaceLanguagePicker<Label: View>: View {
     /// The languages the menu offers, after Automatic.
     private static var interfaceLanguageIdentifiers: [String] {

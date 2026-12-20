@@ -1,6 +1,6 @@
 import Cocoa
 import SwiftCF
-import LyricsXFoundation
+import LyricsFoundation
 import CoreGraphicsExt
 import CoreTextExt
 

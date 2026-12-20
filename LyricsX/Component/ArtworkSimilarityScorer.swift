@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-import LyricsXFoundation
+import LyricsFoundation
 
 // Compares covers against the currently playing track's artwork: to re-rank
 // lyrics candidates whose cover visually matches it, and to verify a

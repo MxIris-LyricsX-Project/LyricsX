@@ -33,7 +33,7 @@ LyricsX/Settings/
 └── Controls/                               # the shared controls both styles lay out (table below)
 ```
 
-页 id 与两种样式之间的对应在包里（`LyricsXPackage/Sources/LyricsXSettings/`），有测试：
+页 id 与两种样式之间的对应在包里（`LyricsXPackage/Sources/LyricsSettings/`），有测试：
 
 - `SettingsPageIdentifier`：侧栏 10 页的 id，按侧栏顺序。
 - `ClassicSettingsPaneIdentifier`：经典 6 页的 id，按旧窗口的工具栏顺序。
@@ -74,13 +74,13 @@ LyricsX/Settings/
 
 页面背后的规则在包里，有测试：
 
-- `LyricsXPackage/Sources/LyricsXSettings/Policies/`：`PreferredPlayerPolicy`、`ShortcutConflictPolicy`、`FilterKeywordPolicy`、
+- `LyricsXPackage/Sources/LyricsSettings/Policies/`：`PreferredPlayerPolicy`、`ShortcutConflictPolicy`、`FilterKeywordPolicy`、
   `FilterKeywordList`、`LanguageTagPolicy`、`LyricsSavingLocationOptions`、`InterfaceLanguagePolicy`、`DesktopLyricsFontFallbackPolicy`、
   `MenuBarKaraokeProgressPolicy`、`AppleMusicLyricsWindowSwitchPolicy`、`AppleMusicNameRecoveryPolicy` 与 `AppleMusicNameRecoverySwitch`、
   `NowPlayingApplicationListPolicy`、`BookmarkResolutionCache`、`SettingsWindowToggle`、`SettingsWindowPageMapping`；颜色绑定在
   `ArchivedColor+SwiftUI.swift`，保存目录书签的解析在 `LyricsCustomSavingDirectory.swift`。
-- `LyricsXFoundation` 里要用到它自己类型的几个：`LyricsSourceList`、`LyricsTranslationSettingsPolicy`、`AppleMusicTokenStatus`、
-  `AILyricsTranslationSettingsForm`，以及状态菜单两个勾选用的 `MenuItemSwitch`。
+- `LyricsPolicies` / `LyricsTranslation` / `LyricsUI` 里要用到它们自己类型的几个：`LyricsSourceList`、`AppleMusicTokenStatus`（`LyricsPolicies`），
+  `LyricsTranslationSettingsPolicy`、`AILyricsTranslationSettingsForm`（`LyricsTranslation`），以及状态菜单两个勾选用的 `MenuItemSwitch`（`LyricsUI`）。
 
 ## 侧栏样式的十个页
 
@@ -162,11 +162,11 @@ LyricsX/Settings/
    整行复选框与说明文字放右列、左列留空，分隔线是跨两列的 `Divider`，分组盒子用 `GroupBox`，Display 页的子标签用 `TabView`。
    不用 `Form(.columns)`：它定不了列宽，而旧窗口的列宽是定死的。
 5. 模型经 `@Setting(\.desktopLyrics) private var desktopLyrics` 绑定，控件用 `$desktopLyrics.desktopLyricsColor`；只要一个字段时也可以直接
-   `@Setting(\.menuBar.touchBarLyricsEnabled)`。`Setting<Value>` 是 `AppSettings<LyricsXSettings.Settings, Value>` 的别名，带模块名是因为 SwiftUI 也有一个 `Settings`。
+   `@Setting(\.menuBar.touchBarLyricsEnabled)`。`Setting<Value>` 是 `AppSettings<LyricsSettings.Settings, Value>` 的别名，带模块名是因为 SwiftUI 也有一个 `Settings`。
 6. **判断规则写成包里的纯函数或值类型，并写测试**：哪些控件可用、选了一项要清掉哪些值、输入怎么校验。系统版本、授权状态这类
    当参数传进去（`MenuBarKaraokeProgressPolicy.controlStates(for:isAvailable:)`、`AppleMusicLyricsWindowSwitchPolicy.switchState(isAvailable:)`、
-   `LyricsTranslationSettingsPolicy` 的 `isSystemTranslationAvailable`），测试才能覆盖低版本。规则只用设置模型的放 `LyricsXSettings/Policies/`，要用 `LyricsXFoundation`
-   类型的放 `LyricsXFoundation`；`LyricsXSettings` 不依赖 `LyricsXFoundation`，两边都需要的规则各留一份，由一致性测试锁成一样
+   `LyricsTranslationSettingsPolicy` 的 `isSystemTranslationAvailable`），测试才能覆盖低版本。规则只用设置模型的放 `LyricsSettings/Policies/`，要用 `LyricsPolicies` / `LyricsTranslation`
+   类型的放对应子模块；`LyricsSettings` 不依赖 `LyricsFoundation`，两边都需要的规则各留一份，由一致性测试锁成一样
    （语言标签、保存位置下标）。两种样式调同一个规则，不各写一份。视图本身没有自动化测试。
 7. **不在模型里的状态放 `@Observable` 模型**，由用它的共用控件放在 `@State` 里；几个控件共用的（翻译的
    `TranslationSettingsPageModel`、Apple Music 令牌检查的 `AppleMusicSettingsPageModel`）由页面持有、传给控件，经典 Lab 页与侧栏的翻译页、
@@ -269,7 +269,7 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
   `TextField`、`SecureField`、`ColorPicker`、`TableColumn`、`help`、`alert`、`accessibilityLabel`、`helpText`、`String(localized:)`、
   `NSLocalizedString` 后面紧跟的字面量都要有键、有简繁中文、没被标成过期；经变量传进控件的字符串它看不到，要自己核对。
   `everyClassicPaneStringHasAnEnglishSourceKey` 另外确认 6 个经典页与 `Controls/` 都在扫描范围里、每个经典页都扫到了文字。
-- 它还核对 0006 从旧窗口搬来的译文仍在：`LyricsXSettingsTests/Fixtures/SettingsTranslationLocales.json` 冻结了每个带简繁中文以外译文的
+- 它还核对 0006 从旧窗口搬来的译文仍在：`LyricsSettingsTests/Fixtures/SettingsTranslationLocales.json` 冻结了每个带简繁中文以外译文的
   设置文案和它有译文的语言，测试逐键核对这些语言都还在，只看有没有、不比译文内容，所以改译文不受影响；改了英文键或误删一种语言会变红。
   有意新增或删掉这类文案时，用 `LYRICSX_RECORD_SETTINGS_TRANSLATION_LOCALES=1` 跑一次重录。重录会按当前目录整份重写 fixture，
   所以**提交前一定读 fixture 的 diff**：被删掉的行就是丢了的译文，没打算删的要先把译文补回目录再重录。
@@ -364,11 +364,11 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 - AI 设置的校验红字放在底部按钮旁；「Add Current Playing」照旧不设超时。
 - 提案写的通用页页面模型没有建：界面语言是通用页唯一不在模型里的状态，放 `@State` 就够了。
 - 最小内容高从 UIFoundation 默认的 400 pt 调到 450 pt，让快捷键页与过滤页打开时不用滚动。
-- `StatusMessageRowView`（`LyricsXFoundation`）与 `SecureColorUnarchiveTransformer` 在旧窗口删掉后没有 app 用处，连同各自的测试留着，记为提案的后续项。
+- `StatusMessageRowView`（`LyricsUI`）与 `SecureColorUnarchiveTransformer` 在旧窗口删掉后没有 app 用处，连同各自的测试留着，记为提案的后续项。
 
 ## 验证
 
-- 包测试，无界面，不到一秒：`cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter "LyricsXSettingsTests|LyricsXFoundationTests"`。
+- 包测试，无界面，不到一秒：`cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter "LyricsSettingsTests|LyricsFoundationTests"`。
   页面规则的测试按规则命名（`PreferredPlayerPolicyTests`、`FilterKeywordListTests`、`ShortcutConflictPolicyTests`、`GeneralSettingsPageTests`、
   `MenuBarKaraokeProgressPolicyTests`、`AppleMusicLyricsWindowSwitchPolicyTests`、`LyricsSourceListTests`、`LyricsTranslationSettingsPolicyTests`、
   `AILyricsTranslationSettingsFormTests`、`BookmarkResolutionCacheTests`……），样式设置与页的对应在 `SettingsWindowStyleTests`

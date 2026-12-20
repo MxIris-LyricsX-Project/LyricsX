@@ -1,6 +1,6 @@
 import CoreGraphics
 import WidgetKit
-import LyricsXWidgetShared
+import LyricsWidgetShared
 
 struct LyricsTimelineEntry: TimelineEntry {
     let date: Date

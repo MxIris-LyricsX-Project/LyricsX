@@ -1,7 +1,7 @@
 import Foundation
 import MusicPlayer
 import Combine
-import LyricsXSettings
+import LyricsSettings
 
 extension MusicPlayers {
     final class Selected: Agent {

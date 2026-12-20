@@ -84,12 +84,12 @@
 和向「音乐」现问的 persistent ID 都要对上），不在就不采信查找结果、直接记下这次选择——多记一条用不上的条目
 没有代价。
 
-## 池子为什么是泛型的、又为什么放在 LyricsXFoundation
+## 池子为什么是泛型的、又为什么放在 LyricsPolicies
 
 `PriorityOrderedCandidatePool<Candidate: AnyObject>` 不认识 `Lyrics`，比较函数从外面传进来
 （app 侧传的是 `lyricsHasHigherPriority`，它依赖 `defaults`，进不了 package）。
 
-这样做的直接好处是它能在 `LyricsXFoundationTests` 里用一个三行的 `ScoredCandidate` 测完
+这样做的直接好处是它能在 `LyricsFoundationTests` 里用一个三行的 `ScoredCandidate` 测完
 ——包括那条最容易写错、也最难在真机上复现的规则：**插入点落在选中项之前时，`selectedIndex`
 要跟着 +1**。不修正的话，一条迟到的高分结果会把选择悄悄挪到隔壁，用户按下一次「下一条」
 拿到的是自己刚看过的那条歌词。
@@ -126,7 +126,7 @@
 把它送上屏，绕开正门的拦截。标记跟着歌词对象走，两个判断点才能看到同一个事实。
 
 「能不能上屏」的完整判定（钉住、迟到、Route B 分层、质量比较）抽成了
-`LyricsDisplayEligibilityPolicy`，因此可以在 `LyricsXFoundationTests` 里测 ——
+`LyricsDisplayEligibilityPolicy`，因此可以在 `LyricsFoundationTests` 里测 ——
 包括那条最要紧、也最难在真机上复现的：**钉住之后，任何输入组合都不得替换屏幕**。
 
 ## 五、候选只属于找到它们的那首歌

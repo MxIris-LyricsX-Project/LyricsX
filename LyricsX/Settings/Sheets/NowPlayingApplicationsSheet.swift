@@ -1,6 +1,6 @@
 import AppKit
 import FoundationToolbox
-import LyricsXSettings
+import LyricsSettings
 import MediaRemoteAdapter
 import SwiftUI
 import UniformTypeIdentifiers

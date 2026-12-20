@@ -1,6 +1,6 @@
 import AppKit
 import FoundationToolbox
-import LyricsXSettings
+import LyricsSettings
 import SwiftUI
 import UIFoundationSettingsUI
 import UniformTypeIdentifiers
@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 /// "Other…", and a button that shows the folder in Finder.
 ///
 /// "Other…" stores the folder only once its panel returns one
-/// (`LyricsSavingLocationOptions`, tested in `LyricsXSettingsTests`); until
+/// (`LyricsSavingLocationOptions`, tested in `LyricsSettingsTests`); until
 /// then the menu stays on where lyrics are saved. The row's label is the
 /// layout's.
 @Loggable(subsystem: "com.JH.LyricsX.diagnostics", category: "LyricsSavingLocationPicker")

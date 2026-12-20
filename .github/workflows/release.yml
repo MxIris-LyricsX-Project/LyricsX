@@ -37,7 +37,7 @@ jobs:
           fetch-depth: 0
 
       - name: Ensure Metal toolchain
-        # AppleMusicLyricsPanel compiles a .metal shader, and from Xcode 26 the
+        # LyricsAppleMusicUI compiles a .metal shader, and from Xcode 26 the
         # Metal toolchain is a separately downloadable component rather than
         # part of Xcode itself. Whether a runner image ships with it depends on
         # the Xcode version pinned in DEVELOPER_DIR, and actions/runner-images

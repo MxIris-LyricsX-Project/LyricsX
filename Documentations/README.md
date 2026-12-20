@@ -177,7 +177,7 @@
   （每次连接都换一个，CoreAudio 里也没有接收端的名字）以及怎么复查，偏移为什么放在锁里，设置入口为什么不另起一行。
 - [设置窗口](Internal/SettingsWindow.md) —— SwiftUI 设置窗口怎么搭：侧栏 10 页与经典工具栏 6 页、两种样式共用的控件与页的对应、
   切换样式为什么关掉重建窗口；怎么写一页（加一项设置两种样式都要加、`@Setting`、`SettingsForm` 与经典页的 `Grid`、
-  规则进 `LyricsXSettings` 写测试、不在模型里的状态放哪）、三张弹出表、Debug 启动参数 `-LyricsXOpenSettingsPage`、
+  规则进 `LyricsSettings` 写测试、不在模型里的状态放哪）、三张弹出表、Debug 启动参数 `-LyricsXOpenSettingsPage`、
   `-LyricsXSettingsWindowStyle` 与后台截图、设置文案的本地化规矩、两种样式的窗口尺寸，以及改完窗口后逐页手工检查的清单。
 - [设置的存储](Internal/SettingsStorage.md) —— 偏好存在 `Settings.json` 的哪里、哪些键为什么还留在 `UserDefaults`；
   为什么只在主线程写、后台读加锁快照、快照为什么在 `didSet` 里同步刷新又只挂在 store 采用的模型上；首次启动怎么迁移、

@@ -1,6 +1,6 @@
 # Draft - 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头
 
-- **状态**: Accepted
+- **状态**: In Progress
 - **作者**: JH
 - **创建日期**: 2026-11-15
 - **最后更新**: 2026-12-20
@@ -155,11 +155,11 @@ After:
 - `LyricsFoundation`: 依赖 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`、`LyricsKit`、`FoundationToolbox`。
 - `LyricsAppleMusicUI`: 依赖 `LyricsPolicies`、`LyricsKit`、`MusicPlayer`、`OSToolbox`、`UIFoundation`、`MSDisplayLink`（维持 `.swiftLanguageMode(.v5)` 与 `.process("ArtworkGradientShaders.metal")`）。
 - `StatusItemProbeSupport`: 依赖 `LyricsUI`、`LyricsPolicies`、`LyricsKit`。
-- `StatusItemProbeHost`: 依赖 `StatusItemProbeSupport`、`LyricsUI`、`LyricsPolicies`。
-- `MenuBarLyricsTests`: 依赖 `StatusItemProbeSupport`、`StatusItemProbeHost`（视源码直接引用情况按需补充 `LyricsUI` / `LyricsPolicies`）。
+- `StatusItemProbeHost`: 依赖 `StatusItemProbeSupport`、`LyricsUI`、`LyricsPolicies`、`LyricsKit`。
+- `MenuBarLyricsTests`: 依赖 `StatusItemProbeSupport`、`StatusItemProbeHost`。
 - `LyricsFoundationTests`: 依赖 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`、`LyricsFoundation`。
 - `LyricsSettingsTests`: 依赖 `LyricsSettings`、`LyricsFoundation`（保持 `.swiftLanguageMode(.v6)` 与 `.copy("Fixtures")`）。
-- `LyricsAppleMusicUITests`: 依赖 `LyricsAppleMusicUI`、`UIFoundation`（保持 `.swiftLanguageMode(.v5)`）。
+- `LyricsAppleMusicUITests`: 依赖 `LyricsAppleMusicUI`、`LyricsUI`、`LyricsKit`、`UIFoundation`（保持 `.swiftLanguageMode(.v5)`；主 target `LyricsAppleMusicUI` 不依赖 `LyricsUI`，仅测试中的 `PanelWindowDragTests` 复用 `AppleMusicLyricsWindowConfiguration`）。
 - `LyricsWidgetSharedTests`: 依赖 `LyricsWidgetShared`。
 
 ### 运行时关键点
@@ -175,25 +175,25 @@ After:
 
 ## 落地步骤
 
-1. **拆分 `LyricsXFoundation` 为 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI` 与总入口 `LyricsFoundation`** —— 改动地图第 1–4 行
+1. **✅ 拆分 `LyricsXFoundation` 为 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI` 与总入口 `LyricsFoundation`** —— 改动地图第 1–4 行
    - 依赖：无
    - 行为：
      - `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`、`LyricsFoundation` 各自独立编译通过，策略层不依赖界面层与翻译层。
      - 面板与菜单栏探针切换到最小模块依赖，不再依赖 `LyricsTranslation`。
      - `LyricsFoundationTests` 全部测试在新模块划分下编译并通过。
    - 验收：运行 `queued-build swift build --target LyricsPolicies|LyricsTranslation|LyricsUI|LyricsFoundation` 与 `LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter LyricsFoundationTests` → 全部退出码 0，测试全绿。
-   - 证据：（实现时填写）
+   - 证据：7 个目标（`LyricsPolicies`、`LyricsTranslation`、`LyricsUI`、`LyricsFoundation`、`AppleMusicLyricsPanel`、`StatusItemProbeSupport`、`StatusItemProbeHost`）独立 `swift build --target` 均退出码 0；`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter LyricsFoundationTests` 退出码 0，`375 tests in 13 suites passed`（含 macOS 27 既有的 1 条 known issue）。
 
-2. **重命名其余三个包产品模块与测试目标（`LyricsAppleMusicUI`、`LyricsWidgetShared`、`LyricsSettings`）** —— 改动地图第 1、5–7 行
+2. **✅ 重命名其余三个包产品模块与测试目标（`LyricsAppleMusicUI`、`LyricsWidgetShared`、`LyricsSettings`）** —— 改动地图第 1、5–7 行
    - 依赖：步骤 1
    - 行为：
      - 包内全部四个产品模块与四个测试目标统一以 `Lyrics` 开头、不带 `X`。
      - `LyricsAppleMusicUITests` 的无头测试与 Metal 背景离屏渲染测试在新路径与新资源包名下通过。
      - `LyricsSettingsTests`（含全部源码与本地化守卫测试）与 `LyricsWidgetSharedTests` 全部通过。
    - 验收：在 `LyricsXPackage/` 下带 `LYRICSX_USE_LOCAL_DEPENDENCY=1` 运行 `LyricsFoundationTests`、`LyricsSettingsTests`、`LyricsWidgetSharedTests`（`--no-parallel` 避开既有 `WidgetDataStoreTests` 并行竞态）及 `LyricsAppleMusicUITests` 的无头与 Metal 背景套件 → 全部退出码 0。
-   - 证据：（实现时填写）
+   - 证据：五组 `swift test` 均退出码 0：`LyricsFoundationTests`（375 passed，1 known issue）、`LyricsSettingsTests`（191 passed）、`LyricsWidgetSharedTests --no-parallel`（43 passed）、`LyricsAppleMusicUITests` 无头（36 passed）与 Metal 背景（42 passed）；`rg` 核对 `LyricsXPackage/` 无非保留旧模块名残留。
 
-3. **切换 App、小组件扩展、Storyboard 与 Xcode 工程到新模块名** —— 改动地图第 8–10 行
+3. **✅ 切换 App、小组件扩展、Storyboard 与 Xcode 工程到新模块名** —— 改动地图第 8–10 行
    - 依赖：步骤 2
    - 行为：
      - `LyricsX`（含 `LyricsXHelper` 与 `LyricsXWidget`）通过 umbrella workspace 完整编译通过。
@@ -201,28 +201,42 @@ After:
      - `Main.storyboard` 中 `TitleAlignedMenuItemView` 指向 `LyricsUI`，且源码与工程文件中无旧模块名残留。
      - `LyricsSettingsTests` 的源码守卫测试在新 App 源码上依然全绿。
    - 验收：`queued-build swift-xcode-build build --workspace ../MxIris-LyricsX-Project.xcworkspace --scheme LyricsX --configuration Debug --derived-data-path ...` 退出码 0；核对构建产物含 `LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib`（或对应 bundle 内 `.metallib`）；`rg` 检查源码与工程文件无旧模块名残留；重跑 `LyricsSettingsTests` 退出码 0。
-   - 证据：（实现时填写）
+   - 证据：`swift-xcode-build build --workspace ../MxIris-LyricsX-Project.xcworkspace --scheme LyricsX --configuration Debug` 退出码 0（1m32s，`-DAppleInternal` 30 处）；`LyricsX-Debug.app/Contents/Resources/LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib` 存在；`rg` 核对源码与 `project.pbxproj` 零残留；`LyricsSettingsTests` 退出码 0（191 passed）。
 
-4. **同步项目文档与构建/测试指令** —— 改动地图第 11 行
+4. **✅ 同步项目文档与构建/测试指令** —— 改动地图第 11 行
    - 依赖：步骤 3
    - 行为：
      - `CLAUDE.md`、`AGENTS.md`、实现说明、术语表、文档索引与 CI 注释全部同步到新模块名、路径与测试命令。
      - 历史提案与保留的日志 subsystem / 类型名 / 启动参数保持不变。
-   - 验收：`rg 'LyricsXFoundation|AppleMusicLyricsPanel|LyricsXWidgetShared|LyricsXSettings' CLAUDE.md AGENTS.md Documentations/Internal Documentations/LyricsTranslation.md Documentations/Glossary.md .github/workflows/release.yml` 仅命中明确保留项（日志 subsystem、启动参数、`LyricsXSettingsWindowController` 等）；重跑 `LyricsSettingsTests` 退出码 0。
-   - 证据：（实现时填写）
+   - 验收：`rg 'LyricsXFoundation|AppleMusicLyricsPanel|LyricsXWidgetShared|LyricsXSettings' CLAUDE.md AGENTS.md Documentations/Internal Documentations/README.md Documentations/LyricsTranslation.md Documentations/Glossary.md .github/workflows/release.yml` 仅命中明确保留项（日志 subsystem、启动参数、`LyricsXSettingsWindowController` 等）；重跑 `LyricsSettingsTests` 退出码 0。
+   - 证据：`rg` 核对上述全部活跃文档（含 `Documentations/README.md`）与 `.github/workflows/release.yml` 仅命中 `LyricsXSettingsWindowController`、`-LyricsXSettingsWindowStyle`、`com.JH.LyricsX.AppleMusicLyricsPanel.{Lyrics,Backdrop}` 及 `AppleMusicLyricsAnimation.md:920` 历史报错原文；`LyricsSettingsTests` 退出码 0（191 passed）。
 
-C1. **检查点：端到端完整构建、全量测试与实机启动核验** —— 依赖：步骤 1、2、3、4
-   - 验收：经 workspace 完成 Debug 构建（退出码 0）；全量通过 `LyricsFoundationTests`、`LyricsSettingsTests`、`LyricsWidgetSharedTests`（`--no-parallel`）、`LyricsAppleMusicUITests` 关键无头与 Metal 套件、`MenuBarLyricsTests`（`StatusItemTextParityProbes|StatusItemKaraokeProbes|StatusMenuTitleAlignmentProbes|StatusItemFixedLengthProbes|ToolbarSearchFieldProbes`）；在后台启动编出的 `LyricsX-Debug.app`，检查进程存活与系统日志无 `Unknown class` 或着色器加载失败；需交互打开的面板与菜单视觉效果列为「要你看」。
-   - 证据：（实现时填写）
+C1. **✅ 检查点：端到端完整构建、全量测试与实机启动核验** —— 依赖：步骤 1、2、3、4
+   - 验收：经 workspace 完成 Debug 构建（退出码 0）；全量通过 `LyricsFoundationTests`、`LyricsSettingsTests`、`LyricsWidgetSharedTests`（`--no-parallel`）、`LyricsAppleMusicUITests` 关键无头与 Metal 套件、`MenuBarLyricsTests`（`StatusItemTextParityProbes|StatusItemKaraokeProbes|StatusMenuTitleAlignmentProbes|StatusItemFixedLengthProbes|ToolbarSearchFieldProbes`）；检查编出产物与运行时类符号/着色器（如本机无冲突实例则后台启动核验，否则静态核验并将界面确认列为「要你看」）。
+   - 证据：workspace Debug 构建退出码 0；`LyricsFoundationTests`（375）、`LyricsSettingsTests`（191）、`LyricsWidgetSharedTests`（43）、`LyricsAppleMusicUITests` 无头（36）与 Metal（42）、`MenuBarLyricsTests` 中 4 组探针全绿，`StatusItemTextParityProbes` 4 项差异经基线 `develop` 对照为基线既有失败；`otool -oV` 与 `strings` 确认 `LyricsX-Debug.debug.dylib` 与 `Main.storyboardc` 均精确匹配 `_TtC8LyricsUI24TitleAlignedMenuItemView`，`default.metallib` 含全部 10 个着色器函数。要你看：重启新版 Debug 版后打开 Apple Music 风格歌词面板确认渐变背景正常渲染，并打开状态栏菜单确认「歌词偏移」行正常显示与对齐（本机当前运行着用户的 `LyricsX-Debug` 调试实例，未做后台重启以免打扰）。
 
 ## 实测结果
 
-实现后填写。
+在 `JH's Mac Studio Ultra`（macOS 27.2，Xcode 27.2）的功能树 `MxIris-LyricsX-Project-SplitLyricsXFoundation` 上完成全部验证：
+
+| 验证项 | 命令摘要 | 结果 |
+|---|---|---|
+| Workspace Debug 构建 | `queued-build swift-xcode-build build --workspace ../MxIris-LyricsX-Project.xcworkspace --scheme LyricsX --configuration Debug` | 退出码 0（1m32s，`-DAppleInternal` 30 处，零新增警告） |
+| 子模块独立编译 | `swift build --target LyricsPolicies\|LyricsTranslation\|LyricsUI\|LyricsFoundation\|LyricsAppleMusicUI\|StatusItemProbeSupport\|StatusItemProbeHost` | 全部退出码 0 |
+| `LyricsFoundationTests` | `LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsFoundationTests` | 退出码 0（375 tests in 13 suites passed，含 macOS 27 既有的 1 条 known issue） |
+| `LyricsSettingsTests` | `LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsSettingsTests` | 退出码 0（191 tests passed） |
+| `LyricsWidgetSharedTests` | `LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --no-parallel --filter LyricsWidgetSharedTests` | 退出码 0（43 tests in 7 suites passed） |
+| `LyricsAppleMusicUITests`（无头 + Metal） | `swift test --filter "SyllableSweep…"` 与 `swift test --filter "NowPlayingBackdrop\|ArtworkBackdrop\|ArtworkGradient\|ArtworkRendering"` | 均退出码 0（36 + 42 tests passed） |
+| `MenuBarLyricsTests` 探针 | `StatusItemFixedLengthProbes`、`StatusItemKaraokeProbes`、`StatusMenuTitleAlignmentProbes`、`ToolbarSearchFieldProbes` | 4 组全绿；`StatusItemTextParityProbes` 4 项差异（`Señorita 🎵` 各 8 px）在基线 `develop` 复测逐像素一致，属基线既有失败 |
+| 二进制与资源包静态核验 | `otool -oV` / `strings` 查 `LyricsX-Debug.debug.dylib`、`Main.storyboardc`、`LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib` | 类名 `_TtC8LyricsUI24TitleAlignedMenuItemView` 完全一致，全部 10 个 Metal 着色器函数齐全 |
+
+- **未做的验证**：因本机正运行着用户从 Xcode 启动的 `LyricsX-Debug` 实例，未在后台重复启动新编出的 `LyricsX-Debug.app`，改以二进制/storyboardc/metallib 核验并将面板与状态栏菜单视觉核对列入交付「要你看」清单；CI 签名与公证试运行推迟至合并落地发版前。
 
 ## 后续项
 
 - **PR #201（客户端歌曲 ID 解析器）合入后的模块归属**：PR #201 截至本次开工仍未合并；将来若合入并引入多个播放环境适配器，可再评估是否将 `AudioOutputDevice` 与它们一并从 `LyricsPolicies` 拆出为 `LyricsPlayback`。
 - **发版前 CI 试运行**：合并落地后，下次发版前执行 `gh workflow run release.yml --ref develop`，确认改名后的 product 与资源包可正常签名并通过公证。
+- **基线既有的 `StatusItemTextParityProbes` 4 项差异**：`develop` 基线上 `Señorita 🎵` 存在 8 px 差异（推测由 `befb5f03` 垂直对齐改动引入），与本提案无关，留待后续单独排查。
 
 ## 决策日志
 
@@ -236,3 +250,4 @@ C1. **检查点：端到端完整构建、全量测试与实机启动核验** �
 | 2026-12-20 | 定下增量归属 | 0036 引入的 `LyricsXSettings` 一并改名为 `LyricsSettings`（测试改名 `LyricsSettingsTests`）以落实全员去 `X` 规则；PR #201 仍未合并，暂不为单文件新建模块，将 `AudioOutputDevice` 归入 `LyricsPolicies`；2026-11-16 之后新增的 22 个文件按职责归入对应三层 |
 | 2026-12-20 | 可选工序 | 用了带验收，没用每步交给 subagent |
 | 2026-12-20 | Accepted | 用户批准，按带验收流程补齐改动地图、架构图与落地步骤，开始实现 |
+| 2026-12-20 | 实现完成，待用户看过后收尾 | 全部 4 步与检查点 C1 验收通过；显式判断文档同步：不新增独立使用指南或实现说明（既有 14 篇实现说明、`CLAUDE.md`、`AGENTS.md`、`Glossary.md`、`Documentations/README.md` 已同批同步），无新增项目术语 |

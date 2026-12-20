@@ -1,5 +1,5 @@
 import AppKit
-import LyricsXFoundation
+import LyricsFoundation
 
 /// The controls the Search Lyrics panel shows, one set whichever layout
 /// arranges them. `SearchLyricsViewController` wires them to its logic; the

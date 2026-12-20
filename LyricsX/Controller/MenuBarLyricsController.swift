@@ -1,8 +1,8 @@
 import AppKit
 import Combine
 import GenericID
-import LyricsXFoundation
-import LyricsXSettings
+import LyricsFoundation
+import LyricsSettings
 import MusicPlayer
 import OpenCC
 import SwiftCF

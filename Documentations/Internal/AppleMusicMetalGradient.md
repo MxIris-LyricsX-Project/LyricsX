@@ -206,7 +206,7 @@ sigma 为对角线 × 0.045394707 的模糊、6 × 6 控制点三级细分的网
 ## 验证边界
 
 命令行 Swift Package Manager 不生成 `default.metallib`，测试从 `.metal` 源文件现编译注入；应用仍加载 package 编译的资源。
-包内 `AppleMusicLyricsPanel` 依赖本地 LyricsKit 的 `SynchronizedTextTiming`，独立构建与测试必须带
+包内 `LyricsAppleMusicUI` 依赖本地 LyricsKit 的 `SynchronizedTextTiming`，独立构建与测试必须带
 `LYRICSX_USE_LOCAL_DEPENDENCY=1`。
 
 自动化测试覆盖（`swift test --filter "NowPlayingBackdrop|ArtworkBackdrop|ArtworkGradient|ArtworkRendering"`，39 项）：

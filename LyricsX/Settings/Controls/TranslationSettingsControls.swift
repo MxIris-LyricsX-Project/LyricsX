@@ -1,7 +1,7 @@
 import AppKit
 import Combine
-import LyricsXFoundation
-import LyricsXSettings
+import LyricsFoundation
+import LyricsSettings
 import SwiftUI
 import UIFoundationSettingsUI
 
@@ -192,7 +192,7 @@ enum TranslationSettingsControls {
             switch LanguageTagPolicy.entry(for: model.targetLanguageText) {
             case .blank:
                 // Blank stands for the default the placeholder shows.
-                translation.lyricsTranslationTargetLanguage = LyricsXSettings.Settings.Translation.default.lyricsTranslationTargetLanguage
+                translation.lyricsTranslationTargetLanguage = LyricsSettings.Settings.Translation.default.lyricsTranslationTargetLanguage
                 model.targetLanguageText = ""
             case .languageTag(let languageTag):
                 translation.lyricsTranslationTargetLanguage = languageTag

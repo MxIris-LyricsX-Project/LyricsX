@@ -1,6 +1,6 @@
 import ImageIO
 import WidgetKit
-import LyricsXWidgetShared
+import LyricsWidgetShared
 
 /// Builds every widget's timeline from the snapshot the app writes.
 ///

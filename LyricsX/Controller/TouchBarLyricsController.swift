@@ -1,7 +1,7 @@
 import AppKit
 import Combine
-import LyricsXFoundation
-import LyricsXSettings
+import LyricsFoundation
+import LyricsSettings
 import TouchBarHelper
 import OpenCC
 

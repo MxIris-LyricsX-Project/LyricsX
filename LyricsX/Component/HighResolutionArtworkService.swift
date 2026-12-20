@@ -1,8 +1,8 @@
 import AppKit
 import Combine
 import Foundation
-import LyricsXFoundation
-import LyricsXSettings
+import LyricsFoundation
+import LyricsSettings
 import MusicPlayer
 
 /// A cover found on the network for a track that is playing now.

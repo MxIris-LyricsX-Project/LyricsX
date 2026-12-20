@@ -1,10 +1,10 @@
 import AppKit
 import Combine
-import LyricsXFoundation
-import LyricsXSettings
+import LyricsFoundation
+import LyricsSettings
 import MusicPlayer
 import OpenCC
-import AppleMusicLyricsPanel
+import LyricsAppleMusicUI
 
 extension AppleMusicLyrics {
     final class WindowController: NSWindowController, NSWindowDelegate {

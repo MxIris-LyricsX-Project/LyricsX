@@ -1,7 +1,7 @@
 import AppKit
 import Combine
-import LyricsXFoundation
-import LyricsXSettings
+import LyricsFoundation
+import LyricsSettings
 import MusicKit
 import SwiftUI
 import UIFoundationSettingsUI
@@ -78,7 +78,7 @@ enum AppleMusicSettingsControls {
         private let label: Label
 
         init(
-            _ keyPath: WritableKeyPath<LyricsXSettings.Settings.LyricsSources, String?>,
+            _ keyPath: WritableKeyPath<LyricsSettings.Settings.LyricsSources, String?>,
             prompt: Text,
             @ViewBuilder label: () -> Label
         ) {
@@ -165,14 +165,14 @@ final class AppleMusicOverrideField {
     var text = ""
 
     @ObservationIgnored
-    private let keyPath: WritableKeyPath<LyricsXSettings.Settings.LyricsSources, String?>
+    private let keyPath: WritableKeyPath<LyricsSettings.Settings.LyricsSources, String?>
 
     /// What the settings hold, as far as this field knows; `nil` until
     /// `load()`.
     @ObservationIgnored
     private var storedText: String?
 
-    init(_ keyPath: WritableKeyPath<LyricsXSettings.Settings.LyricsSources, String?>) {
+    init(_ keyPath: WritableKeyPath<LyricsSettings.Settings.LyricsSources, String?>) {
         self.keyPath = keyPath
     }
 

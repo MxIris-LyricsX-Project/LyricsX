@@ -1,5 +1,5 @@
 import SwiftUI
-import LyricsXWidgetShared
+import LyricsWidgetShared
 
 struct LyricsLineView: View {
     let line: LyricsLineEntry

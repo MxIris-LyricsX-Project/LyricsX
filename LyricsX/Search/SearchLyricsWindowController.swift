@@ -1,6 +1,6 @@
 import AppKit
 import Combine
-import LyricsXFoundation
+import LyricsFoundation
 
 final class SearchLyricsWindowController: NSWindowController {
     private(set) var viewController: SearchLyricsViewController

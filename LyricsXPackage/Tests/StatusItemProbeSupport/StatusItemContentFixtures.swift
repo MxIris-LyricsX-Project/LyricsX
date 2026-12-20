@@ -1,5 +1,6 @@
 import AppKit
-import LyricsXFoundation
+import LyricsPolicies
+import LyricsUI
 
 /// The menu bar lyrics item's geometry, copied from `MenuBarLyricsController`.
 package enum MenuBarLyricsGeometry {

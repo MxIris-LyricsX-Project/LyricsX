@@ -1,6 +1,6 @@
 import AppKit
 import LaunchAtLogin
-import LyricsXSettings
+import LyricsSettings
 import MusicPlayer
 import SwiftUI
 import UIFoundationSettingsUI
@@ -11,7 +11,7 @@ import UIFoundationSettingsUI
 ///
 /// It holds what the old General pane held. Choosing a player clears what it
 /// turns off (`preferredPlayerChoice`, through `PreferredPlayerPolicy`,
-/// tested in `LyricsXSettings`). The saving location, the global offset and
+/// tested in `LyricsSettings`). The saving location, the global offset and
 /// the language menu are shared controls (`LyricsSavingLocationPicker`,
 /// `GlobalLyricsOffsetEditor`, `InterfaceLanguagePicker`), which bring their
 /// rules, storing and panels with them. The helper login item follows the

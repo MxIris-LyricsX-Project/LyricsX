@@ -1,5 +1,5 @@
 import SwiftUI
-import LyricsXWidgetShared
+import LyricsWidgetShared
 
 extension CodableColor {
     var swiftUIColor: Color {

@@ -1,5 +1,5 @@
 import SwiftUI
-import LyricsXWidgetShared
+import LyricsWidgetShared
 
 /// The lyrics of the large and extra-large widgets: the highlighted line in
 /// the middle and as many whole lines around it as fit in the space this view

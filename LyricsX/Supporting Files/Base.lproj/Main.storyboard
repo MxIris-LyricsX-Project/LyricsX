@@ -376,7 +376,7 @@
                         </menuItem>
                     </items>
                 </menu>
-                <customView id="LV9-pp-2tz" userLabel="Lyrics Offset View" customClass="TitleAlignedMenuItemView" customModule="LyricsXFoundation">
+                <customView id="LV9-pp-2tz" userLabel="Lyrics Offset View" customClass="TitleAlignedMenuItemView" customModule="LyricsUI">
                     <rect key="frame" x="0.0" y="0.0" width="248" height="26"/>
                     <autoresizingMask key="autoresizingMask" widthSizable="YES"/>
                     <subviews>

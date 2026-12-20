@@ -188,7 +188,7 @@ app 每换一行歌词就写一次快照（`AppController.updateWidgetSnapshot`�
 `footprint` 把它们记在「Owned physical footprint (unmapped) (graphics)」里，和歌词面板 Metal 背景的显存一起，
 让开着面板的 app 显示占用超过 1 GB。
 
-现在由 `LyricsXWidgetShared` 的 `WidgetCoverArtwork` 生成封面：画进 8 位 sRGB 的 `CGContext`，再交给
+现在由 `LyricsWidgetShared` 的 `WidgetCoverArtwork` 生成封面：画进 8 位 sRGB 的 `CGContext`，再交给
 `CGImageDestination` 编码，ImageIO 只会拿到标准范围的像素，不碰 GPU。尺寸沿用原来的文件：长边 400 像素（200 pt 的
 2 倍），比它小的封面不放大。`WidgetCoverArtworkCache` 按「曲目 ID + 封面像素尺寸」记住上一次的结果，同一首歌后面
 每一行都直接复用。缓存不认图像对象，因为播放器每次更新都会新建一个 `NSImage`（MediaRemote 从数据重新解码，
@@ -314,17 +314,17 @@ macOS 26 起，桌面不在前台时，小组件改用 accented 渲染模式：�
 
 | 文件 | 内容 |
 |---|---|
-| `LyricsXPackage/Sources/LyricsXWidgetShared/LyricsWidgetData.swift` | app 写给小组件的快照，包括显示设置（`showsTranslation`）；旧版本写的快照照样能解码 |
+| `LyricsXPackage/Sources/LyricsWidgetShared/LyricsWidgetData.swift` | app 写给小组件的快照，包括显示设置（`showsTranslation`）；旧版本写的快照照样能解码 |
 | `LyricsXWidget/LyricsTimelineProvider.swift` | 静态配置的 timeline provider：从快照给每行生成一条 entry |
-| `LyricsXPackage/Sources/LyricsXWidgetShared/WidgetLyricsLayoutPolicy.swift` | 纯函数：给定每行高度，决定显示哪些行、每行的上边缘在哪 |
-| `LyricsXPackage/Sources/LyricsXWidgetShared/WidgetReloadPolicy.swift` | 纯规则：一串变化之后什么时候刷新，新快照值不值得刷新 |
+| `LyricsXPackage/Sources/LyricsWidgetShared/WidgetLyricsLayoutPolicy.swift` | 纯函数：给定每行高度，决定显示哪些行、每行的上边缘在哪 |
+| `LyricsXPackage/Sources/LyricsWidgetShared/WidgetReloadPolicy.swift` | 纯规则：一串变化之后什么时候刷新，新快照值不值得刷新 |
 | `LyricsX/Component/WidgetReloadCoordinator.swift` | 在 `lyricsDisplay` 队列上执行上面的规则：记下变化、到点写快照、该刷新才刷新 |
 | `LyricsXWidget/Views/LyricsWindowView.swift` | 大号和超大号共用的歌词区，以及量高度、调用策略、摆放行的 `LyricsWindowLayout` |
 | `LyricsX/Intents/WidgetPlaybackIntents.swift` | 三个播放按钮的 intent，同时编进 app 和小组件；在 app 里调 `AppController` 的 `togglePlaybackFromWidget()` 等方法 |
-| `LyricsXPackage/Sources/LyricsXWidgetShared/WidgetExtensionProcessPolicy.swift` | 纯规则：一个正在运行的小组件扩展进程是不是更新留下的旧进程 |
+| `LyricsXPackage/Sources/LyricsWidgetShared/WidgetExtensionProcessPolicy.swift` | 纯规则：一个正在运行的小组件扩展进程是不是更新留下的旧进程 |
 | `LyricsX/Component/StaleWidgetExtensionTerminator.swift` | app 启动时枚举进程、读出每个小组件进程运行的文件，按上面的规则结束旧进程 |
 | `LyricsXWidget/Views/CoverScrimView.swift` | 小号封面底部的黑色渐变，画成声明 `fullColor` 的图片，桌面失焦时不被染白 |
-| `LyricsXPackage/Sources/LyricsXWidgetShared/WidgetCoverArtwork.swift` | 在 CPU 上生成封面 JPEG 和背景色；`WidgetCoverArtworkCache` 让同一首歌只生成一次 |
+| `LyricsXPackage/Sources/LyricsWidgetShared/WidgetCoverArtwork.swift` | 在 CPU 上生成封面 JPEG 和背景色；`WidgetCoverArtworkCache` 让同一首歌只生成一次 |
 
 ## 验证
 

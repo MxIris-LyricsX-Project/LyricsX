@@ -3,10 +3,10 @@ import Combine
 import Regex
 import OpenCC
 import MusicPlayer
-import LyricsXFoundation
-import LyricsXSettings
+import LyricsFoundation
+import LyricsSettings
 import WidgetKit
-import LyricsXWidgetShared
+import LyricsWidgetShared
 
 /// What a "switch to the next lyrics candidate" request ended up doing.
 enum LyricsCandidateSwitchOutcome {

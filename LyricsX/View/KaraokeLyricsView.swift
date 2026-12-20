@@ -1,5 +1,5 @@
 import AppKit
-import LyricsXFoundation
+import LyricsFoundation
 import SnapKit
 
 class KaraokeLyricsView: NSView {

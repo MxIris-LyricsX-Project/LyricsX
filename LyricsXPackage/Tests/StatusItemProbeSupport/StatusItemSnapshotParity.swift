@@ -1,5 +1,5 @@
 import AppKit
-import LyricsXFoundation
+import LyricsUI
 
 /// The outcome of `StatusItemSnapshotParity.run()`, written by the probe host.
 package struct StatusItemParityReport: Codable, Sendable {

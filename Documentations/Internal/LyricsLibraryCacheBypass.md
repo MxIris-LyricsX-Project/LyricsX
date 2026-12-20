@@ -47,7 +47,7 @@
 
 提案的代码草案里 `markAsUserPicked` 顺手把 `metadata.needsPersist = true` 也做了。做不到：
 `needsPersist` 是 **app target** 里的 `Lyrics.Metadata` 扩展
-（`LyricsX/Component/LyricsMetadata+Extension.swift`），而标记的定义在 `LyricsXFoundation`
+（`LyricsX/Component/LyricsMetadata+Extension.swift`），而标记的定义在 `LyricsPolicies`
 包里，包看不见 app。把 `needsPersist` 整个搬进包里会牵动十几处调用点，为一行赋值不值得。
 
 四个入口本来就都在写盘，所以调用方各自设一次是零成本的。

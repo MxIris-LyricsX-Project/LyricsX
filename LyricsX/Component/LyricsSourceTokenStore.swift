@@ -1,7 +1,7 @@
 import Foundation
 import GenericID
 import LocalAuthentication
-import LyricsXFoundation
+import LyricsFoundation
 import Security
 
 /// The tokens LyricsX signs in to lyrics sources with.

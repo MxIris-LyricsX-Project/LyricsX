@@ -1,5 +1,5 @@
 import KeyboardShortcuts
-import LyricsXSettings
+import LyricsSettings
 import SwiftUI
 import UIFoundationSettingsUI
 
