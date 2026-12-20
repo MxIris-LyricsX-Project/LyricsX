@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import LyricsXFoundation
+import LyricsFoundation
 import LyricsXSettings
 
 // The General page's "Save lyrics in" menu: LyricsX's own folder, the folder

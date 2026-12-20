@@ -1,5 +1,5 @@
 import AppKit
-import LyricsXFoundation
+import LyricsKit
 import QuartzCore
 import Testing
 @testable import AppleMusicLyricsPanel

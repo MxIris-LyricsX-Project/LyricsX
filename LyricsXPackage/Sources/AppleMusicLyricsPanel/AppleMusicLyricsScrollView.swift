@@ -1,7 +1,8 @@
 import AppKit
 import QuartzCore
 import Combine
-import LyricsXFoundation
+import LyricsKit
+import LyricsPolicies
 import MSDisplayLink
 import MusicPlayer
 import OSToolbox

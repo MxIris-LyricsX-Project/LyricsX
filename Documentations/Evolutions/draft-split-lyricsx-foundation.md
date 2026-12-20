@@ -1,6 +1,6 @@
 # Draft - 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头
 
-- **状态**: Accepted
+- **状态**: In Progress
 - **作者**: JH
 - **创建日期**: 2026-11-15
 - **最后更新**: 2026-12-20
@@ -155,11 +155,11 @@ After:
 - `LyricsFoundation`: 依赖 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`、`LyricsKit`、`FoundationToolbox`。
 - `LyricsAppleMusicUI`: 依赖 `LyricsPolicies`、`LyricsKit`、`MusicPlayer`、`OSToolbox`、`UIFoundation`、`MSDisplayLink`（维持 `.swiftLanguageMode(.v5)` 与 `.process("ArtworkGradientShaders.metal")`）。
 - `StatusItemProbeSupport`: 依赖 `LyricsUI`、`LyricsPolicies`、`LyricsKit`。
-- `StatusItemProbeHost`: 依赖 `StatusItemProbeSupport`、`LyricsUI`、`LyricsPolicies`。
-- `MenuBarLyricsTests`: 依赖 `StatusItemProbeSupport`、`StatusItemProbeHost`（视源码直接引用情况按需补充 `LyricsUI` / `LyricsPolicies`）。
+- `StatusItemProbeHost`: 依赖 `StatusItemProbeSupport`、`LyricsUI`、`LyricsPolicies`、`LyricsKit`。
+- `MenuBarLyricsTests`: 依赖 `StatusItemProbeSupport`、`StatusItemProbeHost`。
 - `LyricsFoundationTests`: 依赖 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`、`LyricsFoundation`。
 - `LyricsSettingsTests`: 依赖 `LyricsSettings`、`LyricsFoundation`（保持 `.swiftLanguageMode(.v6)` 与 `.copy("Fixtures")`）。
-- `LyricsAppleMusicUITests`: 依赖 `LyricsAppleMusicUI`、`UIFoundation`（保持 `.swiftLanguageMode(.v5)`）。
+- `LyricsAppleMusicUITests`: 依赖 `LyricsAppleMusicUI`、`LyricsUI`、`LyricsKit`、`UIFoundation`（保持 `.swiftLanguageMode(.v5)`；主 target `LyricsAppleMusicUI` 不依赖 `LyricsUI`，仅测试中的 `PanelWindowDragTests` 复用 `AppleMusicLyricsWindowConfiguration`）。
 - `LyricsWidgetSharedTests`: 依赖 `LyricsWidgetShared`。
 
 ### 运行时关键点
@@ -175,14 +175,14 @@ After:
 
 ## 落地步骤
 
-1. **拆分 `LyricsXFoundation` 为 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI` 与总入口 `LyricsFoundation`** —— 改动地图第 1–4 行
+1. **✅ 拆分 `LyricsXFoundation` 为 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI` 与总入口 `LyricsFoundation`** —— 改动地图第 1–4 行
    - 依赖：无
    - 行为：
      - `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`、`LyricsFoundation` 各自独立编译通过，策略层不依赖界面层与翻译层。
      - 面板与菜单栏探针切换到最小模块依赖，不再依赖 `LyricsTranslation`。
      - `LyricsFoundationTests` 全部测试在新模块划分下编译并通过。
    - 验收：运行 `queued-build swift build --target LyricsPolicies|LyricsTranslation|LyricsUI|LyricsFoundation` 与 `LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter LyricsFoundationTests` → 全部退出码 0，测试全绿。
-   - 证据：（实现时填写）
+   - 证据：7 个目标（`LyricsPolicies`、`LyricsTranslation`、`LyricsUI`、`LyricsFoundation`、`AppleMusicLyricsPanel`、`StatusItemProbeSupport`、`StatusItemProbeHost`）独立 `swift build --target` 均退出码 0；`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift test --filter LyricsFoundationTests` 退出码 0，`375 tests in 13 suites passed`（含 macOS 27 既有的 1 条 known issue）。
 
 2. **重命名其余三个包产品模块与测试目标（`LyricsAppleMusicUI`、`LyricsWidgetShared`、`LyricsSettings`）** —— 改动地图第 1、5–7 行
    - 依赖：步骤 1

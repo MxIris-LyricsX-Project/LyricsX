@@ -1,6 +1,8 @@
 import AppKit
 import CoreText
-import LyricsXFoundation
+import LyricsKit
+import LyricsPolicies
+import LyricsUI
 
 /// The outcome of `StatusItemKaraokeRendering.run()`, written by the probe host.
 package struct StatusItemKaraokeReport: Codable, Sendable {

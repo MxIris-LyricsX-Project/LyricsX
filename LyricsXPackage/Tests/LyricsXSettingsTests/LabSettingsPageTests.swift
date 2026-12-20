@@ -1,5 +1,5 @@
 import Foundation
-import LyricsXFoundation
+import LyricsFoundation
 import Testing
 
 // The Search Lyrics panel's layout stays in `UserDefaults` under

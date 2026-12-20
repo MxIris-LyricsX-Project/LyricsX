@@ -1,7 +1,7 @@
 import AppKit
 import Combine
 import Testing
-import LyricsXFoundation
+import LyricsKit
 @testable import AppleMusicLyricsPanel
 
 /// Real `.lrcx` material for the probes below.

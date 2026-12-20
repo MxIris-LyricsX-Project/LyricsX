@@ -1,7 +1,7 @@
 import AppKit
 import QuartzCore
 import Testing
-import LyricsXFoundation
+import LyricsKit
 @testable import AppleMusicLyricsPanel
 
 /// Reproduction loop for "lines with a translation bounce strangely": the same

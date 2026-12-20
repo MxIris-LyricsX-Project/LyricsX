@@ -1,6 +1,6 @@
 import AppKit
 import CoreText
-import LyricsXFoundation
+import LyricsKit
 
 extension AppleMusicLyrics {
     /// A lyric line laid out once by Core Text and sliced into the shape Apple

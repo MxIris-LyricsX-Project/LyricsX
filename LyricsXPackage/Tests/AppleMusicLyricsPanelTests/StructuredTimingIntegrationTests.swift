@@ -1,5 +1,5 @@
 import Foundation
-import LyricsXFoundation
+import LyricsKit
 import Testing
 
 struct StructuredTimingIntegrationTests {

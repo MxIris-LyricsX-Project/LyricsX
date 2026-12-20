@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-import LyricsXFoundation
+import LyricsFoundation
 import Testing
 import UIFoundationSettings
 @testable import LyricsXSettings

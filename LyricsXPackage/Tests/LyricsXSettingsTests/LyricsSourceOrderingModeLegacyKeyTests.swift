@@ -1,5 +1,5 @@
 import Foundation
-import LyricsXFoundation
+import LyricsFoundation
 import Testing
 
 // The ordering mode replaced the old `LyricsSourcePriorityEnabled` checkbox,

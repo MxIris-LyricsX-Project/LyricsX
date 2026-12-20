@@ -1,6 +1,6 @@
 import AppKit
 import Combine
-import LyricsXFoundation
+import LyricsKit
 import Testing
 @testable import AppleMusicLyricsPanel
 

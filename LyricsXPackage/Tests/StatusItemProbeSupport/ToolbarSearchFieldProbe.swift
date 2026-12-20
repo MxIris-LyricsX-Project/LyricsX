@@ -1,5 +1,5 @@
 import AppKit
-import LyricsXFoundation
+import LyricsUI
 
 /// What `ToolbarSearchFieldProbe` saw of one search field after the toolbar
 /// laid it out.

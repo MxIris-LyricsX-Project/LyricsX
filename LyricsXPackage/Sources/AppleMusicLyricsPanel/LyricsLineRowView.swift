@@ -1,7 +1,7 @@
 import AppKit
 import CoreText
 import QuartzCore
-import LyricsXFoundation
+import LyricsKit
 import OSToolbox
 
 extension AppleMusicLyrics {

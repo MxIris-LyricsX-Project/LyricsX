@@ -1,5 +1,5 @@
 import AppKit
-import LyricsXFoundation
+import LyricsUI
 
 /// What `MenuTitleAlignmentProbe` saw in one open menu.
 package struct MenuTitleAlignmentReport: Codable, Sendable {

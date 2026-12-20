@@ -1,7 +1,7 @@
 import AppKit
 import Combine
 import Foundation
-import LyricsXFoundation
+import LyricsKit
 import MusicPlayer
 
 /// Namespace for the Apple Music-style lyrics panel. The hosting app extends

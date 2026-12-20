@@ -1,5 +1,5 @@
 import AppKit
-import LyricsXFoundation
+import LyricsKit
 
 // MARK: - Word Timing Data
 

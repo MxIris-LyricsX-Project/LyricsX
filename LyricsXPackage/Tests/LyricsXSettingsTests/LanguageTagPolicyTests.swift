@@ -1,5 +1,5 @@
 import Testing
-import LyricsXFoundation
+import LyricsFoundation
 import LyricsXSettings
 
 // The Translation page's two language fields take a language tag such as

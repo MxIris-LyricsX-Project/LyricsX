@@ -1,7 +1,8 @@
 import AppKit
 import Combine
 import QuartzCore
-import LyricsXFoundation
+import LyricsKit
+import LyricsPolicies
 import MusicPlayer
 import UIFoundation
 

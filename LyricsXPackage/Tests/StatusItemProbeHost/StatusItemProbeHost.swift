@@ -1,5 +1,7 @@
 import AppKit
-import LyricsXFoundation
+import LyricsKit
+import LyricsPolicies
+import LyricsUI
 import OSLog
 import QuartzCore
 import StatusItemProbeSupport

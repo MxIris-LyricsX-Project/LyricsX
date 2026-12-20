@@ -1,6 +1,7 @@
 import AppKit
 import Testing
-import LyricsXFoundation
+import LyricsKit
+import LyricsUI
 @testable import AppleMusicLyricsPanel
 
 /// Who moves the panel window while it is dragged.
