@@ -932,7 +932,7 @@ Finder 的文件名（`LyricsStoragePolicyTests` 里有回归测试）。下面�
 
 **若理由失效**：某个经典页需要在滚动容器外加限制高度的 modifier 时，把守卫改成只放行已知的 modifier。
 
-## 2026-12-19 · 菜单栏歌词纯 CALayer 渲染（`draft-menu-bar-lyrics-layer-rendering`，自审）
+## 2026-12-19 · 菜单栏歌词纯 CALayer 渲染（提案 0037，自审）
 
 ### `swift test --filter "KaraokeLineTimingTests|MenuBarLyricsLinePolicyTests"` 未运行顶层自由 `@Test` 函数 —— 误报
 

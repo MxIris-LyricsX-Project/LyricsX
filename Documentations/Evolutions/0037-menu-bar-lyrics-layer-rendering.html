@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Draft - 菜单栏歌词改为纯 CALayer 渲染并简化状态栏视图树</title>
+<title>0037 - 菜单栏歌词改为纯 CALayer 渲染并简化状态栏视图树</title>
 <style id="proposal-page-style">
 /* Evolution proposal page, shared style (style A, "Apple documentation").
    The source is ProposalPage.css next to the proposals. Pages do not link it: Quick Look
@@ -177,15 +177,15 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <div class="page">
 
 <header class="doc-header">
-  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">Draft</span></p>
-  <h1><span class="proposal-number">Draft</span> 菜单栏歌词改为纯 <code>CALayer</code> 渲染并简化状态栏视图树</h1>
+  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">0037</span></p>
+  <h1><span class="proposal-number">0037</span> 菜单栏歌词改为纯 <code>CALayer</code> 渲染并简化状态栏视图树</h1>
   <dl class="meta">
-    <div><dt>状态</dt><dd><span class="status status-in-progress">In Progress</span></dd></div>
+    <div><dt>状态</dt><dd><span class="status status-implemented">Implemented</span></dd></div>
     <div><dt>作者</dt><dd>JH</dd></div>
     <div><dt>最后更新</dt><dd>2026-12-20</dd></div>
     <div><dt>项目类型</dt><dd>App（macOS）</dd></div>
     <div><dt>分支</dt><dd><code>feature/menu-bar-lyrics-layer-rendering</code></dd></div>
-    <div><dt>原文</dt><dd><code>draft-menu-bar-lyrics-layer-rendering.md</code></dd></div>
+    <div><dt>原文</dt><dd><code>0037-menu-bar-lyrics-layer-rendering.md</code></dd></div>
   </dl>
 </header>
 
@@ -498,7 +498,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <section id="results">
   <h2>实测结果</h2>
   <ul>
-    <li><strong>自动化验证</strong>：无头单测 31 条（<code>MenuBarMarqueeLabelLayerTests</code> 7 条、<code>MenuBarLyricsContentViewTests</code> 5 条/7 组参数、<code>KaraokeLineTimingTests</code> 13 条、<code>MenuBarLyricsLinePolicyTests</code> 6 条）与真实状态栏探针（<code>StatusItemFixedLengthProbes</code> 实测 <code>183×22</code> / <code>269×22</code> · <code>flipped=true</code> · <code>draws=0</code>、<code>StatusItemKaraokeProbes</code> 36/36、<code>StatusItemDrawingErrorProbes</code> 0 报错，以及亮屏基准 <code>StatusItemKaraokeCostProbes</code>、<code>StatusItemScrollCostProbes</code>、<code>StatusItemIdleRedrawProbes</code> 0/9）全部 <code>EXIT_CODE=0</code>；<code>LyricsX</code> Debug 构建成功且本次改动文件零告警。</li>
+    <li><strong>自动化验证</strong>：无头单测 32 条（<code>MenuBarMarqueeLabelLayerTests</code> 8 条、<code>MenuBarLyricsContentViewTests</code> 5 条/7 组参数、<code>KaraokeLineTimingTests</code> 13 条、<code>MenuBarLyricsLinePolicyTests</code> 6 条）与真实状态栏探针（<code>StatusItemFixedLengthProbes</code> 实测 <code>183×22</code> / <code>269×22</code> · <code>flipped=true</code> · <code>moves=22</code> · <code>draws=0</code>、<code>StatusItemKaraokeProbes</code> 36/36、<code>StatusItemDrawingErrorProbes</code> 0 报错，以及亮屏基准 <code>StatusItemKaraokeCostProbes</code>、<code>StatusItemScrollCostProbes</code>、<code>StatusItemIdleRedrawProbes</code> 0/9）全部 <code>EXIT_CODE=0</code>；<code>LyricsX</code> Debug 构建成功且本次改动文件零告警。</li>
     <li><strong>像素比对说明</strong>：<code>StatusItemTextParityProbes</code> 28/32 完全一致，其余 4 项为 <code>"Señorita 🎵" @0.0</code> 在 4 种外观下 8 px 彩色 emoji 差异，与基线 <code>develop</code> 在 macOS 27.2.1 上逐字节相同。</li>
     <li><strong>未做的验证</strong>：未在独立多显示器物理配置下验证非活跃副屏静态副本的切换观感（单屏实机 2×8 秒预览已确认活跃屏 60 fps 流畅度）。</li>
   </ul>
@@ -529,7 +529,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <section id="log">
   <h2>决策日志</h2>
   <details open>
-    <summary>4 条，最近一条：2026-12-20 修正 textFrame 纵向基线偏高 0.5 pt（1 px）</summary>
+    <summary>5 条，最近一条：2026-12-20 Implemented（编号 0037）</summary>
     <div class="details-body">
       <div class="table-wrap">
       <table>
@@ -539,6 +539,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
           <tr><td class="numeric">2026-12-19</td><td>放弃 <code>CAKeyframeAnimation</code>、悬浮窗与 <code>button.image</code></td><td>纯 <code>CALayer</code> + <code>CADisplayLink</code> 已压至 ~1% CPU 且保留设备像素步进与简洁暂停逻辑；其余方案开销更高或丢失系统菜单栏原生行为。</td></tr>
           <tr><td class="numeric">2026-12-19</td><td>实现完成，待用户看过后收尾</td><td>完成纯 <code>CALayer</code> 渲染、手算容器、固定长度状态栏、无头单测、真实固定长度探针与全部文档同步，并通过两轮独立代码审查；先在本地合进常驻 <code>develop</code> 检出（不推送），待用户实机验收后经 <code>finish-feature</code> 正式编号落地。</td></tr>
           <tr><td class="numeric">2026-12-20</td><td>修正 <code>textFrame</code> 纵向基线偏高 0.5 pt（1 px）</td><td>验收对比发现沿用 <code>MLMarqueeLabel</code> 的 <code>.rounded(.up)</code>（<code>4.0 pt</code>）比 AppKit <code>NSStatusBarButtonCell</code> 对 &gt;13 pt 字体的菜单栏基线（40 px）偏高 0.5 pt；改为按设备像素向下取整居中（Retina 下精确 <code>3.5 pt</code>），补齐回归测试并同步参照探针。</td></tr>
+          <tr><td class="numeric">2026-12-20</td><td>Implemented（编号 0037）</td><td>用户实机验收确认后正式落地 <code>develop</code> 并编号 <code>0037</code>。已更新实现说明 <code>MenuBarLyricsRendering.md</code> 与术语表 <code>Glossary.md</code>；属底层渲染与布局优化，无需另配使用指南，未引入新术语。</td></tr>
         </tbody>
       </table>
       </div>

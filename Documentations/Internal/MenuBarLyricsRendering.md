@@ -2,7 +2,7 @@
 
 > 配套提案见 [菜单栏歌词改为自绘，不再用 NSTextField](../Evolutions/0017-menu-bar-lyrics-without-text-field.md)、
 > [菜单栏歌词的卡拉OK进度](../Evolutions/0027-menu-bar-karaoke-progress.md) 与
-> [菜单栏歌词改为纯 CALayer 渲染并简化状态栏视图树](../Evolutions/draft-menu-bar-lyrics-layer-rendering.md)。
+> [菜单栏歌词改为纯 CALayer 渲染并简化状态栏视图树](../Evolutions/0037-menu-bar-lyrics-layer-rendering.md)。
 > 本文记录**实际落地的实现**、为什么这样做，以及已知降级。面向维护者。
 
 ## 背景与目标

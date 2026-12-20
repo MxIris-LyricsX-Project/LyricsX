@@ -104,12 +104,12 @@
   - [0036 设置存储迁到 UIFoundation 的 PersistentSettings](Evolutions/0036-settings-persistent-storage.md)
     —— 设置迁移第二步：66 个偏好从 `UserDefaults` 搬进新模块 `LyricsXSettings` 的模型、存成 `Settings.json`，升级后自动迁移；
     后台线程只读加锁快照，旧设置窗口经桥接对象过渡到 0006；数据表、运行状态、隐藏开关留在 `UserDefaults`。
+  - [0037 菜单栏歌词改为纯 CALayer 渲染并简化状态栏视图树](Evolutions/0037-menu-bar-lyrics-layer-rendering.md)
+    —— `MenuBarMarqueeLabel` 改为 `wantsUpdateLayer` + 5 层 `CALayer` 子图层驱动，逐帧不置 `needsDisplay` 绕开后台副本截图风暴，
+    并按设备像素居中对齐系统 14 pt 菜单栏基线；`MenuBarLyricsController` 移除 `HStackView`/Auto Layout、隐藏播放按钮时从视图树移除并改用固定长度，保留 60 fps 流畅度。
   - [Draft 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头](Evolutions/draft-split-lyricsx-foundation.md)
     —— 拆出 `LyricsPolicies`、`LyricsTranslation`、`LyricsUI`，总入口改名 `LyricsFoundation`、只做转发；
     面板改名 `LyricsAppleMusicUI`、只依赖策略层，`LyricsXWidgetShared` 改名 `LyricsWidgetShared`。
-  - [Draft 菜单栏歌词改为纯 CALayer 渲染并简化状态栏视图树](Evolutions/draft-menu-bar-lyrics-layer-rendering.md)
-    —— `MenuBarMarqueeLabel` 改为 `wantsUpdateLayer` + 5 层 `CALayer` 子图层驱动，逐帧不置 `needsDisplay` 绕开后台副本截图风暴；
-    `MenuBarLyricsController` 移除 `HStackView`/Auto Layout、隐藏播放按钮时从视图树移除并改用固定长度，保留 60 fps 流畅度。
 
 ## 使用说明
 

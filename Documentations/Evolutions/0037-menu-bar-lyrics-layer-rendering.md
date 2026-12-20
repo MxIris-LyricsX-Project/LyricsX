@@ -1,6 +1,6 @@
-# Draft - 菜单栏歌词改为纯 CALayer 渲染并简化状态栏视图树
+# 0037 - 菜单栏歌词改为纯 CALayer 渲染并简化状态栏视图树
 
-- **状态**: In Progress
+- **状态**: Implemented
 - **作者**: JH
 - **创建日期**: 2026-12-19
 - **最后更新**: 2026-12-20
@@ -306,7 +306,7 @@ public final class MenuBarLyricsContentView: NSView {
 ## 实测结果
 
 - **自动化验证**：
-  - `queued-build swift test --package-path LyricsXPackage --filter "MenuBarMarqueeLabelLayerTests|MenuBarLyricsContentViewTests|KaraokeLineTimingTests|MenuBarLyricsLinePolicyTests|StatusItemFixedLengthProbes|StatusItemKaraokeProbes|StatusItemDrawingErrorProbes"` → `EXIT_CODE=0`（全部通过：`LyricsXFoundationTests` 31 条测试全过，含 `MenuBarMarqueeLabelLayerTests` 7 条、`MenuBarLyricsContentViewTests` 5 条/7 组参数、`KaraokeLineTimingTests` 13 条、`MenuBarLyricsLinePolicyTests` 6 条；`StatusItemFixedLengthProbes` 实测 `flipped=true`、`183×22` / `269×22`、`moves=3`、`draws=0`；`StatusItemKaraokeProbes` 36/36 零问题；`StatusItemDrawingErrorProbes` 0 报错）。
+  - `queued-build swift test --package-path LyricsXPackage --filter "MenuBarMarqueeLabelLayerTests|MenuBarLyricsContentViewTests|KaraokeLineTimingTests|MenuBarLyricsLinePolicyTests|StatusItemFixedLengthProbes|StatusItemKaraokeProbes|StatusItemDrawingErrorProbes"` → `EXIT_CODE=0`（全部通过：`LyricsXFoundationTests` 32 条测试全过，含 `MenuBarMarqueeLabelLayerTests` 8 条、`MenuBarLyricsContentViewTests` 5 条/7 组参数、`KaraokeLineTimingTests` 13 条、`MenuBarLyricsLinePolicyTests` 6 条；`StatusItemFixedLengthProbes` 实测 `flipped=true`、`183×22` / `269×22`、`moves=22`、`draws=0`；`StatusItemKaraokeProbes` 36/36 零问题；`StatusItemDrawingErrorProbes` 0 报错）。
   - 亮屏状态下运行 `queued-build swift test --package-path LyricsXPackage --filter "StatusItemKaraokeCostProbes|StatusItemScrollCostProbes|StatusItemIdleRedrawProbes"` → `EXIT_CODE=0`（`StatusItemIdleRedrawProbes` 0/9 异常重绘，滚动与卡拉OK推进均 `0.0 draws/s`，实测数据见下表）。
   - `queued-build swift test --package-path LyricsXPackage --filter StatusItemTextParityProbes` → 28/32 逐像素一致，其余 4 项为 `"Señorita 🎵" @0.0` 在 4 种外观下 8 px 彩色 emoji 差异，与基线 `develop`（`b2cd0ca3`）在 macOS 27.2.1（Build 26B131）上的字节输出完全相同。
   - `queued-build swift-xcode-build build --project LyricsX.xcodeproj --scheme LyricsX --configuration Debug` → `BUILD SUCCEEDED`，本次改动文件零告警。
@@ -337,3 +337,4 @@ public final class MenuBarLyricsContentView: NSView {
 | 2026-12-19 | 放弃 `CAKeyframeAnimation`、独立悬浮窗与 `button.image` | 纯 `CALayer` + `CADisplayLink` 已将 CPU 从 ~44% 压至 ~1% 且保留设备像素步进与暂停/重锚定简洁性；`button.image` 会触发副本截图，悬浮窗丢失系统菜单栏交互特性 |
 | 2026-12-19 | 实现完成，待用户看过后收尾 | 完成纯 `CALayer` 渲染、手算容器、固定长度状态栏、无头单测、真实固定长度探针与全部文档同步，并通过两轮独立代码审查；先在本地合进常驻 `develop` 检出（不推送），待用户实机验收后经 `finish-feature` 正式编号落地 |
 | 2026-12-20 | 修正 `textFrame` 纵向基线偏高 0.5 pt（1 px） | 验收对比发现沿用 `MLMarqueeLabel` 的 `.rounded(.up)`（`4.0 pt`）比 AppKit `NSStatusBarButtonCell` 对 >13 pt 字体的菜单栏基线（40 px）偏高 0.5 pt；改为按设备像素向下取整居中（Retina 下精确 `3.5 pt`），补齐红转绿回归测试并同步参照探针 |
+| 2026-12-20 | Implemented（编号 0037） | 用户实机验收确认后正式落地 `develop` 并编号 `0037`。文档判断：已更新实现说明 [MenuBarLyricsRendering.md](../Internal/MenuBarLyricsRendering.md)，属底层渲染与布局优化、无新增用户可见交互，不需要配使用指南；已同步更新术语表 [Glossary.md](../Glossary.md) 中的「截图副本（replicant）」词条，未引入新术语 |
