@@ -1,6 +1,7 @@
 import AppKit
 import FoundationToolbox
 import LyricsSettings
+import LyricsUtilities
 import SwiftUI
 import UIFoundationSettingsUI
 import UniformTypeIdentifiers

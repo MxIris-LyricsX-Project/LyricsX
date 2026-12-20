@@ -3,10 +3,10 @@ import Combine
 import GenericID
 import LyricsFoundation
 import LyricsSettings
+import LyricsUtilities
 import MusicPlayer
 import OpenCC
 import SnapKit
-import SwiftCF
 import CoreGraphicsExt
 
 class KaraokeLyricsWindowController: NSWindowController {

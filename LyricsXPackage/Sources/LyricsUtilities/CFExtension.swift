@@ -1,16 +1,16 @@
 import Foundation
-import LyricsFoundation
+import LyricsPolicies
 import SwiftCF
 
 // MARK: - CFStringTokenizer
 
-extension NSString {
+public extension NSString {
     var dominantLanguage: String? {
         return CFStringTokenizer.bestLanguage(for: .from(self))?.asSwift()
     }
 }
 
-extension CFStringTokenizer {
+public extension CFStringTokenizer {
     func currentFuriganaAnnotations(in string: NSString) -> [(NSString, NSRange)] {
         let range = currentTokenRange()
         let tokenStr = string.substring(with: range.asNS)

@@ -1,4 +1,5 @@
 import Foundation
+import LyricsUtilities
 @preconcurrency import MusicPlayer
 import WidgetKit
 import LyricsWidgetShared

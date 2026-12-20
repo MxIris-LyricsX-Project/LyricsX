@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import LyricsFoundation
 import LyricsSettings
+import LyricsUtilities
 import MusicPlayer
 import Regex
 

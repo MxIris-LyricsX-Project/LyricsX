@@ -2,6 +2,7 @@ import Combine
 import CoreAudio
 import Foundation
 import LyricsFoundation
+import LyricsUtilities
 import MusicPlayer
 
 /// Follows the playback route — the app the current track plays in and the

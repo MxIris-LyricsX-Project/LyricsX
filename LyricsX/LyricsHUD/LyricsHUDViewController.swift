@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import GenericID
 import LyricsSettings
+import LyricsUtilities
 import MusicPlayer
 
 class LyricsHUDViewController: NSViewController, NSWindowDelegate, ScrollLyricsViewDelegate, DragNDropDelegate {

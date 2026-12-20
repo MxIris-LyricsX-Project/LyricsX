@@ -3,6 +3,7 @@ import Combine
 import CoreText
 import LyricsFoundation
 import LyricsSettings
+import LyricsUtilities
 import OpenCC
 
 protocol ScrollLyricsViewDelegate: AnyObject {

@@ -35,7 +35,7 @@ extension NSObject {
         return arr
     }
 
-    func postNotification(
+    public func postNotification(
         center: NotificationCenter = .default,
         name: NSNotification.Name,
         userInfo: [String: Any] = [:]
@@ -43,7 +43,7 @@ extension NSObject {
         center.post(name: name, object: self, userInfo: userInfo)
     }
 
-    func observeNotification(
+    public func observeNotification(
         center: NotificationCenter = .default,
         name: NSNotification.Name,
         object: Any? = nil,
@@ -54,7 +54,7 @@ extension NSObject {
         autoDestruction.add(NotificationObservationToken(center: center, token: token))
     }
 
-    func observeObject<Target: NSObject, Value>(
+    public func observeObject<Target: NSObject, Value>(
         _ object: Target,
         keyPath: KeyPath<Target, Value>,
         options: NSKeyValueObservingOptions,
@@ -67,9 +67,9 @@ extension NSObject {
 
 /// MARK: Binding
 
-protocol KeyPathBinding {}
+public protocol KeyPathBinding {}
 
-extension KeyPathBinding where Self: NSObject {
+public extension KeyPathBinding where Self: NSObject {
     func bind<Target, Value>(
         _ binding: KeyPath<Self, Value>,
         to observable: Target,

@@ -1,5 +1,6 @@
 import Foundation
 import LyricsFoundation
+import LyricsUtilities
 
 extension NSCountedSet {
     fileprivate var mostFrequentElement: Any? {

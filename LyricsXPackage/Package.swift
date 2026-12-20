@@ -72,8 +72,16 @@ let package = Package(
             name: "LyricsSettings",
             targets: ["LyricsSettings"]
         ),
+        .library(
+            name: "LyricsUtilities",
+            targets: ["LyricsUtilities"]
+        ),
     ],
     dependencies: [
+        .package(
+            url: "https://github.com/MxIris-Library-Forks/SwiftCF",
+            from: "0.2.2"
+        ),
         .package(
             local: .package(
                 path: "../../LyricsKit",
@@ -132,6 +140,16 @@ let package = Package(
         ),
     ],
     targets: [
+        .target(
+            name: "LyricsUtilities",
+            dependencies: [
+                "LyricsPolicies",
+                .product(name: "SwiftCF", package: "SwiftCF"),
+            ],
+            swiftSettings: [
+                .swiftLanguageMode(.v5),
+            ]
+        ),
         .target(
             name: "LyricsPolicies",
             dependencies: [

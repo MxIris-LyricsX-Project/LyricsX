@@ -1,4 +1,5 @@
 import AppKit
+import LyricsUtilities
 import MusicPlayer
 import Combine
 

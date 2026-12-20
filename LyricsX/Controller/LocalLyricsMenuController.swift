@@ -1,5 +1,6 @@
 import AppKit
 import LyricsFoundation
+import LyricsUtilities
 import MusicPlayer
 
 /// The status menu's Local Lyrics submenu: the lyrics embedded in the track,

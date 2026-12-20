@@ -5,6 +5,7 @@ import GenericID
 import KeyboardShortcuts
 import LyricsFoundation
 import LyricsSettings
+import LyricsUtilities
 import MusicKit
 import MusicPlayer
 import Sparkle

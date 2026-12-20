@@ -2,6 +2,7 @@ import Foundation
 import MusicPlayer
 import Combine
 import LyricsSettings
+import LyricsUtilities
 
 extension MusicPlayers {
     final class Selected: Agent {
@@ -112,5 +113,3 @@ private func playerBundleIdentifier(of player: MusicPlayerProtocol?) -> String? 
         return nil
     }
 }
-
-extension MusicPlayers.SystemMedia: Then {}

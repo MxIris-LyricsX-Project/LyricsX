@@ -1,6 +1,6 @@
 # Draft - 拆出 LyricsUtilities 与 LyricsAppCore，分解 AppController 并收口核心依赖
 
-- **状态**: Accepted
+- **状态**: In Progress
 - **作者**: JH
 - **创建日期**: 2026-12-20
 - **最后更新**: 2026-12-20
@@ -353,14 +353,14 @@ public final class LyricsPlaybackCoordinator: NSObject {
 
 ## 落地步骤
 
-1. **新建 `LyricsUtilities` 模块，迁移纯工具与清理主工程孤立依赖** —— 改动地图第 1、2、3、10 行
+1. **✅ 新建 `LyricsUtilities` 模块，迁移纯工具与清理主工程孤立依赖** —— 改动地图第 1、2、3、10 行
    - 依赖：无
    - 行为：
      - `LyricsUtilities` 仅依赖 `LyricsPolicies` 与 `SwiftCF` 即可独立编译通过，不包含任何业务状态或 `UserDefaults` 引用。
      - `LyricsX.xcodeproj` 链接 `LyricsUtilities`，移除重复的 `SwiftCF` 远端包引用与孤立 `MarqueeLabel` 条目（`E983FA20`）。
      - 原 `LyricsX/Utility/` 下的队列、Combine 扩展、基础值扩展、观察辅助与 `CFExtension` 全部由 `LyricsUtilities` 提供。
    - 验收：`LYRICSX_USE_LOCAL_DEPENDENCY=1 queued-build swift build --target LyricsUtilities --scratch-path /Volumes/DerivedData/Agents.noindex/antigravity/SwiftPM/LyricsX` 退出码 0；`queued-build swift-xcode-build build --workspace ../MxIris-LyricsX-Project.xcworkspace --scheme LyricsX --configuration Debug --derived-data-path /Volumes/DerivedData/Agents.noindex/antigravity/DerivedData/LyricsX` 退出码 0。
-   - 证据：
+   - 证据：`swift build --target LyricsUtilities` 退出码 0（27.29s）；workspace Debug 增量复验退出码 0，零新增警告（顺手删除无调用方的 `MusicPlayers.SystemMedia: Then` 消除 retroactive 警告）。
 
 2. **新建 `LyricsAppCore` 底座、壳配置/环境注入与领域扩展，切断 `Utility ↔ Component` 环** —— 改动地图第 1、3、4、5、10 行
    - 依赖：步骤 1

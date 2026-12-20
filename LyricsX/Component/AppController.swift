@@ -5,6 +5,7 @@ import OpenCC
 import MusicPlayer
 import LyricsFoundation
 import LyricsSettings
+import LyricsUtilities
 import WidgetKit
 import LyricsWidgetShared
 
