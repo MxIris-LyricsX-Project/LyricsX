@@ -5,6 +5,38 @@
         <description>Most recent changes with links to updates.</description>
         <language>en</language>
         <item>
+            <title>1.11.0</title>
+            <pubDate>Sun, 20 Dec 2026 11:48:24 +0000</pubDate>
+            <sparkle:version>11100999</sparkle:version>
+            <sparkle:shortVersionString>1.11.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<h2>What's New</h2>
+<h3>Upgrading</h3>
+<ul>
+<li>Global shortcuts need to be recorded again, as shortcuts saved in earlier versions are not migrated.</li>
+<li>Settings are now stored in `Settings.json`; downgrading to an older version reverts to your earlier preferences.</li>
+<li>Settings has been redesigned and several options moved to new pages; switch back to the classic toolbar layout under <strong>General → Settings window style</strong>.</li>
+</ul>
+<h3>New</h3>
+<ul>
+<li>The Settings window now uses a 10-page sidebar layout with back and forward navigation and dedicated pages for Menu Bar, Translation, and Apple Music.</li>
+<li><strong>Global offset (ms)</strong> now includes a 100 ms stepper, with per-player and output offsets in their own row.</li>
+</ul>
+<h3>Improvements</h3>
+<ul>
+<li>Recording a shortcut already assigned to another action is now rejected and shows which action uses it.</li>
+<li>Filter keywords and allowed now playing apps now save as you edit them, and adding a filter keyword inserts a focused blank row.</li>
+<li>Menu bar lyrics scrolling and karaoke progress now use less CPU on macOS 26 and later.</li>
+<li>The Apple Music user token field now hides its text as a secure field.</li>
+</ul>
+<h3>Fixes</h3>
+<ul>
+<li>Choosing <strong>Auto</strong> as the preferred music player now also unregisters the auto-launch helper login item.</li>
+<li>Canceling the folder picker after choosing <strong>Other...</strong> for the lyrics saving path no longer resets the menu to the default folder.</li>
+</ul>]]></description>
+            <enclosure url="https://github.com/MxIris-LyricsX-Project/LyricsX/releases/download/v1.11.0/LyricsX_1.11.0+11100999.zip" length="13178164" type="application/octet-stream" sparkle:edSignature="BEkfbOBm6NFIHGSAfh0vBz+0+nTx1Tv9l2klpGsh6TQIA4yKp9yNk4V/nNNA/H01vHmB8eWQJ9ffbP3C5P3PBg==" />
+        </item>
+        <item>
             <title>1.10.0</title>
             <pubDate>Sun, 13 Dec 2026 14:23:14 +0000</pubDate>
             <sparkle:version>11000999</sparkle:version>
