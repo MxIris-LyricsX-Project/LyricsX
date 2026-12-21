@@ -87,15 +87,17 @@ public struct TrackLyricsOffsets: Equatable, Sendable {
         return (source.writtenBack(offset: offset), removed)
     }
 
-    /// Called once the player holds the lyrics with `offset` in them.
+    /// Returns true only when the confirmed write removes the pending adjustment.
     public mutating func recordEmbeddedWriteBack(
         for trackID: String,
         source: Source,
         offset: Int
-    ) -> (source: Source, removedOverride: Bool)? {
-        guard source.isEmbedded else { return nil }
-        let removed = removeOffset(for: trackID, fingerprint: source.fingerprint)
-        return (source.writtenBack(offset: offset), removed)
+    ) -> Bool {
+        guard source.isEmbedded,
+              self.offset(for: trackID, fingerprint: source.fingerprint) == offset else {
+            return false
+        }
+        return removeOffset(for: trackID, fingerprint: source.fingerprint)
     }
 
     /// A nil offset leaves the source's tag in effect. Zero can override a nonzero tag.

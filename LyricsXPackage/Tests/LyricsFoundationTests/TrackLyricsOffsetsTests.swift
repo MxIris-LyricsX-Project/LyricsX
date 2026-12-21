@@ -176,11 +176,20 @@ struct TrackLyricsOffsetsTests {
         #expect(restored.offset == 300)
         #expect(restored.needsPersist)
 
-        let result = offsets.recordEmbeddedWriteBack(for: "track", source: source, offset: 300)
-        let written = try #require(result)
-        #expect(written.removedOverride)
-        #expect(written.source.offset == 300)
+        let removed = offsets.recordEmbeddedWriteBack(for: "track", source: source, offset: 300)
+        #expect(removed)
         #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: true) == nil)
+    }
+
+    @Test
+    func lateEmbeddedWriteDoesNotRetireANewerAdjustment() throws {
+        let source = try makeSource(#require(Lyrics("[00:10.000]Example")), isEmbedded: true)
+        var offsets = TrackLyricsOffsets()
+        offsets.setOffset(500, for: "track", fingerprint: source.fingerprint)
+
+        let removed = offsets.recordEmbeddedWriteBack(for: "track", source: source, offset: 300)
+        #expect(!removed)
+        #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: true)?.offset == 500)
     }
 
     @Test
@@ -219,7 +228,8 @@ struct TrackLyricsOffsetsTests {
         var offsets = TrackLyricsOffsets()
         offsets.setOffset(300, for: "track", fingerprint: source.fingerprint)
 
-        #expect(offsets.recordEmbeddedWriteBack(for: "track", source: source, offset: 300) == nil)
+        let removed = offsets.recordEmbeddedWriteBack(for: "track", source: source, offset: 300)
+        #expect(!removed)
         #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: true)?.offset == 300)
     }
 
