@@ -1,6 +1,7 @@
 import Foundation
 import Testing
-@testable import LyricsXFoundation
+import LyricsFoundation
+@testable import LyricsPolicies
 
 @Suite("Per-track lyrics offsets")
 struct TrackLyricsOffsetsTests {

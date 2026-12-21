@@ -1,6 +1,7 @@
 import Foundation
 import Testing
-@testable import LyricsXFoundation
+import LyricsFoundation
+@testable import LyricsPolicies
 
 private let adjustedLyricsFile = """
 [ti:无限]
