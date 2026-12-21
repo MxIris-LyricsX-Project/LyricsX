@@ -33,6 +33,12 @@ extension Settings {
         @Default(false)
         public var loadLyricsBesideTrack: Bool
 
+        /// Whether changes go back to the lyrics source in use: a file beside
+        /// the track, or the lyrics embedded in a Music track, whose adjusted
+        /// offset is written into its time tags when the track ends. The name
+        /// predates the embedded lyrics and stays so that saved settings, and
+        /// the `WriteBackToLyricsBesideTrack` key they migrate from, still
+        /// read into it.
         @Default(false)
         public var writeBackToLyricsBesideTrack: Bool
 
