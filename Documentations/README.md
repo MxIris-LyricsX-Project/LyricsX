@@ -116,6 +116,8 @@
     面板改名 `LyricsAppleMusicUI`、只依赖策略层，`LyricsXWidgetShared` 改名 `LyricsWidgetShared`，`LyricsXSettings` 改名 `LyricsSettings`。
   - [Draft 拆出 LyricsUtilities 与 LyricsAppCore，分解 AppController 并收口核心依赖](Evolutions/draft-modularize-lyrics-app-core.md)
     —— 应用模块化第 1 期：拆分纯工具层 `LyricsUtilities` 与核心运行时层 `LyricsAppCore`，将 `AppController` 拆解为 7 个协作者并经 `swift-dependencies` 暴露，收口 `GenericID` / `SwiftCF` 依赖并升级核心测试与源码守卫。
+  - [Draft 记住每首歌的歌词偏移，并写进其他播放器读得到的时间里](Evolutions/draft-track-lyrics-offsets.md)
+    —— 移植 PR #228：偏移按曲目记住；写回同目录歌词文件和「音乐」内嵌歌词时改进每行时间，写「音乐」另设一个默认关闭的开关。
 
 ## 使用说明
 
