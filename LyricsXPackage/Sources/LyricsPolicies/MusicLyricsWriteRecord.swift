@@ -69,6 +69,28 @@ public enum MusicLyricsWriteRecord {
         return TimestampedEntryTable.value(of: entry) == fingerprint(of: lyricsInMusic)
     }
 
+    /// Returns whether the lyrics in Music match a recorded write to this
+    /// track. The last write from this launch can still identify the text
+    /// after its entry has been trimmed from the persistent table. Matching
+    /// the lyrics on screen alone would also match the user's own lyrics.
+    public static func hasRecordedWrite(
+        _ content: String?,
+        forTrackId trackId: String,
+        in table: [String: String],
+        lastWrite: (trackIdentifier: String, content: String)?
+    ) -> Bool {
+        if lyricsXWrote(content, forTrackId: trackId, in: table) {
+            return true
+        }
+        guard let lastWrite, lastWrite.trackIdentifier == trackId else {
+            return false
+        }
+        return LyricsStoragePolicy.clearsLyricsInMusicWhenRejected(
+            lyricsInMusic: content,
+            contentsLyricsXWrote: [lastWrite.content]
+        )
+    }
+
     private static func fingerprint(of lyricsText: String) -> String {
         StableFingerprint.hexadecimal(of: LyricsStoragePolicy.comparableLines(of: lyricsText).joined(separator: "\n"))
     }
