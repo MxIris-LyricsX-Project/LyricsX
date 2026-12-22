@@ -412,7 +412,8 @@ func aiLyricsTranslationReusesASavedCopyAfterTheSourceTookTheOffsetIntoItsLineTi
     let adjusted = try #require(Lyrics("[offset:500]\n[00:00.300]intro\n[00:01.000]first\n[00:02.000]second"))
     let translated = try AILyricsTranslationPolicy.applying([1: "第一"], to: adjusted, targetLanguage: "zh-Hans")
     let saved = try #require(Lyrics(translated.description))
-    let writtenBack = try #require(Lyrics(adjusted.withOffsetInLineTimes.description))
+    let shifted = try #require(adjusted.withOffsetInLineTimes)
+    let writtenBack = try #require(Lyrics(shifted.description))
     #expect(saved.offset == 500)
     #expect(writtenBack.offset == 0)
 

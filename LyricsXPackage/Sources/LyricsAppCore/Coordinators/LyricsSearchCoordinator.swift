@@ -105,11 +105,6 @@ public final class LyricsSearchCoordinator {
         self.onWriteLyricsAutomatically = onWriteLyricsAutomatically
     }
 
-    /// Timed line content, which distinguishes one candidate from another.
-    public static func contentFingerprint(for lyrics: Lyrics) -> String {
-        lyrics.lines.map { "\($0.position)|\($0.content)" }.joined(separator: "\n")
-    }
-
     /// Builds a search request for `track`, honoring the bracket-stripping preference.
     public func makeSearchRequest(for track: MusicTrack) -> LyricsSearchRequest {
         let title = track.title ?? ""
@@ -252,8 +247,8 @@ public final class LyricsSearchCoordinator {
         guard candidatePoolTrackIdentifier == track.id else {
             return false
         }
-        let fingerprint = Self.contentFingerprint(for: lyrics)
-        guard !candidatePool.contains(where: { Self.contentFingerprint(for: $0) == fingerprint }) else {
+        let fingerprint = lyrics.timedContentFingerprint
+        guard !candidatePool.contains(where: { $0.timedContentFingerprint == fingerprint }) else {
             return false
         }
         candidatePool.insert(lyrics)
@@ -294,9 +289,9 @@ public final class LyricsSearchCoordinator {
               !candidatePool.contains(where: { $0 === onScreenLyrics }) else {
             return
         }
-        let onScreenFingerprint = Self.contentFingerprint(for: onScreenLyrics)
+        let onScreenFingerprint = onScreenLyrics.timedContentFingerprint
         guard let original = candidatePool.candidates.first(where: {
-            Self.contentFingerprint(for: $0) == onScreenFingerprint
+            $0.timedContentFingerprint == onScreenFingerprint
         }) else {
             return
         }
@@ -318,7 +313,7 @@ public final class LyricsSearchCoordinator {
             candidatePool.insert(onScreenLyrics)
             candidatePool.selectCandidate(identicalTo: onScreenLyrics)
         }
-        let onScreenFingerprint = onScreenLyrics.map(Self.contentFingerprint)
+        let onScreenFingerprint = onScreenLyrics?.timedContentFingerprint
         let request = makeSearchRequest(for: track)
         searchRequest = request
         onReplenishSearchStarted(request)
@@ -333,7 +328,7 @@ public final class LyricsSearchCoordinator {
                     guard !hasSwitched,
                           self.currentTrack()?.id == track.id,
                           let firstDifferentCandidate = self.candidatePool.candidates.first(where: {
-                              Self.contentFingerprint(for: $0) != onScreenFingerprint
+                              $0.timedContentFingerprint != onScreenFingerprint
                           }) else {
                         return
                     }
@@ -397,7 +392,7 @@ public final class LyricsSearchCoordinator {
         reconcileCandidatePoolWithScreen()
         let scoredLyrics: Lyrics
         if let current = currentLyrics(), current !== lyrics,
-           Self.contentFingerprint(for: current) == Self.contentFingerprint(for: lyrics) {
+           current.timedContentFingerprint == lyrics.timedContentFingerprint {
             scoredLyrics = current
         } else {
             scoredLyrics = lyrics

@@ -8,17 +8,39 @@ extension Lyrics {
     /// with it. A line the offset would put before the start of the track is
     /// put at zero.
     ///
+    /// `nil` when that would put two different line times at zero. LyricsKit
+    /// attaches translations and word timings by time, so the lines that met
+    /// there would swap or lose them, and nothing could tell their times apart
+    /// again; the caller writes the lyrics with their tag instead.
+    ///
     /// The lyrics on screen keep their own times, which the panel and saved
     /// translations use to recognise a line, so only what is written changes.
-    public var withOffsetInLineTimes: Lyrics {
-        let shift = TimeInterval(offset) / 1000
+    public var withOffsetInLineTimes: Lyrics? {
         var idTags = idTags
         idTags[.offset] = nil
-        let lines = lines.map { line -> LyricsLine in
-            var line = line
-            line.position = max(0, line.position - shift)
-            return line
+        guard offset != 0 else {
+            return Lyrics(lines: lines, idTags: idTags, metadata: metadata)
         }
-        return Lyrics(lines: lines, idTags: idTags, metadata: metadata)
+        let shift = TimeInterval(offset) / 1000
+        var shiftedLines = lines
+        var originalTimeAtZero: Int?
+        for index in shiftedLines.indices {
+            let originalPosition = shiftedLines[index].position
+            let shiftedPosition = max(0, originalPosition - shift)
+            // Compared as written, in whole milliseconds.
+            if Self.milliseconds(shiftedPosition) == 0 {
+                let originalTime = Self.milliseconds(originalPosition)
+                if let originalTimeAtZero, originalTimeAtZero != originalTime {
+                    return nil
+                }
+                originalTimeAtZero = originalTime
+            }
+            shiftedLines[index].position = shiftedPosition
+        }
+        return Lyrics(lines: shiftedLines, idTags: idTags, metadata: metadata)
+    }
+
+    private static func milliseconds(_ position: TimeInterval) -> Int {
+        Int((position * 1000).rounded())
     }
 }

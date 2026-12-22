@@ -388,9 +388,9 @@ public final class LyricsPlaybackCoordinator: NSObject {
         performOnLyricsDisplayQueue {
             currentLyrics = choice.lyrics
         }
-        let fingerprint = LyricsSearchCoordinator.contentFingerprint(for: choice.lyrics)
+        let fingerprint = choice.lyrics.timedContentFingerprint
         let otherCandidates = search.candidatePoolTrackIdentifier == track.id
-            ? search.candidatePool.candidates.filter { LyricsSearchCoordinator.contentFingerprint(for: $0) != fingerprint }
+            ? search.candidatePool.candidates.filter { $0.timedContentFingerprint != fingerprint }
             : []
         adoptLyricsCandidates(otherCandidates + [choice.lyrics], selecting: choice.lyrics, for: track)
         rememberLyricsSelection(choice.source, for: track)

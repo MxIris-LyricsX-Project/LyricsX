@@ -5,7 +5,7 @@ extension Lyrics {
     /// same timed words with different tags or attachments, so only the timed
     /// text determines whether two candidates represent the same lyrics.
     /// The candidate pool and translation key use this identity. Stored track
-    /// offsets hash it, so changing its format requires a migration.
+    /// offsets (`TrackLyricsOffsets`) hash it, so changing its format forgets them.
     public var timedContentFingerprint: String {
         lines.map { "\($0.position)|\($0.content)" }.joined(separator: "\n")
     }

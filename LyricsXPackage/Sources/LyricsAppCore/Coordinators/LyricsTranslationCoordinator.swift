@@ -215,7 +215,7 @@ public final class LyricsTranslationCoordinator {
             return
         }
 
-        let sourceFingerprint = LyricsSearchCoordinator.contentFingerprint(for: lyrics)
+        let sourceFingerprint = lyrics.timedContentFingerprint
         let translationKey = [track.id, sourceFingerprint, request.settingsKey].joined(separator: "|")
         guard lastLyricsTranslationKey != translationKey else { return }
         lyricsTranslationTask?.cancel()
@@ -286,7 +286,7 @@ public final class LyricsTranslationCoordinator {
                           (try? self.resolvedTranslationRequest()) == request,
                           let displayedLyrics = self.currentLyrics(),
                           displayedLyrics === lyrics,
-                          LyricsSearchCoordinator.contentFingerprint(for: displayedLyrics) == sourceFingerprint else {
+                          displayedLyrics.timedContentFingerprint == sourceFingerprint else {
                         return
                     }
                     self.systemTranslationLanguagePairToDownload = outcome.languagePairToDownload

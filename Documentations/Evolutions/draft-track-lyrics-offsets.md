@@ -1,6 +1,6 @@
 # Draft - 记住每首歌的歌词偏移，并写进其他播放器读得到的时间里
 
-- **状态**: Accepted
+- **状态**: In Progress
 - **作者**: JH；原始实现 Gary Yeap（PR #228）
 - **创建日期**: 2026-12-22
 - **最后更新**: 2026-12-22
@@ -43,6 +43,7 @@
 
 **偏移记在哪。** LyricsX 新增一张按曲目 ID 存的偏移表，每条带来源歌词的指纹（行时间、文字、来源原有的偏移）。
 
+- 每次调整都先记进表里，等来源真的存下它再删。保存之前切到别的歌词再切回来，或者 app 意外退出，偏移都还在。
 - 下次载入同一份歌词时，指纹对得上就用表里的偏移；歌词换了就用新来源自带的值。
 - 调回来源自带的偏移时，删掉这条记录。
 - 偏移成功写回原来源后，也删掉这条记录。
@@ -68,6 +69,7 @@
 **写内嵌歌词的保护。**
 
 - 歌词上屏时就在脚本队列里固定歌曲引用，并核对 persistent ID；对不上就不写。
+- 「音乐」已经退出就不写：退出也算这首歌结束，这时发脚本命令会把它重新打开。
 - 写之前重读一遍，和载入时的原文逐字节相同才写。
 - 写完再读回来，内容一致才删掉表里的记录；失败就留着，下次再试。
 
@@ -140,7 +142,7 @@ display local lyrics
 adjust the offset
   LyricsPlaybackCoordinator.lyricsOffset
     -> TrackLyricsOffsetCoordinator.recordAdjustment(_:on:)
-         source writes back in place ? wait for the save : store in the table
+         store in the table until the source holds it
 
 track changes
   Lyrics.persist()
@@ -150,7 +152,8 @@ track changes
   TrackLyricsOffsetCoordinator.finishTrack(displaying:)
     switch on, Music, local file, offset changed
       -> MusicLyricsWriter.writeBackOffset
-           same track ? same text ? write, read back -> drop the stored offset
+           Music running ? same track ? same text ?
+             write, read back -> drop the stored offset
 ```
 
 ## 界面原型图
@@ -211,7 +214,7 @@ public struct TrackLyricsOffsets: Equatable, Sendable {
     /// `table` is the preference as stored: track id -> `TimestampedEntryTable` entry.
     public init(table: [String: String])
     public var table: [String: String] { get }
-    public mutating func recordAdjustment(_ offset: Int, for trackIdentifier: String, source: Source, currentFileURL: URL?, writesBackInPlace: Bool, at date: Date) -> Bool
+    public mutating func recordAdjustment(_ offset: Int, for trackIdentifier: String, source: Source, at date: Date) -> Bool
     public func restoration(for trackIdentifier: String, source: Source, writesBackInPlace: Bool) -> (offset: Int, needsPersist: Bool)?
     public mutating func recordWriteBack(for trackIdentifier: String, source: Source, savedFileURL: URL, offset: Int) -> (source: Source, removedOverride: Bool)?
     public mutating func recordEmbeddedWriteBack(for trackIdentifier: String, source: Source, offset: Int) -> Bool
@@ -286,7 +289,8 @@ PR 里能直接用的文件，提交时保留 Gary Yeap 的作者署名；改写
      - 内嵌原文只改行首时间标签；原文变过、读不到、会合并时间都不写
      - 来源时间平移之后，歌词库副本的译文仍能复用
    - 验收：`swift test --filter LyricsFoundationTests` 退出码 0；新加的「时间合并」用例在 PR 原实现上失败
-   - 证据：（实现时填）
+   - 证据：PR 原实现上 `linesThatWouldMeetAtZeroAreNotShifted` 三个输入全部失败，退出码 1；换上本步实现后 `swift test --filter "LyricsFoundationTests|LyricsAppCoreTests"` 退出码 0
+   - **已完成**
 2. **保存同目录文件时改时间** —— 改动地图里步骤 2 的各行
    - 依赖：步骤 1
    - 行为：
@@ -357,3 +361,5 @@ C2. **检查点：真实的「音乐」里跑一遍** —— 依赖：步骤 5
 | 2026-12-22 | 偏移表设上限 | 否了 PR 的无限增长：与另外两张按曲目存的表一致 |
 | 2026-12-22 | 新建 `TrackLyricsOffsetCoordinator` | 否了把这部分塞进播放协调器：它是组合根，且不便单测 |
 | 2026-12-22 | Accepted | 用户批准，开始实现；在当前会话里按步做，不交给 subagent |
+| 2026-12-22 | 每次调整都先记进表 | PR 对能原地写回的来源不记，保存前切走再切回来就丢了；统一先记、存下后删，规则也更简单 |
+| 2026-12-22 | 「音乐」退出后不写 | PR 没处理：退出会触发切歌，脚本命令会把「音乐」重新打开 |

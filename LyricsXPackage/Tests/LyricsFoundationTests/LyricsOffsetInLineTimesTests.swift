@@ -18,7 +18,8 @@ private let adjustedLyricsFile = """
 @Test
 func theOffsetMovesIntoEveryLineTimeAndItsTagIsLeftOut() throws {
     let lyrics = try #require(Lyrics(adjustedLyricsFile))
-    let written = try #require(Lyrics(lyrics.withOffsetInLineTimes.description))
+    let shifted = try #require(lyrics.withOffsetInLineTimes)
+    let written = try #require(Lyrics(shifted.description))
 
     #expect(written.idTags[.offset] == nil)
     #expect(written.offset == 0)
@@ -30,7 +31,8 @@ func theOffsetMovesIntoEveryLineTimeAndItsTagIsLeftOut() throws {
 @Test
 func attachmentsMoveWithTheirLine() throws {
     let lyrics = try #require(Lyrics(adjustedLyricsFile))
-    let written = try #require(Lyrics(lyrics.withOffsetInLineTimes.description))
+    let shifted = try #require(lyrics.withOffsetInLineTimes)
+    let written = try #require(Lyrics(shifted.description))
 
     #expect(written.lines[1].attachments.translation() == "某座小岛上")
     #expect(
@@ -49,15 +51,43 @@ func theLyricsOnScreenKeepTheirTimesAndOffset() throws {
     #expect(lyrics.lines.map(\.timeTag) == ["00:00.000", "00:12.720", "00:13.410"])
 }
 
-/// An offset that shows the lyrics earlier would put the opening lines before
-/// the track starts; they wait at zero, still in order.
+/// An offset that shows the lyrics earlier would put the opening line before
+/// the track starts; it waits at zero.
 @Test
 func aLinePushedBeforeTheStartWaitsAtZero() throws {
-    let lyrics = try #require(Lyrics("[offset:800]\n[00:00.000]Title\n[00:00.500]Intro\n[00:02.000]Verse"))
-    let written = try #require(Lyrics(lyrics.withOffsetInLineTimes.description))
+    let lyrics = try #require(Lyrics("[offset:800]\n[00:00.500]Intro\n[00:02.000]Verse"))
+    let shifted = try #require(lyrics.withOffsetInLineTimes)
+    let written = try #require(Lyrics(shifted.description))
 
-    #expect(written.lines.map(\.timeTag) == ["00:00.000", "00:00.000", "00:01.200"])
-    #expect(written.lines.map(\.content) == ["Title", "Intro", "Verse"])
+    #expect(written.lines.map(\.timeTag) == ["00:00.000", "00:01.200"])
+    #expect(written.lines.map(\.content) == ["Intro", "Verse"])
+}
+
+/// Translations and word timings are read back by their line's time, so two
+/// lines that meet at zero would swap or lose them, and nothing could tell the
+/// two times apart again. Such lyrics keep their `[offset:]` tag instead.
+@Test(arguments: [
+    "[offset:1000]\n[00:00.500]First\n[00:00.500][tr:zh-Hans]第一\n[00:00.900]Second\n[00:00.900][tr:zh-Hans]第二\n[00:05.000]Third",
+    "[offset:500]\n[00:00.000]Title\n[00:00.500]Intro",
+    "[offset:300]\n[00:00.100]First\n[00:00.101]Second",
+])
+func linesThatWouldMeetAtZeroAreNotShifted(text: String) throws {
+    let lyrics = try #require(Lyrics(text))
+    #expect(lyrics.withOffsetInLineTimes == nil)
+}
+
+/// Credits often share one time already; moving them together loses nothing.
+@Test
+func linesThatAlreadyShareATimeMoveTogether() throws {
+    let lyrics = try #require(Lyrics("[offset:500]\n[00:00.200]Words\n[00:00.200]Music\n[00:02.000]Verse"))
+    #expect(lyrics.withOffsetInLineTimes?.lines.map(\.timeTag) == ["00:00.000", "00:00.000", "00:01.500"])
+}
+
+/// Without an offset the times stay as they are, whatever they are.
+@Test
+func lyricsWithoutAnOffsetKeepTheirTimes() throws {
+    let lyrics = try #require(Lyrics("[00:00.000]Title\n[00:00.500]Intro"))
+    #expect(lyrics.withOffsetInLineTimes?.lines.map(\.timeTag) == ["00:00.000", "00:00.500"])
 }
 
 /// Files beside a track are read by other players; LyricsX's own library
