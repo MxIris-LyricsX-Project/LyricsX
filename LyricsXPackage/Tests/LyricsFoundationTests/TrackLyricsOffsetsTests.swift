@@ -24,7 +24,7 @@ struct TrackLyricsOffsetsTests {
 
         #expect(offsets.offset(for: "track", fingerprint: "replacement") == nil)
         offsets.setOffset(-100, for: "track", fingerprint: "replacement", at: adjustmentDate)
-        #expect(offsets.offset(for: "track", fingerprint: "original") == nil)
+        #expect(offsets.offset(for: "track", fingerprint: "original") == 200, "the original may come back")
         #expect(offsets.offset(for: "track", fingerprint: "replacement") == -100)
     }
 
@@ -41,7 +41,7 @@ struct TrackLyricsOffsetsTests {
     /// The stored form: what a later version has to keep reading.
     @Test
     func savedOffsetsUseTrackIDsAsKeys() {
-        let offsets = TrackLyricsOffsets(table: ["track": "1700000000.0\tsource\t250"])
+        let offsets = TrackLyricsOffsets(table: ["track\tsource": "1700000000.0\t250"])
         #expect(offsets.offset(for: "track", fingerprint: "source") == 250)
 
         var written = TrackLyricsOffsets()
@@ -49,9 +49,9 @@ struct TrackLyricsOffsetsTests {
         #expect(written == offsets)
     }
 
-    @Test(arguments: ["invalid", "1700000000.0\t200", "1700000000.0\tsource", "1700000000.0\tsource\tsoon"])
+    @Test(arguments: ["invalid", "1700000000.0\t", "1700000000.0\tsoon"])
     func anEntryThatCannotBeReadLeavesTheSourceTagInEffect(entry: String) {
-        let offsets = TrackLyricsOffsets(table: ["track": entry])
+        let offsets = TrackLyricsOffsets(table: ["track\tsource": entry])
         #expect(offsets.offset(for: "track", fingerprint: "source") == nil)
     }
 
@@ -61,7 +61,7 @@ struct TrackLyricsOffsetsTests {
     func theTableForgetsTheOldestAdjustmentsFirst() {
         var table: [String: String] = [:]
         for index in 0 ..< TrackLyricsOffsets.entryLimit {
-            table["track-\(index)"] = "\(1_600_000_000 + index).0\tsource\t100"
+            table["track-\(index)\tsource"] = "\(1_600_000_000 + index).0\t100"
         }
         var offsets = TrackLyricsOffsets(table: table)
         offsets.setOffset(200, for: "new", fingerprint: "source", at: adjustmentDate)
@@ -95,10 +95,10 @@ struct TrackLyricsOffsetsTests {
             300, for: "track", source: cachedSource, at: adjustmentDate
         )
         #expect(initialAdjustment)
-        lyrics.offset = try #require(offsets.restoration(for: "track", source: cachedSource, writesBackInPlace: false)).offset
+        lyrics.offset = try #require(offsets.restoration(for: "track", source: cachedSource, writesBackInPlace: false)).displayedOffset
 
         let reselected = try #require(offsets.restoration(for: "track", source: cachedSource, writesBackInPlace: false))
-        #expect(reselected.offset == 300)
+        #expect(reselected.displayedOffset == 300)
         #expect(!reselected.needsPersist)
         let nextAdjustment = offsets.recordAdjustment(
             400, for: "track", source: cachedSource, at: adjustmentDate
@@ -107,7 +107,7 @@ struct TrackLyricsOffsetsTests {
 
         let freshSource = try makeSource(#require(Lyrics(text)))
         let restored = try #require(offsets.restoration(for: "track", source: freshSource, writesBackInPlace: false))
-        #expect(restored.offset == 400)
+        #expect(restored.displayedOffset == 400)
     }
 
     /// Even one the next save writes into its source: other lyrics can take
@@ -119,10 +119,10 @@ struct TrackLyricsOffsetsTests {
 
         let recorded = offsets.recordAdjustment(100, for: "track", source: source, at: adjustmentDate)
         #expect(recorded)
-        #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: true)?.offset == 100)
+        #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: true)?.displayedOffset == 100)
         let replaced = offsets.recordAdjustment(400, for: "track", source: source, at: adjustmentDate)
         #expect(replaced)
-        #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: true)?.offset == 400)
+        #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: true)?.displayedOffset == 400)
     }
 
     @Test
@@ -134,7 +134,7 @@ struct TrackLyricsOffsetsTests {
         offsets.setOffset(100, for: "same", fingerprint: source.fingerprint, at: adjustmentDate)
 
         let writable = try #require(offsets.restoration(for: "override", source: source, writesBackInPlace: true))
-        #expect(writable.offset == 0)
+        #expect(writable.displayedOffset == 0)
         #expect(writable.needsPersist)
         #expect(offsets.restoration(for: "override", source: source, writesBackInPlace: false)?.needsPersist == false)
         #expect(offsets.restoration(for: "same", source: source, writesBackInPlace: true)?.needsPersist == false)
@@ -142,36 +142,59 @@ struct TrackLyricsOffsetsTests {
     }
 
     @Test
-    func savingToTheOriginalFileRetiresOnlyTheMatchingOverrideAndRefreshesTheSource() throws {
+    func savingToTheOriginalFileRetiresOnlyItsOverride() throws {
         let source = try makeSource(#require(Lyrics("[00:10.000]Example")), fileURL: originalFile)
-        let replacement = try makeSource(#require(Lyrics("[00:10.000]Replacement")), fileURL: originalFile)
+        let savedLyrics = try #require(Lyrics("[offset:300]\n[00:10.000]Example"))
         var offsets = TrackLyricsOffsets()
         offsets.setOffset(300, for: "track", fingerprint: source.fingerprint, at: adjustmentDate)
 
-        let savedCopy = offsets.recordWriteBack(for: "track", source: source, savedFileURL: libraryCopy, offset: 300)
+        let savedCopy = offsets.recordWriteBack(
+            for: "track", source: source, savedFileURL: libraryCopy, savedLyrics: savedLyrics, displayedOffset: 300
+        )
         #expect(savedCopy == nil)
-        let unrelated = offsets.recordWriteBack(for: "track", source: replacement, savedFileURL: originalFile, offset: 200)
-        #expect(unrelated?.removedOverride == false)
-        #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: true)?.offset == 300)
+        #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: true)?.displayedOffset == 300)
 
-        let result = offsets.recordWriteBack(for: "track", source: source, savedFileURL: originalFile, offset: 300)
-        let savedSource = try #require(result)
-        #expect(savedSource.removedOverride)
-        #expect(savedSource.source.offset == 300)
-        #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: true) == nil)
-        let freshlyRead = try makeSource(#require(Lyrics("[offset:300]\n[00:10.000]Example")), fileURL: originalFile)
-        #expect(savedSource.source == freshlyRead)
+        let result = offsets.recordWriteBack(
+            for: "track", source: source, savedFileURL: originalFile, savedLyrics: savedLyrics, displayedOffset: 300
+        )
+        let saved = try #require(result)
+        #expect(saved.removedOverride)
+        #expect(saved.source == makeSource(savedLyrics, fileURL: originalFile), "the source is the file as it now reads")
+        #expect(offsets.table.isEmpty)
+    }
+
+    /// The file's times took in 300 ms, the lyrics on screen still carry them
+    /// apart: 500 on screen is 200 more than the file says.
+    @Test
+    func anAdjustmentAfterASaveCountsFromWhatTheFileHolds() throws {
+        let source = try makeSource(#require(Lyrics("[00:10.000]Example")), fileURL: originalFile)
+        let savedLyrics = try #require(Lyrics("[00:09.700]Example"))
+        var offsets = TrackLyricsOffsets()
+        let result = offsets.recordWriteBack(
+            for: "track", source: source, savedFileURL: originalFile, savedLyrics: savedLyrics, displayedOffset: 300
+        )
+        let savedSource = try #require(result).source
+        #expect(savedSource.displayedOffset == 300)
+
+        let recorded = offsets.recordAdjustment(500, for: "track", source: savedSource, at: adjustmentDate)
+        #expect(recorded)
+        #expect(offsets.restoration(for: "track", source: savedSource, writesBackInPlace: true)?.displayedOffset == 500)
+        let freshlyRead = makeSource(savedLyrics, fileURL: originalFile)
+        #expect(offsets.restoration(for: "track", source: freshlyRead, writesBackInPlace: true)?.displayedOffset == 200)
     }
 
     @Test
     func savingAnEmbeddedLyricsCopyKeepsTheOverride() throws {
-        let source = try makeSource(#require(Lyrics("[00:10.000]Example")))
+        let lyrics = try #require(Lyrics("[00:10.000]Example"))
+        let source = makeSource(lyrics, isEmbedded: true)
         var offsets = TrackLyricsOffsets()
         offsets.setOffset(300, for: "track", fingerprint: source.fingerprint, at: adjustmentDate)
 
-        let savedCopy = offsets.recordWriteBack(for: "track", source: source, savedFileURL: libraryCopy, offset: 300)
+        let savedCopy = offsets.recordWriteBack(
+            for: "track", source: source, savedFileURL: libraryCopy, savedLyrics: lyrics, displayedOffset: 300
+        )
         #expect(savedCopy == nil)
-        #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: false)?.offset == 300)
+        #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: false)?.displayedOffset == 300)
     }
 
     @Test
@@ -184,10 +207,10 @@ struct TrackLyricsOffsetsTests {
         )
         #expect(recorded)
         let restored = try #require(offsets.restoration(for: "track", source: source, writesBackInPlace: true))
-        #expect(restored.offset == 300)
+        #expect(restored.displayedOffset == 300)
         #expect(restored.needsPersist)
 
-        let removed = offsets.recordEmbeddedWriteBack(for: "track", source: source, offset: 300)
+        let removed = offsets.recordEmbeddedWriteBack(for: "track", source: source, displayedOffset: 300)
         #expect(removed)
         #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: true) == nil)
     }
@@ -198,9 +221,9 @@ struct TrackLyricsOffsetsTests {
         var offsets = TrackLyricsOffsets()
         offsets.setOffset(500, for: "track", fingerprint: source.fingerprint, at: adjustmentDate)
 
-        let removed = offsets.recordEmbeddedWriteBack(for: "track", source: source, offset: 300)
+        let removed = offsets.recordEmbeddedWriteBack(for: "track", source: source, displayedOffset: 300)
         #expect(!removed)
-        #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: true)?.offset == 500)
+        #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: true)?.displayedOffset == 500)
     }
 
     @Test
@@ -239,9 +262,9 @@ struct TrackLyricsOffsetsTests {
         var offsets = TrackLyricsOffsets()
         offsets.setOffset(300, for: "track", fingerprint: source.fingerprint, at: adjustmentDate)
 
-        let removed = offsets.recordEmbeddedWriteBack(for: "track", source: source, offset: 300)
+        let removed = offsets.recordEmbeddedWriteBack(for: "track", source: source, displayedOffset: 300)
         #expect(!removed)
-        #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: true)?.offset == 300)
+        #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: true)?.displayedOffset == 300)
     }
 
     private let adjustmentDate = Date(timeIntervalSince1970: 1_700_000_000)

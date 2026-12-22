@@ -177,6 +177,86 @@ struct TrackLyricsOffsetCoordinatorTests {
         }
     }
 
+    /// A translation arriving, or the lyrics being opened in an editor, saves
+    /// them mid-song: the file's times then hold the offset so far, while the
+    /// lyrics on screen keep their own times.
+    @Test("an offset changed again after a save mid-song is kept whole", arguments: ["", "[offset:200]\n"])
+    func adjustingAfterASaveKeepsTheWholeOffset(ownOffsetTag: String) throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        try (ownOffsetTag + originalText).write(to: environment.besideTrackURL, atomically: true, encoding: .utf8)
+        try environment.withSettings(writesBackBesideTrack: true) {
+            let coordinator = makeCoordinator(environment)
+            let loaded = try display(environment, with: coordinator)
+            adjust(loaded.lyrics, to: 500, with: coordinator)
+            performOnLyricsDisplayQueue { loaded.lyrics.persist() }
+            adjust(loaded.lyrics, to: 700, with: coordinator)
+
+            let reselected = try display(environment, with: coordinator)
+            #expect(displayTimes(of: reselected.lyrics) == [9.3, 11.8])
+
+            endTrack(reselected.lyrics, with: coordinator)
+            #expect(try String(contentsOf: environment.besideTrackURL, encoding: .utf8) == "[00:09.300]Line\n[00:11.800]Next")
+            #expect(rememberedOffsets(environment).isEmpty)
+        }
+    }
+
+    @Test("back at what the file already holds, nothing is left to remember")
+    func returningToTheSavedOffsetForgetsTheLaterOne() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        try originalText.write(to: environment.besideTrackURL, atomically: true, encoding: .utf8)
+        try environment.withSettings(writesBackBesideTrack: true) {
+            let coordinator = makeCoordinator(environment)
+            let loaded = try display(environment, with: coordinator)
+            adjust(loaded.lyrics, to: 500, with: coordinator)
+            performOnLyricsDisplayQueue { loaded.lyrics.persist() }
+            adjust(loaded.lyrics, to: 700, with: coordinator)
+            adjust(loaded.lyrics, to: 500, with: coordinator)
+            #expect(rememberedOffsets(environment).isEmpty)
+        }
+    }
+
+    @Test("each of a track's sources keeps its own offset")
+    func sourcesOfOneTrackDoNotShareAnOffset() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        let song = FakeMusicSong(lyrics: originalText)
+        try "[00:09.000]File version".write(to: environment.besideTrackURL, atomically: true, encoding: .utf8)
+        try environment.withSettings {
+            let coordinator = makeCoordinator(environment)
+            let track = environment.track(embeddedIn: song)
+            func show(_ source: LocalLyricsSource) throws -> Lyrics {
+                let loaded = try environment.choose(source, for: track)
+                performOnLyricsDisplayQueue { coordinator.display(loaded, for: track) }
+                return loaded.lyrics
+            }
+            try adjust(show(.embedded), to: 300, with: coordinator)
+            try adjust(show(.file(environment.besideTrackURL)), to: 100, with: coordinator)
+
+            #expect(try show(.embedded).offset == 300)
+            #expect(try show(.file(environment.besideTrackURL)).offset == 100)
+        }
+    }
+
+    /// Using a search result saves it over the library copy. With the same
+    /// words and times it even looks like the copy the offset was set on.
+    @Test("an offset is forgotten when other lyrics are saved over its file")
+    func overwritingTheSourceForgetsItsOffset() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        func savedCandidate() throws {
+            let candidate = try #require(Lyrics(originalText))
+            candidate.associateWithTrack(environment.track())
+            performOnLyricsDisplayQueue { candidate.persist() }
+        }
+        try environment.withSettings {
+            let coordinator = makeCoordinator(environment)
+            try savedCandidate()
+            let loaded = try display(environment, with: coordinator)
+            adjust(loaded.lyrics, to: 300, with: coordinator)
+            try savedCandidate()
+
+            #expect(try display(environment, with: coordinator).lyrics.offset == 0)
+        }
+    }
+
     @Test("going back to the source's own offset forgets the adjustment")
     func returningToTheSourceOffsetForgetsIt() throws {
         let environment = try LyricsOffsetTestEnvironment()

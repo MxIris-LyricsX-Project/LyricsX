@@ -70,15 +70,26 @@ final class LyricsOffsetTestEnvironment {
         )
     }
 
-    /// What the automatic lookup finds for `track`, read from disk or Music anew.
-    func load(_ track: MusicTrack) throws -> LoadedLocalLyrics {
-        let library = LyricsLibraryRepository(
+    private var library: LyricsLibraryRepository {
+        LyricsLibraryRepository(
             scriptingQueue: DispatchQueue(label: "LyricsOffsetTests"),
             userDefaults: userDefaults,
             musicIsPlaying: { _ in true }
         )
-        return try performOnLyricsDisplayQueue {
+    }
+
+    /// What the automatic lookup finds for `track`, read from disk or Music anew.
+    func load(_ track: MusicTrack) throws -> LoadedLocalLyrics {
+        try performOnLyricsDisplayQueue {
             try #require(library.automaticLocalLookup(for: track, title: "Song", artist: "Artist")).loaded
+        }
+    }
+
+    /// What the Local Lyrics menu offers for `track` from `source`, read anew
+    /// as it is each time the menu opens.
+    func choose(_ source: LocalLyricsSource, for track: MusicTrack) throws -> LoadedLocalLyrics {
+        try performOnLyricsDisplayQueue {
+            try #require(library.localLyricsChoices(for: track).first { $0.source == source }).loaded
         }
     }
 }

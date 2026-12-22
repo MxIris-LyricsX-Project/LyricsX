@@ -41,13 +41,15 @@
 
 ## 提议方案
 
-**偏移记在哪。** LyricsX 新增一张按曲目 ID 存的偏移表，每条带来源歌词的指纹（行时间、文字、来源原有的偏移）。
+**偏移记在哪。** LyricsX 新增一张偏移表，按「曲目 ID + 来源歌词的指纹」存，指纹由行时间、文字和来源原有的偏移算出。同一首歌的内嵌歌词、同目录文件、歌词库副本各记各的。
 
 - 每次调整都先记进表里，等来源真的存下它再删。保存之前切到别的歌词再切回来，或者 app 意外退出，偏移都还在。
 - 下次载入同一份歌词时，指纹对得上就用表里的偏移；歌词换了就用新来源自带的值。
 - 调回来源自带的偏移时，删掉这条记录。
 - 偏移成功写回原来源后，也删掉这条记录。
-- 表超过 2000 首时，删到最近调过的 1800 首。
+- 歌曲中途保存过的（译文到达、打开编辑器都会保存），来源按文件里现在的内容重新认，之后再调的偏移只记超出文件的那部分。
+- 别的歌词覆盖了来源文件，旧记录随即删除。
+- 表超过 2000 条时，删到最近调过的 1800 条。
 
 **偏移写到哪。**
 
@@ -207,23 +209,33 @@ public struct TrackLyricsOffsets: Equatable, Sendable {
     public struct Source: Equatable, Sendable {
         public let fileURL: URL?
         public let isEmbedded: Bool
-        public private(set) var offset: Int
+        public let offset: Int
+        /// How much of the offset on screen the source has in its line times.
+        public let offsetInLineTimes: Int
+        public var displayedOffset: Int { get }
         public init(lyrics: Lyrics, fileURL: URL?, isEmbedded: Bool = false)
     }
 
-    /// `table` is the preference as stored: track id -> `TimestampedEntryTable` entry.
-    public init(table: [String: String])
-    public var table: [String: String] { get }
-    public mutating func recordAdjustment(_ offset: Int, for trackIdentifier: String, source: Source, at date: Date) -> Bool
-    public func restoration(for trackIdentifier: String, source: Source, writesBackInPlace: Bool) -> (offset: Int, needsPersist: Bool)?
-    public mutating func recordWriteBack(for trackIdentifier: String, source: Source, savedFileURL: URL, offset: Int) -> (source: Source, removedOverride: Bool)?
-    public mutating func recordEmbeddedWriteBack(for trackIdentifier: String, source: Source, offset: Int) -> Bool
+    /// `table` is the preference as stored: "track id\tfingerprint" -> `TimestampedEntryTable` entry.
+    public init(table: [String: String] = [:])
+    public private(set) var table: [String: String]
+    public mutating func recordAdjustment(_ displayedOffset: Int, for trackIdentifier: String, source: Source, at date: Date) -> Bool
+    public func restoration(for trackIdentifier: String, source: Source, writesBackInPlace: Bool) -> (displayedOffset: Int, needsPersist: Bool)?
+    public mutating func recordWriteBack(for trackIdentifier: String, source: Source, savedFileURL: URL, savedLyrics: Lyrics, displayedOffset: Int) -> (source: Source, removedOverride: Bool)?
+    public mutating func recordEmbeddedWriteBack(for trackIdentifier: String, source: Source, displayedOffset: Int) -> Bool
+    public mutating func forgetAdjustment(for trackIdentifier: String, source: Source) -> Bool
 }
 
 // LyricsAppCore
 public enum LyricsSaveEvents {
+    public struct Save {
+        public let lyrics: Lyrics
+        public let fileURL: URL
+        /// The text now in the file, whose line times can hold the offset.
+        public let contents: String
+    }
     /// Sent on `DispatchQueue.lyricsDisplay`, before `persist()` returns.
-    public static let didSave: PassthroughSubject<(lyrics: Lyrics, fileURL: URL), Never>
+    public static let didSave: PassthroughSubject<Save, Never>
 }
 
 /// Shared by the menu's cached choices and the display.
@@ -236,7 +248,7 @@ public final class LoadedLocalLyrics {
 public final class TrackLyricsOffsetCoordinator {
     public func display(_ loaded: LoadedLocalLyrics, for track: MusicTrack)
     public func recordAdjustment(_ offset: Int, on lyrics: Lyrics)
-    public func noteTranslatedCopy(_ translatedLyrics: Lyrics, of lyrics: Lyrics)
+    public func noteTranslatedCopy(_ translatedLyrics: Lyrics, of lyrics: Lyrics?)
     public func finishTrack(displaying lyrics: Lyrics?)
 }
 
@@ -247,9 +259,16 @@ extension MusicLyricsWriter {
     public func writeBackOffset(_ offset: Int, into originalText: String, of pinnedTrack: PinnedMusicTrack, completion: @escaping () -> Void)
     public func removeRejectedLyrics(of track: MusicTrack)
 }
+
+extension MusicLyricsWriter {
+    /// One song's lyrics field; tests stand a fake in for Music here.
+    public struct LyricsField {
+        public init(hasLocalFile: @escaping () -> Bool, read: @escaping () -> String?, replace: @escaping (String) -> Void)
+    }
+}
 ```
 
-- 偏移表的一条是 `"<时间戳>\t<指纹>:<来源偏移>\t<调整后的偏移>"`。指纹用已有的 `StableFingerprint`，不再另引 CryptoKit。
+- 偏移表的一条是 `"<曲目 ID>\t<指纹>:<来源偏移>"` 对应 `"<时间戳>\t<偏移>"`，偏移以来源现在的内容为准。指纹用已有的 `StableFingerprint`，不再另引 CryptoKit。
 - 「两个时间是否合并」按毫秒比较，与写出的 `mm:ss.SSS` 精度一致。原本就共用一个时间的行不算。
 - `withOffsetInLineTimes` 返回 `nil` 时，`persist()` 和普通 LRC 导出都写原来的 `description` / `legacyDescription`。
 - `lyricsOffset` 的 setter 改在 `performOnLyricsDisplayQueue` 里执行，与其他改歌词的地方一致。`LyricsX` 和包源码里没有 `DispatchQueue.main.sync`，不会互相等待。
@@ -283,7 +302,7 @@ PR 里能直接用的文件，提交时保留 Gary Yeap 的作者署名；改写
    - 行为：
      - 同一首歌、同一份歌词，存下的偏移能恢复；歌词换了就不用
      - 调回来源自带的偏移，记录删除
-     - 超过 2000 首时删到 1800 首，先删最旧的
+     - 超过 2000 条时删到 1800 条，先删最旧的
      - 偏移移进每行时间，译文和逐字时间跟着走
      - 两个不同的时间会一起落到 0 秒时，不给出平移后的歌词
      - 内嵌原文只改行首时间标签；原文变过、读不到、会合并时间都不写
@@ -318,6 +337,9 @@ PR 里能直接用的文件，提交时保留 Gary Yeap 的作者署名；改写
      - 从「本地歌词」菜单重选同一份，偏移不丢
      - 换到搜索得到的候选歌词后，不再往原来源记
      - 保存到原文件后，表里的记录删除
+     - 歌曲中途保存之后再调偏移，重新载入时一毫秒都不少
+     - 同一首歌的几份来源各记各的偏移
+     - 别的歌词存进同一个文件后，旧偏移不再出现
    - 验收：`swift test --filter LyricsAppCoreTests` 退出码 0；app 以 Debug 配置编译通过
    - 证据：`TrackLyricsOffsetCoordinatorTests` 全部通过，退出码 0；workspace 的 `LyricsX` scheme 以 Debug 配置编译，退出码 0
    - **已完成**
@@ -370,3 +392,5 @@ C2. **检查点：真实的「音乐」里跑一遍** —— 依赖：步骤 5
 | 2026-12-22 | Accepted | 用户批准，开始实现；在当前会话里按步做，不交给 subagent |
 | 2026-12-22 | 每次调整都先记进表 | PR 对能原地写回的来源不记，保存前切走再切回来就丢了；统一先记、存下后删，规则也更简单 |
 | 2026-12-22 | 「音乐」退出后不写 | PR 没处理：退出会触发切歌，脚本命令会把「音乐」重新打开 |
+| 2026-12-22 | 偏移按来源各存一条 | 审查后改：原先一首歌只存一条，调第二份歌词会冲掉第一份 |
+| 2026-12-22 | 保存后按文件内容重新认来源 | 审查后改：原先沿用旧指纹，中途保存后再调的偏移重新载入就丢 |

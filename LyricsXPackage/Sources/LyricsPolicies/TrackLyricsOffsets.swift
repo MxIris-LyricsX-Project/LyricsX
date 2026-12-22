@@ -1,14 +1,16 @@
 import Foundation
 import LyricsKit
 
-/// Per-track overrides for lyric offsets that are not in the source yet: a source
-/// LyricsX does not update in place, or an adjustment still waiting for the write
-/// that puts it there.
+/// Offsets the user set on a track's lyrics that the lyrics' source does not
+/// hold yet: a source LyricsX does not update in place, or an adjustment still
+/// waiting for the write that puts it there.
 ///
-/// Kept in the preferences beside the other per-track tables and encoded the
-/// same way (`TimestampedEntryTable`): `"<unix timestamp>\t<fingerprint>\t<offset>"`.
+/// Every source of a track has an entry of its own, so choosing other lyrics
+/// for a while loses nothing. Kept in the preferences beside the other
+/// per-track tables and encoded the same way (`TimestampedEntryTable`):
+/// `"<track id>\t<fingerprint>"` to `"<unix timestamp>\t<offset>"`.
 public struct TrackLyricsOffsets: Equatable, Sendable {
-    /// Trimming kicks in above this many tracks…
+    /// Trimming kicks in above this many entries…
     public static let entryLimit = 2000
 
     /// …and takes the table down to this many. Both are well above the other
@@ -16,105 +18,132 @@ public struct TrackLyricsOffsets: Equatable, Sendable {
     /// again, and one entry is under 60 bytes.
     public static let trimmedEntryCount = 1800
 
-    private static let fieldSeparator: Character = "\t"
-
-    /// The source as read, independent of adjustments to the displayed lyrics.
+    /// Lyrics as their source holds them, whatever is done to the ones on screen.
     public struct Source: Equatable, Sendable {
         public let fileURL: URL?
         /// The lyrics came from the player's own lyrics field, not from a file.
         public let isEmbedded: Bool
-        public private(set) var offset: Int
+        /// The source's own `[offset:]`.
+        public let offset: Int
+        /// How much of the offset on screen the source has in its line times.
+        ///
+        /// The lyrics on screen keep the times they were read with. Once a save
+        /// has moved their offset into the times of the file, the two differ by
+        /// this much. Zero for a source as read.
+        public let offsetInLineTimes: Int
         private let contentDigest: String
 
         public init(lyrics: Lyrics, fileURL: URL?, isEmbedded: Bool = false) {
+            self.init(lyrics: lyrics, fileURL: fileURL, isEmbedded: isEmbedded, offsetInLineTimes: 0)
+        }
+
+        fileprivate init(lyrics: Lyrics, fileURL: URL?, isEmbedded: Bool, offsetInLineTimes: Int) {
             self.fileURL = fileURL
             self.isEmbedded = isEmbedded
             self.offset = lyrics.offset
+            self.offsetInLineTimes = offsetInLineTimes
             self.contentDigest = StableFingerprint.hexadecimal(of: lyrics.timedContentFingerprint)
+        }
+
+        /// The offset at which the lyrics on screen show as the source says.
+        public var displayedOffset: Int {
+            offset + offsetInLineTimes
         }
 
         var fingerprint: String {
             "\(contentDigest):\(offset)"
         }
-
-        fileprivate func writtenBack(offset: Int) -> Self {
-            var source = self
-            source.offset = offset
-            return source
-        }
     }
 
-    /// Track id -> entry, as the preferences store it.
+    /// The entries as the preferences store them.
     public private(set) var table: [String: String]
 
     public init(table: [String: String] = [:]) {
         self.table = table
     }
 
-    /// Records what the user set. It waits here until the source holds it, even
-    /// when the next save writes that source: before then the user can put
-    /// other lyrics on screen and come back, or the app can quit unexpectedly.
-    /// Returns whether the table changed.
+    /// Records the offset the user set on the lyrics on screen. It waits here
+    /// until the source holds it, even when the next save writes that source:
+    /// before then the user can put other lyrics on screen and come back, or
+    /// the app can quit unexpectedly. Returns whether the table changed.
     public mutating func recordAdjustment(
-        _ offset: Int,
-        for trackID: String,
+        _ displayedOffset: Int,
+        for trackIdentifier: String,
         source: Source,
         at date: Date
     ) -> Bool {
-        // Back at the source's own offset, an override has nothing to add.
-        if offset == source.offset {
-            return removeOffset(for: trackID, fingerprint: source.fingerprint)
+        // Back at what the source says, there is nothing to remember.
+        if displayedOffset == source.displayedOffset {
+            return forgetAdjustment(for: trackIdentifier, source: source)
         }
-        setOffset(offset, for: trackID, fingerprint: source.fingerprint, at: date)
+        setOffset(
+            displayedOffset - source.offsetInLineTimes,
+            for: trackIdentifier,
+            fingerprint: source.fingerprint,
+            at: date
+        )
         return true
     }
 
+    /// The offset to show the source's lyrics with, when one is remembered.
     public func restoration(
-        for trackID: String,
+        for trackIdentifier: String,
         source: Source,
         writesBackInPlace: Bool
-    ) -> (offset: Int, needsPersist: Bool)? {
-        guard let offset = offset(for: trackID, fingerprint: source.fingerprint) else { return nil }
-        return (offset, writesBackInPlace && offset != source.offset)
+    ) -> (displayedOffset: Int, needsPersist: Bool)? {
+        guard let offset = offset(for: trackIdentifier, fingerprint: source.fingerprint) else { return nil }
+        return (offset + source.offsetInLineTimes, writesBackInPlace && offset != source.offset)
     }
 
-    /// Called with the destination of a successful save.
+    /// Called after a save that succeeded. `savedLyrics` are the lyrics as the
+    /// file now holds them, `displayedOffset` the offset they were saved with.
+    /// Returns the source as it is from here on; `nil` when the save went to
+    /// some other file and the adjustment still waits.
     public mutating func recordWriteBack(
-        for trackID: String,
+        for trackIdentifier: String,
         source: Source,
         savedFileURL: URL,
-        offset: Int
+        savedLyrics: Lyrics,
+        displayedOffset: Int
     ) -> (source: Source, removedOverride: Bool)? {
         guard source.fileURL == savedFileURL else { return nil }
-        let removed = removeOffset(for: trackID, fingerprint: source.fingerprint)
-        return (source.writtenBack(offset: offset), removed)
+        let removed = forgetAdjustment(for: trackIdentifier, source: source)
+        let savedSource = Source(
+            lyrics: savedLyrics,
+            fileURL: source.fileURL,
+            isEmbedded: source.isEmbedded,
+            offsetInLineTimes: displayedOffset - savedLyrics.offset
+        )
+        return (savedSource, removed)
     }
 
     /// Returns true only when the confirmed write removes the pending adjustment.
     public mutating func recordEmbeddedWriteBack(
-        for trackID: String,
+        for trackIdentifier: String,
         source: Source,
-        offset: Int
+        displayedOffset: Int
     ) -> Bool {
         guard source.isEmbedded,
-              self.offset(for: trackID, fingerprint: source.fingerprint) == offset else {
+              restoration(for: trackIdentifier, source: source, writesBackInPlace: false)?.displayedOffset == displayedOffset else {
             return false
         }
-        return removeOffset(for: trackID, fingerprint: source.fingerprint)
+        return forgetAdjustment(for: trackIdentifier, source: source)
+    }
+
+    /// Returns whether there was one.
+    public mutating func forgetAdjustment(for trackIdentifier: String, source: Source) -> Bool {
+        table.removeValue(forKey: Self.key(for: trackIdentifier, fingerprint: source.fingerprint)) != nil
     }
 
     /// A nil offset leaves the source's tag in effect. Zero can override a nonzero tag.
-    func offset(for trackID: String, fingerprint: String) -> Int? {
-        guard let entry = table[trackID] else { return nil }
-        let fields = TimestampedEntryTable.value(of: entry).split(separator: Self.fieldSeparator, omittingEmptySubsequences: false)
-        guard fields.count == 2, fields[0] == fingerprint else { return nil }
-        return Int(fields[1])
+    func offset(for trackIdentifier: String, fingerprint: String) -> Int? {
+        table[Self.key(for: trackIdentifier, fingerprint: fingerprint)].flatMap { Int(TimestampedEntryTable.value(of: $0)) }
     }
 
-    mutating func setOffset(_ offset: Int, for trackID: String, fingerprint: String, at date: Date) {
+    mutating func setOffset(_ offset: Int, for trackIdentifier: String, fingerprint: String, at date: Date) {
         table = TimestampedEntryTable.recording(
-            "\(fingerprint)\(Self.fieldSeparator)\(offset)",
-            forTrackId: trackID,
+            "\(offset)",
+            forTrackId: Self.key(for: trackIdentifier, fingerprint: fingerprint),
             in: table,
             at: date,
             entryLimit: Self.entryLimit,
@@ -122,9 +151,7 @@ public struct TrackLyricsOffsets: Equatable, Sendable {
         )
     }
 
-    private mutating func removeOffset(for trackID: String, fingerprint: String) -> Bool {
-        guard offset(for: trackID, fingerprint: fingerprint) != nil else { return false }
-        table.removeValue(forKey: trackID)
-        return true
+    private static func key(for trackIdentifier: String, fingerprint: String) -> String {
+        "\(trackIdentifier)\t\(fingerprint)"
     }
 }

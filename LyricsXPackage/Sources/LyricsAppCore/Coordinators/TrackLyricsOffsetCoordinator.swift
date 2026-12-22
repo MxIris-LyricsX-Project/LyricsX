@@ -41,8 +41,8 @@ public final class TrackLyricsOffsetCoordinator {
         self.musicWriter = musicWriter
         self.userDefaults = userDefaults
         self.activePlayerName = activePlayerName
-        self.saveObservation = LyricsSaveEvents.didSave.sink { [weak self] savedLyrics, fileURL in
-            self?.noteSave(of: savedLyrics, to: fileURL)
+        self.saveObservation = LyricsSaveEvents.didSave.sink { [weak self] save in
+            self?.note(save)
         }
     }
 
@@ -67,7 +67,7 @@ public final class TrackLyricsOffsetCoordinator {
         ) else {
             return
         }
-        loaded.lyrics.offset = restoration.offset
+        loaded.lyrics.offset = restoration.displayedOffset
         if restoration.needsPersist {
             loaded.lyrics.metadata.needsPersist = true
         }
@@ -110,28 +110,38 @@ public final class TrackLyricsOffsetCoordinator {
         let trackIdentifier = displayedSource.trackIdentifier
         let source = displayedSource.loaded.source
         let offset = lyrics.offset
-        guard offset != source.offset else { return }
+        guard offset != source.displayedOffset else { return }
         musicWriter.writeBackOffset(offset, into: originalText, of: pinnedTrack) { [weak self] in
             DispatchQueue.lyricsDisplay.async {
                 guard let self else { return }
                 var offsets = self.storedOffsets
-                if offsets.recordEmbeddedWriteBack(for: trackIdentifier, source: source, offset: offset) {
+                if offsets.recordEmbeddedWriteBack(for: trackIdentifier, source: source, displayedOffset: offset) {
                     self.storedOffsets = offsets
                 }
             }
         }
     }
 
-    private func noteSave(of lyrics: Lyrics, to fileURL: URL) {
-        guard let displayedSource, displayedSource.lyrics === lyrics else { return }
+    private func note(_ save: LyricsSaveEvents.Save) {
+        guard let displayedSource, displayedSource.loaded.source.fileURL == save.fileURL else { return }
         let loaded = displayedSource.loaded
         var offsets = storedOffsets
-        guard let writeBack = offsets.recordWriteBack(
-            for: displayedSource.trackIdentifier,
-            source: loaded.source,
-            savedFileURL: fileURL,
-            offset: lyrics.offset
-        ) else {
+        guard displayedSource.lyrics === save.lyrics else {
+            // Other lyrics were saved over the file. Even with the same words
+            // and times, the offset was not set on them.
+            if offsets.forgetAdjustment(for: displayedSource.trackIdentifier, source: loaded.source) {
+                storedOffsets = offsets
+            }
+            return
+        }
+        guard let savedLyrics = Lyrics(save.contents),
+              let writeBack = offsets.recordWriteBack(
+                  for: displayedSource.trackIdentifier,
+                  source: loaded.source,
+                  savedFileURL: save.fileURL,
+                  savedLyrics: savedLyrics,
+                  displayedOffset: save.lyrics.offset
+              ) else {
             return
         }
         if writeBack.removedOverride {
@@ -139,7 +149,7 @@ public final class TrackLyricsOffsetCoordinator {
         }
         // The menu may still hold the lyrics a translated copy replaced.
         loaded.source = writeBack.source
-        loaded.lyrics.offset = writeBack.source.offset
+        loaded.lyrics.offset = writeBack.source.displayedOffset
     }
 
     private var storedOffsets: TrackLyricsOffsets {

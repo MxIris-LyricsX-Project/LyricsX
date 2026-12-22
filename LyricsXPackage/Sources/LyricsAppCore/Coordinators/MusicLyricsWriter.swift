@@ -173,10 +173,14 @@ public final class MusicLyricsWriter {
         }
         var pinnedTrack = track
         pinnedTrack.originalTrack = resolvedTrack
-        return LyricsField(
-            hasLocalFile: { pinnedTrack.localFileURL != nil },
-            read: { pinnedTrack.lyrics },
-            replace: { pinnedTrack.setLyrics($0) }
+        return lyricsField(of: pinnedTrack)
+    }
+
+    private static func lyricsField(of track: MusicTrack) -> LyricsField {
+        LyricsField(
+            hasLocalFile: { track.localFileURL != nil },
+            read: { track.lyrics },
+            replace: { track.setLyrics($0) }
         )
     }
 
@@ -216,12 +220,19 @@ public final class MusicLyricsWriter {
             return
         }
         scriptingQueue.async { [self] in
-            guard musicIsPlaying(track),
-                  hasRecordedWrite(track.lyrics, forTrackIdentifier: track.id) else {
+            guard musicIsPlaying(track) else {
                 return
             }
-            track.setLyrics("")
+            takeBackLyrics(from: Self.lyricsField(of: track), forTrackIdentifier: track.id)
         }
+    }
+
+    /// Empties `lyricsField` if a recorded write put there what it holds.
+    package func takeBackLyrics(from lyricsField: LyricsField, forTrackIdentifier trackIdentifier: String) {
+        guard hasRecordedWrite(lyricsField.read(), forTrackIdentifier: trackIdentifier) else {
+            return
+        }
+        lyricsField.replace("")
     }
 
     public func formattedContent(for lyrics: Lyrics) -> String {

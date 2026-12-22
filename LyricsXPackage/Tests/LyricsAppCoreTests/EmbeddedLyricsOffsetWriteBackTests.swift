@@ -148,6 +148,29 @@ struct EmbeddedLyricsOffsetWriteBackTests {
         ) == lyricsXWroteIt)
     }
 
+    /// Rejecting lyrics used to compare Music's field with the lyrics on screen
+    /// too, and those can be the user's own, read from that very field.
+    @Test("rejecting lyrics empties the field only of what LyricsX wrote", arguments: [true, false])
+    func onlyRecordedWritesAreTakenBack(lyricsXWroteIt: Bool) throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        let song = FakeMusicSong(lyrics: originalText)
+        if lyricsXWroteIt {
+            environment.userDefaults[.lyricsWrittenToMusic] = MusicLyricsWriteRecord.recording(
+                originalText, forTrackId: "TRACK", in: [:], at: Date()
+            )
+        }
+        let writer = MusicLyricsWriter(userDefaults: environment.userDefaults)
+        writer.takeBackLyrics(
+            from: MusicLyricsWriter.LyricsField(
+                hasLocalFile: { true },
+                read: { song.lyrics },
+                replace: { song.lyrics = $0 }
+            ),
+            forTrackIdentifier: "TRACK"
+        )
+        #expect(song.lyrics == (lyricsXWroteIt ? "" : originalText))
+    }
+
     @Test("plain LRC written into Music carries the offset in its times, or a tag when lines would meet")
     func plainLRCExportShiftsTimes() throws {
         func plainLRC(_ text: String) throws -> String {

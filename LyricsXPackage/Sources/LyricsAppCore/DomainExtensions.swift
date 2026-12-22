@@ -182,7 +182,7 @@ public extension Lyrics {
             try Data(contents.utf8).write(to: fileURL, options: .atomic)
             metadata.localURL = fileURL
             metadata.needsPersist = false
-            LyricsSaveEvents.didSave.send((self, fileURL))
+            LyricsSaveEvents.didSave.send(.init(lyrics: self, fileURL: fileURL, contents: contents))
             return true
         } catch {
             log(error.localizedDescription)
