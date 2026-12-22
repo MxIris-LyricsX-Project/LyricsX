@@ -108,7 +108,7 @@
 | `LyricsAppCore/Coordinators/LyricsPlaybackCoordinator.swift` | 修改 | 上屏、改偏移、切歌、换成译文时接入 | 组合根 | 4、5 |
 | `LyricsAppCore/Coordinators/MusicLyricsWriter.swift` | 修改 | 固定歌曲引用、写回内嵌歌词；导出改用平移后的时间；否掉歌词只认记录 | 写「音乐」的代码都在这里 | 5 |
 | `LyricsFoundationTests`、`LyricsAppCoreTests`、`LyricsSettingsTests` | 新增 / 修改 | PR 的测试加本次新增的用例 | 见落地步骤 | 1–5 |
-| `CLAUDE.md`、`AGENTS.md`、`Documentations/Internal/` 四篇 | 修改 | 同步行为与模块说明 | 与代码同批 | 6 |
+| `CLAUDE.md`、`AGENTS.md`、`Documentations/Internal/` 五篇 | 修改 | 同步行为与模块说明 | 与代码同批 | 6 |
 
 ## 架构图
 
