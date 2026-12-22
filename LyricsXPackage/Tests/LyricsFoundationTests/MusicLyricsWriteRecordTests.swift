@@ -107,21 +107,21 @@ func onlyMatchingWritesEstablishOwnership() {
     let table = MusicLyricsWriteRecord.recording(writtenLyrics, forTrackId: trackId, in: [:], at: writeDate)
     let lastWrite = (trackId, writtenLyrics)
 
-    #expect(!MusicLyricsWriteRecord.hasRecordedWrite(writtenLyrics, forTrackId: trackId, in: [:], lastWrite: nil))
+    #expect(!MusicLyricsWriteRecord.hasRecordedWrite(writtenLyrics, forTrackIdentifier: trackId, in: [:], lastWrite: nil))
     #expect(!MusicLyricsWriteRecord.hasRecordedWrite(
         writtenLyrics,
-        forTrackId: otherTrackId,
+        forTrackIdentifier: otherTrackId,
         in: table,
         lastWrite: lastWrite
     ))
     #expect(!MusicLyricsWriteRecord.hasRecordedWrite(
         writtenLyrics + "!",
-        forTrackId: trackId,
+        forTrackIdentifier: trackId,
         in: table,
         lastWrite: lastWrite
     ))
-    #expect(MusicLyricsWriteRecord.hasRecordedWrite(writtenLyrics, forTrackId: trackId, in: table, lastWrite: nil))
-    #expect(MusicLyricsWriteRecord.hasRecordedWrite(writtenLyrics, forTrackId: trackId, in: [:], lastWrite: lastWrite))
+    #expect(MusicLyricsWriteRecord.hasRecordedWrite(writtenLyrics, forTrackIdentifier: trackId, in: table, lastWrite: nil))
+    #expect(MusicLyricsWriteRecord.hasRecordedWrite(writtenLyrics, forTrackIdentifier: trackId, in: [:], lastWrite: lastWrite))
 }
 
 // MARK: - Size

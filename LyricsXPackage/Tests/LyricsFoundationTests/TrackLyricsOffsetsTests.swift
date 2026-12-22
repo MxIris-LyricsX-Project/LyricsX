@@ -76,7 +76,7 @@ struct TrackLyricsOffsetsTests {
     func fingerprintUsesLineTextTimestampsAndOriginalOffset() throws {
         let lyrics = try #require(Lyrics("[00:10.000]Example"))
         let source = makeSource(lyrics)
-        #expect(source.fingerprint == "e39a3b2ba12096bc:0")
+        #expect(source.fingerprint == "e39a3b2ba12096bc:0:cbf29ce484222325")
 
         lyrics.offset = 300
         #expect(source.offset == 0)
@@ -141,60 +141,45 @@ struct TrackLyricsOffsetsTests {
         #expect(offsets.restoration(for: "override", source: replacement, writesBackInPlace: true) == nil)
     }
 
+    /// The library copy of embedded lyrics has their very words and times. A
+    /// file goes by its name and folder, so moving the music keeps its offsets.
     @Test
-    func savingToTheOriginalFileRetiresOnlyItsOverride() throws {
-        let source = try makeSource(#require(Lyrics("[00:10.000]Example")), fileURL: originalFile)
+    func theSameLyricsElsewhereAreAnotherSource() throws {
+        let lyrics = try #require(Lyrics("[00:10.000]Example"))
+        func fingerprint(_ path: String) -> String {
+            makeSource(lyrics, fileURL: URL(fileURLWithPath: path)).fingerprint
+        }
+        let besideTrack = fingerprint("/Music/Album/Song - Artist.lrcx")
+
+        #expect(fingerprint("/Music/LyricsX/Song - Artist.lrcx") != besideTrack)
+        #expect(fingerprint("/Music/Album/Song - Artist.lrc") != besideTrack)
+        #expect(makeSource(lyrics, isEmbedded: true).fingerprint != besideTrack)
+        #expect(fingerprint("/Volumes/Media/Album/Song - Artist.lrcx") == besideTrack)
+    }
+
+    /// Saved with its tag, the file says what the lyrics on screen show.
+    @Test
+    func aFileSavedWithItsTagIsReadAsSaved() throws {
         let savedLyrics = try #require(Lyrics("[offset:300]\n[00:10.000]Example"))
-        var offsets = TrackLyricsOffsets()
-        offsets.setOffset(300, for: "track", fingerprint: source.fingerprint, at: adjustmentDate)
-
-        let savedCopy = offsets.recordWriteBack(
-            for: "track", source: source, savedFileURL: libraryCopy, savedLyrics: savedLyrics, displayedOffset: 300
-        )
-        #expect(savedCopy == nil)
-        #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: true)?.displayedOffset == 300)
-
-        let result = offsets.recordWriteBack(
-            for: "track", source: source, savedFileURL: originalFile, savedLyrics: savedLyrics, displayedOffset: 300
-        )
-        let saved = try #require(result)
-        #expect(saved.removedOverride)
-        #expect(saved.source == makeSource(savedLyrics, fileURL: originalFile), "the source is the file as it now reads")
-        #expect(offsets.table.isEmpty)
+        let saved = TrackLyricsOffsets.Source(savedLyrics: savedLyrics, fileURL: originalFile, displayedOffset: 300)
+        #expect(saved == makeSource(savedLyrics, fileURL: originalFile))
+        #expect(saved.displayedOffset == 300)
     }
 
     /// The file's times took in 300 ms, the lyrics on screen still carry them
     /// apart: 500 on screen is 200 more than the file says.
     @Test
     func anAdjustmentAfterASaveCountsFromWhatTheFileHolds() throws {
-        let source = try makeSource(#require(Lyrics("[00:10.000]Example")), fileURL: originalFile)
         let savedLyrics = try #require(Lyrics("[00:09.700]Example"))
-        var offsets = TrackLyricsOffsets()
-        let result = offsets.recordWriteBack(
-            for: "track", source: source, savedFileURL: originalFile, savedLyrics: savedLyrics, displayedOffset: 300
-        )
-        let savedSource = try #require(result).source
-        #expect(savedSource.displayedOffset == 300)
+        let saved = TrackLyricsOffsets.Source(savedLyrics: savedLyrics, fileURL: originalFile, displayedOffset: 300)
+        #expect(saved.displayedOffset == 300)
 
-        let recorded = offsets.recordAdjustment(500, for: "track", source: savedSource, at: adjustmentDate)
+        var offsets = TrackLyricsOffsets()
+        let recorded = offsets.recordAdjustment(500, for: "track", source: saved, at: adjustmentDate)
         #expect(recorded)
-        #expect(offsets.restoration(for: "track", source: savedSource, writesBackInPlace: true)?.displayedOffset == 500)
+        #expect(offsets.restoration(for: "track", source: saved, writesBackInPlace: true)?.displayedOffset == 500)
         let freshlyRead = makeSource(savedLyrics, fileURL: originalFile)
         #expect(offsets.restoration(for: "track", source: freshlyRead, writesBackInPlace: true)?.displayedOffset == 200)
-    }
-
-    @Test
-    func savingAnEmbeddedLyricsCopyKeepsTheOverride() throws {
-        let lyrics = try #require(Lyrics("[00:10.000]Example"))
-        let source = makeSource(lyrics, isEmbedded: true)
-        var offsets = TrackLyricsOffsets()
-        offsets.setOffset(300, for: "track", fingerprint: source.fingerprint, at: adjustmentDate)
-
-        let savedCopy = offsets.recordWriteBack(
-            for: "track", source: source, savedFileURL: libraryCopy, savedLyrics: lyrics, displayedOffset: 300
-        )
-        #expect(savedCopy == nil)
-        #expect(offsets.restoration(for: "track", source: source, writesBackInPlace: false)?.displayedOffset == 300)
     }
 
     @Test
@@ -269,7 +254,6 @@ struct TrackLyricsOffsetsTests {
 
     private let adjustmentDate = Date(timeIntervalSince1970: 1_700_000_000)
     private let originalFile = URL(fileURLWithPath: "/Music/Example.lrc")
-    private let libraryCopy = URL(fileURLWithPath: "/LyricsX/Example.lrcx")
 
     private func makeSource(_ lyrics: Lyrics, fileURL: URL? = nil, isEmbedded: Bool = false) -> TrackLyricsOffsets.Source {
         TrackLyricsOffsets.Source(lyrics: lyrics, fileURL: fileURL, isEmbedded: isEmbedded)

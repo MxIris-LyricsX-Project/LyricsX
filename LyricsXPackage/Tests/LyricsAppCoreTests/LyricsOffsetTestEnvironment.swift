@@ -19,8 +19,12 @@ final class LyricsOffsetTestEnvironment {
     init() throws {
         self.rootURL = FileManager.default.temporaryDirectory
             .appending(path: "LyricsOffsetTests-\(UUID().uuidString)", directoryHint: .isDirectory)
-        self.songFolderURL = rootURL.appending(path: "Songs", directoryHint: .isDirectory)
-        self.libraryFolderURL = rootURL.appending(path: "Library", directoryHint: .isDirectory)
+        // Saves are announced to every coordinator in the process, and a file is
+        // known by its name and folder: tests running side by side need folders
+        // of their own names, or one's save clears another's offsets.
+        let environmentIdentifier = UUID().uuidString
+        self.songFolderURL = rootURL.appending(path: "Songs-\(environmentIdentifier)", directoryHint: .isDirectory)
+        self.libraryFolderURL = rootURL.appending(path: "Library-\(environmentIdentifier)", directoryHint: .isDirectory)
         for folderURL in [songFolderURL, libraryFolderURL] {
             try FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: true)
         }

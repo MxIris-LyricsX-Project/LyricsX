@@ -105,6 +105,16 @@ public final class LyricsSearchCoordinator {
         self.onWriteLyricsAutomatically = onWriteLyricsAutomatically
     }
 
+    /// The candidates left to switch to once `lyrics` are on screen: none with
+    /// the same timed words, and no earlier reading of the same file. Switching
+    /// to that one would change nothing on screen and save it over the file,
+    /// undoing an offset set since.
+    public static func candidates(_ candidates: [Lyrics], otherThan lyrics: Lyrics) -> [Lyrics] {
+        candidates.filter {
+            $0.timedContentFingerprint != lyrics.timedContentFingerprint && !$0.showsTheSame(as: lyrics)
+        }
+    }
+
     /// Builds a search request for `track`, honoring the bracket-stripping preference.
     public func makeSearchRequest(for track: MusicTrack) -> LyricsSearchRequest {
         let title = track.title ?? ""

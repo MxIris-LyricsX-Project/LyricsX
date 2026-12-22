@@ -206,7 +206,7 @@ public final class MusicLyricsWriter {
     private func hasRecordedWrite(_ lyricsInMusic: String?, forTrackIdentifier trackIdentifier: String) -> Bool {
         MusicLyricsWriteRecord.hasRecordedWrite(
             lyricsInMusic,
-            forTrackId: trackIdentifier,
+            forTrackIdentifier: trackIdentifier,
             in: userDefaults[.lyricsWrittenToMusic],
             lastWrite: lastLyricsWrittenToMusic
         )

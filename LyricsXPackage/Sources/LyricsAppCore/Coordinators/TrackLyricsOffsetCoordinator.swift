@@ -10,7 +10,7 @@ import MusicPlayer
 /// Puts a remembered offset back when the track's local lyrics go on screen,
 /// remembers a new one until the lyrics' source holds it, and has it written
 /// into Music when the track ends. Lyrics from a search have no local source
-/// and are left to `Lyrics.persist()`, which saves them with their offset.
+/// until they are saved; their offset is then theirs in the library.
 ///
 /// Everything here runs on `DispatchQueue.lyricsDisplay`.
 public final class TrackLyricsOffsetCoordinator {
@@ -31,6 +31,12 @@ public final class TrackLyricsOffsetCoordinator {
     private let activePlayerName: () -> MusicPlayerName?
 
     private var displayedSource: DisplayedSource?
+    /// Lyrics as their last save left them in a file, by the lyrics saved. The
+    /// search panel saves for other tracks too, so one is not enough.
+    private let savedLyrics = NSMapTable<Lyrics, LoadedLocalLyrics>(
+        keyOptions: [.weakMemory, .objectPointerPersonality],
+        valueOptions: .strongMemory
+    )
     private var saveObservation: AnyCancellable?
 
     public init(
@@ -73,8 +79,12 @@ public final class TrackLyricsOffsetCoordinator {
         }
     }
 
-    /// Remembers the offset the user just set on `lyrics`.
-    public func recordAdjustment(_ offset: Int, on lyrics: Lyrics) {
+    /// Remembers the offset the user just set on `lyrics`, which are on screen
+    /// for the track `trackIdentifier`.
+    public func recordAdjustment(_ offset: Int, on lyrics: Lyrics, trackIdentifier: String?) {
+        if displayedSource?.lyrics !== lyrics, let trackIdentifier {
+            followSavedLyrics(lyrics, trackIdentifier: trackIdentifier)
+        }
         guard let displayedSource, displayedSource.lyrics === lyrics else { return }
         var offsets = storedOffsets
         if offsets.recordAdjustment(
@@ -85,6 +95,18 @@ public final class TrackLyricsOffsetCoordinator {
         ) {
             storedOffsets = offsets
         }
+    }
+
+    /// Lyrics picked from a search are saved at once. From then on the file is
+    /// their source, as if they had been read from it.
+    private func followSavedLyrics(_ lyrics: Lyrics, trackIdentifier: String) {
+        guard let loaded = savedLyrics.object(forKey: lyrics) else { return }
+        displayedSource = DisplayedSource(
+            lyrics: lyrics,
+            trackIdentifier: trackIdentifier,
+            loaded: loaded,
+            pinnedTrack: nil
+        )
     }
 
     /// `translatedLyrics` is about to replace `lyrics` on screen. It is still
@@ -98,7 +120,10 @@ public final class TrackLyricsOffsetCoordinator {
     /// embedded in it goes into Music now if the user allows that, and stays
     /// remembered until Music is seen to hold it.
     public func finishTrack(displaying lyrics: Lyrics?) {
-        defer { displayedSource = nil }
+        defer {
+            displayedSource = nil
+            savedLyrics.removeAllObjects()
+        }
         guard let displayedSource,
               let lyrics,
               displayedSource.lyrics === lyrics,
@@ -123,33 +148,33 @@ public final class TrackLyricsOffsetCoordinator {
     }
 
     private func note(_ save: LyricsSaveEvents.Save) {
-        guard let displayedSource, displayedSource.loaded.source.fileURL == save.fileURL else { return }
-        let loaded = displayedSource.loaded
+        guard let lyricsInFile = Lyrics(save.contents) else { return }
+        let source = TrackLyricsOffsets.Source(
+            savedLyrics: lyricsInFile,
+            fileURL: save.fileURL,
+            displayedOffset: save.lyrics.offset
+        )
+        let saved = LoadedLocalLyrics(lyrics: lyricsInFile)
+        saved.source = source
+        savedLyrics.setObject(saved, forKey: save.lyrics)
+
+        let storedOffsets = storedOffsets
         var offsets = storedOffsets
-        guard displayedSource.lyrics === save.lyrics else {
-            // Other lyrics were saved over the file. Even with the same words
-            // and times, the offset was not set on them.
-            if offsets.forgetAdjustment(for: displayedSource.trackIdentifier, source: loaded.source) {
-                storedOffsets = offsets
+        // The file now says what whoever saved it meant it to say. An offset
+        // remembered for the very same lyrics there was set on an earlier copy.
+        offsets.forgetAdjustments(in: source)
+        if let displayedSource, displayedSource.loaded.source.fileURL == save.fileURL {
+            let loaded = displayedSource.loaded
+            _ = offsets.forgetAdjustment(for: displayedSource.trackIdentifier, source: loaded.source)
+            if displayedSource.lyrics === save.lyrics {
+                loaded.source = source
+                // The menu may still hold the lyrics a translated copy replaced.
+                loaded.lyrics.offset = save.lyrics.offset
             }
-            return
         }
-        guard let savedLyrics = Lyrics(save.contents),
-              let writeBack = offsets.recordWriteBack(
-                  for: displayedSource.trackIdentifier,
-                  source: loaded.source,
-                  savedFileURL: save.fileURL,
-                  savedLyrics: savedLyrics,
-                  displayedOffset: save.lyrics.offset
-              ) else {
-            return
+        if offsets != storedOffsets {
+            self.storedOffsets = offsets
         }
-        if writeBack.removedOverride {
-            storedOffsets = offsets
-        }
-        // The menu may still hold the lyrics a translated copy replaced.
-        loaded.source = writeBack.source
-        loaded.lyrics.offset = writeBack.source.displayedOffset
     }
 
     private var storedOffsets: TrackLyricsOffsets {

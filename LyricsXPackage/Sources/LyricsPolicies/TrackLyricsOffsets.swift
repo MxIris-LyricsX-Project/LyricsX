@@ -15,7 +15,7 @@ public struct TrackLyricsOffsets: Equatable, Sendable {
 
     /// …and takes the table down to this many. Both are well above the other
     /// tables' ceilings: a trimmed entry is an adjustment the user has to make
-    /// again, and one entry is under 60 bytes.
+    /// again, and one entry is under 100 bytes.
     public static let trimmedEntryCount = 1800
 
     /// Lyrics as their source holds them, whatever is done to the ones on screen.
@@ -33,11 +33,25 @@ public struct TrackLyricsOffsets: Equatable, Sendable {
         public let offsetInLineTimes: Int
         private let contentDigest: String
 
+        /// The source of `lyrics` as they were read.
         public init(lyrics: Lyrics, fileURL: URL?, isEmbedded: Bool = false) {
             self.init(lyrics: lyrics, fileURL: fileURL, isEmbedded: isEmbedded, offsetInLineTimes: 0)
         }
 
-        fileprivate init(lyrics: Lyrics, fileURL: URL?, isEmbedded: Bool, offsetInLineTimes: Int) {
+        /// The file the lyrics on screen were just saved to.
+        /// - Parameters:
+        ///   - savedLyrics: The lyrics as the file now holds them.
+        ///   - displayedOffset: The offset of the ones on screen when saved.
+        public init(savedLyrics: Lyrics, fileURL: URL, displayedOffset: Int) {
+            self.init(
+                lyrics: savedLyrics,
+                fileURL: fileURL,
+                isEmbedded: false,
+                offsetInLineTimes: displayedOffset - savedLyrics.offset
+            )
+        }
+
+        private init(lyrics: Lyrics, fileURL: URL?, isEmbedded: Bool, offsetInLineTimes: Int) {
             self.fileURL = fileURL
             self.isEmbedded = isEmbedded
             self.offset = lyrics.offset
@@ -50,8 +64,13 @@ public struct TrackLyricsOffsets: Equatable, Sendable {
             offset + offsetInLineTimes
         }
 
+        /// What the lyrics are and where they come from: the library copy of
+        /// embedded lyrics has their very words and times, and an offset of its
+        /// own. A file goes by its name and folder, not its whole path, so
+        /// moving the music somewhere else keeps the offsets.
         var fingerprint: String {
-            "\(contentDigest):\(offset)"
+            let place = isEmbedded ? "embedded" : fileURL?.pathComponents.suffix(2).joined(separator: "/") ?? ""
+            return "\(contentDigest):\(offset):\(StableFingerprint.hexadecimal(of: place))"
         }
     }
 
@@ -95,28 +114,6 @@ public struct TrackLyricsOffsets: Equatable, Sendable {
         return (offset + source.offsetInLineTimes, writesBackInPlace && offset != source.offset)
     }
 
-    /// Called after a save that succeeded. `savedLyrics` are the lyrics as the
-    /// file now holds them, `displayedOffset` the offset they were saved with.
-    /// Returns the source as it is from here on; `nil` when the save went to
-    /// some other file and the adjustment still waits.
-    public mutating func recordWriteBack(
-        for trackIdentifier: String,
-        source: Source,
-        savedFileURL: URL,
-        savedLyrics: Lyrics,
-        displayedOffset: Int
-    ) -> (source: Source, removedOverride: Bool)? {
-        guard source.fileURL == savedFileURL else { return nil }
-        let removed = forgetAdjustment(for: trackIdentifier, source: source)
-        let savedSource = Source(
-            lyrics: savedLyrics,
-            fileURL: source.fileURL,
-            isEmbedded: source.isEmbedded,
-            offsetInLineTimes: displayedOffset - savedLyrics.offset
-        )
-        return (savedSource, removed)
-    }
-
     /// Returns true only when the confirmed write removes the pending adjustment.
     public mutating func recordEmbeddedWriteBack(
         for trackIdentifier: String,
@@ -133,6 +130,12 @@ public struct TrackLyricsOffsets: Equatable, Sendable {
     /// Returns whether there was one.
     public mutating func forgetAdjustment(for trackIdentifier: String, source: Source) -> Bool {
         table.removeValue(forKey: Self.key(for: trackIdentifier, fingerprint: source.fingerprint)) != nil
+    }
+
+    /// Forgets what any track was to show instead of what `source` says.
+    public mutating func forgetAdjustments(in source: Source) {
+        let sourceKey = Self.key(for: "", fingerprint: source.fingerprint)
+        table = table.filter { !$0.key.hasSuffix(sourceKey) }
     }
 
     /// A nil offset leaves the source's tag in effect. Zero can override a nonzero tag.

@@ -8,10 +8,13 @@ extension Lyrics {
     /// with it. A line the offset would put before the start of the track is
     /// put at zero.
     ///
-    /// `nil` when that would put two different line times at zero. LyricsKit
-    /// attaches translations and word timings by time, so the lines that met
-    /// there would swap or lose them, and nothing could tell their times apart
-    /// again; the caller writes the lyrics with their tag instead.
+    /// `nil` when the lyrics cannot be moved whole, and the caller writes them
+    /// with their tag instead:
+    /// - Two different line times would meet at zero. LyricsKit attaches
+    ///   translations and word timings by time, so the lines that met there
+    ///   would swap or lose them, and nothing could tell their times apart again.
+    /// - Words have times of their own (`AbsoluteWordTimes`), which would stay
+    ///   behind.
     ///
     /// The lyrics on screen keep their own times, which the panel and saved
     /// translations use to recognise a line, so only what is written changes.
@@ -21,26 +24,24 @@ extension Lyrics {
         guard offset != 0 else {
             return Lyrics(lines: lines, idTags: idTags, metadata: metadata)
         }
-        let shift = TimeInterval(offset) / 1000
         var shiftedLines = lines
         var originalTimeAtZero: Int?
         for index in shiftedLines.indices {
-            let originalPosition = shiftedLines[index].position
-            let shiftedPosition = max(0, originalPosition - shift)
-            // Compared as written, in whole milliseconds.
-            if Self.milliseconds(shiftedPosition) == 0 {
-                let originalTime = Self.milliseconds(originalPosition)
+            guard !AbsoluteWordTimes.appear(in: shiftedLines[index].content[...]) else {
+                return nil
+            }
+            // In whole milliseconds, as times are written. In seconds, 64.1
+            // less 4.1 falls a hair short of 60 and prints as "00:60.000".
+            let originalTime = Int((shiftedLines[index].position * 1000).rounded())
+            let shiftedTime = max(0, originalTime - offset)
+            if shiftedTime == 0 {
                 if let originalTimeAtZero, originalTimeAtZero != originalTime {
                     return nil
                 }
                 originalTimeAtZero = originalTime
             }
-            shiftedLines[index].position = shiftedPosition
+            shiftedLines[index].position = TimeInterval(shiftedTime) / 1000
         }
         return Lyrics(lines: shiftedLines, idTags: idTags, metadata: metadata)
-    }
-
-    private static func milliseconds(_ position: TimeInterval) -> Int {
-        Int((position * 1000).rounded())
     }
 }

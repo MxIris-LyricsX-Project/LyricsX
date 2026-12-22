@@ -168,4 +168,22 @@ struct LyricsSearchCoordinatorTests {
             #expect(outcomes == [.unavailable])
         }
     }
+
+    /// A file read again after an offset went into its line times has other
+    /// times than the lyrics first read from it, and shows just the same.
+    /// Switching to those would save them over the file, offset and all.
+    @Test("lyrics that show the same as the ones on screen are not a candidate")
+    func lyricsShowingTheSameAreNotACandidate() throws {
+        let onScreen = try #require(Lyrics("[00:00.000]Title\n[00:09.500]Line"))
+        let firstReading = try #require(Lyrics("[offset:500]\n[00:00.300]Title\n[00:10.000]Line"))
+        let sameTimes = try #require(Lyrics("[00:00.000]Title\n[00:09.500]Line"))
+        let otherTiming = try #require(Lyrics("[00:00.000]Title\n[00:10.000]Line"))
+        let otherWords = try #require(Lyrics("[00:00.000]Title\n[00:09.500]Another line"))
+
+        let others = LyricsSearchCoordinator.candidates(
+            [firstReading, sameTimes, otherTiming, otherWords],
+            otherThan: onScreen
+        )
+        #expect(others.map(ObjectIdentifier.init) == [otherTiming, otherWords].map(ObjectIdentifier.init))
+    }
 }

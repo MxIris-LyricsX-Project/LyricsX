@@ -76,6 +76,25 @@ func linesThatWouldMeetAtZeroAreNotShifted(text: String) throws {
     #expect(lyrics.withOffsetInLineTimes == nil)
 }
 
+/// Enhanced LRC gives every word a time of its own, counted from the start of
+/// the track. LyricsKit reads those as text, so they would stay behind.
+@Test(arguments: [
+    "[offset:500]\n[00:10.000]<00:10.000>Two <00:10.400>words",
+    "[offset:500]\n[00:10.000]Two [00:10.400]words",
+])
+func linesWithWordTimesOfTheirOwnAreNotShifted(text: String) throws {
+    let lyrics = try #require(Lyrics(text))
+    #expect(lyrics.withOffsetInLineTimes == nil)
+}
+
+/// 64.1 less 4.1 is a hair under 60 in binary, which would print as a line at
+/// "00:60.000".
+@Test
+func shiftedTimesAreWholeMilliseconds() throws {
+    let lyrics = try #require(Lyrics("[offset:4100]\n[01:04.100]Line"))
+    #expect(lyrics.withOffsetInLineTimes?.lines.map(\.timeTag) == ["01:00.000"])
+}
+
 /// Credits often share one time already; moving them together loses nothing.
 @Test
 func linesThatAlreadyShareATimeMoveTogether() throws {

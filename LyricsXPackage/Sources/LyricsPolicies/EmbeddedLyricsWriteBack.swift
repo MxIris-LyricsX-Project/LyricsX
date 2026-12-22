@@ -6,8 +6,12 @@ import Foundation
 public enum EmbeddedLyricsWriteBack {
     // Swift Regex is not Sendable because a custom matching component can
     // capture mutable state. These two literals contain no custom components.
+    // One Unicode scalar at a time, as LyricsKit reads lyrics: by characters, a
+    // tag that a combining mark follows would not be found.
     private nonisolated(unsafe) static let timeTag = #/\[([+-]?[0-9]+):([0-9]+(?:\.[0-9]+)?)\]/#
+        .matchingSemantics(.unicodeScalar)
     private nonisolated(unsafe) static let offsetTag = #/\[\h*offset\h*:\h*[+-]?[0-9]+\h*\]/#
+        .matchingSemantics(.unicodeScalar)
 
     /// Returns the text Music stored if the write could be verified. Music
     /// reads and writes the field in separate calls, so prepare the new text
@@ -36,6 +40,9 @@ public enum EmbeddedLyricsWriteBack {
     /// translation and word timing lines. The displayed offset already includes
     /// the source's `[offset:]` value, so leaving the tag in place would apply
     /// that part of the adjustment twice.
+    ///
+    /// `nil` when the lyrics cannot be moved whole: no line has a time, words
+    /// have times of their own, or two lines would meet at zero.
     static func shiftedContent(_ original: String, offset: Int) -> String? {
         var remaining = original[...]
         var result = ""
@@ -81,6 +88,9 @@ public enum EmbeddedLyricsWriteBack {
                 )
                 line = line[match.range.upperBound...]
                 foundTime = true
+            }
+            guard !AbsoluteWordTimes.appear(in: line) else {
+                return nil
             }
             result += line
             result += ending

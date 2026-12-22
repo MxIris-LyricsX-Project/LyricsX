@@ -107,7 +107,8 @@ for a track until its lyrics' source holds it (`TrackLyricsOffsets`: matched to
 the lyrics by a fingerprint, oldest forgotten first), moving that offset into
 the line times for other players, which ignore `[offset:]`
 (`Lyrics.withOffsetInLineTimes`: `nil`, and so a tag, when two lines would meet
-at zero and lose their translations; red on #228's rule, which let them meet),
+at zero and lose their translations, or when words have times of their own,
+as in enhanced LRC; red on #228's rule, which let both through),
 shifting the text Music supplied in place (`EmbeddedLyricsWriteBack`), plus the lyrics
 translation policies (the engine choice and its migration from the AI switch,
 AI request encoding and batch boundaries, when AI translation stops waiting for

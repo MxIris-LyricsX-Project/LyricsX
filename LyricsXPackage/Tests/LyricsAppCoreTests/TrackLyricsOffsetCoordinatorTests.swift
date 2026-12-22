@@ -42,7 +42,7 @@ struct TrackLyricsOffsetCoordinatorTests {
         performOnLyricsDisplayQueue {
             lyrics.offset = offset
             lyrics.metadata.needsPersist = true
-            coordinator.recordAdjustment(offset, on: lyrics)
+            coordinator.recordAdjustment(offset, on: lyrics, trackIdentifier: "TRACK")
         }
     }
 
@@ -152,7 +152,7 @@ struct TrackLyricsOffsetCoordinatorTests {
             let candidate = try #require(Lyrics("[00:10.000]Another version"))
             performOnLyricsDisplayQueue {
                 candidate.offset = 700
-                coordinator.recordAdjustment(700, on: candidate)
+                coordinator.recordAdjustment(700, on: candidate, trackIdentifier: "TRACK")
             }
             #expect(rememberedOffsets(environment).isEmpty)
             #expect(try display(environment, with: coordinator, song: song).lyrics.offset == 0)
@@ -236,6 +236,48 @@ struct TrackLyricsOffsetCoordinatorTests {
         }
     }
 
+    /// The library copy of embedded lyrics has their very words and times.
+    @Test("a copy with the same content keeps its own offset")
+    func identicalSourcesDoNotShareAnOffset() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        let song = FakeMusicSong(lyrics: originalText)
+        try environment.withSettings {
+            let coordinator = makeCoordinator(environment)
+            let track = environment.track(embeddedIn: song)
+            func play(_ source: LocalLyricsSource, adjustingTo offset: Int? = nil) throws -> Lyrics {
+                let lyrics = try environment.choose(source, for: track).loaded(on: coordinator, for: track)
+                if let offset {
+                    adjust(lyrics, to: offset, with: coordinator)
+                }
+                endTrack(lyrics, with: coordinator)
+                return lyrics
+            }
+            let copyURL = try #require(try play(.embedded, adjustingTo: 300).metadata.localURL)
+            #expect(try play(.file(copyURL)).offset == 300)
+            _ = try play(.file(copyURL), adjustingTo: 0)
+
+            #expect(try play(.file(copyURL)).offset == 0)
+            #expect(try play(.embedded).offset == 300)
+        }
+    }
+
+    /// Lyrics used from a search are saved at once, and from then on they are
+    /// the library's like any other.
+    @Test("an offset set on lyrics just saved from a search is remembered")
+    func savedSearchResultsBecomeASource() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        let track = environment.track()
+        try environment.withSettings {
+            let coordinator = makeCoordinator(environment)
+            let result = try #require(Lyrics("[offset:51]\n" + originalText))
+            result.associateWithTrack(track)
+            performOnLyricsDisplayQueue { result.persist() }
+            adjust(result, to: 200, with: coordinator)
+
+            #expect(try display(environment, with: coordinator).lyrics.offset == 200)
+        }
+    }
+
     /// Using a search result saves it over the library copy. With the same
     /// words and times it even looks like the copy the offset was set on.
     @Test("an offset is forgotten when other lyrics are saved over its file")
@@ -257,6 +299,31 @@ struct TrackLyricsOffsetCoordinatorTests {
         }
     }
 
+    /// The search panel can save over the library copy while other lyrics show,
+    /// even for a track that has ended.
+    @Test("an offset is forgotten when its file is saved over from elsewhere")
+    func overwritingASourceNotOnScreenForgetsItsOffset() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        let song = FakeMusicSong(lyrics: originalText)
+        try environment.withSettings {
+            let coordinator = makeCoordinator(environment)
+            let track = environment.track(embeddedIn: song)
+            func save() throws -> URL {
+                let result = try #require(Lyrics(originalText))
+                result.associateWithTrack(track)
+                performOnLyricsDisplayQueue { result.persist() }
+                return try #require(result.metadata.localURL)
+            }
+            let copyURL = try save()
+            let copy = try environment.choose(.file(copyURL), for: track).loaded(on: coordinator, for: track)
+            adjust(copy, to: 300, with: coordinator)
+            _ = try environment.choose(.embedded, for: track).loaded(on: coordinator, for: track)
+            _ = try save()
+
+            #expect(try environment.choose(.file(copyURL), for: track).loaded(on: coordinator, for: track).offset == 0)
+        }
+    }
+
     @Test("going back to the source's own offset forgets the adjustment")
     func returningToTheSourceOffsetForgetsIt() throws {
         let environment = try LyricsOffsetTestEnvironment()
@@ -269,5 +336,13 @@ struct TrackLyricsOffsetCoordinatorTests {
             adjust(loaded.lyrics, to: 100, with: coordinator)
             #expect(rememberedOffsets(environment).isEmpty)
         }
+    }
+}
+
+private extension LoadedLocalLyrics {
+    /// Its lyrics, put on screen.
+    func loaded(on coordinator: TrackLyricsOffsetCoordinator, for track: MusicTrack) -> Lyrics {
+        performOnLyricsDisplayQueue { coordinator.display(self, for: track) }
+        return lyrics
     }
 }

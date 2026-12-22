@@ -47,7 +47,7 @@ struct EmbeddedLyricsOffsetWriteBackTests {
             performOnLyricsDisplayQueue {
                 coordinator.display(loaded, for: track)
                 loaded.lyrics.offset = offset
-                coordinator.recordAdjustment(offset, on: loaded.lyrics)
+                coordinator.recordAdjustment(offset, on: loaded.lyrics, trackIdentifier: track.id)
             }
             beforeTrackEnds()
             performOnLyricsDisplayQueue { coordinator.finishTrack(displaying: loaded.lyrics) }

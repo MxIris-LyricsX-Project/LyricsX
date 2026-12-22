@@ -74,7 +74,7 @@ public final class LyricsPlaybackCoordinator: NSObject {
                 guard let currentLyrics else { return }
                 currentLyrics.offset = newValue
                 currentLyrics.metadata.needsPersist = true
-                trackOffsets.recordAdjustment(newValue, on: currentLyrics)
+                trackOffsets.recordAdjustment(newValue, on: currentLyrics, trackIdentifier: selectedPlayer.currentTrack?.id)
             }
             scheduleCurrentLineCheck()
         }
@@ -406,9 +406,8 @@ public final class LyricsPlaybackCoordinator: NSObject {
         }
         let lyrics = choice.loaded.lyrics
         display(choice.loaded, for: track)
-        let fingerprint = lyrics.timedContentFingerprint
         let otherCandidates = search.candidatePoolTrackIdentifier == track.id
-            ? search.candidatePool.candidates.filter { $0.timedContentFingerprint != fingerprint }
+            ? LyricsSearchCoordinator.candidates(search.candidatePool.candidates, otherThan: lyrics)
             : []
         adoptLyricsCandidates(otherCandidates + [lyrics], selecting: lyrics, for: track)
         rememberLyricsSelection(choice.source, for: track)

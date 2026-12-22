@@ -5,12 +5,12 @@ import Testing
 @Suite("Embedded lyrics offset write-back")
 struct EmbeddedLyricsWriteBackTests {
     /// A timing adjustment must preserve the original words, translations and word
-    /// timings, including tags that look like times in the text.
+    /// timings.
     @Test
     func shiftsOnlyLeadingTagsAndKeepsAttachmentsAndLineEndings() {
-        let original = "[ti:原文]\r\n[offset:200]\r\n[0:2.5][01:00]  製作 [02:00]  \r\n\r\n"
+        let original = "[ti:原文]\r\n[offset:200]\r\n[0:2.5][01:00]  製作 [二]  \r\n\r\n"
             + "[00:02.50][tr:en]Credits\r[00:02.50][tr:ja]制作\n[00:02.50][tt]<0,0><400,2><900>\n保留"
-        let expected = "[ti:原文]\r\n[00:02.000][00:59.500]  製作 [02:00]  \r\n\r\n"
+        let expected = "[ti:原文]\r\n[00:02.000][00:59.500]  製作 [二]  \r\n\r\n"
             + "[00:02.000][tr:en]Credits\r[00:02.000][tr:ja]制作\n[00:02.000][tt]<0,0><400,2><900>\n保留"
         #expect(EmbeddedLyricsWriteBack.shiftedContent(original, offset: 500) == expected)
     }
@@ -41,6 +41,27 @@ struct EmbeddedLyricsWriteBackTests {
             replace: { _ in Issue.record("A collision must leave the original lyrics untouched") }
         )
         #expect(result == nil)
+    }
+
+    /// Enhanced LRC gives every word a time of its own, counted from the start
+    /// of the track. Moving only the line would pull the words off their beat in
+    /// every player that sings along, and in the user's own lyrics.
+    @Test(arguments: [
+        "[00:10.00]<00:10.00>Two <00:10.40>words",
+        "[00:10.00]Two [00:10.40]words",
+        "[00:05]Plain line\n[00:10.00]<00:10.00>Two <00:10.40>words",
+    ])
+    func skipsLyricsWhoseWordsHaveTimesOfTheirOwn(original: String) {
+        #expect(EmbeddedLyricsWriteBack.shiftedContent(original, offset: -500) == nil)
+    }
+
+    /// LyricsKit reads lyrics one Unicode scalar at a time, so it sees a tag
+    /// that a combining mark follows. Missing it here would leave that one line
+    /// behind while the others move.
+    @Test
+    func shiftsATagFollowedByACombiningMark() {
+        let text = "[00:05.000]\u{301}Marked\n[00:06.000]Plain"
+        #expect(EmbeddedLyricsWriteBack.shiftedContent(text, offset: -500) == "[00:05.500]\u{301}Marked\n[00:06.500]Plain")
     }
 
     /// Credits often share a timestamp. Different spellings of the same time

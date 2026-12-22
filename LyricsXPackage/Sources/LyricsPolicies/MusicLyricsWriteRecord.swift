@@ -75,14 +75,14 @@ public enum MusicLyricsWriteRecord {
     /// the lyrics on screen alone would also match the user's own lyrics.
     public static func hasRecordedWrite(
         _ content: String?,
-        forTrackId trackId: String,
+        forTrackIdentifier trackIdentifier: String,
         in table: [String: String],
         lastWrite: (trackIdentifier: String, content: String)?
     ) -> Bool {
-        if lyricsXWrote(content, forTrackId: trackId, in: table) {
+        if lyricsXWrote(content, forTrackId: trackIdentifier, in: table) {
             return true
         }
-        guard let lastWrite, lastWrite.trackIdentifier == trackId else {
+        guard let lastWrite, lastWrite.trackIdentifier == trackIdentifier else {
             return false
         }
         return LyricsStoragePolicy.clearsLyricsInMusicWhenRejected(
