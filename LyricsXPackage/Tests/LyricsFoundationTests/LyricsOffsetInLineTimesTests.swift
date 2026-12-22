@@ -93,23 +93,25 @@ func lyricsWithoutAnOffsetKeepTheirTimes() throws {
 /// Files beside a track are read by other players; LyricsX's own library
 /// keeps the tag, because saved translations match a source's lines by time.
 @Test
-func onlyFilesOutsideTheLibraryGetTheOffsetInTheirLineTimes() {
+func onlyTheUsersOwnFileGetsTheOffsetInItsLineTimes() {
     let library = URL(fileURLWithPath: "/Users/me/Music/LyricsX")
     let custom = URL(fileURLWithPath: "/Volumes/Lyrics")
+    let besideTrack = URL(fileURLWithPath: "/Users/me/Music/Album/Song.lrc")
 
-    #expect(LyricsStoragePolicy.putsOffsetInLineTimes(
-        savingTo: URL(fileURLWithPath: "/Users/me/Music/Album/Song.lrc"),
-        defaultDirectoryURL: library,
-        customDirectoryURL: custom
-    ))
-    #expect(!LyricsStoragePolicy.putsOffsetInLineTimes(
-        savingTo: library.appendingPathComponent("Song - Artist.lrcx"),
-        defaultDirectoryURL: library,
-        customDirectoryURL: custom
-    ))
-    #expect(!LyricsStoragePolicy.putsOffsetInLineTimes(
-        savingTo: custom.appendingPathComponent("Song - Artist.lrcx"),
-        defaultDirectoryURL: library,
-        customDirectoryURL: custom
-    ))
+    func putsOffsetInLineTimes(savingTo fileURL: URL, readFrom localURL: URL?) -> Bool {
+        LyricsStoragePolicy.putsOffsetInLineTimes(
+            savingTo: fileURL,
+            readFrom: localURL,
+            defaultDirectoryURL: library,
+            customDirectoryURL: custom
+        )
+    }
+
+    #expect(putsOffsetInLineTimes(savingTo: besideTrack, readFrom: besideTrack))
+    for directory in [library, custom] {
+        let copy = directory.appendingPathComponent("Song - Artist.lrcx")
+        #expect(!putsOffsetInLineTimes(savingTo: copy, readFrom: copy))
+        #expect(!putsOffsetInLineTimes(savingTo: copy, readFrom: besideTrack))
+        #expect(!putsOffsetInLineTimes(savingTo: copy, readFrom: nil))
+    }
 }

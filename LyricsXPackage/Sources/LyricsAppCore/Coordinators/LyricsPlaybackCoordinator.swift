@@ -10,7 +10,8 @@ import OSToolbox
 
 /// Composition root for live lyrics playback: coordinates player tracking,
 /// provider refreshes, line synchronization, candidate searches, translation,
-/// local library lookup, Apple Music write-back, and desktop widget snapshots.
+/// local library lookup, track offsets, Apple Music write-back, and desktop
+/// widget snapshots.
 @Loggable(subsystem: "com.JH.LyricsX.AppController", category: "AppController")
 public final class LyricsPlaybackCoordinator: NSObject {
     public static let shared = LyricsPlaybackCoordinator()
@@ -45,6 +46,7 @@ public final class LyricsPlaybackCoordinator: NSObject {
     public let lineSynchronizer: LyricsLineSynchronizer
     public let musicWriter: MusicLyricsWriter
     public let library: LyricsLibraryRepository
+    public let trackOffsets: TrackLyricsOffsetCoordinator
     public let search: LyricsSearchCoordinator
     public let translation: LyricsTranslationCoordinator
     public let widgetBridge: LyricsWidgetBridge
@@ -68,8 +70,12 @@ public final class LyricsPlaybackCoordinator: NSObject {
             currentLyrics?.offset ?? 0
         }
         set {
-            currentLyrics?.offset = newValue
-            currentLyrics?.metadata.needsPersist = true
+            performOnLyricsDisplayQueue {
+                guard let currentLyrics else { return }
+                currentLyrics.offset = newValue
+                currentLyrics.metadata.needsPersist = true
+                trackOffsets.recordAdjustment(newValue, on: currentLyrics)
+            }
             scheduleCurrentLineCheck()
         }
     }
@@ -92,11 +98,14 @@ public final class LyricsPlaybackCoordinator: NSObject {
                 musicWriter.musicIsPlaying(track)
             }
         )
+        let trackOffsets = TrackLyricsOffsetCoordinator(musicWriter: musicWriter)
         let translation = LyricsTranslationCoordinator(
             currentTrack: { selectedPlayer.currentTrack },
             currentLyrics: { coordinatorReference.coordinator?.currentLyrics },
-            applyTranslatedLyrics: { translatedLyrics in
-                coordinatorReference.coordinator?.currentLyrics = translatedLyrics
+            applyTranslatedLyrics: { [trackOffsets] translatedLyrics in
+                guard let coordinator = coordinatorReference.coordinator else { return }
+                trackOffsets.noteTranslatedCopy(translatedLyrics, of: coordinator.currentLyrics)
+                coordinator.currentLyrics = translatedLyrics
             }
         )
         let search = LyricsSearchCoordinator(
@@ -158,6 +167,7 @@ public final class LyricsPlaybackCoordinator: NSObject {
         self.lineSynchronizer = lineSynchronizer
         self.musicWriter = musicWriter
         self.library = library
+        self.trackOffsets = trackOffsets
         self.search = search
         self.translation = translation
         self.widgetBridge = widgetBridge
@@ -249,6 +259,7 @@ public final class LyricsPlaybackCoordinator: NSObject {
             if currentLyrics?.metadata.needsPersist == true {
                 currentLyrics?.persist()
             }
+            trackOffsets.finishTrack(displaying: currentLyrics)
         }
         currentLyrics = nil
         currentLineIndex = nil
@@ -272,14 +283,14 @@ public final class LyricsPlaybackCoordinator: NSObject {
         }
 
         if let selectedLyrics = library.loadUserSelectedLyrics(for: track, title: title, artist: artist) {
-            currentLyrics = selectedLyrics
-            search.adoptAsSoleCandidate(selectedLyrics)
+            display(selectedLyrics, for: track)
+            search.adoptAsSoleCandidate(selectedLyrics.lyrics)
             return
         }
 
         if let lookupResult = library.automaticLocalLookup(for: track, title: title, artist: artist) {
-            currentLyrics = lookupResult.lyrics
-            search.adoptAsSoleCandidate(lookupResult.lyrics)
+            display(lookupResult.loaded, for: track)
+            search.adoptAsSoleCandidate(lookupResult.loaded.lyrics)
             if lookupResult.endsLookup {
                 return
             }
@@ -314,8 +325,16 @@ public final class LyricsPlaybackCoordinator: NSObject {
               let fallbackLyrics = library.loadLibraryFallbackLyrics(title: title, artist: artist) else {
             return
         }
-        currentLyrics = fallbackLyrics
-        search.adoptAsSoleCandidate(fallbackLyrics)
+        display(fallbackLyrics, for: track)
+        search.adoptAsSoleCandidate(fallbackLyrics.lyrics)
+    }
+
+    /// Puts local lyrics on screen with the offset remembered for them.
+    private func display(_ loaded: LoadedLocalLyrics, for track: MusicTrack) {
+        performOnLyricsDisplayQueue {
+            trackOffsets.display(loaded, for: track)
+            currentLyrics = loaded.lyrics
+        }
     }
 
     private func playbackStateChanged(_ playbackState: PlaybackState) {
@@ -385,14 +404,13 @@ public final class LyricsPlaybackCoordinator: NSObject {
         if let index = defaults[.noSearchingAlbumNames].firstIndex(of: track.album ?? "") {
             defaults[.noSearchingAlbumNames].remove(at: index)
         }
-        performOnLyricsDisplayQueue {
-            currentLyrics = choice.lyrics
-        }
-        let fingerprint = choice.lyrics.timedContentFingerprint
+        let lyrics = choice.loaded.lyrics
+        display(choice.loaded, for: track)
+        let fingerprint = lyrics.timedContentFingerprint
         let otherCandidates = search.candidatePoolTrackIdentifier == track.id
             ? search.candidatePool.candidates.filter { $0.timedContentFingerprint != fingerprint }
             : []
-        adoptLyricsCandidates(otherCandidates + [choice.lyrics], selecting: choice.lyrics, for: track)
+        adoptLyricsCandidates(otherCandidates + [lyrics], selecting: lyrics, for: track)
         rememberLyricsSelection(choice.source, for: track)
     }
 
@@ -430,7 +448,7 @@ public final class LyricsPlaybackCoordinator: NSObject {
     }
 
     public func removeRejectedLyricsFromMusic(of track: MusicTrack) {
-        musicWriter.removeRejectedLyrics(of: track, currentLyrics: currentLyrics)
+        musicWriter.removeRejectedLyrics(of: track)
     }
 
     // MARK: - Translation

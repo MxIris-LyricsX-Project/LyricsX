@@ -3,18 +3,40 @@ import LyricsFoundation
 import LyricsSettings
 import MusicPlayer
 
+/// Local lyrics as read, with the source they came from.
+///
+/// A class because the Local Lyrics menu's choices and the display share one:
+/// once an offset is written into the source, both have to know.
+public final class LoadedLocalLyrics {
+    public let lyrics: Lyrics
+    /// The text the player supplied, for lyrics embedded in the track.
+    public let embeddedText: String?
+    /// Changed on `DispatchQueue.lyricsDisplay` once the lyrics are on screen.
+    public internal(set) var source: TrackLyricsOffsets.Source
+
+    init(lyrics: Lyrics, embeddedText: String? = nil) {
+        self.lyrics = lyrics
+        self.embeddedText = embeddedText
+        self.source = TrackLyricsOffsets.Source(
+            lyrics: lyrics,
+            fileURL: lyrics.metadata.localURL,
+            isEmbedded: embeddedText != nil
+        )
+    }
+}
+
 /// Lyrics the Local Lyrics menu can put on screen, already read and
 /// prepared the way the automatic lookup prepares them.
 public struct LocalLyricsChoice {
     public let source: LocalLyricsSource
     /// The copy in LyricsX's own library, as opposed to a file beside the track.
     public let isLibraryFile: Bool
-    public let lyrics: Lyrics
+    public let loaded: LoadedLocalLyrics
 
-    public init(source: LocalLyricsSource, isLibraryFile: Bool, lyrics: Lyrics) {
+    public init(source: LocalLyricsSource, isLibraryFile: Bool, loaded: LoadedLocalLyrics) {
         self.source = source
         self.isLibraryFile = isLibraryFile
-        self.lyrics = lyrics
+        self.loaded = loaded
     }
 }
 
@@ -22,14 +44,14 @@ public struct LocalLyricsChoice {
 /// table of hand picks left out of it.
 public struct AutomaticLocalLookupResult {
     public let source: LocalLyricsSource
-    public let lyrics: Lyrics
+    public let loaded: LoadedLocalLyrics
     /// `false` for a plain `.lrc` in the library: it goes on screen, but
     /// the search still runs and may replace it.
     public let endsLookup: Bool
 
-    public init(source: LocalLyricsSource, lyrics: Lyrics, endsLookup: Bool) {
+    public init(source: LocalLyricsSource, loaded: LoadedLocalLyrics, endsLookup: Bool) {
         self.source = source
-        self.lyrics = lyrics
+        self.loaded = loaded
         self.endsLookup = endsLookup
     }
 }
@@ -94,7 +116,7 @@ public final class LyricsLibraryRepository {
         for track: MusicTrack,
         title: String,
         artist: String
-    ) -> Lyrics? {
+    ) -> LoadedLocalLyrics? {
         switch LyricsSelectionOverrideTable.selection(forTrackId: track.id, in: userDefaults[.lyricsSelectionOverrides]) {
         case .file(let fileURL):
             return loadLyrics(
@@ -122,8 +144,8 @@ public final class LyricsLibraryRepository {
 
         if generalSettings.loadLyricsBesideTrack {
             if let embeddedLyrics = track.lyrics,
-               let lyrics = loadEmbeddedLyrics(embeddedLyrics, title: title, artist: artist) {
-                return AutomaticLocalLookupResult(source: .embedded, lyrics: lyrics, endsLookup: true)
+               let loaded = loadEmbeddedLyrics(embeddedLyrics, title: title, artist: artist) {
+                return AutomaticLocalLookupResult(source: .embedded, loaded: loaded, endsLookup: true)
             }
             if let besideTrackBaseURL = track.localFileURL?.deletingPathExtension() {
                 candidateLyricsFiles += [
@@ -146,7 +168,7 @@ public final class LyricsLibraryRepository {
         candidateLyricsFiles += librarySearchFiles(title: title, artist: artist)
 
         for candidateFile in candidateLyricsFiles {
-            guard let lyrics = loadLyrics(
+            guard let loaded = loadLyrics(
                 at: candidateFile.fileURL,
                 securityScopedURL: candidateFile.isSecurityScoped ? candidateFile.fileURL : nil,
                 title: title,
@@ -156,12 +178,12 @@ public final class LyricsLibraryRepository {
             }
             if candidateFile.isLibraryFile,
                generalSettings.ignoreCachedLyricsLibrary,
-               !lyrics.isUserPicked {
+               !loaded.lyrics.isUserPicked {
                 continue
             }
             return AutomaticLocalLookupResult(
                 source: .file(candidateFile.fileURL),
-                lyrics: lyrics,
+                loaded: loaded,
                 endsLookup: !candidateFile.allowsFurtherSearching
             )
         }
@@ -170,18 +192,18 @@ public final class LyricsLibraryRepository {
 
     /// Fallback lookup against the cached library when `ignoreCachedLyricsLibrary`
     /// is enabled and the online search turned up nothing.
-    public func loadLibraryFallbackLyrics(title: String, artist: String) -> Lyrics? {
+    public func loadLibraryFallbackLyrics(title: String, artist: String) -> LoadedLocalLyrics? {
         guard settingsSnapshot.current.general.ignoreCachedLyricsLibrary else {
             return nil
         }
         for candidateFile in librarySearchFiles(title: title, artist: artist) {
-            if let lyrics = loadLyrics(
+            if let loaded = loadLyrics(
                 at: candidateFile.fileURL,
                 securityScopedURL: candidateFile.isSecurityScoped ? candidateFile.fileURL : nil,
                 title: title,
                 artist: artist
             ) {
-                return lyrics
+                return loaded
             }
         }
         return nil
@@ -215,26 +237,26 @@ public final class LyricsLibraryRepository {
         let artist = track.artist ?? ""
         var choices: [LocalLyricsChoice] = []
         if let embeddedLyrics = track.lyrics,
-           let lyrics = loadEmbeddedLyrics(embeddedLyrics, title: title, artist: artist) {
-            choices.append(LocalLyricsChoice(source: .embedded, isLibraryFile: false, lyrics: lyrics))
+           let loaded = loadEmbeddedLyrics(embeddedLyrics, title: title, artist: artist) {
+            choices.append(LocalLyricsChoice(source: .embedded, isLibraryFile: false, loaded: loaded))
         }
         if let besideTrackBaseURL = track.localFileURL?.deletingPathExtension() {
             for pathExtension in ["lrcx", "lrc"] {
                 let fileURL = besideTrackBaseURL.appendingPathExtension(pathExtension)
-                if let lyrics = loadLyrics(at: fileURL, securityScopedURL: nil, title: title, artist: artist) {
-                    choices.append(LocalLyricsChoice(source: .file(fileURL), isLibraryFile: false, lyrics: lyrics))
+                if let loaded = loadLyrics(at: fileURL, securityScopedURL: nil, title: title, artist: artist) {
+                    choices.append(LocalLyricsChoice(source: .file(fileURL), isLibraryFile: false, loaded: loaded))
                 }
             }
         }
         for candidateFile in librarySearchFiles(title: title, artist: artist)
             where !choices.contains(where: { $0.source == .file(candidateFile.fileURL) }) {
-            if let lyrics = loadLyrics(
+            if let loaded = loadLyrics(
                 at: candidateFile.fileURL,
                 securityScopedURL: candidateFile.isSecurityScoped ? candidateFile.fileURL : nil,
                 title: title,
                 artist: artist
             ) {
-                choices.append(LocalLyricsChoice(source: .file(candidateFile.fileURL), isLibraryFile: true, lyrics: lyrics))
+                choices.append(LocalLyricsChoice(source: .file(candidateFile.fileURL), isLibraryFile: true, loaded: loaded))
                 break
             }
         }
@@ -298,7 +320,7 @@ public final class LyricsLibraryRepository {
         securityScopedURL: URL?,
         title: String,
         artist: String
-    ) -> Lyrics? {
+    ) -> LoadedLocalLyrics? {
         if let securityScopedURL {
             guard securityScopedURL.startAccessingSecurityScopedResource() else {
                 return nil
@@ -318,14 +340,14 @@ public final class LyricsLibraryRepository {
         lyrics.filtrate()
         lyrics.recognizeLanguage()
         lyrics.cacheQualityBeforeDisplay()
-        return lyrics
+        return LoadedLocalLyrics(lyrics: lyrics)
     }
 
     private func loadEmbeddedLyrics(
         _ embeddedLyrics: String,
         title: String,
         artist: String
-    ) -> Lyrics? {
+    ) -> LoadedLocalLyrics? {
         guard !embeddedLyrics.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               let lyrics = Lyrics(embeddedLyrics) else {
             return nil
@@ -340,6 +362,6 @@ public final class LyricsLibraryRepository {
         lyrics.filtrate()
         lyrics.recognizeLanguage()
         lyrics.cacheQualityBeforeDisplay()
-        return lyrics
+        return LoadedLocalLyrics(lyrics: lyrics, embeddedText: embeddedLyrics)
     }
 }

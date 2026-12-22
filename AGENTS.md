@@ -59,7 +59,7 @@ Hybrid Xcode project + Swift Package Manager. The Xcode project (`LyricsX.xcodep
 - **LyricsKit** (`MxIris-LyricsX-Project/LyricsKit`, branch: main) — lyrics search/parsing engine
 - **MusicPlayer** (`MxIris-LyricsX-Project/MusicPlayer`, branch: master) — music player abstraction layer
 - **LyricsUtilities** (local package product in `LyricsXPackage/`, Swift 5) — pure utility layer: `DispatchQueue.lyricsDisplay`, `performOnLyricsDisplayQueue`, Combine helpers (`CXExtensions`), Foundation/AppKit/CF extensions, and re-exported `SwiftCF`
-- **LyricsAppCore** (local package product in `LyricsXPackage/`, Swift 5) — headless app runtime and lyrics orchestration: `LyricsAppConfiguration` / `LyricsAppEnvironment` / `LyricsAppRuntime`, `SelectedPlayer`, runtime services (`PlaybackRouteLyricsOffsetController`, `LyricsSourceTokenStore`, `AITranslationService`, `HighResolutionArtworkService`, `ArtworkSimilarityScorer`, `UserDefaultsMigrator`, `StaleWidgetExtensionTerminator`, `WidgetReloadCoordinator`), and `LyricsPlaybackCoordinator` composed from 7 coordinators (`LyricsProviderCoordinator`, `LyricsLineSynchronizer`, `LyricsLibraryRepository`, `MusicLyricsWriter`, `LyricsSearchCoordinator`, `LyricsTranslationCoordinator`, `LyricsWidgetBridge`), exposed via `swift-dependencies` (`@Dependency(\.lyricsPlayback)`, `@Dependency(\.lyricsProviders)`, etc.)
+- **LyricsAppCore** (local package product in `LyricsXPackage/`, Swift 5) — headless app runtime and lyrics orchestration: `LyricsAppConfiguration` / `LyricsAppEnvironment` / `LyricsAppRuntime`, `SelectedPlayer`, runtime services (`PlaybackRouteLyricsOffsetController`, `LyricsSourceTokenStore`, `AITranslationService`, `HighResolutionArtworkService`, `ArtworkSimilarityScorer`, `UserDefaultsMigrator`, `StaleWidgetExtensionTerminator`, `WidgetReloadCoordinator`), and `LyricsPlaybackCoordinator` composed from 8 coordinators (`LyricsProviderCoordinator`, `LyricsLineSynchronizer`, `LyricsLibraryRepository`, `TrackLyricsOffsetCoordinator`, `MusicLyricsWriter`, `LyricsSearchCoordinator`, `LyricsTranslationCoordinator`, `LyricsWidgetBridge`), exposed via `swift-dependencies` (`@Dependency(\.lyricsPlayback)`, `@Dependency(\.lyricsProviders)`, etc.)
 - **LyricsFoundation** (local package product in `LyricsXPackage/`) — facade target re-exporting `LyricsPolicies`, `LyricsTranslation`, `LyricsUI`, `LyricsKit`, and `FoundationToolbox`
 - **LyricsAppleMusicUI** (local package product in `LyricsXPackage/`) — Apple Music-style lyrics panel engine and Metal backdrop
 - **LyricsWidgetShared** (local package product in `LyricsXPackage/`) — shared data models and layout/reload policies for the desktop widget
@@ -79,7 +79,7 @@ The app uses a **Combine-driven reactive architecture** wired to `LyricsAppCore`
 ### Data Flow
 
 1. `MusicPlayers.Selected.shared` publishes current track/playback state
-2. `LyricsPlaybackCoordinator` (reached via `@Dependency(\.lyricsPlayback)`) subscribes and delegates search, line sync, translation, library lookup, Music write-back, and widget bridging to its 7 coordinators
+2. `LyricsPlaybackCoordinator` (reached via `@Dependency(\.lyricsPlayback)`) subscribes and delegates search, line sync, translation, library lookup, track offsets, Music write-back, and widget bridging to its 8 coordinators
 3. Found lyrics are stored as `@Published var currentLyrics`
 4. Display controllers (`KaraokeLyricsController`, `MenuBarLyricsController`, etc.) subscribe to lyrics + playback position to render synchronized output
 

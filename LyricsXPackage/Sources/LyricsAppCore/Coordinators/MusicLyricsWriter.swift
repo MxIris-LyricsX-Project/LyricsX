@@ -1,11 +1,44 @@
-import Foundation
+import AppKit
 import LyricsFoundation
 import LyricsSettings
 import MusicPlayer
+import ScriptingBridge
 
 /// Owns the serial Apple Events scripting queue used to write and remove
 /// lyrics in Apple Music / iTunes without blocking the main thread.
 public final class MusicLyricsWriter {
+    /// The lyrics field of one song in Music.
+    public struct LyricsField {
+        let hasLocalFile: () -> Bool
+        let read: () -> String?
+        let replace: (String) -> Void
+
+        /// - Parameter hasLocalFile: Whether the song has a file of its own.
+        ///   Music keeps nothing written to the lyrics of a streamed one.
+        public init(
+            hasLocalFile: @escaping () -> Bool,
+            read: @escaping () -> String?,
+            replace: @escaping (String) -> Void
+        ) {
+            self.hasLocalFile = hasLocalFile
+            self.read = read
+            self.replace = replace
+        }
+    }
+
+    /// A song in Music that a later write still reaches after Music has moved
+    /// on to the next one.
+    public final class PinnedMusicTrack {
+        fileprivate let trackIdentifier: String
+        /// Touched on `scriptingQueue` only. Stays `nil` when the song could
+        /// not be looked up, and nothing is written then.
+        fileprivate var lyricsField: LyricsField?
+
+        fileprivate init(trackIdentifier: String) {
+            self.trackIdentifier = trackIdentifier
+        }
+    }
+
     @Dependency(\.settingsSnapshot) private var settingsSnapshot
     @Dependency(\.lyricsAppEnvironment) private var environment
 
@@ -19,15 +52,21 @@ public final class MusicLyricsWriter {
 
     private let userDefaults: UserDefaults
     private let player: () -> MusicPlayers.Selected
+    private let lyricsField: (MusicTrack) -> LyricsField?
+    private let musicIsRunning: () -> Bool
 
     private static let excessiveNewlinesExpression = try! NSRegularExpression(pattern: #"\n{3,}"#)
 
     public init(
         userDefaults: UserDefaults = defaults,
-        player: @escaping () -> MusicPlayers.Selected = { selectedPlayer }
+        player: @escaping () -> MusicPlayers.Selected = { selectedPlayer },
+        lyricsField: @escaping (MusicTrack) -> LyricsField? = MusicLyricsWriter.lyricsFieldInMusic(of:),
+        musicIsRunning: @escaping () -> Bool = MusicLyricsWriter.musicIsRunning
     ) {
         self.userDefaults = userDefaults
         self.player = player
+        self.lyricsField = lyricsField
+        self.musicIsRunning = musicIsRunning
     }
 
     /// Whether Music plays `track` right now. The scripting object behind a
@@ -72,47 +111,113 @@ public final class MusicLyricsWriter {
                 }
             }
             scriptingBridgeTrack.setValue(content, forKey: "lyrics")
-            lastLyricsWrittenToMusic = (track.id, content)
-            userDefaults[.lyricsWrittenToMusic] = MusicLyricsWriteRecord.recording(
-                content,
-                forTrackId: track.id,
-                in: userDefaults[.lyricsWrittenToMusic],
-                at: Date()
-            )
+            recordWrite(content, forTrackIdentifier: track.id)
         }
+    }
+
+    // MARK: - Embedded Lyrics Offset
+
+    /// Looks `track` up in Music while it still plays, for `writeBackOffset`.
+    /// The lookup and the write share `scriptingQueue`, so the lookup is done
+    /// by the time the write needs it.
+    public func pin(_ track: MusicTrack) -> PinnedMusicTrack {
+        let pinnedTrack = PinnedMusicTrack(trackIdentifier: track.id)
+        scriptingQueue.async { [self] in
+            pinnedTrack.lyricsField = lyricsField(track)
+        }
+        return pinnedTrack
+    }
+
+    /// Moves `offset` into the line times of the lyrics embedded in
+    /// `pinnedTrack`, working on `originalText`, the text Music supplied.
+    /// Writes nothing unless Music still holds exactly that text.
+    ///
+    /// `completion` runs on `scriptingQueue`, and only once Music has been
+    /// read back and holds what was written.
+    public func writeBackOffset(
+        _ offset: Int,
+        into originalText: String,
+        of pinnedTrack: PinnedMusicTrack,
+        completion: @escaping () -> Void
+    ) {
+        scriptingQueue.async { [self] in
+            // Quitting Music ends the track too, and an Apple Event sent then
+            // would launch it again.
+            guard let lyricsField = pinnedTrack.lyricsField,
+                  musicIsRunning(),
+                  lyricsField.hasLocalFile(),
+                  let storedText = EmbeddedLyricsWriteBack.write(
+                      original: originalText,
+                      offset: offset,
+                      read: lyricsField.read,
+                      replace: lyricsField.replace
+                  ) else {
+                return
+            }
+            // LyricsX's own export stays its own; shifting the user's lyrics
+            // does not make them LyricsX's to overwrite or remove.
+            if hasRecordedWrite(originalText, forTrackIdentifier: pinnedTrack.trackIdentifier) {
+                recordWrite(storedText, forTrackIdentifier: pinnedTrack.trackIdentifier)
+            }
+            completion()
+        }
+    }
+
+    /// The scripting object that came with `track` names whatever Music plays
+    /// now, so it is resolved to the song itself, which has to be `track`.
+    public static func lyricsFieldInMusic(of track: MusicTrack) -> LyricsField? {
+        guard let resolvedTrack = track.originalSBTrack?.get() as? SBObject,
+              resolvedTrack.responds(to: Selector(("persistentID"))),
+              resolvedTrack.value(forKey: "persistentID") as? String == track.id else {
+            return nil
+        }
+        var pinnedTrack = track
+        pinnedTrack.originalTrack = resolvedTrack
+        return LyricsField(
+            hasLocalFile: { pinnedTrack.localFileURL != nil },
+            read: { pinnedTrack.lyrics },
+            replace: { pinnedTrack.setLyrics($0) }
+        )
+    }
+
+    public static func musicIsRunning() -> Bool {
+        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.Music").contains { !$0.isTerminated }
+    }
+
+    // MARK: - Write Record
+
+    private func recordWrite(_ content: String, forTrackIdentifier trackIdentifier: String) {
+        lastLyricsWrittenToMusic = (trackIdentifier, content)
+        userDefaults[.lyricsWrittenToMusic] = MusicLyricsWriteRecord.recording(
+            content,
+            forTrackId: trackIdentifier,
+            in: userDefaults[.lyricsWrittenToMusic],
+            at: Date()
+        )
+    }
+
+    /// Whether LyricsX put `lyricsInMusic` there. Only an actual write says so:
+    /// the lyrics on screen can be the user's own, read from Music, and then
+    /// exporting them gives the very text Music holds.
+    private func hasRecordedWrite(_ lyricsInMusic: String?, forTrackIdentifier trackIdentifier: String) -> Bool {
+        MusicLyricsWriteRecord.hasRecordedWrite(
+            lyricsInMusic,
+            forTrackId: trackIdentifier,
+            in: userDefaults[.lyricsWrittenToMusic],
+            lastWrite: lastLyricsWrittenToMusic
+        )
     }
 
     /// Takes rejected lyrics back out of Music, where automatic writing may
     /// have put them — and nothing else: whatever Music holds for the track
     /// stays unless it is still exactly what LyricsX wrote there.
-    public func removeRejectedLyrics(
-        of track: MusicTrack,
-        currentLyrics: Lyrics?
-    ) {
+    public func removeRejectedLyrics(of track: MusicTrack) {
         guard player().name == .appleMusic else {
             return
         }
-        let rejectedLyricsContent = currentLyrics.map { formattedContent(for: $0) }
         scriptingQueue.async { [self] in
-            guard musicIsPlaying(track) else {
-                return
-            }
-            var contentsLyricsXWrote: [String] = []
-            if let lastLyricsWrittenToMusic, lastLyricsWrittenToMusic.trackIdentifier == track.id {
-                contentsLyricsXWrote.append(lastLyricsWrittenToMusic.content)
-            }
-            if let rejectedLyricsContent {
-                contentsLyricsXWrote.append(rejectedLyricsContent)
-            }
-            let lyricsInMusic = track.lyrics
-            guard MusicLyricsWriteRecord.lyricsXWrote(
-                lyricsInMusic,
-                forTrackId: track.id,
-                in: userDefaults[.lyricsWrittenToMusic]
-            ) || LyricsStoragePolicy.clearsLyricsInMusicWhenRejected(
-                lyricsInMusic: lyricsInMusic,
-                contentsLyricsXWrote: contentsLyricsXWrote
-            ) else {
+            guard musicIsPlaying(track),
+                  hasRecordedWrite(track.lyrics, forTrackIdentifier: track.id) else {
                 return
             }
             track.setLyrics("")
@@ -130,6 +235,8 @@ public final class MusicLyricsWriter {
     }
 
     /// Formats `lyrics` for Apple Music's lyrics field under the given flags.
+    /// Plain LRC carries the offset in its line times where it can: other
+    /// players read the field too, and many ignore an `[offset:]` tag.
     public static func formattedMusicLyricsContent(
         for lyrics: Lyrics,
         convertToPlainLRC: Bool,
@@ -140,7 +247,7 @@ public final class MusicLyricsWriter {
         if convertToPlainLRC {
             // Preserve legacy LRC formatting while still applying Chinese conversion.
             // Translations are intentionally not appended for plain LRC export.
-            content = convertChineseText(lyrics.legacyDescription)
+            content = convertChineseText((lyrics.withOffsetInLineTimes ?? lyrics).legacyDescription)
         } else {
             content = lyrics.lines.map { line -> String in
                 var renderedLine = convertChineseText(line.content)

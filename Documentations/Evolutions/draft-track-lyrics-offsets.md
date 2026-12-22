@@ -7,7 +7,7 @@
 - **所属愿景**: 无
 - **关联提案**: [0029 按播放器与输出设备设置歌词偏移](0029-playback-route-lyrics-offset.md)；代码基线依赖[拆出 LyricsUtilities 与 LyricsAppCore](draft-modularize-lyrics-app-core.md)
 - **实现分支 / PR**: `feature/track-lyrics-offsets`；移植自 [PR #228](https://github.com/MxIris-LyricsX-Project/LyricsX/pull/228)
-- **配套文档**: 待定 —— 更新《把歌词写进「音乐」》《按播放器与输出设备的歌词偏移》《设置的存储》
+- **配套文档**: [把歌词写进「音乐」](../Internal/MusicLyricsWriting.md)、[按播放器与输出设备的歌词偏移](../Internal/PlaybackRouteLyricsOffset.md)、[设置的存储](../Internal/SettingsStorage.md)
 - **网页版**: [draft-track-lyrics-offsets.html](draft-track-lyrics-offsets.html)
 
 ## 摘要
@@ -108,7 +108,7 @@
 | `LyricsAppCore/Coordinators/LyricsPlaybackCoordinator.swift` | 修改 | 上屏、改偏移、切歌、换成译文时接入 | 组合根 | 4、5 |
 | `LyricsAppCore/Coordinators/MusicLyricsWriter.swift` | 修改 | 固定歌曲引用、写回内嵌歌词；导出改用平移后的时间；否掉歌词只认记录 | 写「音乐」的代码都在这里 | 5 |
 | `LyricsFoundationTests`、`LyricsAppCoreTests`、`LyricsSettingsTests` | 新增 / 修改 | PR 的测试加本次新增的用例 | 见落地步骤 | 1–5 |
-| `CLAUDE.md`、`AGENTS.md`、`Documentations/Internal/` 三篇、0029 | 修改 | 同步行为与模块说明 | 与代码同批 | 6 |
+| `CLAUDE.md`、`AGENTS.md`、`Documentations/Internal/` 四篇 | 修改 | 同步行为与模块说明 | 与代码同批 | 6 |
 
 ## 架构图
 
@@ -299,7 +299,8 @@ PR 里能直接用的文件，提交时保留 Gary Yeap 的作者署名；改写
      - 存进歌词库仍写 `[offset:]`
      - 保存成功发一次通知，失败不发
    - 验收：`swift test --filter LyricsAppCoreTests`，在临时目录写真实文件再读回，退出码 0
-   - 证据：（实现时填）
+   - 证据：`swift test --filter LyricsAppCoreTests` 退出码 0，其中 `LyricsSavingTests` 四项在临时目录写真实文件再读回
+   - **已完成**
 3. **新开关** —— 改动地图里步骤 3 的各行
    - 依赖：无
    - 行为：
@@ -307,7 +308,8 @@ PR 里能直接用的文件，提交时保留 Gary Yeap 的作者署名；改写
      - 选 Spotify 等读不到文件的播放器时一并关掉
      - 两种设置窗口样式都有这一行，三种语言都有文案
    - 验收：`swift test --filter LyricsSettingsTests` 退出码 0；两种样式各截一张「通用」页，看到新开关
-   - 证据：（实现时填）
+   - 证据：`swift test --filter LyricsSettingsTests` 退出码 0（192 项）；截图没做，启动 app 会和用户正在用的冲突。要你看：两种窗口样式的「通用」页都有新开关、默认关闭
+   - **已完成**
 4. **记住并恢复偏移** —— 改动地图里步骤 4 的各行
    - 依赖：步骤 1、2
    - 行为：
@@ -317,11 +319,13 @@ PR 里能直接用的文件，提交时保留 Gary Yeap 的作者署名；改写
      - 换到搜索得到的候选歌词后，不再往原来源记
      - 保存到原文件后，表里的记录删除
    - 验收：`swift test --filter LyricsAppCoreTests` 退出码 0；app 以 Debug 配置编译通过
-   - 证据：（实现时填）
+   - 证据：`TrackLyricsOffsetCoordinatorTests` 全部通过，退出码 0；workspace 的 `LyricsX` scheme 以 Debug 配置编译，退出码 0
+   - **已完成**
 
 C1. **检查点：同目录歌词从调整到再次载入** —— 依赖：步骤 2、4
    - 验收：测试里走一遍「载入 → 调 +300 ms → 保存 → 重新载入」，写回开和关各一次 → 两次显示时间都提前 300 ms；开的那次文件时间已改，关的那次原文件逐字节不变
-   - 证据：（实现时填）
+   - 证据：`besideTrackOffsetSurvivesReload` 写回开、关各跑一次都通过：显示时间都是 9.7、12.2 秒；开的那次文件是 `[00:09.700]Line`，关的那次原文件一字未变
+   - **已完成**
 5. **写回「音乐」** —— 改动地图里步骤 5 的各行
    - 依赖：步骤 1、3、4
    - 行为：
@@ -331,7 +335,8 @@ C1. **检查点：同目录歌词从调整到再次载入** —— 依赖：步�
      - 普通 LRC 导出用平移后的时间，会合并时保留 `[offset:]`
      - 否掉歌词只清有写入记录的内容
    - 验收：`swift test --filter "LyricsAppCoreTests|LyricsFoundationTests"` 退出码 0（只有单元测试，读写用替身）
-   - 证据：（实现时填）
+   - 证据：`EmbeddedLyricsOffsetWriteBackTests` 全部通过，退出码 0；只有单元测试，用替身代替「音乐」里的歌
+   - **已完成**
 
 C2. **检查点：真实的「音乐」里跑一遍** —— 依赖：步骤 5
    - 验收：要你看：用一首带内嵌 LRC 的本地测试歌曲，打开新开关，调 −500 ms 后切歌 → 「显示简介 › 歌词」里每行晚 0.5 秒、没有 `[offset:]`、译文还在，下一首的歌词没被动过
@@ -340,7 +345,8 @@ C2. **检查点：真实的「音乐」里跑一遍** —— 依赖：步骤 5
    - 依赖：步骤 1–5
    - 行为：文档写的是实际落地的做法；测试说明列出新套件
    - 验收：在 `CLAUDE.md`、`AGENTS.md`、`Documentations/` 里搜 `contentFingerprint`，除本提案外没有残留
-   - 证据：（实现时填）
+   - 证据：`grep -rn contentFingerprint CLAUDE.md AGENTS.md Documentations` 只命中本提案
+   - **已完成**
 
 ## 实测结果
 
@@ -348,6 +354,7 @@ C2. **检查点：真实的「音乐」里跑一遍** —— 依赖：步骤 5
 
 ## 后续项
 
+- **`LyricsStoragePolicy.contains` 对 `/private` 下还不存在的文件判断不准**：系统标准化路径时，只有文件存在才去掉 `/private`。真实的歌词文件夹碰不到，本次的判断也不依赖它，留给以后单独改。
 - **平移时逐行保留两位小数的写法**：现在统一写成三位小数，个别老播放器可能只认两位；还没有人反馈，先不做。
 
 ## 决策日志

@@ -29,11 +29,13 @@ public struct TrackLyricsOffsets: Equatable, Sendable {
         public init(lyrics: Lyrics, fileURL: URL?, isEmbedded: Bool = false) {
             self.fileURL = fileURL
             self.isEmbedded = isEmbedded
-            offset = lyrics.offset
-            contentDigest = StableFingerprint.hexadecimal(of: lyrics.timedContentFingerprint)
+            self.offset = lyrics.offset
+            self.contentDigest = StableFingerprint.hexadecimal(of: lyrics.timedContentFingerprint)
         }
 
-        var fingerprint: String { "\(contentDigest):\(offset)" }
+        var fingerprint: String {
+            "\(contentDigest):\(offset)"
+        }
 
         fileprivate func writtenBack(offset: Int) -> Self {
             var source = self

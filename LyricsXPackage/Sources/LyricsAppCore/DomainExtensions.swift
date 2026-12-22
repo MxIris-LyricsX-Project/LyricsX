@@ -132,6 +132,9 @@ public extension Lyrics {
         )
     }
 
+    /// Saves the lyrics to `persistDestination` and announces the save
+    /// (`LyricsSaveEvents`). A file beside the track gets the offset in its
+    /// line times, where every player sees it, instead of an `[offset:]` tag.
     @discardableResult
     func persist() -> Bool {
         #if DEBUG
@@ -167,9 +170,19 @@ public extension Lyrics {
                 try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true, attributes: nil)
             }
 
-            try Data(description.utf8).write(to: fileURL, options: .atomic)
+            @Dependency(\.settingsSnapshot) var settingsSnapshot
+            let putsOffsetInLineTimes = LyricsStoragePolicy.putsOffsetInLineTimes(
+                savingTo: fileURL,
+                readFrom: metadata.localURL,
+                defaultDirectoryURL: settingsSnapshot.lyricsDefaultSavingDirectory,
+                customDirectoryURL: settingsSnapshot.lyricsCustomSavingPath
+            )
+            // Lyrics that cannot be shifted without mixing up lines keep the tag.
+            let contents = (putsOffsetInLineTimes ? withOffsetInLineTimes : nil)?.description ?? description
+            try Data(contents.utf8).write(to: fileURL, options: .atomic)
             metadata.localURL = fileURL
             metadata.needsPersist = false
+            LyricsSaveEvents.didSave.send((self, fileURL))
             return true
         } catch {
             log(error.localizedDescription)
