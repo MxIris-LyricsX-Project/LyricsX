@@ -8,7 +8,9 @@ import UIFoundationSettingsUI
 import UniformTypeIdentifiers
 
 /// Where lyrics are saved: the menu of folders, the folder panel behind
-/// "Other…", and a button that shows the folder in Finder.
+/// "Other…", and a button that shows the folder in Finder. Under the menu the
+/// saved folder's full path is written out, LyricsX's own `~/Music/LyricsX`
+/// while the default entry is picked.
 ///
 /// "Other…" stores the folder only once its panel returns one
 /// (`LyricsSavingLocationOptions`, tested in `LyricsSettingsTests`); until
@@ -33,34 +35,48 @@ struct LyricsSavingLocationPicker: View {
     @State
     private var customSavingFolder = BookmarkResolutionCache<URL>.lyricsCustomSavingDirectory()
 
+    /// How wide the path line may grow before it truncates in the middle: the
+    /// classic window's control column, so a long folder never widens it.
+    private static let savingPathMaxWidth: CGFloat = 354
+
     var body: some View {
         let savingLocationOptions = savingLocationOptions
-        HStack {
-            Picker("Lyrics saving path:", selection: savingLocationSelection(savingLocationOptions)) {
-                ForEach(savingLocationOptions.options, id: \.self) { option in
-                    switch option {
-                    case .lyricsXFolder:
-                        Text("LyricsX (Default)")
-                            .tag(option)
-                    case .userFolder(let folderURL):
-                        Text(verbatim: folderURL.lastPathComponent)
-                            .help(folderURL.path)
-                            .tag(option)
-                    case .otherFolder:
-                        Divider()
-                        Text("Other...")
-                            .tag(option)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Picker("Lyrics saving path:", selection: savingLocationSelection(savingLocationOptions)) {
+                    ForEach(savingLocationOptions.options, id: \.self) { option in
+                        switch option {
+                        case .lyricsXFolder:
+                            Text("LyricsX (Default)")
+                                .tag(option)
+                        case .userFolder(let folderURL):
+                            Text(verbatim: folderURL.lastPathComponent)
+                                .help(folderURL.path)
+                                .tag(option)
+                        case .otherFolder:
+                            Divider()
+                            Text("Other...")
+                                .tag(option)
+                        }
                     }
                 }
+                .labelsHidden()
+                .fixedSize()
+                Button("Show in Finder", systemImage: "folder") {
+                    NSWorkspace.shared.open(settingsSnapshot.lyricsSavingPath().0)
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .help("Show in Finder")
             }
-            .labelsHidden()
-            .fixedSize()
-            Button("Show in Finder", systemImage: "folder") {
-                NSWorkspace.shared.open(settingsSnapshot.lyricsSavingPath().0)
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
-            .help("Show in Finder")
+            Text(verbatim: savingPath(for: savingLocationOptions))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .textSelection(.enabled)
+                .help(savingPath(for: savingLocationOptions))
+                .frame(maxWidth: Self.savingPathMaxWidth, alignment: .leading)
         }
         .fileImporter(isPresented: $isChoosingSavingFolder, allowedContentTypes: [.folder]) { result in
             switch result {
@@ -80,6 +96,18 @@ struct LyricsSavingLocationPicker: View {
             storedPopUpIndex: general.lyricsSavingPathPopUpIndex,
             customFolderURL: customSavingFolder.resolution(of: general.lyricsCustomSavingPathBookmark)
         )
+    }
+
+    /// The folder lyrics are saved in, as the menu has it: LyricsX's own
+    /// `~/Music/LyricsX` under the default entry, the chosen folder's path
+    /// otherwise. Shown whole under the menu, so the default path is visible too.
+    private func savingPath(for savingLocationOptions: LyricsSavingLocationOptions) -> String {
+        switch savingLocationOptions.selectedOption {
+        case .lyricsXFolder, .otherFolder:
+            return settingsSnapshot.lyricsDefaultSavingDirectory.path
+        case .userFolder(let folderURL):
+            return folderURL.path
+        }
     }
 
     /// Choosing "Other…" opens the folder panel and stores nothing yet, so the
