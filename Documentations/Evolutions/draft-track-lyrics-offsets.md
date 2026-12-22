@@ -98,7 +98,7 @@
 |---|---|---|---|---|
 | `LyricsPolicies/TrackLyricsOffsets.swift` · `TrackLyricsOffsets` | 新增 | 偏移表：记录、恢复、写回后删除 | 移植；改存 `TimestampedEntryTable` 的格式并设上限 | 1 |
 | `LyricsPolicies/LyricsTimedContentFingerprint.swift` · `Lyrics.timedContentFingerprint` | 新增 | 从搜索协调器移来的指纹；`showsTheSame(as:)` 按显示时刻比较 | 偏移表和候选池共用一种算法；重读过的同一份歌词不算新候选 | 1 |
-| `LyricsPolicies/LyricsOffsetInLineTimes.swift` · `Lyrics.withOffsetInLineTimes` | 新增 | 平移后的副本；会合并时间时返回 `nil` | 移植；补上防丢译文的判断 | 1 |
+| `LyricsPolicies/LyricsOffsetInLineTimes.swift` · `Lyrics.withOffsetInLineTimes` | 新增 | 平移后的副本；不能整份平移时返回 `nil` | 移植；补上防丢译文、防字行错开的判断 | 1 |
 | `LyricsPolicies/EmbeddedLyricsWriteBack.swift` · `EmbeddedLyricsWriteBack` | 新增 | 只平移原文时间标签，写前写后核对 | 移植；补上绝对逐字时间与组合字符 | 1 |
 | `LyricsPolicies/AbsoluteWordTimes.swift` · `AbsoluteWordTimes` | 新增 | 认出行里自带绝对时间的歌词 | 这类歌词不能只移行首 | 1 |
 | `LyricsPolicies/LyricsStoragePolicy.swift` | 修改 | 加 `putsOffsetInLineTimes` | 区分歌词库与同目录文件 | 1 |
@@ -126,8 +126,9 @@ LyricsXPackage/Sources/
   LyricsPolicies/
 +   TrackLyricsOffsets                 bounded table, matched by fingerprint
 +   Lyrics.timedContentFingerprint     moved from LyricsSearchCoordinator
-+   Lyrics.withOffsetInLineTimes       nil when two times would merge at zero
++   Lyrics.withOffsetInLineTimes       nil when lines cannot be moved whole
 +   EmbeddedLyricsWriteBack            shifts the original text in place
++   AbsoluteWordTimes                  finds enhanced LRC, which stays as it is
 ~   LyricsStoragePolicy, MusicLyricsWriteRecord
   LyricsTranslation/
 ~   AILyricsTranslationPolicy          also matches display times
@@ -150,12 +151,12 @@ display local lyrics
 
 adjust the offset
   LyricsPlaybackCoordinator.lyricsOffset
-    -> TrackLyricsOffsetCoordinator.recordAdjustment(_:on:)
+    -> TrackLyricsOffsetCoordinator.recordAdjustment(_:on:trackIdentifier:)
          store in the table until the source holds it
 
 track changes
   Lyrics.persist()
-    beside the track -> shifted line times, or the [offset:] tag if times merge
+    beside the track -> shifted line times, or the [offset:] tag
     library          -> [offset:] tag
     -> LyricsSaveEvents.didSave -> drop the stored offset
   TrackLyricsOffsetCoordinator.finishTrack(displaying:)
@@ -315,6 +316,7 @@ PR 里能直接用的文件，提交时保留 Gary Yeap 的作者署名；改写
      - 偏移移进每行时间，译文和逐字时间跟着走
      - 两个不同的时间会一起落到 0 秒，或字自带绝对时间时，不给出平移后的歌词
      - 平移后的时间是整毫秒，不会写出 `00:60.000`
+     - 时间或偏移大得离谱的歌词不平移，也不会让 app 崩溃
      - 内嵌原文只改行首时间标签；原文变过、读不到、会合并时间、字自带绝对时间都不写
      - 来源时间平移之后，歌词库副本的译文仍能复用
    - 验收：`swift test --filter LyricsFoundationTests` 退出码 0；新加的「时间合并」用例在 PR 原实现上失败
@@ -350,7 +352,7 @@ PR 里能直接用的文件，提交时保留 Gary Yeap 的作者署名；改写
      - 歌曲中途保存之后再调偏移，重新载入时一毫秒都不少
      - 同一首歌的几份来源各记各的偏移，内容相同的也一样
      - 别的歌词存进同一个文件后，旧偏移不再出现，不管当时屏幕上是哪份
-     - 从菜单重选同一份歌词后，「下一条候选」不会切回它的旧读本
+     - 从菜单重选同一份歌词后，「下一条候选」不会切回它的旧读本，中间换过译文副本也一样
    - 验收：`swift test --filter LyricsAppCoreTests` 退出码 0；app 以 Debug 配置编译通过
    - 证据：`TrackLyricsOffsetCoordinatorTests` 全部通过，退出码 0；workspace 的 `LyricsX` scheme 以 Debug 配置编译，退出码 0
    - **已完成**
@@ -383,7 +385,9 @@ C2. **检查点：真实的「音乐」里跑一遍** —— 依赖：步骤 5
 
 ## 实测结果
 
-实现后填写。
+- 包测试：`swift test --filter "LyricsFoundationTests|LyricsAppCoreTests|LyricsSettingsTests"` 与 `--filter LyricsWidgetSharedTests --no-parallel`，退出码都是 0（共 713 项，其中 1 项是早已登记的已知问题）。
+- app：workspace 的 `LyricsX` scheme 以 Debug 配置编译，退出码 0，未签名、未启动。
+- 没做：真实「音乐」里的写回（检查点 C2）和两种设置窗口的截图，都要启动 app，而用户正在这台机器上用它。`LyricsAppleMusicUITests` 与 `MenuBarLyricsTests` 没跑：它们测的代码没有改动，还会在用户的屏幕上弹窗口、放菜单栏图标。
 
 ## 后续项
 
@@ -404,6 +408,7 @@ C2. **检查点：真实的「音乐」里跑一遍** —— 依赖：步骤 5
 | 2026-12-22 | 每次调整都先记进表 | PR 对能原地写回的来源不记，保存前切走再切回来就丢了；统一先记、存下后删，规则也更简单 |
 | 2026-12-22 | 「音乐」退出后不写 | PR 没处理：退出会触发切歌，脚本命令会把「音乐」重新打开 |
 | 2026-12-22 | 偏移按来源各存一条 | 审查后改：原先一首歌只存一条，调第二份歌词会冲掉第一份 |
+| 2026-12-22 | 保存后按文件内容重新认来源 | 审查后改：原先沿用旧指纹，中途保存后再调的偏移重新载入就丢 |
 | 2026-12-23 | 字自带绝对时间的歌词不平移 | 审查后改：否了「只移行首」，它会把用户的增强 LRC 改坏；内嵌的不写，文件退回标签 |
 | 2026-12-23 | 来源加上所在位置 | 审查后改：内嵌歌词和它的歌词库副本内容一样，只按内容认会互相复活旧偏移；用文件名加文件夹名而不是完整路径，搬动音乐资料库后偏移还在 |
-| 2026-12-22 | 保存后按文件内容重新认来源 | 审查后改：原先沿用旧指纹，中途保存后再调的偏移重新载入就丢 |
+| 2026-12-23 | 实现完成，待用户看过后收尾 | 使用指南不需要（开关文案已说明）；没有新术语；提案步骤 3 的界面与检查点 C2 待用户验收 |

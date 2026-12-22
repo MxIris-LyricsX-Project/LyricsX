@@ -87,6 +87,16 @@ func linesWithWordTimesOfTheirOwnAreNotShifted(text: String) throws {
     #expect(lyrics.withOffsetInLineTimes == nil)
 }
 
+/// Lyrics come from the network and from files: no number in them may stop the app.
+@Test(arguments: [
+    "[offset:500]\n[999999999999999999:01]Line",
+    "[offset:-9223372036854775808]\n[00:01.000]Line",
+])
+func timesOutOfRangeAreNotShifted(text: String) throws {
+    let lyrics = try #require(Lyrics(text))
+    #expect(lyrics.withOffsetInLineTimes == nil)
+}
+
 /// 64.1 less 4.1 is a hair under 60 in binary, which would print as a line at
 /// "00:60.000".
 @Test

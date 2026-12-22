@@ -31,9 +31,19 @@ public final class TrackLyricsOffsetCoordinator {
     private let activePlayerName: () -> MusicPlayerName?
 
     private var displayedSource: DisplayedSource?
-    /// Lyrics as their last save left them in a file, by the lyrics saved. The
-    /// search panel saves for other tracks too, so one is not enough.
-    private let savedLyrics = NSMapTable<Lyrics, LoadedLocalLyrics>(
+    /// A class for the map table to hold.
+    private final class SavedSource {
+        let source: TrackLyricsOffsets.Source
+
+        init(source: TrackLyricsOffsets.Source) {
+            self.source = source
+        }
+    }
+
+    /// The files lyrics were last saved to, as those files read now, by the
+    /// lyrics saved. The search panel saves for other tracks too, so one is
+    /// not enough.
+    private let savedSources = NSMapTable<Lyrics, SavedSource>(
         keyOptions: [.weakMemory, .objectPointerPersonality],
         valueOptions: .strongMemory
     )
@@ -86,6 +96,9 @@ public final class TrackLyricsOffsetCoordinator {
             followSavedLyrics(lyrics, trackIdentifier: trackIdentifier)
         }
         guard let displayedSource, displayedSource.lyrics === lyrics else { return }
+        // The lyrics a translated copy replaced are still among the candidates
+        // and in the menu, and are to show like it.
+        displayedSource.loaded.lyrics.offset = offset
         var offsets = storedOffsets
         if offsets.recordAdjustment(
             offset,
@@ -100,7 +113,9 @@ public final class TrackLyricsOffsetCoordinator {
     /// Lyrics picked from a search are saved at once. From then on the file is
     /// their source, as if they had been read from it.
     private func followSavedLyrics(_ lyrics: Lyrics, trackIdentifier: String) {
-        guard let loaded = savedLyrics.object(forKey: lyrics) else { return }
+        guard let savedSource = savedSources.object(forKey: lyrics) else { return }
+        let loaded = LoadedLocalLyrics(lyrics: lyrics)
+        loaded.source = savedSource.source
         displayedSource = DisplayedSource(
             lyrics: lyrics,
             trackIdentifier: trackIdentifier,
@@ -122,7 +137,7 @@ public final class TrackLyricsOffsetCoordinator {
     public func finishTrack(displaying lyrics: Lyrics?) {
         defer {
             displayedSource = nil
-            savedLyrics.removeAllObjects()
+            savedSources.removeAllObjects()
         }
         guard let displayedSource,
               let lyrics,
@@ -154,9 +169,7 @@ public final class TrackLyricsOffsetCoordinator {
             fileURL: save.fileURL,
             displayedOffset: save.lyrics.offset
         )
-        let saved = LoadedLocalLyrics(lyrics: lyricsInFile)
-        saved.source = source
-        savedLyrics.setObject(saved, forKey: save.lyrics)
+        savedSources.setObject(SavedSource(source: source), forKey: save.lyrics)
 
         let storedOffsets = storedOffsets
         var offsets = storedOffsets

@@ -142,6 +142,55 @@ struct TrackLyricsOffsetCoordinatorTests {
         }
     }
 
+    /// The lyrics a translated copy replaced stay in the candidate pool and in
+    /// the menu. Left at the offset they had, the next-candidate shortcut took
+    /// them for other lyrics and saved them over the file, translations and all.
+    @Test("the lyrics behind a translated copy follow its offset")
+    func adjustingATranslatedCopyMovesTheOriginalToo() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        try ("[offset:200]\n" + originalText).write(to: environment.besideTrackURL, atomically: true, encoding: .utf8)
+        try environment.withSettings(writesBackBesideTrack: true) {
+            let coordinator = makeCoordinator(environment)
+            let loaded = try display(environment, with: coordinator)
+            let translated = Lyrics(
+                lines: loaded.lyrics.lines,
+                idTags: loaded.lyrics.idTags,
+                metadata: loaded.lyrics.metadata
+            )
+            performOnLyricsDisplayQueue {
+                coordinator.noteTranslatedCopy(translated, of: loaded.lyrics)
+                translated.persist()
+            }
+            adjust(translated, to: 500, with: coordinator)
+
+            let reselected = try display(environment, with: coordinator).lyrics
+            #expect(displayTimes(of: reselected) == [9.5, 12])
+            #expect(LyricsSearchCoordinator.candidates([loaded.lyrics], otherThan: reselected).isEmpty)
+        }
+    }
+
+    /// The menu offers what it read last until it has read the sources again.
+    @Test("choosing lyrics the menu already held shows the offset set since")
+    func aCachedChoiceShowsTheLatestOffset() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        let song = FakeMusicSong(lyrics: originalText)
+        try environment.withSettings {
+            let coordinator = makeCoordinator(environment)
+            let loaded = try display(environment, with: coordinator, song: song)
+            adjust(loaded.lyrics, to: 200, with: coordinator)
+            let translated = Lyrics(
+                lines: loaded.lyrics.lines,
+                idTags: loaded.lyrics.idTags,
+                metadata: loaded.lyrics.metadata
+            )
+            performOnLyricsDisplayQueue { coordinator.noteTranslatedCopy(translated, of: loaded.lyrics) }
+            adjust(translated, to: 0, with: coordinator)
+
+            performOnLyricsDisplayQueue { coordinator.display(loaded, for: environment.track(embeddedIn: song)) }
+            #expect(loaded.lyrics.offset == 0)
+        }
+    }
+
     @Test("lyrics that replaced the local ones are not remembered for them")
     func otherCandidatesAreNotRecorded() throws {
         let environment = try LyricsOffsetTestEnvironment()

@@ -15,6 +15,7 @@ extension Lyrics {
     ///   would swap or lose them, and nothing could tell their times apart again.
     /// - Words have times of their own (`AbsoluteWordTimes`), which would stay
     ///   behind.
+    /// - A time or the offset is a number no real lyrics have.
     ///
     /// The lyrics on screen keep their own times, which the panel and saved
     /// translations use to recognise a line, so only what is written changes.
@@ -32,8 +33,14 @@ extension Lyrics {
             }
             // In whole milliseconds, as times are written. In seconds, 64.1
             // less 4.1 falls a hair short of 60 and prints as "00:60.000".
-            let originalTime = Int((shiftedLines[index].position * 1000).rounded())
-            let shiftedTime = max(0, originalTime - offset)
+            guard let originalTime = Int(exactly: (shiftedLines[index].position * 1000).rounded()) else {
+                return nil
+            }
+            let (difference, overflow) = originalTime.subtractingReportingOverflow(offset)
+            guard !overflow else {
+                return nil
+            }
+            let shiftedTime = max(0, difference)
             if shiftedTime == 0 {
                 if let originalTimeAtZero, originalTimeAtZero != originalTime {
                     return nil
