@@ -36,6 +36,14 @@ extension Settings {
         @Default(false)
         public var writeBackToLyricsBesideTrack: Bool
 
+        /// Whether an offset set on lyrics embedded in Music is written into
+        /// their line times when the track ends. A switch of its own, off by
+        /// default: allowing LyricsX to rewrite a lyrics file is not allowing
+        /// it to rewrite songs in the Music library. Added after the move from
+        /// `UserDefaults`, so it has no key there.
+        @Default(false)
+        public var writeBackOffsetsToEmbeddedLyrics: Bool
+
         @Default(false)
         public var ignoreCachedLyricsLibrary: Bool
 

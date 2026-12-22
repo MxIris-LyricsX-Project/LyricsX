@@ -14,6 +14,7 @@ import Testing
 /// into the table.
 private let fieldsAddedAfterTheSettingsMigration: Set<String> = [
     "general.settingsWindowStyle",
+    "general.writeBackOffsetsToEmbeddedLyrics",
 ]
 
 /// Every field of the snapshot, as `branch.field`, with its value described.

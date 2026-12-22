@@ -145,6 +145,12 @@ struct ClassicGeneralSettingsPane: View {
                     }
                     .classicGridRowHeight(Self.shortRowHeight, yPlacement: .top)
                     GridRow {
+                        emptyLabel
+                        Toggle("Allow writing offset changes back to lyrics embedded in Music", isOn: $general.writeBackOffsetsToEmbeddedLyrics)
+                            .disabled(playerAdjustments.disablesLyricsBesideTrack || !general.loadLyricsBesideTrack)
+                    }
+                    .classicGridRowHeight(Self.shortRowHeight, yPlacement: .top)
+                    GridRow {
                         label(Text("Language (Requires Restart):"))
                         InterfaceLanguagePicker {
                             Text("Language (Requires Restart):")

@@ -102,6 +102,7 @@ func classicGeneralPaneShowsTheOldLayout() throws {
         captionRow + #"Text("Skips only lyrics LyricsX saved itself, not embedded, beside-track or hand-picked ones. Used anyway when a search finds nothing.")) }"#,
         checkboxRow + #"Toggle("Load lyrics from music file (order: embedded > beside)", isOn: $general.loadLyricsBesideTrack)"#,
         checkboxRow + #"Toggle("Allow writing changes back to lyrics beside the track", isOn: $general.writeBackToLyricsBesideTrack)"#,
+        checkboxRow + #"Toggle("Allow writing offset changes back to lyrics embedded in Music", isOn: $general.writeBackOffsetsToEmbeddedLyrics)"#,
         #"GridRow { label(Text("Language (Requires Restart):")) InterfaceLanguagePicker {"#,
         #"GridRow { label(Text("Global offset (ms):")) GlobalLyricsOffsetEditor() }"#,
         divider,
@@ -131,10 +132,12 @@ func classicGeneralPaneShowsTheOldLayout() throws {
 // 6 pt apart, a label 17 pt from its control. Without the heights the rows
 // close up on each other, which is what the classic pane first did.
 
-/// The old grid's rows from top to bottom, then the row the old pane did not
-/// have, the settings window's style, as tall as the pop-up rows above it.
+/// The old grid's rows from top to bottom, with the two rows the old pane did
+/// not have: writing offsets back into Music, as tall as the write-back row
+/// above it, and at the end the settings window's style, as tall as the pop-up
+/// rows above it.
 private let oldGeneralGridRows: [(height: Double, isPlacedAtTop: Bool)] = [
-    (30, false), (30, false), (20, false), (48, true), (20, true), (20, true), (30, false), (30, false),
+    (30, false), (30, false), (20, false), (48, true), (20, true), (20, true), (20, true), (30, false), (30, false),
     (20, false),
     (20, false), (20, true), (20, false), (36, true), (30, false), (30, false),
     (20, false),

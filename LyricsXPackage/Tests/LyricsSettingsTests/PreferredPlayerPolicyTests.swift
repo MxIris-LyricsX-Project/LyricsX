@@ -20,6 +20,7 @@ private func generalSettingsWithEverythingOn() -> Settings.General {
     general.launchAndQuitWithPlayer = true
     general.loadLyricsBesideTrack = true
     general.writeBackToLyricsBesideTrack = true
+    general.writeBackOffsetsToEmbeddedLyrics = true
     return general
 }
 
@@ -34,6 +35,7 @@ func autoPlayerClearsLaunchAndQuit() {
     // Automatic follows Music among others, which does say which file plays.
     #expect(general.loadLyricsBesideTrack)
     #expect(general.writeBackToLyricsBesideTrack)
+    #expect(general.writeBackOffsetsToEmbeddedLyrics)
     #expect(PreferredPlayerPolicy.adjustments(forPlayerIndex: automaticPlayerIndex) == PreferredPlayerAdjustments(
         disablesLaunchAndQuitWithPlayer: true,
         disablesLyricsBesideTrack: false
@@ -49,6 +51,7 @@ func playersWithoutTrackFilesClearBesideTrackOptions(playerIndex: Int) {
     #expect(general.preferredPlayerIndex == playerIndex)
     #expect(general.loadLyricsBesideTrack == false)
     #expect(general.writeBackToLyricsBesideTrack == false)
+    #expect(general.writeBackOffsetsToEmbeddedLyrics == false)
     #expect(general.launchAndQuitWithPlayer)
     #expect(PreferredPlayerPolicy.adjustments(forPlayerIndex: playerIndex) == PreferredPlayerAdjustments(
         disablesLaunchAndQuitWithPlayer: false,

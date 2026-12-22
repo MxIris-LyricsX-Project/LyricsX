@@ -7,7 +7,8 @@
 
 设置窗口和状态菜单能改的 66 个偏好，从 `UserDefaults` 搬进了包模块 `LyricsSettings` 的模型 `Settings`
 （UIFoundation 的 `PersistentSettings`），存成一个 JSON 文件。升级后第一次启动自动迁移，用户看不到变化。
-此后新加的字段不经迁移、只有默认值，目前只有一个：设置窗口样式 `general.settingsWindowStyle`（0006 加的）。
+此后新加的字段不经迁移、只有默认值，目前有两个：设置窗口样式 `general.settingsWindowStyle`（0006 加的），
+以及写回内嵌歌词偏移的开关 `general.writeBackOffsetsToEmbeddedLyrics`。
 设置窗口的页面直接读写这个模型，见[设置窗口](SettingsWindow.md)。
 
 不在这次范围里的：数据表、运行状态、旧键、系统的键、隐藏开关，都留在 `UserDefaults`（见下文「什么留在 `UserDefaults`」）。
@@ -29,7 +30,7 @@
 
 | 类 | 键 | 为什么不搬 |
 |---|---|---|
-| 数据表 | `NoSearchingTrackIds`、`NoSearchingAlbumNames`、`LyricsSelectionOverrides`、`LyricsWrittenToMusic`、`PlaybackRouteLyricsOffsets` | 不是用户在设置页上改的偏好；多在后台队列写完立刻读，`UserDefaults` 任何线程写完即可读 |
+| 数据表 | `NoSearchingTrackIds`、`NoSearchingAlbumNames`、`LyricsSelectionOverrides`、`LyricsWrittenToMusic`、`PlaybackRouteLyricsOffsets`、`TrackLyricsOffsets` | 不是用户在设置页上改的偏好；多在后台队列写完立刻读，`UserDefaults` 任何线程写完即可读 |
 | 运行状态 | `AILyricsTranslationStatus`、`isShowLyricsHUD`、`AppleMusicLyricsWindowPinned`、`DesktopLyricsX/YPositionFactor`、`isInMASReview` | app 记给自己的状态，不是设置 |
 | Helper 的通道 | `LaunchAndQuitWithPlayer`、`PreferredPlayerIndex`、`launchHelperTime`（只写进 `sharedDefaults`） | LyricsXHelper 从共享 suite 按这些名字读；前两个偏好本身在 `Settings` 里，`AppDelegate` 订阅它们再镜像过去 |
 | 旧键 | 10 个 `Shortcut*`、`MusixmatchToken`、`AppleMusicMediaUserToken`、`LyricsSourcePriorityEnabled`、`AILyricsTranslationEnabled` | 留给降级后的旧版本读 |

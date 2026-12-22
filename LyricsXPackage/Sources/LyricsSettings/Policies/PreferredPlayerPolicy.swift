@@ -49,6 +49,7 @@ public enum PreferredPlayerPolicy {
         if adjustments.disablesLyricsBesideTrack {
             general.loadLyricsBesideTrack = false
             general.writeBackToLyricsBesideTrack = false
+            general.writeBackOffsetsToEmbeddedLyrics = false
         }
     }
 }

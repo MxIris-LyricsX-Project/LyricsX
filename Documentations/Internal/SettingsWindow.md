@@ -431,7 +431,7 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 
 **通用**
 
-- [ ] 选 Spotify（或 Audirvana、Swinsian）时「从音乐文件加载」与「写回」变灰并被关掉；选「Auto」时「跟随播放器启动和退出」变灰并被关掉。
+- [ ] 选 Spotify（或 Audirvana、Swinsian）时「从音乐文件加载」与两个「写回」变灰并被关掉；选「Auto」时「跟随播放器启动和退出」变灰并被关掉。
 - [ ] 「Other…」选文件夹后，它出现在菜单里并被选中；在面板里取消，菜单不变。
 - [ ] 开着通用页时在 Finder 里给保存目录改名：菜单仍显示原名，播一首歌（读写歌词续期书签）后变成新名字；页面不卡、CPU 不持续占用。
 - [ ] 「Per Player & Output…」：改一行，留在原位；改成 0，这一行消失；多选删除一次删掉。

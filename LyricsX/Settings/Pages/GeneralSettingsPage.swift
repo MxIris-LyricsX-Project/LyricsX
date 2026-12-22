@@ -66,6 +66,8 @@ struct GeneralSettingsPage: View {
                     .disabled(playerAdjustments.disablesLyricsBesideTrack)
                 Toggle("Allow writing changes back to lyrics beside the track", isOn: $general.writeBackToLyricsBesideTrack)
                     .disabled(playerAdjustments.disablesLyricsBesideTrack || !general.loadLyricsBesideTrack)
+                Toggle("Allow writing offset changes back to lyrics embedded in Music", isOn: $general.writeBackOffsetsToEmbeddedLyrics)
+                    .disabled(playerAdjustments.disablesLyricsBesideTrack || !general.loadLyricsBesideTrack)
             }
 
             Section("Search & Display") {
