@@ -21,12 +21,14 @@ func settingsLoadBeforePlaybackCoordinatorStarts() throws {
     let defaultsRegistration = try #require(body.range(of: "registerUserDefaults()"))
     let settingsLoad = try #require(body.range(of: "loadSettings()"))
     let playbackCoordinator = try #require(body.range(of: "let controller = lyricsPlayback"))
+    let playbackStart = try #require(body.range(of: "controller.start()"))
 
     #expect(runtimeConfigure.lowerBound < sandboxMigration.lowerBound)
     #expect(sandboxMigration.lowerBound < settingsLoad.lowerBound)
     #expect(sourceOrderingMigration.lowerBound < settingsLoad.lowerBound)
     #expect(defaultsRegistration.lowerBound < settingsLoad.lowerBound)
     #expect(settingsLoad.lowerBound < playbackCoordinator.lowerBound)
+    #expect(playbackCoordinator.lowerBound < playbackStart.lowerBound)
 }
 
 @Test

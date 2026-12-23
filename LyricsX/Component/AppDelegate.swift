@@ -142,7 +142,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         // method always runs on the main thread.
         MainActor.assumeIsolated { loadSettings() }
 
+        // Resolving the coordinator only creates it. Starting it is a step of
+        // its own, because it waits for the lyrics display queue, which must
+        // not happen while the dependency is being resolved.
         let controller = lyricsPlayback
+        controller.start()
 
         karaokeLyricsWC = KaraokeLyricsWindowController()
         karaokeLyricsWC?.showWindow(nil)

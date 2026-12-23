@@ -490,6 +490,15 @@ real song in Music, is the manual list in
 cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsAppCoreTests
 ```
 
+Its `LyricsPlaybackLaunchTests` resolve the live dependencies as the app does
+at launch, each in a process of its own that counts as hung after ten seconds:
+that resolving and starting `LyricsPlaybackCoordinator` never deadlocks, and
+that no live value waits for `DispatchQueue.lyricsDisplay` while it is created.
+Red on the old initializer, which subscribed to the player and handled the
+current track while swift-dependencies held its lock, so the app hung before
+its menu bar item appeared. Run them on any change to that initializer, to
+`start()` or to a live value in `LyricsAppRuntime.swift`.
+
 ```bash
 # Migrate a real installation's preferences and compare every moved key with
 # what went in, then load the same domain the way a launch does
@@ -753,7 +762,7 @@ The app uses a **Combine-driven reactive architecture** wired to `LyricsAppCore`
 ### Data Flow
 
 1. `MusicPlayers.Selected.shared` publishes current track/playback state
-2. `LyricsPlaybackCoordinator` (via `@Dependency(\.lyricsPlayback)`) subscribes, delegates automatic search, line sync, translation, track offsets, Music write-back, and widget snapshots to its 8 coordinators in `LyricsAppCore`
+2. `LyricsPlaybackCoordinator` (via `@Dependency(\.lyricsPlayback)`; resolving it only creates it, and `AppDelegate` calls its `start()` at launch) subscribes, delegates automatic search, line sync, translation, track offsets, Music write-back, and widget snapshots to its 8 coordinators in `LyricsAppCore`
 3. Found lyrics stored as `@Published var currentLyrics`
 4. Display controllers (`KaraokeLyricsController`, `MenuBarLyricsController`, etc.) subscribe to lyrics + playback position to render synchronized output
 

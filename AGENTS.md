@@ -79,7 +79,7 @@ The app uses a **Combine-driven reactive architecture** wired to `LyricsAppCore`
 ### Data Flow
 
 1. `MusicPlayers.Selected.shared` publishes current track/playback state
-2. `LyricsPlaybackCoordinator` (reached via `@Dependency(\.lyricsPlayback)`) subscribes and delegates search, line sync, translation, library lookup, track offsets, Music write-back, and widget bridging to its 8 coordinators
+2. `LyricsPlaybackCoordinator` (reached via `@Dependency(\.lyricsPlayback)`; resolving it only creates it, and `AppDelegate` calls its `start()` at launch) subscribes and delegates search, line sync, translation, library lookup, track offsets, Music write-back, and widget bridging to its 8 coordinators
 3. Found lyrics are stored as `@Published var currentLyrics`
 4. Display controllers (`KaraokeLyricsController`, `MenuBarLyricsController`, etc.) subscribe to lyrics + playback position to render synchronized output
 

@@ -52,6 +52,7 @@ public final class LyricsPlaybackCoordinator: NSObject {
     public let widgetBridge: LyricsWidgetBridge
 
     private var observations = Set<AnyCancellable>()
+    private var hasStarted = false
 
     public var currentLyricsPublisher: AnyPublisher<Lyrics?, Never> {
         $currentLyrics.eraseToAnyPublisher()
@@ -80,6 +81,13 @@ public final class LyricsPlaybackCoordinator: NSObject {
         }
     }
 
+    /// Only puts the collaborators together; `start()` sets playback going.
+    ///
+    /// This runs as the live value of `\.lyricsPlayback`, which
+    /// swift-dependencies computes while holding the lock every dependency
+    /// read takes. Waiting here for `DispatchQueue.lyricsDisplay`, whose code
+    /// reads settings through that lock, hangs the app at launch. So nothing
+    /// here may subscribe to the player or run code on that queue.
     private override init() {
         let coordinatorReference = WeakCoordinatorReference()
         @Dependency(\.artworkSimilarityScorer) var initialArtworkScorer
@@ -174,6 +182,14 @@ public final class LyricsPlaybackCoordinator: NSObject {
 
         super.init()
         coordinatorReference.coordinator = self
+    }
+
+    /// Follows the player, the settings and the current track from here on.
+    /// Call once at launch on the main thread, after the settings are loaded
+    /// and `\.lyricsPlayback` has been resolved; later calls do nothing.
+    public func start() {
+        guard !hasStarted else { return }
+        hasStarted = true
 
         // Dedup by track id (MusicTrack.Equatable compares ids) so that
         // SystemMedia's artwork-only updates within the same song do not
