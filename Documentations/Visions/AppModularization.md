@@ -1,8 +1,8 @@
 # 愿景：LyricsX 应用模块化
 
 - **状态**: Active
-- **最后更新**: 2026-12-20
-- **相关提案**: [draft-modularize-lyrics-app-core](../Evolutions/draft-modularize-lyrics-app-core.md)
+- **最后更新**: 2026-12-23
+- **相关提案**: [0038 拆出 LyricsUtilities 与 LyricsAppCore](../Evolutions/0038-modularize-lyrics-app-core.md)
 
 ## 这是什么领域
 
@@ -105,7 +105,7 @@ LyricsXPackage Modules (unidirectional, top to bottom):
 
 每一期对应一份独立提案，单独编译、测试、合入 `develop` 且随时可发版：
 
-1. **第 1 期：底座与核心运行时模块化（`LyricsUtilities` + `LyricsAppCore`）**
+1. **第 1 期：底座与核心运行时模块化（`LyricsUtilities` + `LyricsAppCore`）**——已落地（2026-12-23，提案 0038）
    - 切断 `Utility ↔ Component` 双向耦合；将纯工具与队列基础设施迁入 `LyricsUtilities`。
    - 将 `AppController` 拆分为职责清晰的协作者与 `LyricsPlaybackCoordinator`，连同独立无 UI 服务（播放器代理、AI/系统翻译客户端、Token 存储、高清封面与相似度、路由偏移、迁移器、小组件协调）迁入 `LyricsAppCore`，通过 `swift-dependencies` 暴露并通过环境结构注入繁简转换与应用配置。
    - 收口第 1 期第三方依赖（`GenericID`、`SwiftCF`）至 `Package.swift`，清理主工程中重复的 `GenericID`、`SwiftCF` 与孤立 `MarqueeLabel` 条目；替换两处旧 `Regex` 依赖；补写核心协作者单元测试并升级对应源码守卫。
@@ -134,4 +134,4 @@ LyricsXPackage Modules (unidirectional, top to bottom):
 
 | 提案 | 状态 | 它推进了愿景的哪一部分 |
 |------|------|------------------------|
-| [draft-modularize-lyrics-app-core](../Evolutions/draft-modularize-lyrics-app-core.md) | Draft | 第 1 期：拆分 `LyricsUtilities` 与 `LyricsAppCore`，分解 `AppController` 并收口核心第三方依赖 |
+| [0038](../Evolutions/0038-modularize-lyrics-app-core.md) | Implemented | 第 1 期：拆分 `LyricsUtilities` 与 `LyricsAppCore`，分解 `AppController` 并收口核心第三方依赖 |

@@ -13,7 +13,7 @@
 ## 本曲偏移存在哪
 
 歌词自带 `[offset:]` 的用它；用户在菜单或用快捷键调过的，以调的为准。调的值先记进偏好 `TrackLyricsOffsets`，
-等歌词的来源真的存下它再删（`TrackLyricsOffsetCoordinator`，提案[记住每首歌的歌词偏移](../Evolutions/draft-track-lyrics-offsets.md)）：
+等歌词的来源真的存下它再删（`TrackLyricsOffsetCoordinator`，提案[记住每首歌的歌词偏移](../Evolutions/0039-track-lyrics-offsets.md)）：
 
 - 能原地写回的来源（歌词库里的文件，以及开着写回开关时的同目录文件、「音乐」内嵌歌词），保存成功后就删。
 - 不能写回的来源，一直留在表里。以前它只写进歌词库副本，而下次查找先读内嵌歌词和同目录文件，偏移就丢了。

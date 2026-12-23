@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Draft - 记住每首歌的歌词偏移，并写进其他播放器读得到的时间里</title>
+<title>0039 - 记住每首歌的歌词偏移，并写进其他播放器读得到的时间里</title>
 <style id="proposal-page-style">
 /* Evolution proposal page, shared style (style A, "Apple documentation").
    The source is ProposalPage.css next to the proposals. Pages do not link it: Quick Look
@@ -177,14 +177,14 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <div class="page">
 
 <header class="doc-header">
-  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">Draft</span></p>
-  <h1><span class="proposal-number">Draft</span> 记住每首歌的歌词偏移，并写进其他播放器读得到的时间里</h1>
+  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">0039</span></p>
+  <h1><span class="proposal-number">0039</span> 记住每首歌的歌词偏移，并写进其他播放器读得到的时间里</h1>
   <dl class="meta">
-    <div><dt>状态</dt><dd><span class="status status-in-progress">In Progress</span></dd></div>
+    <div><dt>状态</dt><dd><span class="status status-implemented">Implemented</span></dd></div>
     <div><dt>最后更新</dt><dd>2026-12-23</dd></div>
     <div><dt>项目类型</dt><dd>App</dd></div>
     <div><dt>作者</dt><dd>JH；原始实现 Gary Yeap（PR #228）</dd></div>
-    <div><dt>原文</dt><dd><code>draft-track-lyrics-offsets.md</code></dd></div>
+    <div><dt>原文</dt><dd><code>0039-track-lyrics-offsets.md</code></dd></div>
   </dl>
 </header>
 
@@ -210,7 +210,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <section id="summary">
   <h2>摘要</h2>
   <p>在状态菜单或用快捷键调过的单曲偏移，以后每次播放都还在，内嵌歌词和只读的同目录歌词也一样。允许写回时，偏移直接改进每行的时间，其他播放器显示的歌词也跟着对齐。写回「音乐」内嵌歌词由一个新开关控制，默认关闭。</p>
-  <p>代码基线依赖<a href="draft-modularize-lyrics-app-core.html">拆出 LyricsUtilities 与 LyricsAppCore</a>，移植自 <a href="https://github.com/MxIris-LyricsX-Project/LyricsX/pull/228">PR #228</a>，实现分支 <code>feature/track-lyrics-offsets</code>。</p>
+  <p>代码基线依赖<a href="0038-modularize-lyrics-app-core.html">0038 拆出 LyricsUtilities 与 LyricsAppCore</a>，移植自 <a href="https://github.com/MxIris-LyricsX-Project/LyricsX/pull/228">PR #228</a>，实现分支 <code>feature/track-lyrics-offsets</code>。</p>
 </section>
 
 <section id="motivation">
@@ -466,7 +466,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
         <li>两种设置窗口样式都有这一行，三种语言都有文案</li>
         <li><strong>验收</strong>：<code>swift test --filter LyricsSettingsTests</code> 退出码 0；两种样式各截一张「通用」页，看到新开关</li>
         <li><strong>证据</strong>：<code>swift test --filter LyricsSettingsTests</code> 退出码 0（192 项）</li>
-        <li><strong>代码已完成，待你验收</strong>：两种窗口样式的「通用」页都有新开关、默认关闭。没有截图，因为启动 app 会和用户正在用的冲突</li>
+        <li><strong>已完成</strong>：两种窗口样式的「通用」页都有新开关、默认关闭；用户已验收，没有另留截图</li>
       </ul></li>
     <li><strong>记住并恢复偏移</strong>（依赖：步骤 1、2）
       <ul>
@@ -498,7 +498,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
         <li><strong>已完成</strong></li>
       </ul></li>
   </ol>
-  <div class="callout callout-note"><p class="callout-title">C2 检查点：真实的「音乐」里跑一遍（依赖：步骤 5）</p><p><strong>验收</strong>：要你看：用一首带内嵌 LRC 的本地测试歌曲，打开新开关，调 −500 ms 后切歌 → 「显示简介 › 歌词」里每行晚 0.5 秒、没有 <code>[offset:]</code>、译文还在，下一首的歌词没被动过</p><p><strong>证据</strong>：待你验收</p></div>
+  <div class="callout callout-note"><p class="callout-title">C2 检查点：真实的「音乐」里跑一遍（依赖：步骤 5）</p><p><strong>验收</strong>：要你看：用一首带内嵌 LRC 的本地测试歌曲，打开新开关，调 −500 ms 后切歌 → 「显示简介 › 歌词」里每行晚 0.5 秒、没有 <code>[offset:]</code>、译文还在，下一首的歌词没被动过</p><p><strong>证据</strong>：用户 2026-12-23 验收后确认收尾，没有另留截图或日志</p></div>
   <ol start="6">
     <li><strong>文档</strong>（依赖：步骤 1–5）
       <ul>
@@ -596,135 +596,6 @@ extension MusicLyricsWriter {
     <li><code>withOffsetInLineTimes</code> 返回 <code>nil</code> 时，<code>persist()</code> 和普通 LRC 导出都写原来的 <code>description</code> / <code>legacyDescription</code>。</li>
     <li><code>lyricsOffset</code> 的 setter 改在 <code>performOnLyricsDisplayQueue</code> 里执行，与其他改歌词的地方一致。<code>LyricsX</code> 和包源码里没有 <code>DispatchQueue.main.sync</code>，不会互相等待。</li>
     <li><code>TrackLyricsOffsetCoordinator</code> 的状态只在歌词显示队列上读写；<code>PinnedMusicTrack</code> 只在 <code>scriptingQueue</code> 上读写。</li>
-    <li></li>
-    <li> 影响</li>
-    <li></li>
-    <li># 用户可见变化</li>
-    <li></li>
-    <li>调过的单曲偏移不再丢失，包括内嵌歌词和只读的同目录歌词。</li>
-    <li>现有写回开关打开时，同目录文件里的偏移从 <code>[offset:]</code> 变成改好的时间；下次播放这首歌，菜单里的偏移显示为 0。</li>
-    <li>手动或自动写进「音乐」的普通 LRC 同样改成平移后的时间。</li>
-    <li>点「错误的歌词」不再误清用户自己的内嵌歌词。写入记录出现之前由 LyricsX 写进去的错误歌词会留下，要在「音乐」里手动删。</li>
-    <li></li>
-    <li># 可发现性</li>
-    <li></li>
-    <li>关在「通用」页现有写回开关下面，默认关闭：它改的是用户「音乐」资料库里的歌词，要用户自己打开。</li>
-    <li></li>
-    <li># 数据与配置兼容</li>
-    <li></li>
-    <li>新增偏好键 <code>TrackLyricsOffsets</code>，旧版本不认识也不会动它。</li>
-    <li><code>Settings.json</code> 多一个字段，旧文件缺它时取默认值。</li>
-    <li>降级后，已写回的文件时间是对的；还没写回的偏移看不到，升级回来仍在。</li>
-    <li></li>
-    <li> 落地步骤</li>
-    <li></li>
-    <li> 里能直接用的文件，提交时保留 Gary Yeap 的作者署名；改写过的部分加 <code>Co-authored-by</code>。</li>
-    <li></li>
-    <li> <strong>搬入纯规则</strong> —— 改动地图里步骤 1 的各行</li>
-    <li> - 依赖：无</li>
-    <li> - 行为：</li>
-    <li>   - 同一首歌、同一份歌词，存下的偏移能恢复；歌词换了就不用</li>
-    <li>   - 调回来源自带的偏移，记录删除</li>
-    <li>   - 超过 2000 条时删到 1800 条，先删最旧的</li>
-    <li>   - 偏移移进每行时间，译文和逐字时间跟着走</li>
-    <li>   - 两个不同的时间会一起落到 0 秒，或字自带绝对时间时，不给出平移后的歌词</li>
-    <li>   - 平移后的时间是整毫秒，不会写出 <code>00:60.000</code></li>
-    <li>   - 时间或偏移大得离谱的歌词不平移，也不会让 app 崩溃</li>
-    <li>   - 内嵌原文只改行首时间标签；原文变过、读不到、会合并时间、字自带绝对时间都不写</li>
-    <li>   - 来源时间平移之后，歌词库副本的译文仍能复用</li>
-    <li> - 验收：<code>swift test --filter LyricsFoundationTests</code> 退出码 0；新加的「时间合并」用例在 PR 原实现上失败</li>
-    <li> - 证据：PR 原实现上 <code>linesThatWouldMeetAtZeroAreNotShifted</code> 三个输入全部失败，退出码 1；换上本步实现后 <code>swift test --filter "LyricsFoundationTests|LyricsAppCoreTests"</code> 退出码 0</li>
-    <li> - <strong>已完成</strong></li>
-    <li> <strong>保存同目录文件时改时间</strong> —— 改动地图里步骤 2 的各行</li>
-    <li> - 依赖：步骤 1</li>
-    <li> - 行为：</li>
-    <li>   - 写回同目录文件时，时间已平移，没有 <code>[offset:]</code></li>
-    <li>   - 会合并时间时改写 <code>[offset:]</code>，译文和时间都不变</li>
-    <li>   - 存进歌词库仍写 <code>[offset:]</code></li>
-    <li>   - 保存成功发一次通知，失败不发</li>
-    <li> - 验收：<code>swift test --filter LyricsAppCoreTests</code>，在临时目录写真实文件再读回，退出码 0</li>
-    <li> - 证据：<code>swift test --filter LyricsAppCoreTests</code> 退出码 0，其中 <code>LyricsSavingTests</code> 四项在临时目录写真实文件再读回</li>
-    <li> - <strong>已完成</strong></li>
-    <li> <strong>新开关</strong> —— 改动地图里步骤 3 的各行</li>
-    <li> - 依赖：无</li>
-    <li> - 行为：</li>
-    <li>   - 默认关闭；旧的 <code>Settings.json</code> 照常读入</li>
-    <li>   - 选 Spotify 等读不到文件的播放器时一并关掉</li>
-    <li>   - 两种设置窗口样式都有这一行，三种语言都有文案</li>
-    <li> - 验收：<code>swift test --filter LyricsSettingsTests</code> 退出码 0；两种样式各截一张「通用」页，看到新开关</li>
-    <li> - 证据：<code>swift test --filter LyricsSettingsTests</code> 退出码 0（192 项）</li>
-    <li> - <strong>代码已完成，待你验收</strong>：两种窗口样式的「通用」页都有新开关、默认关闭。没有截图，因为启动 app 会和用户正在用的冲突</li>
-    <li> <strong>记住并恢复偏移</strong> —— 改动地图里步骤 4 的各行</li>
-    <li> - 依赖：步骤 1、2</li>
-    <li> - 行为：</li>
-    <li>   - 内嵌歌词、只读同目录歌词调过的偏移，再次载入时恢复</li>
-    <li>   - 换成译文副本后再调偏移，仍记在原来源上</li>
-    <li>   - 从「本地歌词」菜单重选同一份，偏移不丢</li>
-    <li>   - 换到搜索得到的候选歌词后，不再往原来源记；它存进歌词库之后，偏移记在那个文件上</li>
-    <li>   - 保存到原文件后，表里的记录删除</li>
-    <li>   - 歌曲中途保存之后再调偏移，重新载入时一毫秒都不少</li>
-    <li>   - 同一首歌的几份来源各记各的偏移，内容相同的也一样</li>
-    <li>   - 别的歌词存进同一个文件后，旧偏移不再出现，不管当时屏幕上是哪份</li>
-    <li>   - 从菜单重选同一份歌词后，「下一条候选」不会切回它的旧读本，中间换过译文副本也一样</li>
-    <li> - 验收：<code>swift test --filter LyricsAppCoreTests</code> 退出码 0；app 以 Debug 配置编译通过</li>
-    <li> - 证据：<code>TrackLyricsOffsetCoordinatorTests</code> 全部通过，退出码 0；workspace 的 <code>LyricsX</code> scheme 以 Debug 配置编译，退出码 0</li>
-    <li> - <strong>已完成</strong></li>
-    <li></li>
-    <li>. <strong>检查点：同目录歌词从调整到再次载入</strong> —— 依赖：步骤 2、4</li>
-    <li> - 验收：测试里走一遍「载入 → 调 +300 ms → 保存 → 重新载入」，写回开和关各一次 → 两次显示时间都提前 300 ms；开的那次文件时间已改，关的那次原文件逐字节不变</li>
-    <li> - 证据：<code>besideTrackOffsetSurvivesReload</code> 写回开、关各跑一次都通过：显示时间都是 9.7、12.2 秒；开的那次文件是 <code>[00:09.700]Line</code>，关的那次原文件一字未变</li>
-    <li> - <strong>已完成</strong></li>
-    <li> <strong>写回「音乐」</strong> —— 改动地图里步骤 5 的各行</li>
-    <li> - 依赖：步骤 1、3、4</li>
-    <li> - 行为：</li>
-    <li>   - 开关关着、没有本地文件、偏移没变时都不写</li>
-    <li>   - 歌曲对不上或原文变过时不写，偏移留在表里</li>
-    <li>   - 写入后读回一致才删除记录</li>
-    <li>   - 普通 LRC 导出用平移后的时间，会合并时保留 <code>[offset:]</code></li>
-    <li>   - 否掉歌词只清有写入记录的内容</li>
-    <li> - 验收：<code>swift test --filter "LyricsAppCoreTests|LyricsFoundationTests"</code> 退出码 0（只有单元测试，读写用替身）</li>
-    <li> - 证据：<code>EmbeddedLyricsOffsetWriteBackTests</code> 全部通过，退出码 0；只有单元测试，用替身代替「音乐」里的歌</li>
-    <li> - <strong>已完成</strong></li>
-    <li></li>
-    <li>. <strong>检查点：真实的「音乐」里跑一遍</strong> —— 依赖：步骤 5</li>
-    <li> - 验收：要你看：用一首带内嵌 LRC 的本地测试歌曲，打开新开关，调 −500 ms 后切歌 → 「显示简介 › 歌词」里每行晚 0.5 秒、没有 <code>[offset:]</code>、译文还在，下一首的歌词没被动过</li>
-    <li> - 证据：（实现时填）</li>
-    <li> <strong>文档</strong> —— 改动地图里步骤 6 的一行</li>
-    <li> - 依赖：步骤 1–5</li>
-    <li> - 行为：文档写的是实际落地的做法；测试说明列出新套件</li>
-    <li> - 验收：在 <code>CLAUDE.md</code>、<code>AGENTS.md</code>、<code>Documentations/</code> 里搜 <code>contentFingerprint</code>，除本提案外没有残留</li>
-    <li> - 证据：<code>grep -rn contentFingerprint CLAUDE.md AGENTS.md Documentations</code> 只命中本提案</li>
-    <li> - <strong>已完成</strong></li>
-    <li></li>
-    <li> 实测结果</li>
-    <li></li>
-    <li>包测试：<code>swift test --filter "LyricsFoundationTests|LyricsAppCoreTests|LyricsSettingsTests"</code> 与 <code>--filter LyricsWidgetSharedTests --no-parallel</code>，退出码都是 0（共 713 项，其中 1 项是早已登记的已知问题）。</li>
-    <li>app：workspace 的 <code>LyricsX</code> scheme 以 Debug 配置编译，退出码 0，未签名、未启动。</li>
-    <li>没做：真实「音乐」里的写回（检查点 C2）和两种设置窗口的截图，都要启动 app，而用户正在这台机器上用它。<code>LyricsAppleMusicUITests</code> 与 <code>MenuBarLyricsTests</code> 没跑：它们测的代码没有改动，还会在用户的屏幕上弹窗口、放菜单栏图标。</li>
-    <li></li>
-    <li> 后续项</li>
-    <li></li>
-    <li><strong><code>LyricsStoragePolicy.contains</code> 对 <code>/private</code> 下还不存在的文件判断不准</strong>：系统标准化路径时，只有文件存在才去掉 <code>/private</code>。真实的歌词文件夹碰不到，本次的判断也不依赖它，留给以后单独改。</li>
-    <li><strong>平移时逐行保留两位小数的写法</strong>：现在统一写成三位小数，个别老播放器可能只认两位；还没有人反馈，先不做。</li>
-    <li></li>
-    <li> 决策日志</li>
-    <li></li>
-    <li>日期 | 变更 | 说明 |</li>
-    <li>-----|------|------|</li>
-    <li>2026-12-22 | Created as Draft | PR #228 功能有用但不能直接合，由维护者按拆分后的结构移植，保留原作者署名 |</li>
-    <li>2026-12-22 | 可选工序 | 用了带验收，没用独立方案对比、做小实验 |</li>
-    <li>2026-12-22 | 拆成两个写回开关 | 否了 PR 的「一个开关同时管同目录文件和「音乐」」：已打开它的用户没有同意改「音乐」里的歌词 |</li>
-    <li>2026-12-22 | 时间会合并时退回 <code>[offset:]</code> | 否了 PR 的「都停在 0 秒」：译文和原时间会丢，且无法还原 |</li>
-    <li>2026-12-22 | 偏移表设上限 | 否了 PR 的无限增长：与另外两张按曲目存的表一致 |</li>
-    <li>2026-12-22 | 新建 <code>TrackLyricsOffsetCoordinator</code> | 否了把这部分塞进播放协调器：它是组合根，且不便单测 |</li>
-    <li>2026-12-22 | Accepted | 用户批准，开始实现；在当前会话里按步做，不交给 subagent |</li>
-    <li>2026-12-22 | 每次调整都先记进表 | PR 对能原地写回的来源不记，保存前切走再切回来就丢了；统一先记、存下后删，规则也更简单 |</li>
-    <li>2026-12-22 | 「音乐」退出后不写 | PR 没处理：退出会触发切歌，脚本命令会把「音乐」重新打开 |</li>
-    <li>2026-12-22 | 偏移按来源各存一条 | 审查后改：原先一首歌只存一条，调第二份歌词会冲掉第一份 |</li>
-    <li>2026-12-22 | 保存后按文件内容重新认来源 | 审查后改：原先沿用旧指纹，中途保存后再调的偏移重新载入就丢 |</li>
-    <li>2026-12-23 | 字自带绝对时间的歌词不平移 | 审查后改：否了「只移行首」，它会把用户的增强 LRC 改坏；内嵌的不写，文件退回标签 |</li>
-    <li>2026-12-23 | 来源加上所在位置 | 审查后改：内嵌歌词和它的歌词库副本内容一样，只按内容认会互相复活旧偏移；用文件名加文件夹名而不是完整路径，搬动音乐资料库后偏移还在 |</li>
-    <li>2026-12-23 | 实现完成，待用户看过后收尾 | 使用指南不需要（开关文案已说明）；没有新术语；提案步骤 3 的界面与检查点 C2 待用户验收 |</li>
   </ul>
 </section>
 
@@ -757,7 +628,8 @@ extension MusicLyricsWriter {
   <ul>
     <li>包测试：<code>swift test --filter "LyricsFoundationTests|LyricsAppCoreTests|LyricsSettingsTests"</code> 与 <code>--filter LyricsWidgetSharedTests --no-parallel</code>，退出码都是 0（共 713 项，其中 1 项是早已登记的已知问题）。</li>
     <li>app：workspace 的 <code>LyricsX</code> scheme 以 Debug 配置编译，退出码 0，未签名、未启动。</li>
-    <li>没做：真实「音乐」里的写回（检查点 C2）和两种设置窗口的截图，都要启动 app，而用户正在这台机器上用它。<code>LyricsAppleMusicUITests</code> 与 <code>MenuBarLyricsTests</code> 没跑：它们测的代码没有改动，还会在用户的屏幕上弹窗口、放菜单栏图标。</li>
+    <li>真实「音乐」里的写回（检查点 C2）与两种设置窗口由用户验收，没有自动化覆盖，也没有另留截图。</li>
+    <li><code>LyricsAppleMusicUITests</code> 与 <code>MenuBarLyricsTests</code> 没跑：它们测的代码没有改动，还会在用户的屏幕上弹窗口、放菜单栏图标。</li>
   </ul>
   <h3>后续项</h3>
   <ul>
@@ -785,6 +657,7 @@ extension MusicLyricsWriter {
       <tr><td class="numeric">2026-12-23</td><td>字自带绝对时间的歌词不平移</td><td>审查后改：否了「只移行首」，它会把用户的增强 LRC 改坏；内嵌的不写，文件退回标签</td></tr>
       <tr><td class="numeric">2026-12-23</td><td>来源加上所在位置</td><td>审查后改：内嵌歌词和它的歌词库副本内容一样，只按内容认会互相复活旧偏移；用文件名加文件夹名而不是完整路径，搬动音乐资料库后偏移还在</td></tr>
       <tr><td class="numeric">2026-12-23</td><td>实现完成，待用户看过后收尾</td><td>使用指南不需要（开关文案已说明）；没有新术语；提案步骤 3 的界面与检查点 C2 待用户验收</td></tr>
+      <tr><td class="numeric">2026-12-23</td><td>Implemented</td><td>用户验收后确认收尾；不另配使用指南，没有新术语</td></tr>
     </tbody>
   </table></div>
 </section>

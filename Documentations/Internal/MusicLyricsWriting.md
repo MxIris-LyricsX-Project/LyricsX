@@ -1,7 +1,7 @@
 # 把歌词写进「音乐」
 
 > 面向维护者。记的是几处修复的理由，以及把歌词偏移写回内嵌歌词的做法（提案：
-> [记住每首歌的歌词偏移](../Evolutions/draft-track-lyrics-offsets.md)）。
+> [记住每首歌的歌词偏移](../Evolutions/0039-track-lyrics-offsets.md)）。
 
 ## 一句话
 

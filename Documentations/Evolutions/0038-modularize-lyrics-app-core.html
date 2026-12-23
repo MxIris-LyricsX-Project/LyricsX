@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Draft - 拆出 LyricsUtilities 与 LyricsAppCore，分解 AppController 并收口核心依赖</title>
+<title>0038 - 拆出 LyricsUtilities 与 LyricsAppCore，分解 AppController 并收口核心依赖</title>
 <style id="proposal-page-style">
 /* Evolution proposal page, shared style (style A, "Apple documentation").
    The source is ProposalPage.css next to the proposals. Pages do not link it: Quick Look
@@ -177,15 +177,15 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <div class="page">
 
 <header class="doc-header">
-  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">Draft</span></p>
-  <h1><span class="proposal-number">Draft</span> 拆出 <code>LyricsUtilities</code> 与 <code>LyricsAppCore</code>，分解 <code>AppController</code> 并收口核心依赖</h1>
+  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">0038</span></p>
+  <h1><span class="proposal-number">0038</span> 拆出 <code>LyricsUtilities</code> 与 <code>LyricsAppCore</code>，分解 <code>AppController</code> 并收口核心依赖</h1>
   <dl class="meta">
-    <div><dt>状态</dt><dd><span class="status status-in-progress">In Progress</span></dd></div>
-    <div><dt>最后更新</dt><dd>2026-12-21</dd></div>
+    <div><dt>状态</dt><dd><span class="status status-implemented">Implemented</span></dd></div>
+    <div><dt>最后更新</dt><dd>2026-12-23</dd></div>
     <div><dt>项目类型</dt><dd>App（macOS）</dd></div>
     <div><dt>实现分支</dt><dd><code>feature/modularize-lyrics-app-core</code></dd></div>
     <div><dt>所属愿景</dt><dd><code>Visions/AppModularization.md</code></dd></div>
-    <div><dt>原文</dt><dd><code>draft-modularize-lyrics-app-core.md</code></dd></div>
+    <div><dt>原文</dt><dd><code>0038-modularize-lyrics-app-core.md</code></dd></div>
   </dl>
 </header>
 
@@ -498,7 +498,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <section id="log">
   <h2>决策日志</h2>
   <details>
-    <summary>11 条，最近一条：2026-12-21 实现完成，待用户看过后收尾</summary>
+    <summary>12 条，最近一条：2026-12-23 Implemented</summary>
     <div class="details-body">
       <div class="table-wrap">
       <table>
@@ -515,6 +515,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
           <tr><td class="numeric">2026-12-20</td><td>Accepted</td><td>用户批准愿景与第 1 期提案，开始建功能树实现</td></tr>
           <tr><td class="numeric">2026-12-21</td><td>细化运行时默认值与页面模型依赖读取</td><td><code>LyricsAppConfiguration</code> 补充 <code>bundleIdentifier</code> 与按进程 bundle ID 推断默认配置；<code>LyricsAppRuntime.liveEnvironment</code> 改动态转发；设置页模型改方法内惰性读取 <code>@Dependency</code></td></tr>
           <tr><td class="numeric">2026-12-21</td><td>实现完成，待用户看过后收尾</td><td>完成三轮独立自审并补齐回归测试（<code>LyricsAppCoreTests</code> 30/30 通过）；已同步 <code>CLAUDE.md</code>、<code>AGENTS.md</code>、<code>Glossary.md</code> 与 11 篇 <code>Internal/</code> 实现说明；无用户可见变化故无需新增使用指南，无新增术语需登记术语表</td></tr>
+          <tr><td class="numeric">2026-12-23</td><td>Implemented</td><td>用户确认与《记住每首歌的歌词偏移》一起落地，后者建在本次拆分之上；不另配使用指南，没有新术语</td></tr>
         </tbody>
       </table>
       </div>

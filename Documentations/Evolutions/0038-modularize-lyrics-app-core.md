@@ -1,14 +1,14 @@
-# Draft - 拆出 LyricsUtilities 与 LyricsAppCore，分解 AppController 并收口核心依赖
+# 0038 - 拆出 LyricsUtilities 与 LyricsAppCore，分解 AppController 并收口核心依赖
 
-- **状态**: In Progress
+- **状态**: Implemented
 - **作者**: JH
 - **创建日期**: 2026-12-20
-- **最后更新**: 2026-12-21
+- **最后更新**: 2026-12-23
 - **所属愿景**: [LyricsX 应用模块化](../Visions/AppModularization.md)
 - **关联提案**: [draft-split-lyricsx-foundation](draft-split-lyricsx-foundation.md)
 - **实现分支 / PR**: `feature/modularize-lyrics-app-core`
 - **配套文档**: 随本次同步既有实现说明、术语表与项目指令文档
-- **网页版**: [draft-modularize-lyrics-app-core.html](draft-modularize-lyrics-app-core.html)
+- **网页版**: [0038-modularize-lyrics-app-core.html](0038-modularize-lyrics-app-core.html)
 
 ## 摘要
 
@@ -428,7 +428,7 @@ C2. **✅ 检查点：第 1 期端到端构建、全量测试与运行时产物�
   - `LyricsAppleMusicUITests`（无头 + Metal 套件）：78/78 通过（16 套件）
   - `MenuBarLyricsTests` 核心探针：5/5 通过（4 套件）
 - **静态产物检查**：编出 `.app` 内 `Contents/Library/LoginItems/LyricsXHelper.app`、`Contents/PlugIns/LyricsXWidget.appex`、`Contents/Resources/LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib` 及 `Main.storyboardc` 内 `_TtC8LyricsUI24TitleAlignedMenuItemView` 均完整存在。
-- **未在本机自动化覆盖、待用户界面抽查的项**：状态栏菜单「歌词偏移」输入框 Cocoa Binding 读写、切歌自动搜词与下一条候选快捷键、桌面小组件播放控制按钮联动。
+- **没有自动化覆盖、也没有单独抽查记录的界面项**：状态栏菜单「歌词偏移」输入框 Cocoa Binding 读写、切歌自动搜词与下一条候选快捷键、桌面小组件播放控制按钮联动。
 
 ## 后续项
 
@@ -451,3 +451,4 @@ C2. **✅ 检查点：第 1 期端到端构建、全量测试与运行时产物�
 | 2026-12-20 | Accepted | 用户批准愿景与第 1 期提案，开始建功能树实现 |
 | 2026-12-21 | 细化运行时默认值与页面模型依赖读取 | `LyricsAppConfiguration` 补充 `bundleIdentifier` 与按进程 bundle ID 推断默认配置；`LyricsAppRuntime.liveEnvironment` 改动态转发；设置页模型按既有守卫改为方法内惰性读取 `@Dependency` |
 | 2026-12-21 | 实现完成，待用户看过后收尾 | 完成三轮独立自审并补齐回归测试（`LyricsAppCoreTests` 30/30 通过）；已同步 `CLAUDE.md`、`AGENTS.md`、`Glossary.md` 与 11 篇 `Internal/` 实现说明；无用户可见变化故无需新增使用指南，无新增术语需登记术语表 |
+| 2026-12-23 | Implemented | 用户确认与《记住每首歌的歌词偏移》一起落地，后者建在本次拆分之上；不另配使用指南，没有新术语 |

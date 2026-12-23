@@ -47,5 +47,5 @@
 | [0036](0036-settings-persistent-storage.md) | 设置存储迁到 UIFoundation 的 PersistentSettings | Implemented |
 | [0037](0037-menu-bar-lyrics-layer-rendering.md) | 菜单栏歌词改为纯 CALayer 渲染并简化状态栏视图树 | Implemented |
 | [draft](draft-split-lyricsx-foundation.md) | 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头 | In Progress |
-| [draft](draft-modularize-lyrics-app-core.md) | 拆出 LyricsUtilities 与 LyricsAppCore，分解 AppController 并收口核心依赖 | In Progress |
-| [draft](draft-track-lyrics-offsets.md) | 记住每首歌的歌词偏移，并写进其他播放器读得到的时间里 | In Progress |
+| [0038](0038-modularize-lyrics-app-core.md) | 拆出 LyricsUtilities 与 LyricsAppCore，分解 AppController 并收口核心依赖 | Implemented |
+| [0039](0039-track-lyrics-offsets.md) | 记住每首歌的歌词偏移，并写进其他播放器读得到的时间里 | Implemented |

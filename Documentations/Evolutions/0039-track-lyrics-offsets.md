@@ -1,14 +1,14 @@
-# Draft - 记住每首歌的歌词偏移，并写进其他播放器读得到的时间里
+# 0039 - 记住每首歌的歌词偏移，并写进其他播放器读得到的时间里
 
-- **状态**: In Progress
+- **状态**: Implemented
 - **作者**: JH；原始实现 Gary Yeap（PR #228）
 - **创建日期**: 2026-12-22
 - **最后更新**: 2026-12-23
 - **所属愿景**: 无
-- **关联提案**: [0029 按播放器与输出设备设置歌词偏移](0029-playback-route-lyrics-offset.md)；代码基线依赖[拆出 LyricsUtilities 与 LyricsAppCore](draft-modularize-lyrics-app-core.md)
+- **关联提案**: [0029 按播放器与输出设备设置歌词偏移](0029-playback-route-lyrics-offset.md)；代码基线依赖[0038 拆出 LyricsUtilities 与 LyricsAppCore](0038-modularize-lyrics-app-core.md)
 - **实现分支 / PR**: `feature/track-lyrics-offsets`；移植自 [PR #228](https://github.com/MxIris-LyricsX-Project/LyricsX/pull/228)
 - **配套文档**: [把歌词写进「音乐」](../Internal/MusicLyricsWriting.md)、[按播放器与输出设备的歌词偏移](../Internal/PlaybackRouteLyricsOffset.md)、[设置的存储](../Internal/SettingsStorage.md)
-- **网页版**: [draft-track-lyrics-offsets.html](draft-track-lyrics-offsets.html)
+- **网页版**: [0039-track-lyrics-offsets.html](0039-track-lyrics-offsets.html)
 
 ## 摘要
 
@@ -340,7 +340,7 @@ PR 里能直接用的文件，提交时保留 Gary Yeap 的作者署名；改写
      - 两种设置窗口样式都有这一行，三种语言都有文案
    - 验收：`swift test --filter LyricsSettingsTests` 退出码 0；两种样式各截一张「通用」页，看到新开关
    - 证据：`swift test --filter LyricsSettingsTests` 退出码 0（192 项）
-   - **代码已完成，待你验收**：两种窗口样式的「通用」页都有新开关、默认关闭。没有截图，因为启动 app 会和用户正在用的冲突
+   - **已完成**：两种窗口样式的「通用」页都有新开关、默认关闭；用户已验收，没有另留截图
 4. **记住并恢复偏移** —— 改动地图里步骤 4 的各行
    - 依赖：步骤 1、2
    - 行为：
@@ -375,7 +375,8 @@ C1. **检查点：同目录歌词从调整到再次载入** —— 依赖：步�
 
 C2. **检查点：真实的「音乐」里跑一遍** —— 依赖：步骤 5
    - 验收：要你看：用一首带内嵌 LRC 的本地测试歌曲，打开新开关，调 −500 ms 后切歌 → 「显示简介 › 歌词」里每行晚 0.5 秒、没有 `[offset:]`、译文还在，下一首的歌词没被动过
-   - 证据：（实现时填）
+   - 证据：用户 2026-12-23 验收后确认收尾，没有另留截图或日志
+   - **已完成**
 6. **文档** —— 改动地图里步骤 6 的一行
    - 依赖：步骤 1–5
    - 行为：文档写的是实际落地的做法；测试说明列出新套件
@@ -387,7 +388,8 @@ C2. **检查点：真实的「音乐」里跑一遍** —— 依赖：步骤 5
 
 - 包测试：`swift test --filter "LyricsFoundationTests|LyricsAppCoreTests|LyricsSettingsTests"` 与 `--filter LyricsWidgetSharedTests --no-parallel`，退出码都是 0（共 713 项，其中 1 项是早已登记的已知问题）。
 - app：workspace 的 `LyricsX` scheme 以 Debug 配置编译，退出码 0，未签名、未启动。
-- 没做：真实「音乐」里的写回（检查点 C2）和两种设置窗口的截图，都要启动 app，而用户正在这台机器上用它。`LyricsAppleMusicUITests` 与 `MenuBarLyricsTests` 没跑：它们测的代码没有改动，还会在用户的屏幕上弹窗口、放菜单栏图标。
+- 真实「音乐」里的写回（检查点 C2）与两种设置窗口由用户验收，没有自动化覆盖，也没有另留截图。
+- `LyricsAppleMusicUITests` 与 `MenuBarLyricsTests` 没跑：它们测的代码没有改动，还会在用户的屏幕上弹窗口、放菜单栏图标。
 
 ## 后续项
 
@@ -412,3 +414,4 @@ C2. **检查点：真实的「音乐」里跑一遍** —— 依赖：步骤 5
 | 2026-12-23 | 字自带绝对时间的歌词不平移 | 审查后改：否了「只移行首」，它会把用户的增强 LRC 改坏；内嵌的不写，文件退回标签 |
 | 2026-12-23 | 来源加上所在位置 | 审查后改：内嵌歌词和它的歌词库副本内容一样，只按内容认会互相复活旧偏移；用文件名加文件夹名而不是完整路径，搬动音乐资料库后偏移还在 |
 | 2026-12-23 | 实现完成，待用户看过后收尾 | 使用指南不需要（开关文案已说明）；没有新术语；提案步骤 3 的界面与检查点 C2 待用户验收 |
+| 2026-12-23 | Implemented | 用户验收后确认收尾；不另配使用指南，没有新术语 |
