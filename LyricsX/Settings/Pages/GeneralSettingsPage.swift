@@ -1,5 +1,6 @@
 import AppKit
 import LaunchAtLogin
+import LyricsAppCore
 import LyricsSettings
 import MusicPlayer
 import SwiftUI
@@ -64,6 +65,8 @@ struct GeneralSettingsPage: View {
                 Toggle("Load lyrics from music file (order: embedded > beside)", isOn: $general.loadLyricsBesideTrack)
                     .disabled(playerAdjustments.disablesLyricsBesideTrack)
                 Toggle("Allow writing changes back to lyrics beside the track", isOn: $general.writeBackToLyricsBesideTrack)
+                    .disabled(playerAdjustments.disablesLyricsBesideTrack || !general.loadLyricsBesideTrack)
+                Toggle("Allow writing offset changes back to lyrics embedded in Music", isOn: $general.writeBackOffsetsToEmbeddedLyrics)
                     .disabled(playerAdjustments.disablesLyricsBesideTrack || !general.loadLyricsBesideTrack)
             }
 

@@ -6,7 +6,7 @@
 
 ## 一句话
 
-「两条歌词哪条排前面」这个判断从 `Global.swift` 里的一段 `if` 变成了
+「两条歌词哪条排前面」这个判断从早期 `Global.swift` 里的一段 `if` 变成了（现聚合在 `LyricsAppCore/Runtime/LyricsPriority.swift` 调用）
 `LyricsSourceOrderingPolicy` 这个纯函数，支持三种模式；新增的第三种（分数优先、同分看源）
 靠**把分数量化到 0.02 的网格上**来判定「同分」，因为直接比差值会破坏传递性。
 
@@ -14,7 +14,7 @@
 
 有**两个调用方**用同一个比较函数，但用法不同：
 
-- 自动搜索是**擂台赛**：手里攥着当前最好的一条，新结果赢了就换（`AppController.lyricsReceived`）；
+- 自动搜索是**擂台赛**：手里攥着当前最好的一条，新结果赢了就换（`LyricsSearchCoordinator.lyricsReceived`）；
 - 搜索面板和候选池是**插入排序**：每条新结果插到第一个「打得过」的前面
   （`SearchLyricsViewController`、`PriorityOrderedCandidatePool.insert`）。
 
@@ -96,7 +96,7 @@ return a > b
 
 这一列存在的理由是排查：排序出问题时，最先要分清「分数算错了」还是「比较写错了」，
 而分数不可见的时候这两件事从症状上完全一样。也因此 `effectiveQuality`、
-`effectiveArtworkBonus` 与 `effectivePlayerLyricsSourceBonus` 在 `Global.swift` 里是 internal
+`effectiveArtworkBonus` 与 `effectivePlayerLyricsSourceBonus` 在 `LyricsAppCore/Runtime/LyricsPriority.swift` 里是 `public`
 而非 private —— 面板要读它们，
 且必须读**同一份**实现，另写一份显示用的算法就等于让显示的分数和排序用的分数各说各话。
 
@@ -104,7 +104,7 @@ return a > b
 
 > 对应提案：[0031 歌词源可以单独关掉](../Evolutions/0031-lyrics-source-switches.md)
 
-歌词源表的「来源」一列是复选框，取消勾选的源**根本不创建**：`AppController.updateLyricsManager()`
+歌词源表的「来源」一列是复选框，取消勾选的源**根本不创建**：`LyricsProviderCoordinator.reloadProviders()`
 读 `LyricsSourceSwitches`，只为开着的源调用 `create(_:)`。自动搜索、搜索面板、「下一条候选」的补搜
 都读同一个 `lyricsManager`，所以这一处过滤三条路径同时生效。没有选择「照常搜、再丢结果」，
 因为用户关掉一个源常常就是因为它连不上或很慢，请求照发等于没关。
@@ -138,7 +138,7 @@ return a > b
 
 几处容易改错的地方：
 
-- **标记在歌词到达时打一次，不在比较时现算。** 两处 `lyricsReceived`（`AppController`、`SearchLyricsViewController`）
+- **标记在歌词到达时打一次，不在比较时现算。** 两处 `lyricsReceived`（`LyricsSearchCoordinator`、`SearchLyricsViewController`）
   在歌词进候选池或面板列表之前调 `markPlayerLyricsSource(playerBundleIdentifier:)`，把结果存进
   `metadata.data["LyricsX.IsFromPlayerLyricsSource"]`。系统级正在播放跟着最后发声的 App 走，比较时去读播放器的话，
   同一个候选池会在两次插入之间换一套比较规则，有序插入就不可信了。也因为在进池之前写，这时还没有读者，
@@ -160,9 +160,7 @@ return a > b
 
 ## 已知空白
 
-`lyricsHasHigherPriority` 这一层（读偏好、把 `Lyrics` 摊成分数与源下标）仍然没有自动化测试，
-因为它依赖 `defaults`，而 app target 没有测试宿主。可测的部分已经全部外移到
-`LyricsSourceOrderingPolicy`；留在 app 侧的只有两件事，改动时请当心：
+`lyricsHasHigherPriority`（`LyricsXPackage/Sources/LyricsAppCore/Runtime/LyricsPriority.swift`）已随第 1 期迁入 `LyricsAppCore` 并改读 `@Dependency(\.settingsSnapshot)`；核心排序规则已在 `LyricsSourceOrderingPolicyTests` 覆盖，胶水层改动时仍请当心两件事：
 
 - 源下标只在 `mode.usesSourcePriorityOrder` 为真时才去算（省掉整张列表的 lowercase），
   否则两边都填 `unlistedSourceIndex`，让所有涉源的判断落空、退到比分数；

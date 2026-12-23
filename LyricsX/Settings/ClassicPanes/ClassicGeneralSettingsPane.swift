@@ -1,5 +1,6 @@
 import AppKit
 import LaunchAtLogin
+import LyricsAppCore
 import LyricsSettings
 import MusicPlayer
 import SwiftUI
@@ -140,6 +141,12 @@ struct ClassicGeneralSettingsPane: View {
                     GridRow {
                         emptyLabel
                         Toggle("Allow writing changes back to lyrics beside the track", isOn: $general.writeBackToLyricsBesideTrack)
+                            .disabled(playerAdjustments.disablesLyricsBesideTrack || !general.loadLyricsBesideTrack)
+                    }
+                    .classicGridRowHeight(Self.shortRowHeight, yPlacement: .top)
+                    GridRow {
+                        emptyLabel
+                        Toggle("Allow writing offset changes back to lyrics embedded in Music", isOn: $general.writeBackOffsetsToEmbeddedLyrics)
                             .disabled(playerAdjustments.disablesLyricsBesideTrack || !general.loadLyricsBesideTrack)
                     }
                     .classicGridRowHeight(Self.shortRowHeight, yPlacement: .top)

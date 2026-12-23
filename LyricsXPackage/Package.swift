@@ -72,8 +72,24 @@ let package = Package(
             name: "LyricsSettings",
             targets: ["LyricsSettings"]
         ),
+        .library(
+            name: "LyricsUtilities",
+            targets: ["LyricsUtilities"]
+        ),
+        .library(
+            name: "LyricsAppCore",
+            targets: ["LyricsAppCore"]
+        ),
     ],
     dependencies: [
+        .package(
+            url: "https://github.com/MxIris-LyricsX-Project/GenericID",
+            from: "1.8.0"
+        ),
+        .package(
+            url: "https://github.com/MxIris-Library-Forks/SwiftCF",
+            from: "0.2.2"
+        ),
         .package(
             local: .package(
                 path: "../../LyricsKit",
@@ -133,6 +149,32 @@ let package = Package(
     ],
     targets: [
         .target(
+            name: "LyricsUtilities",
+            dependencies: [
+                "LyricsPolicies",
+                .product(name: "SwiftCF", package: "SwiftCF"),
+            ],
+            swiftSettings: [
+                .swiftLanguageMode(.v5),
+            ]
+        ),
+        .target(
+            name: "LyricsAppCore",
+            dependencies: [
+                "LyricsUtilities",
+                "LyricsFoundation",
+                "LyricsSettings",
+                "LyricsWidgetShared",
+                .product(name: "MusicPlayer", package: "MusicPlayer"),
+                .product(name: "GenericID", package: "GenericID"),
+                .product(name: "Dependencies", package: "swift-dependencies"),
+                .product(name: "OSToolbox", package: "FrameworkToolbox"),
+            ],
+            swiftSettings: [
+                .swiftLanguageMode(.v5),
+            ]
+        ),
+        .target(
             name: "LyricsPolicies",
             dependencies: [
                 .product(name: "LyricsKit", package: "LyricsKit"),
@@ -174,6 +216,19 @@ let package = Package(
             ],
             swiftSettings: [
                 .swiftLanguageMode(.v6),
+            ]
+        ),
+        .testTarget(
+            name: "LyricsAppCoreTests",
+            dependencies: [
+                "LyricsAppCore",
+                "LyricsUtilities",
+                "LyricsSettings",
+                "LyricsFoundation",
+                "LyricsWidgetShared",
+            ],
+            swiftSettings: [
+                .swiftLanguageMode(.v5),
             ]
         ),
         .testTarget(

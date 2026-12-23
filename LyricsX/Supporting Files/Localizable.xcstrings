@@ -585,6 +585,23 @@
         }
       }
     },
+    "Allow writing offset changes back to lyrics embedded in Music" : {
+      "comment" : "General settings page: switch that lets an adjusted lyrics offset be written into the lyrics embedded in a song in the Music app.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许将偏移修改写回“音乐”中的内嵌歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許將偏移修改寫回「音樂」中的內嵌歌詞"
+          }
+        }
+      }
+    },
     "Always ignore saved lyrics and search again" : {
       "comment" : "General settings page: switch that skips the lyrics LyricsX saved and searches again.",
       "localizations" : {

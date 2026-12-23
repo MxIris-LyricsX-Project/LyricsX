@@ -187,7 +187,7 @@ LyricsX/Settings/
      它找出 `LyricsX/Settings/` 里所有放进 `@State` 的类（声明处给初值的，以及控件按参数经 `State(initialValue:)` 建的），
      查每个构造器（含 `init?`、`convenience init`）和每个存储属性的默认值。
 8. **页面只写模型，不直接触发副作用。** 开关歌词源要重建歌词管理器、改「跟随播放器启动退出」要注册或注销 Helper 登录项、
-   换设置窗口样式要重建窗口，这些由订阅快照的一方做（`AppController` 订阅 `lyricsSourceSwitchChanges`，`AppDelegate` 订阅
+   换设置窗口样式要重建窗口，这些由订阅快照的一方做（`LyricsProviderCoordinator` 订阅 `lyricsSourceSwitchChanges`，`AppDelegate` 订阅
    `launchAndQuitWithPlayerChanges` 与 `settingsWindowStyleChanges`），所以无论从哪种样式、状态菜单还是快捷键改，结果都一样。
 9. **文本框只许写在 `Controls/` 里**，页面不声明自己的文本框。文本框沿用旧页面的存储时机：回车、失焦、离开、关窗时才存（`onSubmit`、
    `onChange(of:` 焦点`)`、`onDisappear`、`onSettingsWindowClose`），值变了才写，**这四个时机都写在控件里**：两种样式排布同一个控件，
@@ -356,7 +356,7 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 - 包旧页的 `LegacyPreferencePane` 在第 9 步就删了，没等到第 12 步：没有旧页可包后它只剩编译警告。
 - 歌词保存位置选「Other…」时不先写下标，等文件夹面板返回才存；书签做不出来时设置不变。旧页选中即写下标，取消后界面显示默认目录、
   歌词却存进旧的自定义目录。
-- Helper 登录项跟着设置本身注册或注销（`HelperLoginItem`，由 `AppDelegate` 订阅），开关歌词源后的重建由 `AppController` 订阅，
+- Helper 登录项跟着设置本身注册或注销（`HelperLoginItem`，由 `AppDelegate` 订阅），开关歌词源后的重建由 `LyricsProviderCoordinator` 订阅，
   都不在页面里调用。
 - Apple Music 令牌改用 `SecureField`；地区与歌词语言回车、失焦、离开页面、关窗时存，值变了才重建；名称恢复等授权期间又被关掉时，丢弃迟到的结果。
 - 全局偏移从带数字格式的文本框改成普通文本框加 `GlobalLyricsOffsetField`：带格式的文本框只在回车或失焦时交出值，离开页面和关窗时拿不到
@@ -375,7 +375,7 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
   （默认侧栏、缺字段与不认识的值读成侧栏、6 个经典页照旧窗口的顺序、对应表来回一致、启动参数认两种 id），另有 `SettingsLocalizationTests`、
   `OldSettingsWindowRemovalTests`、`SettingsSubscriptionTests`、`SettingsTextFieldStoringTests`、`SharedSettingsControlsTests`、`SettingsPageModelStartTests`、
   `TranslationSettingsPageTests`。
-- 页面、`AppDelegate`、`AppController` 在 app target 里，它们把设置接到哪里由读源码的测试锁住（`ApplicationSource`）：状态菜单两个勾选
+- 页面、`AppDelegate` 以及 `LyricsAppCore` 里的协调器把设置接到哪里由读源码的测试锁住（`ApplicationSource`）：状态菜单两个勾选
   各读写哪项设置、开关歌词源后重建歌词管理器、Helper 登录项跟着设置注册、排序模式连带写旧的勾选键与从它播种、
   搜索面板布局写进 `UserDefaults`、歌词窗口页按规则禁用 Apple Music 风格窗口、文本框只在共用控件里且在回车失焦离开关窗时存、
   弹出表与文件夹面板只由共用控件弹出、模型构造器与默认值不干活、
@@ -431,7 +431,7 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 
 **通用**
 
-- [ ] 选 Spotify（或 Audirvana、Swinsian）时「从音乐文件加载」与「写回」变灰并被关掉；选「Auto」时「跟随播放器启动和退出」变灰并被关掉。
+- [ ] 选 Spotify（或 Audirvana、Swinsian）时「从音乐文件加载」与两个「写回」变灰并被关掉；选「Auto」时「跟随播放器启动和退出」变灰并被关掉。
 - [ ] 「Other…」选文件夹后，它出现在菜单里并被选中；在面板里取消，菜单不变。
 - [ ] 开着通用页时在 Finder 里给保存目录改名：菜单仍显示原名，播一首歌（读写歌词续期书签）后变成新名字；页面不卡、CPU 不持续占用。
 - [ ] 「Per Player & Output…」：改一行，留在原位；改成 0，这一行消失；多选删除一次删掉。

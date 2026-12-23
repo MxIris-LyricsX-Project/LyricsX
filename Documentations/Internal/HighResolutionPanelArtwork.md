@@ -17,7 +17,7 @@ Apple Music 风格歌词面板的封面，什么时候会被一张联网找来�
 |---|---|---|
 | `HighResolutionArtworkPolicy` | `LyricsXPackage/Sources/LyricsPolicies/` | 纯判断：URL 怎么改写、多大才算值得换、缓存键怎么算、没有指纹时怎么用元数据兜底、网易云搜索请求怎么构造与解析。没有网络和磁盘，所以能在 `LyricsFoundationTests` 里全测。 |
 | `ArtworkFingerprint` | 同上 | 封面指纹与「算不算同一张」的判定（`ArtworkFingerprintComparison`），同样在 `LyricsFoundationTests` 里测。 |
-| `HighResolutionArtworkService` | `LyricsX/Component/` | actor。发请求、读写磁盘缓存、跟 `ArtworkSimilarityScorer` 握手，最后从 `artworkPublisher` 发出结果。 |
+| `HighResolutionArtworkService` | `LyricsXPackage/Sources/LyricsAppCore/Services/` | actor。发请求、读写磁盘缓存、跟 `ArtworkSimilarityScorer` 握手，最后从 `artworkPublisher` 发出结果。 |
 | `AppleMusicLyrics.WindowController` | `LyricsX/AppleMusicLyrics/` | 触发与注入。订阅活在面板窗口的生命周期里——**面板没开，这套东西一次网络请求都不发**。 |
 
 面板本身只认 `AppleMusicLyrics.HostEnvironment.artworkUpgrades` 这一个口子，默认值是
@@ -31,7 +31,7 @@ Apple Music 风格歌词面板的封面，什么时候会被一张联网找来�
 所以 `WindowController` 在三个时刻各调一次 `resolve`：
 
 1. `currentTrackWillChange` —— 换歌。
-2. `AppController.$currentLyrics` —— 歌词落定（含落定为 `nil`）。
+2. `LyricsPlaybackCoordinator.currentLyricsPublisher` —— 歌词落定（含落定为 `nil`）。
 3. 换歌后 3 秒的一次性兜底 —— 给「歌词一直不来但封面晚到了」的曲目留的。
 
 `resolve` 自己是幂等的：这首歌已经出过图就直接返回。**下载过的候选按曲目留在内存**，第二次不重
@@ -59,7 +59,7 @@ Apple Music 风格歌词面板的封面，什么时候会被一张联网找来�
   `HighResolutionArtworkPolicy.metadataMatches`：标题（允许去掉括号后相等）、艺人（允许一方多带
   featuring，但必须落在词边界上）、时长差 ≤ 3 秒。
 
-还有一个容易漏的点：ScriptingBridge 会把 `artwork` 缓存成 `NSNull`，`AppController` 因此可能给
+还有一个容易漏的点：ScriptingBridge 会把 `artwork` 缓存成 `NSNull`，`LyricsPlaybackCoordinator` 因此可能给
 这首歌记了个空指纹，而 `MusicTrack.resolvedArtwork` 明明能从原始 AppleEvent 字节里读出图来。
 `supplyNowPlayingIfMissing(image:trackIdentifier:)` 就是来补这一刀的——不补的话，Apple Music
 用户（最大的一群）会全部掉到弱的元数据校验上。

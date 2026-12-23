@@ -15,8 +15,11 @@ private let keysMirroredForTheHelper: Set<String> = ["LaunchAndQuitWithPlayer", 
 
 @Test
 func movedKeysAreDeclaredOnlyInLyricsSettings() throws {
-    let globalSource = try ApplicationSource.text(of: "LyricsX/Utility/Global.swift")
-    let declarations = globalSource.matches(of: /static let (\w+) = Key<[^\n]*>\("(\w+)"/).map {
+    let globalSources = try [
+        "LyricsX/Utility/Global.swift",
+        "LyricsXPackage/Sources/LyricsAppCore/Runtime/RuntimeDefaultsKeys.swift",
+    ].map(ApplicationSource.text(of:)).joined(separator: "\n")
+    let declarations = globalSources.matches(of: /static let (\w+) = Key<[^\n]*>\("(\w+)"/).map {
         (propertyName: String($0.output.1), keyName: String($0.output.2))
     }
     // The pattern still finds what stays, such as the data tables.

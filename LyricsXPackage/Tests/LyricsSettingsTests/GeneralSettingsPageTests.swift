@@ -22,6 +22,20 @@ private func makeSettings() -> SettingsAccess {
     SettingsAccess(store: SettingsStore(defaultValue: Settings(), storage: InMemorySettingsStorage(), autoSaveDelay: .seconds(60)))
 }
 
+/// Writing into Music is a permission of its own: nobody has it without
+/// asking, whoever already lets LyricsX rewrite lyrics files included.
+@Test
+func writingOffsetsIntoMusicIsOffUntilAsked() throws {
+    #expect(Settings.General.default.writeBackOffsetsToEmbeddedLyrics == false)
+
+    let payload = Data("""
+    { "general": { "loadLyricsBesideTrack": true, "writeBackToLyricsBesideTrack": true } }
+    """.utf8)
+    let settings = try JSONDecoder().decode(Settings.self, from: payload)
+    #expect(settings.general.writeBackToLyricsBesideTrack)
+    #expect(settings.general.writeBackOffsetsToEmbeddedLyrics == false)
+}
+
 @Test @MainActor
 func choosingAPlayerAppliesPreferredPlayerPolicy() {
     let settings = makeSettings()

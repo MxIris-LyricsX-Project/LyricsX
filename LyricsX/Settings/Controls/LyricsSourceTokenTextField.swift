@@ -1,3 +1,4 @@
+import LyricsAppCore
 import SwiftUI
 
 /// A secure field for a lyrics source's token — Musixmatch's user token,
@@ -80,6 +81,7 @@ final class LyricsSourceTokenField {
         guard trimmedText != storedText else { return }
         LyricsSourceTokenStore.store(trimmedText, for: token)
         self.storedText = trimmedText
-        Task { @MainActor in await AppController.shared.updateLyricsManager() }
+        @Dependency(\.lyricsProviders) var lyricsProviders
+        Task { @MainActor in await lyricsProviders.reloadProviders() }
     }
 }

@@ -30,7 +30,7 @@ private let workWhenMade: [(pattern: String, description: String)] = [
     (#"\bdefaults(?!\w)"#, "reads UserDefaults"),
     (#"TokenStore(?!\w)"#, "reads the Keychain"),
     (#"\.sink(?!\w)|\.assign\(|publisher\("#, "subscribes"),
-    (#"AppController\.shared|PlaybackRouteLyricsOffsetController"#, "reaches an app service"),
+    (#"LyricsPlaybackCoordinator\.shared|LyricsProviderCoordinator|PlaybackRouteLyricsOffsetController"#, "reaches an app service"),
     (#"Downloader\(\)"#, "makes the downloader"),
     (#"reloadContent\(\)|load\(\)|start\(\)"#, "loads its content"),
 ]

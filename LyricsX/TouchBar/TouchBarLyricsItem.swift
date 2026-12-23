@@ -1,6 +1,8 @@
 import AppKit
 import Combine
+import LyricsAppCore
 import LyricsFoundation
+import LyricsUtilities
 import OpenCC
 
 class TouchBarLyricsItem: NSCustomTouchBarItem {
@@ -23,8 +25,9 @@ class TouchBarLyricsItem: NSCustomTouchBarItem {
     func commonInit() {
         view = lyricsTextField
         customizationLabel = "Lyrics"
-        AppController.shared.$currentLyrics
-            .combineLatest(AppController.shared.$currentLineIndex)
+        @Dependency(\.lyricsPlayback) var lyricsPlayback
+        lyricsPlayback.currentLyricsPublisher
+            .combineLatest(lyricsPlayback.currentLineIndexPublisher)
             .receive(on: DispatchQueue.lyricsDisplay)
             .invoke(TouchBarLyricsItem.handleLyricsDisplay, weaklyOn: self)
             .store(in: &cancelBag)

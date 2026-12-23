@@ -99,6 +99,31 @@ func anEmptyFieldIsNotSomethingLyricsXWrote(lyricsInMusic: String?) {
     #expect(!MusicLyricsWriteRecord.lyricsXWrote(lyricsInMusic, forTrackId: trackId, in: table))
 }
 
+/// Rejecting lyrics or shifting their timestamps must leave the user's own
+/// lyrics alone. Either record can establish a write to the same track, but
+/// only while Music still holds the text LyricsX put there.
+@Test
+func onlyMatchingWritesEstablishOwnership() {
+    let table = MusicLyricsWriteRecord.recording(writtenLyrics, forTrackId: trackId, in: [:], at: writeDate)
+    let lastWrite = (trackId, writtenLyrics)
+
+    #expect(!MusicLyricsWriteRecord.hasRecordedWrite(writtenLyrics, forTrackIdentifier: trackId, in: [:], lastWrite: nil))
+    #expect(!MusicLyricsWriteRecord.hasRecordedWrite(
+        writtenLyrics,
+        forTrackIdentifier: otherTrackId,
+        in: table,
+        lastWrite: lastWrite
+    ))
+    #expect(!MusicLyricsWriteRecord.hasRecordedWrite(
+        writtenLyrics + "!",
+        forTrackIdentifier: trackId,
+        in: table,
+        lastWrite: lastWrite
+    ))
+    #expect(MusicLyricsWriteRecord.hasRecordedWrite(writtenLyrics, forTrackIdentifier: trackId, in: table, lastWrite: nil))
+    #expect(MusicLyricsWriteRecord.hasRecordedWrite(writtenLyrics, forTrackIdentifier: trackId, in: [:], lastWrite: lastWrite))
+}
+
 // MARK: - Size
 
 /// The record lives in the preferences, so it keeps a fingerprint rather

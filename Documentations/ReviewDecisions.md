@@ -498,6 +498,9 @@ actor 的方案，还在等回复。这次只堵已确认会崩的「读分数�
 
 **若理由失效**：TSan 或崩溃报告指到 `lyricsOffset` 的 setter，就把它的写入放进 `performOnLyricsDisplayQueue`。
 
+**2026-12-22 不再适用**：setter 的写入已移进 `performOnLyricsDisplayQueue`。不是因为发现了竞争，而是它现在还要更新
+只在歌词队列上读写的偏移记录（提案《记住每首歌的歌词偏移》）。
+
 ## 2026-12-04 · 首次代码库体检
 
 体检报告是 [CodebaseAudit20261204](Reviews/CodebaseAudits/CodebaseAudit20261204.md)，其中确认和待确认的严重 bug 都定为要修。
@@ -941,3 +944,15 @@ Finder 的文件名（`LyricsStoragePolicyTests` 里有回归测试）。下面�
 **裁决：误报。** Swift Testing 为顶层自由 `@Test` 生成的测试标识符包含源文件名（如 `LyricsXFoundationTests/KaraokeLineTimingTests.swift:22:1/...`），`--filter` 直接匹配文件名。实测执行 `swift test --package-path LyricsXPackage --filter "KaraokeLineTimingTests|MenuBarLyricsLinePolicyTests"` 实际运行并通过了全部 19 条测试（`Test run with 19 tests in 0 suites passed`）。
 
 **复核方式**：直接运行 `queued-build swift test --package-path LyricsXPackage --filter "KaraokeLineTimingTests|MenuBarLyricsLinePolicyTests"` 观察运行条数。
+
+## 2026-12-22 · 记住每首歌的歌词偏移（自审）
+
+### 手动写入「音乐」之后，同一首歌里再调的偏移不写回 —— 不修
+
+**发现内容**：屏幕上是「音乐」内嵌歌词、开着「转换为普通LRC」时，点「写入歌词到 iTunes」会把「音乐」里的歌词换成平移过的
+文本。偏移协调器手里仍是载入时的原文，同一首歌里再调偏移，切歌时原文对不上、不写回，后调的那部分下次播放也找不到。
+
+**裁决：不修。** 要在同一首歌里手动写入之后又调一次偏移才会遇到，结果只是少了后调的那一点，歌词不会坏；再点一次「写入歌词
+到 iTunes」就好。要修得让写入器在写完后通知协调器换掉原文，多一条跨队列的回路，不划算。
+
+**若理由失效**：有用户反馈，或写入器因为别的原因已经会通知写入结果时，顺手接上。

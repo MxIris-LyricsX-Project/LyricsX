@@ -137,7 +137,7 @@ LyricsXPackage/Tests/
 
 ## 偏移变化在主线程上通知（2026-12-04 修正）
 
-输入框用 Cocoa binding 绑着 `AppController.lyricsOffset`，而这个值读的是 `currentLyrics` 的偏移，所以换歌词就是
+输入框用 Cocoa binding 绑着 `LyricsPlaybackCoordinator.lyricsOffset`，而这个值读的是 `currentLyrics` 的偏移，所以换歌词就是
 偏移变了。原先 `currentLyrics` 的 willSet / didSet 当场发 `lyricsOffset` 的 KVO 通知；换曲时 `currentLyrics` 在
 歌词队列上被清空、换成本地歌词，译文落地时也在后台被替换，binding 就在后台线程给 `NSTextField` 设值，和主线程的
 绘制抢（2026-12-04 代码库体检第 6 条，上游 2017 年起就这样发通知）。Cocoa binding 不会自己切回主线程。

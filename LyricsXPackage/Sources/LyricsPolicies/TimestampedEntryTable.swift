@@ -1,8 +1,8 @@
 import Foundation
 
 /// The encoding shared by the per-track tables kept in the preferences —
-/// hand picks (`LyricsSelectionOverrideTable`) and what LyricsX wrote into
-/// Music (`MusicLyricsWriteRecord`): `"<unix timestamp>\t<value>"`, trimmed
+/// hand picks (`LyricsSelectionOverrideTable`), what LyricsX wrote into
+/// Music (`MusicLyricsWriteRecord`) and offsets (`TrackLyricsOffsets`): `"<unix timestamp>\t<value>"`, trimmed
 /// oldest-first once a table passes its ceiling.
 enum TimestampedEntryTable {
     private static let fieldSeparator: Character = "\t"

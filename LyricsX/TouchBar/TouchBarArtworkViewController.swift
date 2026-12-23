@@ -1,6 +1,8 @@
 import AppKit
 import Combine
+import LyricsAppCore
 import LyricsFoundation
+import LyricsUtilities
 import MusicPlayer
 
 class TouchBarArtworkViewController: NSViewController {

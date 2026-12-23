@@ -1,3 +1,4 @@
+import LyricsAppCore
 import LyricsSettings
 import SwiftUI
 import UIFoundationSettingsUI
@@ -12,7 +13,7 @@ import UIFoundationSettingsUI
 /// (`LyricsSourceTokenTextField`), which stores the token in the Keychain as
 /// the Musixmatch token on the Lyrics Sources page is stored; each stored
 /// change rebuilds the lyrics sources, which checks the token again. The row
-/// under the token says what `AppController`'s token check found
+/// under the token says what `LyricsProviderCoordinator`'s token check found
 /// (`AppleMusicTokenStatus`, tested in the package), through the page's
 /// `AppleMusicSettingsPageModel`.
 struct AppleMusicSettingsPage: View {

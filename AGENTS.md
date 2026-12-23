@@ -28,7 +28,7 @@ swift-xcode-build build --project LyricsX.xcodeproj --scheme LyricsX --configura
 xcodebuild -project LyricsX.xcodeproj -scheme LyricsX -configuration Release archive
 ```
 
-There are no automated tests configured in the Xcode scheme. Automated tests live in `LyricsXPackage` (`LyricsFoundationTests`, `LyricsSettingsTests`, `LyricsWidgetSharedTests`, `LyricsAppleMusicUITests`, `MenuBarLyricsTests`); see `CLAUDE.md` for filter commands.
+There are no automated tests configured in the Xcode scheme. Automated tests live in `LyricsXPackage` (`LyricsAppCoreTests`, `LyricsFoundationTests`, `LyricsSettingsTests`, `LyricsWidgetSharedTests`, `LyricsAppleMusicUITests`, `MenuBarLyricsTests`); see `CLAUDE.md` for filter commands.
 
 ## Linting & Formatting
 
@@ -58,6 +58,8 @@ Hybrid Xcode project + Swift Package Manager. The Xcode project (`LyricsX.xcodep
 
 - **LyricsKit** (`MxIris-LyricsX-Project/LyricsKit`, branch: main) — lyrics search/parsing engine
 - **MusicPlayer** (`MxIris-LyricsX-Project/MusicPlayer`, branch: master) — music player abstraction layer
+- **LyricsUtilities** (local package product in `LyricsXPackage/`, Swift 5) — pure utility layer: `DispatchQueue.lyricsDisplay`, `performOnLyricsDisplayQueue`, Combine helpers (`CXExtensions`), Foundation/AppKit/CF extensions, and re-exported `SwiftCF`
+- **LyricsAppCore** (local package product in `LyricsXPackage/`, Swift 5) — headless app runtime and lyrics orchestration: `LyricsAppConfiguration` / `LyricsAppEnvironment` / `LyricsAppRuntime`, `SelectedPlayer`, runtime services (`PlaybackRouteLyricsOffsetController`, `LyricsSourceTokenStore`, `AITranslationService`, `HighResolutionArtworkService`, `ArtworkSimilarityScorer`, `UserDefaultsMigrator`, `StaleWidgetExtensionTerminator`, `WidgetReloadCoordinator`), and `LyricsPlaybackCoordinator` composed from 8 coordinators (`LyricsProviderCoordinator`, `LyricsLineSynchronizer`, `LyricsLibraryRepository`, `TrackLyricsOffsetCoordinator`, `MusicLyricsWriter`, `LyricsSearchCoordinator`, `LyricsTranslationCoordinator`, `LyricsWidgetBridge`), exposed via `swift-dependencies` (`@Dependency(\.lyricsPlayback)`, `@Dependency(\.lyricsProviders)`, etc.)
 - **LyricsFoundation** (local package product in `LyricsXPackage/`) — facade target re-exporting `LyricsPolicies`, `LyricsTranslation`, `LyricsUI`, `LyricsKit`, and `FoundationToolbox`
 - **LyricsAppleMusicUI** (local package product in `LyricsXPackage/`) — Apple Music-style lyrics panel engine and Metal backdrop
 - **LyricsWidgetShared** (local package product in `LyricsXPackage/`) — shared data models and layout/reload policies for the desktop widget
@@ -65,20 +67,20 @@ Hybrid Xcode project + Swift Package Manager. The Xcode project (`LyricsX.xcodep
 
 ### App Internal Structure (`LyricsX/`)
 
-The app uses a **Combine-driven reactive architecture** with shared singletons:
+The app uses a **Combine-driven reactive architecture** wired to `LyricsAppCore` via `swift-dependencies`:
 
-- **`Component/`** — Core singletons: `AppController` (central lyrics search/management hub), `AppDelegate`, `SelectedPlayer` (player adapter). `AppController` listens for track changes via Combine publishers, runs async lyrics searches (`AsyncSequence`), and distributes results to display layers.
-- **`Controller/`** — Display controllers: `KaraokeLyricsController` (desktop karaoke overlay), `MenuBarLyricsController` (menu bar text), `TouchBarLyricsController`
+- **`Component/`** — App lifecycle and shell wiring: `AppDelegate` (configures `LyricsAppRuntime` at launch, binds status menu / shortcuts / updater, coordinates windows), `ChineseConverter+Singleton`, and `HelperLoginItem`
+- **`Controller/`** — Display controllers: `KaraokeLyricsController` (desktop karaoke overlay), `MenuBarLyricsController` (menu bar text), `LocalLyricsMenuController`, `TouchBarLyricsController`
 - **`LyricsHUD/`** — Floating lyrics panel (`LyricsHUDViewController`)
 - **`Settings/`** — The settings window: SwiftUI pages on UIFoundation's `SettingsWindowController` (`LyricsXSettingsWindowController`), in two styles the user picks — the sidebar's ten pages (`Pages/`) or the old window's six toolbar tabs (`ClassicPanes/`) — that lay out the same shared controls (`Controls/`); a setting added to one style goes into the other too. See `Documentations/Internal/SettingsWindow.md`
 - **`View/`** — Custom views: `KaraokeLabel`, `KaraokeLyricsView`, `ScrollLyricsView`
-- **`Utility/`** — Global constants (`Global.swift`), extensions, Combine utilities (`CXExtensions/`)
+- **`Utility/`** — App-side UI identifiers (`NSUserInterfaceItemIdentifier` / `NSStoryboard.SceneIdentifier` in `Global.swift`) and `#imageLiteral` / AppKit helpers (`Extension.swift`, `IBInspection.swift`)
 
 ### Data Flow
 
 1. `MusicPlayers.Selected.shared` publishes current track/playback state
-2. `AppController.shared` subscribes, triggers async lyrics search on track change
-3. Found lyrics stored as `@Published var currentLyrics`
+2. `LyricsPlaybackCoordinator` (reached via `@Dependency(\.lyricsPlayback)`) subscribes and delegates search, line sync, translation, library lookup, track offsets, Music write-back, and widget bridging to its 8 coordinators
+3. Found lyrics are stored as `@Published var currentLyrics`
 4. Display controllers (`KaraokeLyricsController`, `MenuBarLyricsController`, etc.) subscribe to lyrics + playback position to render synchronized output
 
 ### Localization
