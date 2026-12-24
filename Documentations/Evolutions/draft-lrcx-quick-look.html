@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Draft - 在 Finder 里按空格预览 LRCX 歌词</title>
+<style id="proposal-page-style">
+/* Evolution proposal page, shared style (style A, "Apple documentation").
+   The source is ProposalPage.css next to the proposals. Pages do not link it: Quick Look
+   previews run sandboxed and read only the previewed file, so each page carries a copy in
+   <style id="proposal-page-style">, written by sync_proposal_styles.py (evolution skill).
+   Edit ProposalPage.css, then run the script; never edit the copy inside a page.
+   Page-specific rules go in a separate <style> block in the page, never here. */
+:root {
+  --background: #ffffff; --foreground: #1d1d1f; --secondary: #6e6e73; --separator: #d2d2d7;
+  --panel: #f5f5f7; --code-background: #f2f2f4; --accent: #0071e3;
+  --added: #1f8a4c; --added-fill: #e3f5ea;
+  --changed: #b26a00; --changed-fill: #fdf0db;
+  --removed: #c62828; --removed-fill: #fbe4e4;
+  --moved: #0066cc; --moved-fill: #e5f0fc;
+  --kept: #6e6e73; --kept-fill: #ececef;
+  --token-keyword: #ad3da4; --token-type: #3900a0; --token-string: #c41a16; --token-number: #1c00cf;
+  --token-comment: #707f8c; --token-macro: #643820;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1c1c1e; --foreground: #f2f2f7; --secondary: #a1a1a6; --separator: #3a3a3c;
+    --panel: #2c2c2e; --code-background: #2a2a2d; --accent: #4ea1ff;
+    --added: #4cd281; --added-fill: #183826;
+    --changed: #ffb340; --changed-fill: #3d2c10;
+    --removed: #ff6b6b; --removed-fill: #3d1a1a;
+    --moved: #5aa9ff; --moved-fill: #142b45;
+    --kept: #b0b0b5; --kept-fill: #333336;
+    --token-keyword: #fc5fa3; --token-type: #d0a8ff; --token-string: #fc6a5d; --token-number: #d0bf69;
+    --token-comment: #7f8c98; --token-macro: #fd8f3f;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--background); color: var(--foreground);
+  font: 15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased; }
+.page { max-width: 1080px; margin: 0 auto; padding: 28px 24px 72px; }
+.svg-definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Header */
+.eyebrow { margin: 0 0 6px; font-size: 13px; color: var(--secondary); }
+.crumb + .crumb::before { content: " / "; }
+h1 { font-size: 28px; line-height: 1.3; letter-spacing: -0.01em; margin: 0 0 12px; }
+h1 code { font-size: 0.8em; }
+.proposal-number { color: var(--secondary); margin-right: 4px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; font-size: 13px; color: var(--secondary); }
+.meta div { display: flex; gap: 6px; align-items: baseline; }
+.meta dd { margin: 0; color: var(--foreground); }
+.meta dd code { font-size: 12px; }
+.status { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--kept); background: var(--kept-fill); }
+.status-accepted { color: var(--moved); background: var(--moved-fill); }
+.status-in-progress { color: var(--changed); background: var(--changed-fill); }
+.status-implemented { color: var(--added); background: var(--added-fill); }
+.status-rejected, .status-withdrawn { color: var(--removed); background: var(--removed-fill); }
+
+/* Table of contents */
+.toc { margin: 22px 0 8px; padding: 8px 10px; background: var(--panel); border-radius: 12px; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 4px; }
+.toc li { margin: 0; }
+.toc a { display: inline-block; padding: 3px 11px; border-radius: 999px; color: var(--accent); text-decoration: none; font-size: 14px; }
+.toc a:hover { background: var(--background); }
+
+/* Text */
+section { scroll-margin-top: 16px; }
+h2 { font-size: 21px; margin: 40px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--separator); }
+h3 { font-size: 16px; margin: 22px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 22px; }
+li { margin: 4px 0; }
+blockquote { margin: 12px 0; padding: 2px 14px; border-left: 3px solid var(--separator); color: var(--secondary); }
+hr { border: none; border-top: 1px solid var(--separator); margin: 24px 0; }
+
+/* Code */
+code { font: 0.86em/1.4 ui-monospace, "SF Mono", Menlo, monospace; background: var(--code-background); padding: 1px 5px; border-radius: 5px; }
+pre { background: var(--code-background); border-radius: 10px; padding: 14px 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
+pre code { font: inherit; background: none; padding: 0; border-radius: 0; }
+.token-keyword { color: var(--token-keyword); font-weight: 600; }
+.token-type { color: var(--token-type); }
+.token-string { color: var(--token-string); }
+.token-number { color: var(--token-number); }
+.token-comment { color: var(--token-comment); }
+.token-macro { color: var(--token-macro); }
+
+/* Callouts */
+.callout { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 10px; padding: 12px 16px; margin: 14px 0; }
+.callout-note { border-left-color: var(--secondary); }
+.callout-warning { border-left-color: var(--changed); }
+.callout-title { margin: 0 0 6px; font-weight: 600; }
+.callout > :last-child { margin-bottom: 0; }
+.callout ol, .callout ul { margin: 6px 0 0; }
+
+/* Diagrams */
+.legend { list-style: none; padding: 0; margin: 8px 0 12px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--secondary); }
+.legend li { margin: 0; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid; vertical-align: -2px; margin-right: 6px; }
+.swatch-added { background: var(--added-fill); border-color: var(--added); }
+.swatch-changed { background: var(--changed-fill); border-color: var(--changed); }
+.swatch-removed { background: var(--removed-fill); border-color: var(--removed); border-style: dashed; }
+.swatch-moved { background: var(--moved-fill); border-color: var(--moved); }
+.swatch-kept { background: var(--kept-fill); border-color: var(--kept); }
+.figure { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--separator); border-radius: 12px; padding: 12px; margin: 12px 0; }
+.figure svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.figure-narrow svg { min-width: 0; max-width: 640px; margin: 0 auto; }
+.figure-caption { font-size: 13px; color: var(--secondary); margin-top: 8px; }
+svg text { font: 12px ui-monospace, "SF Mono", Menlo, monospace; fill: var(--foreground); }
+svg .group-label { font-size: 13px; font-weight: 700; }
+svg .caption { font-size: 10.5px; fill: var(--secondary); }
+svg .strike { text-decoration: line-through; }
+svg .group { fill: none; stroke: var(--separator); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .box-added { fill: var(--added-fill); stroke: var(--added); stroke-width: 1.5; }
+svg .box-changed { fill: var(--changed-fill); stroke: var(--changed); stroke-width: 1.5; }
+svg .box-removed { fill: var(--removed-fill); stroke: var(--removed); stroke-width: 1.5; stroke-dasharray: 4 3; }
+svg .box-moved { fill: var(--moved-fill); stroke: var(--moved); stroke-width: 1.5; }
+svg .box-kept { fill: var(--kept-fill); stroke: var(--kept); stroke-width: 1.2; }
+svg .arrow { fill: none; stroke: var(--secondary); stroke-width: 1.4; marker-end: url(#arrowhead); }
+svg .arrow-weak { stroke-dasharray: 4 3; }
+svg .arrow-removed { stroke: var(--removed); stroke-dasharray: 4 3; }
+svg .arrowhead { fill: var(--secondary); }
+
+/* Hierarchy trees: nested ul/li drawn with connector lines; never a text tree in a pre */
+.tree { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--separator); border-radius: 12px; padding: 10px 14px; margin: 12px 0;
+  font: 12.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+.tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { position: relative; margin: 0; padding: 3px 0; }
+.tree li li { padding-left: 24px; }
+.tree li li::before { content: ""; position: absolute; left: 8px; top: 0; bottom: 0; border-left: 1px solid var(--kept); }
+.tree li li:last-child::before { bottom: auto; height: 15px; }
+.tree li li::after { content: ""; position: absolute; left: 8px; top: 15px; width: 12px; border-top: 1px solid var(--kept); }
+.tree .node { display: inline-block; white-space: nowrap; padding: 1px 8px; border-radius: 6px; border: 1.2px solid var(--kept); background: var(--kept-fill); }
+.tree .node-added { border: 1.5px solid var(--added); background: var(--added-fill); }
+.tree .node-changed { border: 1.5px solid var(--changed); background: var(--changed-fill); }
+.tree .node-removed { border: 1.5px dashed var(--removed); background: var(--removed-fill); text-decoration: line-through; }
+.tree .node-moved { border: 1.5px solid var(--moved); background: var(--moved-fill); }
+.tree .type { color: var(--secondary); }
+.tree .note { margin-left: 10px; font-size: 11.5px; color: var(--secondary); overflow-wrap: anywhere; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { border: 1px solid var(--separator); padding: 7px 9px; text-align: left; vertical-align: top; }
+th { background: var(--panel); font-weight: 600; }
+.numeric { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; white-space: nowrap; padding: 0 7px; border-radius: 5px; font-size: 12px; font-weight: 600; color: var(--kept); background: var(--kept-fill); }
+.tag-added { color: var(--added); background: var(--added-fill); }
+.tag-changed { color: var(--changed); background: var(--changed-fill); }
+.tag-removed { color: var(--removed); background: var(--removed-fill); }
+.tag-moved { color: var(--moved); background: var(--moved-fill); }
+
+/* Collapsible sections */
+details { border: 1px solid var(--separator); border-radius: 12px; margin: 12px 0; overflow: hidden; }
+summary { cursor: pointer; list-style: none; padding: 11px 16px; font-weight: 600; background: var(--panel); }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "›"; display: inline-block; width: 1em; color: var(--secondary); -webkit-transition: -webkit-transform 0.15s; transition: transform 0.15s; }
+details[open] > summary::before { -webkit-transform: rotate(90deg); transform: rotate(90deg); }
+details[open] > summary { border-bottom: 1px solid var(--separator); }
+.details-body { padding: 4px 16px 12px; }
+
+@media (max-width: 640px) {
+  .page { padding: 20px 16px 56px; }
+  h1 { font-size: 23px; }
+}
+</style>
+</head>
+<body>
+<svg class="svg-definitions" aria-hidden="true" focusable="false">
+  <defs><marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+</svg>
+<div class="page">
+
+<header class="doc-header">
+  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">Draft</span></p>
+  <h1><span class="proposal-number">Draft</span> 在 Finder 里按空格预览 LRCX 歌词</h1>
+  <dl class="meta">
+    <div><dt>状态</dt><dd><span class="status status-in-progress">In Progress</span></dd></div>
+    <div><dt>最后更新</dt><dd>2026-12-24</dd></div>
+    <div><dt>项目类型</dt><dd>App</dd></div>
+    <div><dt>原文</dt><dd><code>draft-lrcx-quick-look.md</code></dd></div>
+  </dl>
+</header>
+
+<nav class="toc" aria-label="目录">
+  <ol>
+    <li><a href="#summary">摘要</a></li>
+    <li><a href="#motivation">动机</a></li>
+    <li><a href="#architecture">架构图</a></li>
+    <li><a href="#interface">界面原型图</a></li>
+    <li><a href="#proposal">提议方案</a></li>
+    <li><a href="#map">改动地图</a></li>
+    <li><a href="#impact">影响</a></li>
+    <li><a href="#design">详细设计</a></li>
+    <li><a href="#research">前期调研</a></li>
+    <li><a href="#steps">落地步骤</a></li>
+    <li><a href="#results">实测结果</a></li>
+    <li><a href="#follow-ups">后续项</a></li>
+    <li><a href="#log">决策日志</a></li>
+  </ol>
+</nav>
+
+<main class="content">
+
+<section id="summary">
+  <h2>摘要</h2>
+  <p>给 LyricsX 加一个 Quick Look 预览扩展。在 Finder 里选中 <code>.lrcx</code> 文件按空格，看到的是排好版的歌词：歌名、歌手、专辑，每行带时间，有译文的行下面跟着译文。装好并打开过一次 LyricsX 就能用，不需要设置。</p>
+</section>
+
+<section id="motivation">
+  <h2>动机</h2>
+  <ul>
+    <li><strong>现在按空格什么都看不到。</strong>系统只画一个写着「LRCX」的通用文件图标（macOS 27.2 实测）。类型虽然声明为文本，系统自带的文本预览并不接手。</li>
+    <li><strong>歌词库里的文件靠文件名分不清。</strong>同一首歌常有几个版本，要看内容只能用文本编辑器打开。</li>
+    <li><strong>用文本编辑器打开也难读。</strong>2244 个文件里有 2136 个带逐字时间标签，正文被淹没。</li>
+  </ul>
+</section>
+
+<section id="architecture">
+  <h2>架构图</h2>
+  <ul class="legend">
+    <li><i class="swatch swatch-added"></i>新增</li>
+    <li><i class="swatch swatch-changed"></i>修改</li>
+    <li><i class="swatch swatch-moved"></i>移动</li>
+    <li><i class="swatch swatch-kept"></i>不变</li>
+  </ul>
+  <div class="figure">
+  <svg viewBox="0 0 1000 330" role="img" aria-label="Modules and targets">
+    <rect class="group" x="10" y="10" width="300" height="310" rx="10"/>
+    <text class="group-label" x="22" y="30">LyricsX.app/Contents/PlugIns</text>
+    <rect class="box-kept" x="25" y="46" width="270" height="40" rx="6"/><text x="35" y="71">LyricsXWidget.appex</text>
+    <rect class="box-added" x="25" y="110" width="270" height="110" rx="6"/><text x="35" y="130">LyricsXQuickLook.appex</text><text class="caption" x="35" y="147">sandboxed, no provisioning profile</text>
+    <rect class="box-added" x="40" y="160" width="240" height="46" rx="6"/><text x="50" y="179">LyricsPreviewProvider</text><text class="caption" x="50" y="196">QLPreviewProvider</text>
+    <rect class="group" x="370" y="10" width="620" height="310" rx="10"/>
+    <text class="group-label" x="382" y="30">LyricsXPackage</text>
+    <rect class="box-added" x="390" y="110" width="250" height="110" rx="6"/><text x="400" y="130">LyricsQuickLook</text>
+    <rect class="box-added" x="405" y="160" width="220" height="46" rx="6"/><text x="415" y="179">LyricsPreviewDocument</text><text class="caption" x="415" y="196">file → content → HTML page</text>
+    <rect class="box-changed" x="715" y="46" width="260" height="100" rx="6"/><text x="725" y="66">LyricsTranslation</text>
+    <rect class="box-moved" x="728" y="80" width="234" height="54" rx="6"/><text x="736" y="100">translationLanguages</text><text class="caption" x="736" y="119">bestCoveringTranslationLanguage()</text>
+    <rect class="box-changed" x="715" y="190" width="260" height="46" rx="6"/><text x="725" y="209">LyricsAppCore</text><text class="caption" x="725" y="226">the two members leave from here</text>
+    <rect class="box-kept" x="715" y="266" width="260" height="40" rx="6"/><text x="725" y="291">LyricsKit</text>
+    <path class="arrow" d="M 280 183 L 405 183"/>
+    <path class="arrow" d="M 640 140 L 715 110"/>
+    <path class="arrow" d="M 640 200 L 715 280"/>
+    <path class="arrow arrow-weak" d="M 845 190 L 845 146"/>
+  </svg>
+  </div>
+  <p class="figure-caption">扩展里只有入口类；从文件到页面都在 <code>LyricsQuickLook</code>。译文规则从 <code>LyricsAppCore</code> 搬到 <code>LyricsTranslation</code>，App 与扩展共用（虚线：App 侧改用搬过去的那份）。</p>
+  <div class="figure">
+  <svg viewBox="0 0 1000 120" role="img" aria-label="What happens when Space is pressed">
+    <rect class="box-kept" x="10" y="35" width="150" height="50" rx="6"/><text x="20" y="56">Quick Look</text><text class="caption" x="20" y="74">Space on a file</text>
+    <rect class="box-added" x="200" y="35" width="180" height="50" rx="6"/><text x="210" y="56">providePreview(for:)</text><text class="caption" x="210" y="74">LyricsPreviewProvider</text>
+    <rect class="box-added" x="420" y="35" width="170" height="50" rx="6"/><text x="430" y="56">init(contentsOf:)</text><text class="caption" x="430" y="74">size, encoding, parsing</text>
+    <rect class="box-added" x="630" y="35" width="150" height="50" rx="6"/><text x="640" y="56">html</text><text class="caption" x="640" y="74">QLPreviewReply</text>
+    <rect class="box-kept" x="820" y="35" width="170" height="50" rx="6"/><text x="830" y="56">Quick Look</text><text class="caption" x="830" y="74">renders the page</text>
+    <path class="arrow" d="M 160 60 L 200 60"/><path class="arrow" d="M 380 60 L 420 60"/><path class="arrow" d="M 590 60 L 630 60"/><path class="arrow" d="M 780 60 L 820 60"/>
+  </svg>
+  </div>
+  <p class="figure-caption">按一次空格的流程。</p>
+</section>
+
+<section id="interface">
+  <h2>界面原型图</h2>
+  <p>页面由系统的 Quick Look 窗口承载，窗口本身不归 LyricsX 管。</p>
+  <div class="figure figure-narrow">
+  <svg viewBox="0 0 560 400" role="img" aria-label="Preview wireframe">
+    <rect class="group" x="10" y="10" width="540" height="380" rx="10"/>
+    <text class="group-label" x="22" y="30">Quick Look panel (system)</text>
+    <rect class="box-added" x="25" y="44" width="510" height="72" rx="6"/><text class="caption" x="35" y="62">header</text>
+    <text x="35" y="84">Song Title</text><text class="caption" x="150" y="84">h1 · title</text>
+    <text x="35" y="105">Artist — Album</text><text class="caption" x="150" y="105">p · artist, album</text>
+    <rect class="box-added" x="25" y="128" width="510" height="250" rx="6"/><text class="caption" x="35" y="146">main · one div.line per line with text</text>
+    <text class="caption" x="35" y="174">00:12</text><text x="100" y="174">Just wanna whisper to you</text><text class="caption" x="100" y="193">只想在你耳边轻声说 · p.translation</text>
+    <text class="caption" x="35" y="222">00:15</text><text x="100" y="222">Someone I love</text><text class="caption" x="100" y="241">我爱的人</text>
+    <rect class="box-kept" x="35" y="256" width="490" height="24" rx="6"/><text class="caption" x="45" y="272">div.gap · one per run of blank lines</text>
+    <text class="caption" x="35" y="308">01:02</text><text x="100" y="308">A long line wraps inside</text><text x="100" y="328">its own column</text>
+    <text class="caption" x="35" y="358">time</text><text class="caption" x="100" y="358">p · text (dir="auto")</text>
+  </svg>
+  </div>
+  <div class="tree">
+  <ul>
+    <li><span class="node">Quick Look panel <span class="type">(system)</span></span>
+      <ul>
+        <li><span class="node node-added">HTML page <span class="type">LyricsPreviewProvider : QLPreviewProvider</span></span><span class="note">value: LyricsPreviewDocument.html</span>
+          <ul>
+            <li><span class="node node-added">header</span>
+              <ul>
+                <li><span class="node node-added">h1</span><span class="note">value: title</span></li>
+                <li><span class="node node-added">p</span><span class="note">value: artist, album; omitted when both are missing</span></li>
+              </ul>
+            </li>
+            <li><span class="node node-added">main</span>
+              <ul>
+                <li><span class="node node-added">div.line</span><span class="note">one per LyricsPreviewDocument.Line with text</span>
+                  <ul>
+                    <li><span class="node node-added">time</span><span class="note">value: timestamp; omitted for untimed text</span></li>
+                    <li><span class="node node-added">p</span><span class="note">value: text</span></li>
+                    <li><span class="node node-added">p.translation</span><span class="note">value: translation; omitted when missing</span></li>
+                  </ul>
+                </li>
+                <li><span class="node node-added">div.gap</span><span class="note">one per LyricsPreviewDocument.Line without text</span></li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </li>
+  </ul>
+  </div>
+</section>
+
+<section id="proposal">
+  <h2>提议方案</h2>
+  <p>新增扩展 target <code>LyricsXQuickLook</code>，随 App 打包，声明只支持 <code>org.lyricsx.lrcx</code>。它读文件，交给包里的新模块 <code>LyricsQuickLook</code> 变成一页 HTML，再交回系统。选网页式是因为内容是静态的：从文件到 HTML 全是纯函数，能在 <code>swift test</code> 里测完，扩展里不留逻辑。</p>
+  <h3>页面内容</h3>
+  <ul>
+    <li>顶部是歌名；下面一行是歌手与专辑，缺哪个就省哪个。没有歌名标签时用 Finder 里显示的文件名，不带扩展名。</li>
+    <li>每行歌词左边是「分:秒」，右边是歌词；译文在歌词下面，颜色更淡、字号更小。</li>
+    <li>逐字时间、注音、罗马音等标签不显示，写在歌词中间的逐字时间（增强型 LRC 的 <code>&lt;00:10.40&gt;</code>）也去掉；不带小数的 <code>[3:16]</code> 当成歌词留着。</li>
+    <li>空行变成一段间隔；连续的空行只算一段，开头和结尾的空行去掉。</li>
+    <li>有几种译文时，照 App 的规则选覆盖行数最多的那种；某行缺这种译文、或译文是空的，就用没标语言的译文。</li>
+    <li>没有带时间的歌词时，按原文逐行显示，时间那一列不出现；标题用文件名，<code>[ti:…]</code> 这类标签行也照原文显示。空文件只有标题。</li>
+    <li>文字编码先按 UTF-8 读，不是 UTF-8 时在常见的中日韩编码与西欧编码里判断；都对不上就报错，由系统显示通用图标。超过 1 MB 的文件同样报错。</li>
+  </ul>
+  <h3>假设</h3>
+  <ul>
+    <li><code>.lrc</code> 与 <code>.lrcx</code> 是同一个类型，所以一并支持；别的 App 抢走了 <code>.lrc</code> 时不去争。</li>
+    <li>显示的时间是文件里写的时间，不叠加 <code>[offset:]</code>：预览是在看文件本身。</li>
+    <li>不读 App 的「显示语言」和过滤词设置：扩展在沙盒里，读不到 App 的 <code>Settings.json</code>。</li>
+    <li>哪些内容算歌词，听 LyricsKit 的：它不当歌词的行预览里也没有，和 App 一致。</li>
+    <li>沿用系统的浅色与深色外观，不跟随桌面歌词的颜色设置。</li>
+  </ul>
+  <h3>非目标</h3>
+  <ul>
+    <li><strong>Finder 图标缩略图</strong>：那是另一种扩展，歌词缩成图标大小也读不出内容。</li>
+    <li><strong>逐字高亮或播放</strong>：预览没有播放进度可以跟。</li>
+    <li><strong>给 LyricsKit 单独拆出 <code>LyricsCore</code> product</strong>：要先给上游发版，见「后续项」。</li>
+    <li><strong>设置开关</strong>：系统设置的扩展列表里已经能关掉它。</li>
+  </ul>
+</section>
+
+<section id="map">
+  <h2>改动地图</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>文件 / 类型</th><th>动作</th><th>改什么</th><th>为什么</th><th>步骤</th></tr></thead>
+    <tbody>
+      <tr><td><code>LyricsXPackage/Package.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>新 product 与 target <code>LyricsQuickLook</code>，新测试 target <code>LyricsQuickLookTests</code></td><td>扩展的逻辑要能在 <code>swift test</code> 里测</td><td class="numeric">1</td></tr>
+      <tr><td><code>LyricsQuickLook/LyricsPreviewDocument.swift</code></td><td><span class="tag tag-added">新增</span></td><td>预览要显示的内容：标题、歌手、专辑、各行</td><td>把「显示什么」与「怎么画」分开</td><td class="numeric">1、2</td></tr>
+      <tr><td><code>LyricsQuickLook/LyricsPreviewDocument+File.swift</code></td><td><span class="tag tag-added">新增</span></td><td>从文件读出内容：猜编码、取 Finder 显示的文件名</td><td>读文件与解析分开</td><td class="numeric">1、2</td></tr>
+      <tr><td><code>LyricsQuickLook/LyricsPreviewDocument+HTML.swift</code></td><td><span class="tag tag-added">新增</span></td><td>生成整页 HTML 与样式，转义文字</td><td>系统按 HTML 显示</td><td class="numeric">1、3</td></tr>
+      <tr><td><code>LyricsTranslation/LyricsTranslationLanguages.swift</code></td><td><span class="tag tag-moved">移动</span></td><td>从 <code>LyricsAppCore</code> 移来 <code>translationLanguages</code> 与 <code>bestCoveringTranslationLanguage()</code>，后者改为 <code>public</code></td><td>App 与扩展共用一条规则，不抄第二份</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsAppCore/LyricsMetadata+Extension.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>删掉移走的部分</td><td>同上</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsQuickLookTests/LyricsPreviewDocumentTests.swift</code></td><td><span class="tag tag-added">新增</span></td><td>解析的行为清单</td><td>测试</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsQuickLookTests/LyricsPreviewHTMLTests.swift</code></td><td><span class="tag tag-added">新增</span></td><td>HTML 的行为清单</td><td>测试</td><td class="numeric">3</td></tr>
+      <tr><td><code>LyricsQuickLookTests/QuickLookExtensionConfigurationTests.swift</code></td><td><span class="tag tag-added">新增</span></td><td>读两份 <code>Info.plist</code>、权限文件与工程文件，核对类型、预览方式、入口类、权限与打包关系</td><td>这几处写错时编译照样通过，预览却不出现</td><td class="numeric">1</td></tr>
+      <tr><td><code>LyricsXQuickLook/LyricsPreviewProvider.swift</code></td><td><span class="tag tag-added">新增</span></td><td>扩展入口，<code>QLPreviewProvider</code> 子类</td><td>系统从这里要预览</td><td class="numeric">1</td></tr>
+      <tr><td><code>LyricsXQuickLook/Supporting Files/</code></td><td><span class="tag tag-added">新增</span></td><td><code>Info.plist</code> 与 <code>LyricsXQuickLook.entitlements</code></td><td>扩展声明与沙盒权限</td><td class="numeric">1</td></tr>
+      <tr><td><code>Config/LyricsXQuickLook/*.xcconfig</code></td><td><span class="tag tag-added">新增</span></td><td>共用、Debug、Release 的构建设置</td><td>本项目的构建设置都在 <code>Config/</code></td><td class="numeric">1</td></tr>
+      <tr><td><code>LyricsX.xcodeproj/project.pbxproj</code></td><td><span class="tag tag-changed">修改</span></td><td>新 target、依赖与打包；打包阶段改名 <code>Embed App Extensions</code></td><td>接进 App</td><td class="numeric">1</td></tr>
+      <tr><td><code>CLAUDE.md</code>、<code>AGENTS.md</code>、<code>README.md</code></td><td><span class="tag tag-changed">修改</span></td><td>target 表、配置树、模块说明、测试说明；功能列表加一条</td><td>文档同批</td><td class="numeric">4</td></tr>
+      <tr><td><code>Documentations/</code></td><td><span class="tag tag-added">新增</span> <span class="tag tag-changed">修改</span></td><td><code>Internal/QuickLookPreview.md</code>，索引与 <code>ReviewDecisions.md</code></td><td>文档同批</td><td class="numeric">1、4</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="impact">
+  <h2>影响</h2>
+  <ul>
+    <li><strong>用户可见变化</strong>：Finder、桌面、打开与存储面板里，对 <code>.lrcx</code>（以及归在同一类型下的 <code>.lrc</code>）按空格，从通用图标变成排好版的歌词。App 自己的界面不变。</li>
+    <li><strong>可发现性</strong>：装好并打开过一次 LyricsX 后默认生效。系统设置的扩展列表里显示为「LyricsX Quick Look」，可以关掉。</li>
+    <li><strong>发布</strong>：App 里多一个扩展，和其他部分一起签名、公证。预计不用加描述文件与密钥，混合签名的情形要到发版前那次只构建的流程里确认。</li>
+  </ul>
+</section>
+
+<section id="design">
+  <h2>详细设计</h2>
+  <details>
+    <summary>类型与签名</summary>
+    <div class="details-body">
+<pre><code><span class="token-keyword">public struct</span> <span class="token-type">LyricsPreviewDocument</span>: <span class="token-type">Equatable</span>, <span class="token-type">Sendable</span> {
+    <span class="token-keyword">public struct</span> <span class="token-type">Line</span>: <span class="token-type">Equatable</span>, <span class="token-type">Sendable</span> {
+        <span class="token-comment">/// "mm:ss", or nil for text without time tags.</span>
+        <span class="token-keyword">public var</span> timestamp: <span class="token-type">String</span>?
+        <span class="token-comment">/// Empty for a gap between verses.</span>
+        <span class="token-keyword">public var</span> text: <span class="token-type">String</span>
+        <span class="token-keyword">public var</span> translation: <span class="token-type">String</span>?
+    }
+
+    <span class="token-keyword">public var</span> title: <span class="token-type">String</span>
+    <span class="token-keyword">public var</span> artist: <span class="token-type">String</span>?
+    <span class="token-keyword">public var</span> album: <span class="token-type">String</span>?
+    <span class="token-keyword">public var</span> lines: [<span class="token-type">Line</span>]
+
+    <span class="token-comment">/// `fallbackTitle` is shown when the lyrics carry no title tag.</span>
+    <span class="token-keyword">public init</span>(lyricsText: <span class="token-type">String</span>, fallbackTitle: <span class="token-type">String</span>)
+    <span class="token-comment">/// Throws when the file cannot be read or its text encoding is unknown.</span>
+    <span class="token-keyword">public init</span>(contentsOf fileURL: <span class="token-type">URL</span>) <span class="token-keyword">throws</span>
+    <span class="token-comment">/// The whole page, for a `QLPreviewReply` of type `.html`.</span>
+    <span class="token-keyword">public var</span> html: <span class="token-type">String</span> { <span class="token-keyword">get</span> }
+}
+
+<span class="token-keyword">final class</span> <span class="token-type">LyricsPreviewProvider</span>: <span class="token-type">QLPreviewProvider</span>, <span class="token-type">QLPreviewingController</span> {
+    <span class="token-keyword">func</span> providePreview(for request: <span class="token-type">QLFilePreviewRequest</span>) <span class="token-keyword">async throws</span> -&gt; <span class="token-type">QLPreviewReply</span>
+}</code></pre>
+    </div>
+  </details>
+  <ul>
+    <li><strong>扩展声明</strong>：<code>QLIsDataBasedPreview</code> 为真（漏了它，系统会按视图式扩展加载），<code>QLSupportedContentTypes</code> 为 <code>[org.lyricsx.lrcx]</code>，<code>QLSupportsSearchableItems</code> 为假，扩展点是 <code>com.apple.quicklook.preview</code>。</li>
+    <li><strong>初始尺寸</strong>：480 × 640 点，窗口由用户随意缩放。</li>
+    <li><strong>时间</strong>：分钟至少两位，超过一小时继续累加（<code>75:03</code>）；秒向下取整；负数或放不下的时间不显示。</li>
+    <li><strong>别种文字的数字</strong>：LyricsKit 找时间标签时认任何文字的数字，读数值时只认 ASCII，遇到 <code>[１:00]</code> 会崩溃。解析前先把行首时间标签的数字换成 ASCII；<code>[一:二]</code> 这种不是数字的，去掉标签。</li>
+    <li><strong>编码</strong>：先严格按 UTF-8 解码；失败时由系统在 UTF-16、GB18030、Big5、Shift_JIS、EUC-KR 与 Windows-1252 里判断，判断不出时去掉 Windows-1252 再判断一次。以转换结果是否为空判失败，因为失败时返回的编码值也可能不是 0。</li>
+    <li><strong>转义</strong>：<code>&amp;</code>、<code>&lt;</code>、<code>&gt;</code>、<code>"</code>、<code>'</code> 全部转义。</li>
+    <li><strong>方向与颜色</strong>：歌词、译文与标题用 <code>dir="auto"</code>；颜色由 <code>CanvasText</code> 与 <code>Canvas</code> 混出，不写死色值。</li>
+    <li><strong>签名</strong>：Release 手动签 Developer ID，不写 <code>PROVISIONING_PROFILE_SPECIFIER</code>；沙盒与只读文件两项权限不需要描述文件授权。</li>
+  </ul>
+</section>
+
+<section id="research">
+  <h2>前期调研</h2>
+  <details>
+    <summary>现状代码、真实数据与两个小实验</summary>
+    <div class="details-body">
+      <ul>
+        <li>App 已导出类型 <code>org.lyricsx.lrcx</code>，扩展名含 <code>lrcx</code> 与 <code>lrc</code>。</li>
+        <li>解析用 LyricsKit 的 <code>Lyrics.init?(_:)</code>；一行带时间的歌词都没有时返回 <code>nil</code>。</li>
+        <li><code>LyricsTranslation</code> 只依赖 LyricsKit；<code>LyricsPolicies</code> 与 <code>LyricsAppCore</code> 会带进播放器代码，扩展不该链接。LyricsKit 只有一个 product，含歌词源服务。</li>
+        <li>更新后结束旧小组件进程的 <code>StaleWidgetExtensionTerminator</code> 按扩展类型过滤，多一个扩展不影响它。</li>
+        <li>歌词库 2244 个文件：都有歌名和歌手，1213 个有专辑，203 个有译文；行数中位数 115、最多 445。</li>
+        <li><strong>小实验：网页式预览会不会跟随深浅外观、能不能滚动</strong>：都可以，视图式也一样。</li>
+        <li><strong>小实验：扩展不带描述文件，能不能用 Developer ID 手动签名</strong>：最小示例的归档与导出都通过，<code>provisioningProfiles</code> 里不用列它。没验证的是 App 自己带描述文件、扩展不带的混合情形；发版前跑一次不带 tag 的发布流程就能验证，它只构建、签名、公证，不发布。</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<section id="steps">
+  <h2>落地步骤</h2>
+  <details>
+    <summary>四步加一个检查点，都已完成</summary>
+    <div class="details-body">
+      <h3>1. 搭骨架：扩展接进 App，能交回一页最简单的 HTML</h3>
+      <ul>
+        <li>扩展支持的类型正好是 App 导出的歌词类型，并声明为数据式预览</li>
+        <li>扩展声明的入口类在扩展的源码里存在</li>
+        <li>扩展被打包进 App 的 <code>PlugIns</code></li>
+        <li>扩展只要沙盒与只读所选文件两项权限</li>
+      </ul>
+      <p>证据：<code>QuickLookExtensionConfigurationTests</code> 4 条通过；Debug 构建退出码 0，<code>PlugIns/</code> 里有 <code>LyricsXQuickLook.appex</code>。</p>
+      <h3>2. 读懂歌词文件</h3>
+      <ul>
+        <li>歌名、歌手、专辑取自文件的标签；没有歌名标签时用文件名，不带扩展名</li>
+        <li>每行带「分:秒」，超过一小时分钟继续累加，秒向下取整；不叠加偏移</li>
+        <li>时间大得离谱或为负数的行不显示时间，也不崩溃</li>
+        <li>用全角等别种数字写的时间照常认出，<code>[一:二]</code> 这种不算时间，都不崩溃</li>
+        <li>逐字时间与注音标签不出现在内容里，写在歌词中间的逐字时间也去掉，<code>[3:16]</code> 这种留着</li>
+        <li>译文跟着它翻译的那一行；几种译文选覆盖最多的一种；缺或为空时用没标语言的译文</li>
+        <li>连续空行只算一段间隔，首尾空行去掉；Windows 换行的文件不多出空行</li>
+        <li>没有时间标签的文本照原文逐行显示；空文件只有标题</li>
+        <li>UTF-16、GB18030、Big5、Shift_JIS、EUC-KR、Windows-1252 编码的文件都能读对</li>
+        <li>哪种编码都对不上的文件（字节 <code>FF 81 FF</code>）、断在一个字中间的 UTF-8 文件报错</li>
+        <li>超过 1 MB 的文件报错，指向它的符号链接也一样</li>
+      </ul>
+      <p>证据：<code>LyricsQuickLookTests</code> 共 36 条通过，<code>LyricsAppCoreTests</code> 63 条通过。会崩溃的时间标签先复现：修之前测试进程以 <code>Fatal error</code> 退出。</p>
+      <h3>3. 排版成页面</h3>
+      <ul>
+        <li>页面依次是歌名、歌手与专辑、各行歌词；每行依次是时间、歌词、译文</li>
+        <li>歌词里的 HTML 标记显示成文字，控制字符去掉；从右往左写的文字按自己的方向排</li>
+        <li>缺歌手专辑、缺译文、没有时间时都不留空位</li>
+        <li>页面声明支持深色与浅色外观</li>
+      </ul>
+      <p>证据：同一次运行，<code>LyricsPreviewHTMLTests</code> 全部通过。</p>
+      <h3>C1. 检查点：真实文件能预览</h3>
+      <p>证据：扩展由系统加载，截图看到排好版的歌词：真实的带译文歌词深浅外观各一张；长行在自己那一列折行，<code>&lt;b&gt;</code> 显示成文字，希伯来文从右往左；全角数字的时间、GB18030 的 <code>.lrc</code>、没有时间的文本都显示正确。</p>
+      <h3>4. 文档</h3>
+      <p>证据：索引里新增的链接都指得到文件。</p>
+    </div>
+  </details>
+</section>
+
+<section id="results">
+  <h2>实测结果</h2>
+  <ul>
+    <li><strong>包测试</strong>：新增的 36 条全部通过；同跑的四个套件里只有 <code>WidgetDataStoreTests</code> 在一次运行里失败，是两个测试共用一个文件的旧问题，不并行时通过。</li>
+    <li><strong>Release</strong>：照发版的方式编译通过，没有签名。</li>
+    <li><strong>体积</strong>：去掉符号后扩展的可执行文件 9.8 MB（两种架构），压缩后约 3.8 MB；App 主程序是 22 MB。推测大头是一起链接进来的歌词源服务，没有逐项量过。</li>
+    <li><strong>没做的验证</strong>：没在 Finder 里亲手按空格，截图用的是内嵌系统 Quick Look 的测试窗口；没有签名归档真正的 App；没跑面板与菜单栏的界面探针，这次没改它们。</li>
+  </ul>
+</section>
+
+<section id="follow-ups">
+  <h2>后续项</h2>
+  <ul>
+    <li><strong>在 LyricsKit 里修掉全角数字时间的崩溃</strong>：App 打开这样的文件仍会崩溃，等 LyricsKit 下一次发版时一起修。</li>
+    <li><strong>给 LyricsKit 拆出 <code>LyricsCore</code> product</strong>：扩展就不必链接歌词源服务，体积会更小。要先给 LyricsKit 发版，不值得为这次单独发。</li>
+    <li><strong>跟随「显示语言」设置</strong>：要先把这个设置经 App Group 传给扩展，扩展也就需要描述文件。有人提出需要时再做。</li>
+  </ul>
+</section>
+
+<section id="log">
+  <h2>决策日志</h2>
+  <details>
+    <summary>最近一条：实现完成，待用户看过后收尾</summary>
+    <div class="details-body">
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>日期</th><th>变更</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td class="numeric">2026-12-24</td><td>Created as Draft</td><td>起因：<code>.lrcx</code> 在 Finder 里按空格只显示通用图标，看不到歌词。</td></tr>
+          <tr><td class="numeric">2026-12-24</td><td>批准方式</td><td>用户同意按 <code>implement-feature</code> 流程直接做完；提案由 agent 起草，用户事前未审阅。</td></tr>
+          <tr><td class="numeric">2026-12-24</td><td>可选工序</td><td>用了带验收、做小实验、走不通就停；没用几步同时做。</td></tr>
+          <tr><td class="numeric">2026-12-24</td><td>选网页式预览，否掉视图式</td><td>两种都实测可行；内容是静态的，网页式能把逻辑全部放进可测的包里。</td></tr>
+          <tr><td class="numeric">2026-12-24</td><td>审提案后补全</td><td>定下无时间文本里标签行照原文显示；写明编码只在候选里选、以转换结果判失败；补上数据式预览的声明与核对；给几条没有对应行为的规则补上行为。</td></tr>
+          <tr><td class="numeric">2026-12-24</td><td>译文规则搬到 <code>LyricsTranslation</code></td><td>扩展不能链接 <code>LyricsAppCore</code>，抄一份会漂移。</td></tr>
+          <tr><td class="numeric">2026-12-24</td><td>开始实现</td><td>从 <code>develop</code> 切功能分支。</td></tr>
+          <tr><td class="numeric">2026-12-24</td><td>在扩展里挡住会让解析库崩溃的时间标签</td><td>预览会读到任何来历的 <code>.lrc</code>；在扩展里挡住就不用给 LyricsKit 发版。</td></tr>
+          <tr><td class="numeric">2026-12-24</td><td>编码候选加上 Windows-1252</td><td>西班牙文、法文、德文的旧 <code>.lrc</code> 原先读成汉字或报错；加上后含汉字的文件仍全部认对。</td></tr>
+          <tr><td class="numeric">2026-12-24</td><td>文件上限定为 1 MB</td><td>歌词库里最大的文件约 230 KB，更大的多半不是歌词。</td></tr>
+          <tr><td class="numeric">2026-12-24</td><td>实现完成</td><td>待用户看过后收尾。</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </details>
+</section>
+
+</main>
+</div>
+</body>
+</html>

@@ -109,10 +109,13 @@ public struct LyricsPreviewDocument: Equatable, Sendable {
 
     /// `text` without the times enhanced LRC gives to single words,
     /// `<00:10.00>Two <00:10.40>words`, which LyricsKit reads as text. They
-    /// come in square brackets too; `AbsoluteWordTimes` in LyricsPolicies,
-    /// which the extension does not link, looks for the same.
+    /// come in square brackets too.
+    ///
+    /// Stricter than `AbsoluteWordTimes` in LyricsPolicies, which only asks
+    /// whether a line has any: what is taken for a time here is gone from the
+    /// lyrics, so `[3:16]`, without a fraction, stays.
     private static func removingWordTimes(from text: String) -> String {
-        text.replacing(#/[\[<][0-9]+:[0-9]+(?:\.[0-9]+)?[\]>]/#.matchingSemantics(.unicodeScalar), with: "")
+        text.replacing(#/<[0-9]+:[0-9]+\.[0-9]+>|\[[0-9]+:[0-9]+\.[0-9]+\]/#.matchingSemantics(.unicodeScalar), with: "")
     }
 
     /// Nil for a time no clock could show: the file can say anything.
