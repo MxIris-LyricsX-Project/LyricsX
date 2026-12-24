@@ -93,6 +93,13 @@ struct LyricsPreviewDocumentTests {
         #expect(document.lines == [Line(timestamp: "00:10", text: "Two words")])
     }
 
+    @Test("numbers in brackets that are no word times stay in the text", arguments: ["John [3:16]", "Solo <1:23> again", "Odd <00:10.40] pair"])
+    func keepsOtherNumbersInBrackets(text: String) {
+        let document = LyricsPreviewDocument(lyricsText: "[00:10.00]\(text)", fallbackTitle: "File")
+
+        #expect(document.lines == [Line(timestamp: "00:10", text: text)])
+    }
+
     @Test("word timing and readings stay out of the preview")
     func leavesWordTimingOut() {
         let document = LyricsPreviewDocument(
@@ -220,6 +227,8 @@ struct LyricsPreviewDocumentFileTests {
         (.coreFoundation(.big5), "故事的小黃花\n從出生那年就飄著"),
         (.shiftJIS, "さくら さくら\n野山も里も"),
         (.coreFoundation(.EUC_KR), "보고 싶다\n이렇게 말하니까 더 보고 싶다"),
+        // Among all the encodings the system finds none for this one.
+        (.shiftJIS, "Innocence - Avril Lavigne (艾薇儿)\nLyrics by：Avril Lavigne/Evan Taubenfeld"),
         (.windowsCP1252, "Corazón partío\nDime que algo queda entre nosotros dos, que en tu habitación"),
     ])
     func readsOlderEncodings(encoding: String.Encoding, lyrics: String) throws {
@@ -238,10 +247,13 @@ struct LyricsPreviewDocumentFileTests {
         #expect(document.title == "Title")
     }
 
-    @Test("a file in no known text encoding is an error")
-    func rejectsUnknownEncodings() throws {
+    @Test("a file in no known text encoding, or cut off inside a character, is an error", arguments: [
+        Data([0xFF, 0x81, 0xFF]),
+        Data("[ti:晴天]\n[00:01.00]故事的小黄花\n[00:05.00]从出生那年就飘着".utf8.dropLast()),
+    ])
+    func rejectsUnknownEncodings(data: Data) throws {
         let error = try #require(throws: CocoaError.self) {
-            try document(containing: Data([0xFF, 0x81, 0xFF]))
+            try document(containing: data)
         }
 
         #expect(error.code == .fileReadUnknownStringEncoding)
