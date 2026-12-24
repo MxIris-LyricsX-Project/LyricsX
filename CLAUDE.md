@@ -553,7 +553,7 @@ to it is under "How a release runs" below. `Release.zsh` sets
 packages from their **published tags**, not from local checkouts.
 
 All three are pinned to an **exact version**: `LyricsXPackage/Package.swift`
-carries `exact: "2.0.0"` for LyricsKit and `exact: "1.12.1"` for MusicPlayer,
+carries `exact: "2.0.0"` for LyricsKit and `exact: "1.12.2"` for MusicPlayer,
 and MusicPlayer's own `Package.swift` carries `exact: "0.1.8"` for
 mediaremote-adapter. So nothing moves underneath a release — a dependency
 changes only when someone edits one of those strings, which puts every
@@ -653,6 +653,15 @@ particular to LyricsX:
   are organization secrets shared with the maintainer's other apps; the
   three `LYRICSX_*_DEVID_PROFILE_BASE64` profiles and `PAGES_MIRROR_TOKEN`,
   which pushes the organization site, belong to this repository.
+- GitHub's `xcode-27` image can run out of machines: the job is cancelled
+  after 15 minutes with no step run, and its annotation says it "was not
+  acquired by Runner". Run it by hand on the maintainer's MacBook Pro
+  instead, registered to this repository as a self-hosted runner: the same
+  command with `-f runner=self-hosted`, plus `-f tag=v<version>` to publish.
+  A pushed tag always asks for GitHub's image, so do not push it first; the
+  run creates the tag once everything is built. This repository is public, so
+  workflows from every outside contributor's fork must need approval as long
+  as that runner is registered.
 - Running a release again is safe: the tag and the GitHub Release are
   reused, the zip is replaced, and each feed's item for that version is
   replaced with the new zip's. A failed run uploads its logs as an
