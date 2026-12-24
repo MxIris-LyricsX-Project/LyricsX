@@ -12,7 +12,7 @@
 
 ## 摘要
 
-给 LyricsX 加一个 Quick Look 预览扩展。在 Finder 里选中 `.lrcx` 文件按空格，看到的是排好版的歌词：歌名、歌手、专辑，每行带时间，有译文的行下面跟着译文。装好 LyricsX 就能用，不需要设置。
+给 LyricsX 加一个 Quick Look 预览扩展。在 Finder 里选中 `.lrcx` 文件按空格，看到的是排好版的歌词：歌名、歌手、专辑，每行带时间，有译文的行下面跟着译文。装好并打开过一次 LyricsX 就能用，不需要设置。
 
 ## 动机
 
@@ -33,7 +33,7 @@
 - **Apple 官方做法**：预览扩展有两种，一种交出视图控制器，一种继承 `QLPreviewProvider`、在 `QLPreviewReply` 里交回 HTML、PDF 等数据，由系统显示（[QLPreviewProvider](https://developer.apple.com/documentation/quicklookui/qlpreviewprovider)，macOS 12 起）。
 - **验证过什么**（最小示例工程，在 `/tmp/spikes/lrcx-quicklook`，与项目代码无关）
   - **小实验：网页式预览会不会跟随深浅外观、能不能滚动** —— 做法：示例扩展交回带 `prefers-color-scheme` 的 HTML，用 `QLPreviewView` 分别在深、浅外观下打开真实文件；结论：跟随外观，超出部分可滚动，视图式扩展也一样；证据：两张截图里标记分别显示 `DARK`、`LIGHT`，底色随之改变。
-  - **小实验：扩展不带描述文件，能不能用 Developer ID 手动签名** —— 做法：Release 配置手动签名，不写 `PROVISIONING_PROFILE_SPECIFIER`，权限只有沙盒与只读用户所选文件；结论：归档与 `method=developer-id`、`signingStyle=manual` 的导出都通过，`provisioningProfiles` 里不用列它；证据：`xcodebuild archive` 与 `-exportArchive` 退出码 0，导出的扩展由 `Developer ID Application` 签名、包内没有描述文件，`codesign --verify --deep --strict` 通过。没验证的：App 自己带描述文件、扩展不带的混合情形（示例 App 也不带）。
+  - **小实验：扩展不带描述文件，能不能用 Developer ID 手动签名** —— 做法：Release 配置手动签名，不写 `PROVISIONING_PROFILE_SPECIFIER`，权限只有沙盒与只读用户所选文件；结论：归档与 `method=developer-id`、`signingStyle=manual` 的导出都通过，`provisioningProfiles` 里不用列它；证据：`xcodebuild archive` 与 `-exportArchive` 退出码 0，导出的扩展由 `Developer ID Application` 签名、包内没有描述文件，`codesign --verify --deep --strict` 通过。没验证的：App 自己带描述文件、扩展不带的混合情形（示例 App 也不带，这台 Mac 上没有 LyricsX 的正式描述文件）；发版前按 `CLAUDE.md` 跑一次不带 tag 的发布流程就能验证，它只构建、签名、公证，不发布。
 
 ## 提议方案
 
@@ -46,8 +46,8 @@
 - 逐字时间、注音、罗马音等标签不显示。
 - 空行变成一段间隔；连续的空行只算一段，开头和结尾的空行去掉。
 - 一个文件有几种译文时，照 App 的规则选覆盖行数最多的那种；某行缺这种译文时用没标语言的译文。
-- 文件里没有带时间的歌词时，按原文逐行显示，不显示时间。
-- 文字编码先按 UTF-8 读，不是 UTF-8 时由系统猜（从别处下载的 `.lrc` 常见 GB18030）；猜不出就报错，由系统显示通用图标。
+- 文件里没有带时间的歌词时，按原文逐行显示，时间那一列不出现；标题用文件名，`[ti:…]` 这类标签行也照原文显示。空文件只有标题。
+- 文字编码先按 UTF-8 读，不是 UTF-8 时在几种常见的中日韩编码里判断（从别处下载的 `.lrc` 常见 GB18030）；都对不上就报错，由系统显示通用图标。
 
 **假设**
 
@@ -75,12 +75,12 @@
 | `LyricsXPackage/Sources/LyricsAppCore/LyricsMetadata+Extension.swift` | 修改 | 删掉移走的部分 | 同上 | 2 |
 | `LyricsXPackage/Tests/LyricsQuickLookTests/LyricsPreviewDocumentTests.swift` | 新增 | 解析的行为清单 | 测试 | 2 |
 | `LyricsXPackage/Tests/LyricsQuickLookTests/LyricsPreviewHTMLTests.swift` | 新增 | HTML 的行为清单 | 测试 | 3 |
-| `LyricsXPackage/Tests/LyricsQuickLookTests/QuickLookExtensionConfigurationTests.swift` | 新增 | 读两份 `Info.plist` 与工程文件，核对类型、入口类与打包关系 | 这几处写错时编译照样通过，预览却不出现 | 1 |
+| `LyricsXPackage/Tests/LyricsQuickLookTests/QuickLookExtensionConfigurationTests.swift` | 新增 | 读两份 `Info.plist`、权限文件与工程文件，核对类型、预览方式、入口类、权限与打包关系 | 这几处写错时编译照样通过，预览却不出现 | 1 |
 | `LyricsXQuickLook/LyricsPreviewProvider.swift` · `LyricsPreviewProvider` | 新增 | 扩展入口，`QLPreviewProvider` 子类 | 系统从这里要预览 | 1 |
 | `LyricsXQuickLook/Supporting Files/Info.plist`、`LyricsXQuickLook.entitlements` | 新增 | 扩展声明与沙盒权限 | 扩展必需 | 1 |
 | `Config/LyricsXQuickLook/*.xcconfig`（三份） | 新增 | 共用、Debug、Release 的构建设置 | 本项目的构建设置都在 `Config/` | 1 |
 | `LyricsX.xcodeproj/project.pbxproj` | 修改 | 新 target、依赖与打包；打包阶段改名 `Embed App Extensions` | 接进 App；原名只说小组件，已不准确 | 1 |
-| `CLAUDE.md`、`README.md` | 修改 | target 表、配置树、模块说明、测试说明；功能列表加一条 | 文档同批 | 4 |
+| `CLAUDE.md`、`AGENTS.md`、`README.md` | 修改 | target 表、配置树、模块说明、测试说明；功能列表加一条 | 文档同批 | 4 |
 | `Documentations/Internal/QuickLookPreview.md`、`Documentations/README.md`、`Documentations/Evolutions/README.md` | 新增 / 修改 | 实现说明与索引 | 文档同批 | 1、4 |
 
 ## 架构图
@@ -136,7 +136,7 @@ Finder: Space on a .lrcx file
 
 ```text
   Quick Look panel (system)
-+   HTML page                    value: LyricsPreviewDocument.html
++   HTML page                    LyricsPreviewProvider : QLPreviewProvider, value: LyricsPreviewDocument.html
 +     header
 +       h1                       value: title
 +       p                        value: artist, album (omitted when both are missing)
@@ -145,10 +145,8 @@ Finder: Space on a .lrcx file
 +         time                   value: timestamp (omitted for untimed text)
 +         p                      value: text
 +         p.translation          value: translation (omitted when missing)
-+       div.gap                  one per blank line
++       div.gap                  one per LyricsPreviewDocument.Line without text
 ```
-
-没有带时间的歌词时，`time` 一列不出现，文字从左边开始排。
 
 ## 详细设计
 
@@ -182,12 +180,14 @@ final class LyricsPreviewProvider: QLPreviewProvider, QLPreviewingController {
 }
 ```
 
+- **扩展声明**：`NSExtensionPointIdentifier` 为 `com.apple.quicklook.preview`；`NSExtensionAttributes` 里 `QLIsDataBasedPreview` 为真（漏了它，系统会按视图式扩展加载）、`QLSupportedContentTypes` 为 `[org.lyricsx.lrcx]`、`QLSupportsSearchableItems` 为假。
+- **初始尺寸**：480 × 640 点，窗口由用户随意缩放。
 - **时间**：分钟至少两位，超过一小时继续累加（`75:03`）；秒向下取整，不进位成 `00:60`。
-- **编码**：先严格按 UTF-8 解码；失败时用 `NSString.stringEncoding(for:encodingOptions:convertedString:usedLossyConversion:)`，候选为 UTF-16、GB18030、Big5、Shift_JIS、EUC-KR，不接受有损转换。
+- **编码**：先严格按 UTF-8 解码；失败时用 `NSString.stringEncoding(for:encodingOptions:convertedString:usedLossyConversion:)`，只允许 UTF-16、GB18030、Big5、Shift_JIS、EUC-KR（`useOnlySuggestedEncodingsKey`），不接受有损转换；以 `convertedString` 为 `nil` 判失败，因为失败时返回的编码值也可能不是 0。
 - **转义**：`&`、`<`、`>`、`"`、`'` 全部转义，歌词里的 `<b>` 照原样显示成文字。
 - **方向**：歌词、译文与标题用 `dir="auto"`，阿拉伯文、希伯来文从右往左排。
 - **颜色**：由 `CanvasText` 与 `Canvas` 两个系统颜色混出，`color-scheme: light dark`，不写死色值。
-- **签名**：Release 照其他 target 手动签 Developer ID，但不写 `PROVISIONING_PROFILE_SPECIFIER`；沙盒与只读文件两项权限不需要描述文件授权，因此发布流程不用加密钥。
+- **签名**：Release 照其他 target 手动签 Developer ID，但不写 `PROVISIONING_PROFILE_SPECIFIER`；沙盒与只读文件两项权限不需要描述文件授权。
 
 ## 影响
 
@@ -197,48 +197,54 @@ Finder、桌面、打开与存储面板里，对 `.lrcx`（以及归在同一类
 
 ### 可发现性
 
-装好并打开过一次 LyricsX 后默认生效。系统设置的扩展列表里显示为「LyricsX Quick Look」，可以关掉。README 的功能列表加一条。
+装好并打开过一次 LyricsX 后默认生效。系统设置的扩展列表里显示为「LyricsX Quick Look」，可以关掉。
 
 ### 发布
 
-App 里多一个扩展，和其他部分一起签名、公证。不需要新的描述文件、密钥或隐私清单条目。
+App 里多一个扩展，和其他部分一起签名、公证。发布流程预计不用加描述文件与密钥（混合签名的情形要到发版前那次只构建的流程里确认，见前期调研），也没有新的隐私清单条目。
 
 ## 落地步骤
 
 1. **搭骨架：扩展接进 App，能交回一页最简单的 HTML** —— 改动地图里标 1 的各行
    - 依赖：无
    - 行为：
-     - 扩展支持的类型正好是 App 导出的歌词类型
+     - 扩展支持的类型正好是 App 导出的歌词类型，并声明为数据式预览
      - 扩展声明的入口类在扩展的源码里存在
      - 扩展被打包进 App 的 `PlugIns`
-     - 扩展在沙盒里运行，并能读用户选中的文件
-   - 验收：远程编译整个 App（不签名）→ 退出码 0，产物里有 `LyricsX-Debug.app/Contents/PlugIns/LyricsXQuickLook.appex`
+     - 扩展只要沙盒与只读所选文件两项权限
+   - 验收：在 `LyricsXPackage` 里 `swift test --filter QuickLookExtensionConfigurationTests` → 退出码 0；编译整个 App → 退出码 0，产物里有 `LyricsX-Debug.app/Contents/PlugIns/LyricsXQuickLook.appex`
    - 证据：（实现时填）
 2. **读懂歌词文件** —— 改动地图里标 2 的各行
    - 依赖：步骤 1
    - 行为：
      - 歌名、歌手、专辑取自文件的标签
      - 没有歌名标签时用文件名，不带扩展名
-     - 每行带「分:秒」，超过一小时分钟继续累加
+     - 每行带「分:秒」，超过一小时分钟继续累加，秒向下取整
+     - 时间照文件里写的显示，不叠加偏移
+     - 时间大得离谱的行不显示时间，也不崩溃
      - 逐字时间与注音标签不出现在内容里
      - 译文跟着它翻译的那一行
      - 有几种译文时选覆盖行数最多的一种
      - 缺选中的译文时用没标语言的译文
      - 连续空行只算一段间隔，首尾空行去掉
-     - 没有时间标签的文本逐行显示、不带时间
+     - 没有时间标签的文本照原文逐行显示、不带时间
+     - 空文件只有标题
+     - Windows 换行的文件不多出空行
      - GB18030 编码的文件能读出中文
-     - 认不出编码的文件报错
-   - 验收：`swift test --filter LyricsQuickLookTests` → 退出码 0；移动译文规则后 `swift test --filter LyricsAppCoreTests` → 退出码 0
+     - 哪种编码都对不上的文件（字节 `FF FF FF`）报错
+   - 验收：在 `LyricsXPackage` 里 `swift test --filter LyricsQuickLookTests` → 退出码 0；移动译文规则后 `swift test --filter LyricsAppCoreTests` → 退出码 0
    - 证据：（实现时填）
 3. **排版成页面** —— 改动地图里标 3 的各行
    - 依赖：步骤 2
    - 行为：
+     - 页面依次是歌名、歌手与专辑、各行歌词；每行依次是时间、歌词、译文
      - 歌词里的 HTML 标记显示成文字
+     - 从右往左写的文字按自己的方向排
      - 没有歌手和专辑时不留空的副标题
      - 没有译文的行不留空的译文
      - 没有时间的文本不留时间列
      - 页面声明支持深色与浅色外观
-   - 验收：`swift test --filter LyricsQuickLookTests` → 退出码 0
+   - 验收：在 `LyricsXPackage` 里 `swift test --filter LyricsQuickLookTests` → 退出码 0
    - 证据：（实现时填）
 
 C1. **检查点：真实文件能预览** —— 依赖：步骤 1、2、3
@@ -268,4 +274,6 @@ C1. **检查点：真实文件能预览** —— 依赖：步骤 1、2、3
 | 2026-12-24 | 批准方式 | 用户同意按 `implement-feature` 流程直接做完；提案由 agent 起草，用户事前未审阅。 |
 | 2026-12-24 | 可选工序 | 用了带验收、做小实验、走不通就停；没用几步同时做。 |
 | 2026-12-24 | 选网页式预览，否掉视图式 | 两种都实测可行；内容是静态的，网页式能把逻辑全部放进可测的包里。 |
+| 2026-12-24 | 审提案后补全 | 定下无时间文本里标签行照原文显示；写明编码只在候选里选、以转换结果判失败；补上数据式预览的声明与核对；给几条没有对应行为的规则补上行为。 |
 | 2026-12-24 | 译文规则搬到 `LyricsTranslation` | 扩展不能链接 `LyricsAppCore`，抄一份会漂移。 |
+| 2026-12-24 | 开始实现 | 从 `develop` 切功能分支。 |

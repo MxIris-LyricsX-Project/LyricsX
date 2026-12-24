@@ -1,0 +1,187 @@
+import Foundation
+import Testing
+@testable import LyricsQuickLook
+
+private typealias Line = LyricsPreviewDocument.Line
+
+@Suite("Lyrics preview document")
+struct LyricsPreviewDocumentTests {
+    @Test("the title, artist and album come from the file's tags")
+    func readsTheTags() {
+        let document = LyricsPreviewDocument(
+            lyricsText: "[ti:晴天]\n[ar:周杰伦]\n[al:叶惠美]\n[00:01.000]故事的小黄花",
+            fallbackTitle: "File"
+        )
+
+        #expect(document.title == "晴天")
+        #expect(document.artist == "周杰伦")
+        #expect(document.album == "叶惠美")
+    }
+
+    @Test("lyrics without a title tag take the fallback title")
+    func fallsBackToTheGivenTitle() {
+        let document = LyricsPreviewDocument(lyricsText: "[00:01.000]Line", fallbackTitle: "Song - Artist")
+
+        #expect(document.title == "Song - Artist")
+        #expect(document.artist == nil)
+        #expect(document.album == nil)
+    }
+
+    @Test("times read as minutes and seconds, rounded down, past the hour in minutes", arguments: [
+        ("[00:12.803]", "00:12"),
+        ("[00:59.999]", "00:59"),
+        ("[01:00.000]", "01:00"),
+        ("[75:03.500]", "75:03"),
+    ])
+    func formatsTimes(timeTag: String, timestamp: String) {
+        let document = LyricsPreviewDocument(lyricsText: "\(timeTag)Line", fallbackTitle: "File")
+
+        #expect(document.lines == [Line(timestamp: timestamp, text: "Line")])
+    }
+
+    @Test("times are the file's own, whatever its offset says")
+    func leavesTheOffsetOut() {
+        let document = LyricsPreviewDocument(lyricsText: "[offset:5000]\n[00:10.000]Line", fallbackTitle: "File")
+
+        #expect(document.lines.first?.timestamp == "00:10")
+    }
+
+    @Test("a time too large to show leaves the line without one")
+    func survivesAnAbsurdTime() {
+        let document = LyricsPreviewDocument(lyricsText: "[99999999999999999999:00.000]Line", fallbackTitle: "File")
+
+        #expect(document.lines == [Line(text: "Line")])
+    }
+
+    @Test("word timing and readings stay out of the preview")
+    func leavesWordTimingOut() {
+        let document = LyricsPreviewDocument(
+            lyricsText: """
+            [00:01.000]君の名は
+            [00:01.000][tt]<0,0><230,1><460,2><690>
+            [00:01.000][fu]<きみ,0,1><な,2,3>
+            """,
+            fallbackTitle: "File"
+        )
+
+        #expect(document.lines == [Line(timestamp: "00:01", text: "君の名は")])
+    }
+
+    @Test("a translation stays with the line it translates")
+    func pairsTranslationsWithTheirLines() {
+        let document = LyricsPreviewDocument(
+            lyricsText: """
+            [00:01.000]Someone I love
+            [00:01.000][tr:zh-Hans]我爱的人
+            [00:05.000]No translation here
+            """,
+            fallbackTitle: "File"
+        )
+
+        #expect(document.lines == [
+            Line(timestamp: "00:01", text: "Someone I love", translation: "我爱的人"),
+            Line(timestamp: "00:05", text: "No translation here"),
+        ])
+    }
+
+    @Test("among several translations, the language covering the most lines is shown, and an untagged one fills in")
+    func picksTheTranslationCoveringTheMostLines() {
+        let document = LyricsPreviewDocument(
+            lyricsText: """
+            [00:01.000]一
+            [00:01.000][tr:en]One
+            [00:01.000][tr:fr]Un
+            [00:02.000]二
+            [00:02.000][tr:fr]Deux
+            [00:03.000]三
+            [00:03.000][tr]Three, in no named language
+            """,
+            fallbackTitle: "File"
+        )
+
+        #expect(document.lines.map(\.translation) == ["Un", "Deux", "Three, in no named language"])
+    }
+
+    @Test("blank lines make one gap between verses and none at the ends")
+    func collapsesBlankLines() {
+        let document = LyricsPreviewDocument(
+            lyricsText: """
+            [00:00.000]
+            [00:01.000]First
+            [00:02.000]
+            [00:03.000]
+            [00:04.000]Second
+            [00:05.000]
+            """,
+            fallbackTitle: "File"
+        )
+
+        #expect(document.lines.map(\.text) == ["First", "", "Second"])
+    }
+
+    @Test("text without time tags is shown line by line as it is")
+    func showsUntimedText() {
+        let document = LyricsPreviewDocument(lyricsText: "[ti:Tag]\nFirst\n\n\nSecond\n", fallbackTitle: "File")
+
+        #expect(document == LyricsPreviewDocument(
+            title: "File",
+            lines: [Line(text: "[ti:Tag]"), Line(text: "First"), Line(text: ""), Line(text: "Second")]
+        ))
+    }
+
+    @Test("an empty file has a title and nothing else")
+    func showsAnEmptyFile() {
+        #expect(LyricsPreviewDocument(lyricsText: "", fallbackTitle: "File") == LyricsPreviewDocument(title: "File", lines: []))
+    }
+
+    @Test("Windows line endings add no blank lines", arguments: ["[00:01.000]First\r\n[00:02.000]Second\r\n", "First\r\nSecond\r\n"])
+    func readsWindowsLineEndings(lyricsText: String) {
+        let document = LyricsPreviewDocument(lyricsText: lyricsText, fallbackTitle: "File")
+
+        #expect(document.lines.map(\.text) == ["First", "Second"])
+    }
+}
+
+@Suite("Lyrics preview document from a file")
+struct LyricsPreviewDocumentFileTests {
+    private func document(named fileName: String = "Song.lrcx", containing data: Data) throws -> LyricsPreviewDocument {
+        let directoryURL = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directoryURL) }
+        let fileURL = directoryURL.appending(path: fileName)
+        try data.write(to: fileURL)
+        return try LyricsPreviewDocument(contentsOf: fileURL)
+    }
+
+    @Test("a file without a title tag is titled with its name, as the Finder shows it")
+    func titlesWithTheFileName() throws {
+        let document = try document(named: "Memories - Justin Bieber:Big Sean.lrcx", containing: Data("[00:01.000]Line".utf8))
+
+        #expect(document.title == "Memories - Justin Bieber/Big Sean")
+    }
+
+    @Test("a file in an older Chinese encoding reads as Chinese")
+    func readsGB18030() throws {
+        let encoding = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))
+        let data = try #require("[ti:晴天]\n[00:01.00]故事的小黄花\n[00:05.00]从出生那年就飘着\n".data(using: encoding))
+
+        let document = try document(containing: data)
+
+        #expect(document.title == "晴天")
+        #expect(document.lines.map(\.text) == ["故事的小黄花", "从出生那年就飘着"])
+    }
+
+    @Test("a UTF-8 byte order mark does not hide the first tag")
+    func readsPastAByteOrderMark() throws {
+        let document = try document(containing: Data([0xEF, 0xBB, 0xBF]) + Data("[ti:Title]\n[00:01.000]Line".utf8))
+
+        #expect(document.title == "Title")
+    }
+
+    @Test("a file in no known text encoding is an error")
+    func rejectsUnknownEncodings() {
+        #expect(throws: CocoaError.self) {
+            try document(containing: Data([0xFF, 0xFF, 0xFF]))
+        }
+    }
+}
