@@ -47,7 +47,7 @@
 - 空行变成一段间隔；连续的空行只算一段，开头和结尾的空行去掉。
 - 一个文件有几种译文时，照 App 的规则选覆盖行数最多的那种；某行缺这种译文、或译文是空的，就用没标语言的译文。
 - 文件里没有带时间的歌词时，按原文逐行显示，时间那一列不出现；标题用文件名，`[ti:…]` 这类标签行也照原文显示。空文件只有标题。
-- 文字编码先按 UTF-8 读，不是 UTF-8 时在常见的中日韩编码与西欧编码里判断（从别处下载的 `.lrc` 常见 GB18030）；都对不上就报错，由系统显示通用图标。超过 1 MB 的文件同样报错。
+- 文字编码先按 UTF-8 读，坏了个别字的 UTF-8 文件也一样，坏掉的字显示成 `�`；不是 UTF-8 时在常见的中日韩编码与西欧编码里判断（从别处下载的 `.lrc` 常见 GB18030）；都对不上就报错，由系统显示通用图标。超过 1 MB 的文件同样报错。
 
 **假设**
 
@@ -185,7 +185,7 @@ final class LyricsPreviewProvider: QLPreviewProvider, QLPreviewingController {
 - **初始尺寸**：480 × 640 点，窗口由用户随意缩放。
 - **时间**：分钟至少两位，超过一小时继续累加（`75:03`）；秒向下取整，不进位成 `00:60`；负数或放不下的时间不显示。
 - **别种文字的数字**：LyricsKit 找时间标签时认任何文字的数字，读数值时只认 ASCII，遇到 `[１:00]` 会崩溃。解析前先把行首时间标签的数字换成 ASCII；`[一:二]` 这种不是数字的，去掉标签。
-- **编码**：先严格按 UTF-8 解码；失败时用 `NSString.stringEncoding(for:encodingOptions:convertedString:usedLossyConversion:)`，只允许 UTF-16、GB18030、Big5、Shift_JIS、EUC-KR 与 Windows-1252（`useOnlySuggestedEncodingsKey`），判断不出时去掉 Windows-1252 再判断一次，不接受有损转换；以 `convertedString` 为 `nil` 判失败，因为失败时返回的编码值也可能不是 0。
+- **编码**：先严格按 UTF-8 解码；失败时把坏字节换成 `�` 再看，坏字节比正常的非 ASCII 字符少就用这份；否则用 `NSString.stringEncoding(for:encodingOptions:convertedString:usedLossyConversion:)`，只允许 UTF-16、GB18030、Big5、Shift_JIS、EUC-KR 与 Windows-1252（`useOnlySuggestedEncodingsKey`），判断不出时去掉 Windows-1252 再判断一次，不接受有损转换；以 `convertedString` 为 `nil` 判失败，因为失败时返回的编码值也可能不是 0。
 - **转义**：`&`、`<`、`>`、`"`、`'` 全部转义，歌词里的 `<b>` 照原样显示成文字。
 - **方向**：歌词、译文与标题用 `dir="auto"`，阿拉伯文、希伯来文从右往左排。
 - **颜色**：由 `CanvasText` 与 `Canvas` 两个系统颜色混出，`color-scheme: light dark`，不写死色值。
@@ -233,11 +233,12 @@ App 里多一个扩展，和其他部分一起签名、公证。发布流程预�
      - 没有时间标签的文本照原文逐行显示、不带时间
      - 空文件只有标题
      - Windows 换行的文件不多出空行
-     - UTF-16、GB18030、Big5、Shift_JIS、EUC-KR、Windows-1252 编码的文件都能读对
-     - 哪种编码都对不上的文件（字节 `FF 81 FF`）、断在一个字中间的 UTF-8 文件报错
+     - UTF-16、GB18030、Big5、Shift_JIS、EUC-KR、Windows-1252 编码的文件能读对（汉字极少的可能认错）
+     - 坏了个别字的 UTF-8 文件仍按 UTF-8 读
+     - 哪种编码都对不上的文件（字节 `FF 81 FF`）报错
      - 超过 1 MB 的文件报错，指向它的符号链接也一样
    - 验收：在 `LyricsXPackage` 里 `swift test --filter LyricsQuickLookTests` → 退出码 0；移动译文规则后 `swift test --filter LyricsAppCoreTests` → 退出码 0
-   - 证据：`LyricsQuickLookTests` 共 36 条通过，`LyricsAppCoreTests` 63 条通过。会崩溃的时间标签先复现：修之前测试进程以 `LyricsPatternMatching.swift:113: Fatal error` 退出。
+   - 证据：`LyricsQuickLookTests` 共 38 条通过，`LyricsAppCoreTests` 63 条通过。会崩溃的时间标签先复现：修之前测试进程以 `LyricsPatternMatching.swift:113: Fatal error` 退出。
 3. **排版成页面** —— 改动地图里标 3 的各行
    - 依赖：步骤 2
    - 行为：
@@ -263,7 +264,7 @@ C1. **检查点：真实文件能预览** —— 依赖：步骤 1、2、3
 
 ## 实测结果
 
-- **包测试**：`swift test --filter "LyricsQuickLookTests|LyricsAppCoreTests|LyricsFoundationTests|LyricsWidgetSharedTests|LyricsSettingsTests"`，新增的 36 条全部通过。只有 `WidgetDataStoreTests` 在一次运行里失败，是两个测试共用一个文件的旧问题（见 `CLAUDE.md`），不并行时通过。
+- **包测试**：`swift test --filter "LyricsQuickLookTests|LyricsAppCoreTests|LyricsFoundationTests|LyricsWidgetSharedTests|LyricsSettingsTests"`，新增的 38 条全部通过。只有 `WidgetDataStoreTests` 在一次运行里失败，是两个测试共用一个文件的旧问题（见 `CLAUDE.md`），不并行时通过。
 - **Release**：照发版的方式（`-project`、依赖取已发布的版本）编译通过，没有签名。
 - **体积**：去掉符号后扩展的可执行文件 9.8 MB（两种架构），压缩后约 3.8 MB；App 主程序是 22 MB。推测大头是一起链接进来的歌词源服务，没有逐项量过，见「后续项」。
 - **没做的验证**：没在 Finder 里亲手按空格，截图用的是内嵌系统 Quick Look 的测试窗口；没有签名归档真正的 App，混合签名留到发版前那次只构建的流程；没跑面板与菜单栏的界面探针，这次没改它们。
@@ -272,6 +273,7 @@ C1. **检查点：真实文件能预览** —— 依赖：步骤 1、2、3
 
 - **在 LyricsKit 里修掉全角数字时间的崩溃**：App 打开这样的文件仍会崩溃，等 LyricsKit 下一次发版时一起修。
 - **给 LyricsKit 拆出 `LyricsCore` product**：扩展就不必链接歌词源服务，体积会更小。要先给 LyricsKit 发版，不值得为这次单独发。
+- **更多旧编码**：俄文的 Windows-1251 等不在候选里，会显示成乱码。候选越多，系统越容易把中日文认错，等有人遇到再加。
 - **跟随「显示语言」设置**：要先把这个设置经 App Group 传给扩展，扩展也就需要描述文件。有人提出需要时再做。
 
 ## 决策日志
@@ -287,5 +289,6 @@ C1. **检查点：真实文件能预览** —— 依赖：步骤 1、2、3
 | 2026-12-24 | 开始实现 | 从 `develop` 切功能分支。 |
 | 2026-12-24 | 在扩展里挡住会让解析库崩溃的时间标签 | 预览会读到任何来历的 `.lrc`，全角数字的时间会让 LyricsKit 崩溃；在扩展里挡住就不用给 LyricsKit 发版。 |
 | 2026-12-24 | 编码候选加上 Windows-1252 | 西班牙文、法文、德文的旧 `.lrc` 原先读成汉字或报错；加上后含汉字的文件仍全部认对。 |
+| 2026-12-24 | 坏了个别字的 UTF-8 仍按 UTF-8 读 | 断在一个字中间的文件交给系统判断会整篇乱码；按坏字节的比例就能认出来。 |
 | 2026-12-24 | 文件上限定为 1 MB | 歌词库里最大的文件约 230 KB，更大的多半不是歌词。 |
 | 2026-12-24 | 实现完成 | 待用户看过后收尾。 |

@@ -325,7 +325,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
     <li>空行变成一段间隔；连续的空行只算一段，开头和结尾的空行去掉。</li>
     <li>有几种译文时，照 App 的规则选覆盖行数最多的那种；某行缺这种译文、或译文是空的，就用没标语言的译文。</li>
     <li>没有带时间的歌词时，按原文逐行显示，时间那一列不出现；标题用文件名，<code>[ti:…]</code> 这类标签行也照原文显示。空文件只有标题。</li>
-    <li>文字编码先按 UTF-8 读，不是 UTF-8 时在常见的中日韩编码与西欧编码里判断；都对不上就报错，由系统显示通用图标。超过 1 MB 的文件同样报错。</li>
+    <li>文字编码先按 UTF-8 读，坏了个别字的 UTF-8 文件也一样，坏掉的字显示成 <code>�</code>；不是 UTF-8 时在常见的中日韩编码与西欧编码里判断；都对不上就报错，由系统显示通用图标。超过 1 MB 的文件同样报错。</li>
   </ul>
   <h3>假设</h3>
   <ul>
@@ -354,7 +354,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
       <tr><td><code>LyricsQuickLook/LyricsPreviewDocument.swift</code></td><td><span class="tag tag-added">新增</span></td><td>预览要显示的内容：标题、歌手、专辑、各行</td><td>把「显示什么」与「怎么画」分开</td><td class="numeric">1、2</td></tr>
       <tr><td><code>LyricsQuickLook/LyricsPreviewDocument+File.swift</code></td><td><span class="tag tag-added">新增</span></td><td>从文件读出内容：猜编码、取 Finder 显示的文件名</td><td>读文件与解析分开</td><td class="numeric">1、2</td></tr>
       <tr><td><code>LyricsQuickLook/LyricsPreviewDocument+HTML.swift</code></td><td><span class="tag tag-added">新增</span></td><td>生成整页 HTML 与样式，转义文字</td><td>系统按 HTML 显示</td><td class="numeric">1、3</td></tr>
-      <tr><td><code>LyricsTranslation/LyricsTranslationLanguages.swift</code></td><td><span class="tag tag-moved">移动</span></td><td>从 <code>LyricsAppCore</code> 移来 <code>translationLanguages</code> 与 <code>bestCoveringTranslationLanguage()</code>，后者改为 <code>public</code></td><td>App 与扩展共用一条规则，不抄第二份</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsTranslation/LyricsTranslationLanguages.swift</code></td><td><span class="tag tag-added">新增</span></td><td>从 <code>LyricsAppCore</code> 移来 <code>translationLanguages</code> 与 <code>bestCoveringTranslationLanguage()</code>，后者改为 <code>public</code></td><td>App 与扩展共用一条规则，不抄第二份</td><td class="numeric">2</td></tr>
       <tr><td><code>LyricsAppCore/LyricsMetadata+Extension.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>删掉移走的部分</td><td>同上</td><td class="numeric">2</td></tr>
       <tr><td><code>LyricsQuickLookTests/LyricsPreviewDocumentTests.swift</code></td><td><span class="tag tag-added">新增</span></td><td>解析的行为清单</td><td>测试</td><td class="numeric">2</td></tr>
       <tr><td><code>LyricsQuickLookTests/LyricsPreviewHTMLTests.swift</code></td><td><span class="tag tag-added">新增</span></td><td>HTML 的行为清单</td><td>测试</td><td class="numeric">3</td></tr>
@@ -416,7 +416,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
     <li><strong>初始尺寸</strong>：480 × 640 点，窗口由用户随意缩放。</li>
     <li><strong>时间</strong>：分钟至少两位，超过一小时继续累加（<code>75:03</code>）；秒向下取整；负数或放不下的时间不显示。</li>
     <li><strong>别种文字的数字</strong>：LyricsKit 找时间标签时认任何文字的数字，读数值时只认 ASCII，遇到 <code>[１:00]</code> 会崩溃。解析前先把行首时间标签的数字换成 ASCII；<code>[一:二]</code> 这种不是数字的，去掉标签。</li>
-    <li><strong>编码</strong>：先严格按 UTF-8 解码；失败时由系统在 UTF-16、GB18030、Big5、Shift_JIS、EUC-KR 与 Windows-1252 里判断，判断不出时去掉 Windows-1252 再判断一次。以转换结果是否为空判失败，因为失败时返回的编码值也可能不是 0。</li>
+    <li><strong>编码</strong>：先严格按 UTF-8 解码；失败时把坏字节换成 <code>�</code> 再看，坏字节比正常的非 ASCII 字符少就用这份；否则由系统在 UTF-16、GB18030、Big5、Shift_JIS、EUC-KR 与 Windows-1252 里判断，判断不出时去掉 Windows-1252 再判断一次，不接受有损转换。以转换结果是否为空判失败，因为失败时返回的编码值也可能不是 0。</li>
     <li><strong>转义</strong>：<code>&amp;</code>、<code>&lt;</code>、<code>&gt;</code>、<code>"</code>、<code>'</code> 全部转义。</li>
     <li><strong>方向与颜色</strong>：歌词、译文与标题用 <code>dir="auto"</code>；颜色由 <code>CanvasText</code> 与 <code>Canvas</code> 混出，不写死色值。</li>
     <li><strong>签名</strong>：Release 手动签 Developer ID，不写 <code>PROVISIONING_PROFILE_SPECIFIER</code>；沙盒与只读文件两项权限不需要描述文件授权。</li>
@@ -435,7 +435,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
         <li>更新后结束旧小组件进程的 <code>StaleWidgetExtensionTerminator</code> 按扩展类型过滤，多一个扩展不影响它。</li>
         <li>歌词库 2244 个文件：都有歌名和歌手，1213 个有专辑，203 个有译文；行数中位数 115、最多 445。</li>
         <li><strong>小实验：网页式预览会不会跟随深浅外观、能不能滚动</strong>：都可以，视图式也一样。</li>
-        <li><strong>小实验：扩展不带描述文件，能不能用 Developer ID 手动签名</strong>：最小示例的归档与导出都通过，<code>provisioningProfiles</code> 里不用列它。没验证的是 App 自己带描述文件、扩展不带的混合情形；发版前跑一次不带 tag 的发布流程就能验证，它只构建、签名、公证，不发布。</li>
+        <li><strong>小实验：扩展不带描述文件，能不能用 Developer ID 手动签名</strong>：最小示例的 <code>xcodebuild archive</code> 与 <code>-exportArchive</code> 退出码 0，<code>provisioningProfiles</code> 里不用列它，<code>codesign --verify --deep --strict</code> 通过。没验证的是 App 自己带描述文件、扩展不带的混合情形；发版前跑一次不带 tag 的发布流程就能验证，它只构建、签名、公证，不发布。</li>
       </ul>
     </div>
   </details>
@@ -453,6 +453,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
         <li>扩展被打包进 App 的 <code>PlugIns</code></li>
         <li>扩展只要沙盒与只读所选文件两项权限</li>
       </ul>
+      <p>依赖：无。验收：<code>swift test --filter QuickLookExtensionConfigurationTests</code> 与编译整个 App 都退出码 0，产物里有扩展。</p>
       <p>证据：<code>QuickLookExtensionConfigurationTests</code> 4 条通过；Debug 构建退出码 0，<code>PlugIns/</code> 里有 <code>LyricsXQuickLook.appex</code>。</p>
       <h3>2. 读懂歌词文件</h3>
       <ul>
@@ -464,11 +465,13 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
         <li>译文跟着它翻译的那一行；几种译文选覆盖最多的一种；缺或为空时用没标语言的译文</li>
         <li>连续空行只算一段间隔，首尾空行去掉；Windows 换行的文件不多出空行</li>
         <li>没有时间标签的文本照原文逐行显示；空文件只有标题</li>
-        <li>UTF-16、GB18030、Big5、Shift_JIS、EUC-KR、Windows-1252 编码的文件都能读对</li>
-        <li>哪种编码都对不上的文件（字节 <code>FF 81 FF</code>）、断在一个字中间的 UTF-8 文件报错</li>
+        <li>UTF-16、GB18030、Big5、Shift_JIS、EUC-KR、Windows-1252 编码的文件能读对（汉字极少的可能认错）</li>
+        <li>坏了个别字的 UTF-8 文件仍按 UTF-8 读</li>
+        <li>哪种编码都对不上的文件（字节 <code>FF 81 FF</code>）报错</li>
         <li>超过 1 MB 的文件报错，指向它的符号链接也一样</li>
       </ul>
-      <p>证据：<code>LyricsQuickLookTests</code> 共 36 条通过，<code>LyricsAppCoreTests</code> 63 条通过。会崩溃的时间标签先复现：修之前测试进程以 <code>Fatal error</code> 退出。</p>
+      <p>依赖：步骤 1。验收：<code>swift test --filter LyricsQuickLookTests</code> 与 <code>--filter LyricsAppCoreTests</code> 退出码 0。</p>
+      <p>证据：<code>LyricsQuickLookTests</code> 共 38 条通过，<code>LyricsAppCoreTests</code> 63 条通过。会崩溃的时间标签先复现：修之前测试进程以 <code>Fatal error</code> 退出。</p>
       <h3>3. 排版成页面</h3>
       <ul>
         <li>页面依次是歌名、歌手与专辑、各行歌词；每行依次是时间、歌词、译文</li>
@@ -476,10 +479,13 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
         <li>缺歌手专辑、缺译文、没有时间时都不留空位</li>
         <li>页面声明支持深色与浅色外观</li>
       </ul>
+      <p>依赖：步骤 2。验收：<code>swift test --filter LyricsQuickLookTests</code> 退出码 0。</p>
       <p>证据：同一次运行，<code>LyricsPreviewHTMLTests</code> 全部通过。</p>
       <h3>C1. 检查点：真实文件能预览</h3>
+      <p>依赖：步骤 1、2、3。验收：本机签名的 Debug 版登记后，用 <code>QLPreviewView</code> 打开真实文件，深浅外观各截图。</p>
       <p>证据：扩展由系统加载，截图看到排好版的歌词：真实的带译文歌词深浅外观各一张；长行在自己那一列折行，<code>&lt;b&gt;</code> 显示成文字，希伯来文从右往左；全角数字的时间、GB18030 的 <code>.lrc</code>、没有时间的文本都显示正确。</p>
       <h3>4. 文档</h3>
+      <p>依赖：C1。验收：索引里的链接逐个检查存在。</p>
       <p>证据：索引里新增的链接都指得到文件。</p>
     </div>
   </details>
@@ -488,7 +494,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <section id="results">
   <h2>实测结果</h2>
   <ul>
-    <li><strong>包测试</strong>：新增的 36 条全部通过；同跑的四个套件里只有 <code>WidgetDataStoreTests</code> 在一次运行里失败，是两个测试共用一个文件的旧问题，不并行时通过。</li>
+    <li><strong>包测试</strong>：新增的 38 条全部通过；同跑的四个套件里只有 <code>WidgetDataStoreTests</code> 在一次运行里失败，是两个测试共用一个文件的旧问题，不并行时通过。</li>
     <li><strong>Release</strong>：照发版的方式编译通过，没有签名。</li>
     <li><strong>体积</strong>：去掉符号后扩展的可执行文件 9.8 MB（两种架构），压缩后约 3.8 MB；App 主程序是 22 MB。推测大头是一起链接进来的歌词源服务，没有逐项量过。</li>
     <li><strong>没做的验证</strong>：没在 Finder 里亲手按空格，截图用的是内嵌系统 Quick Look 的测试窗口；没有签名归档真正的 App；没跑面板与菜单栏的界面探针，这次没改它们。</li>
@@ -500,6 +506,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
   <ul>
     <li><strong>在 LyricsKit 里修掉全角数字时间的崩溃</strong>：App 打开这样的文件仍会崩溃，等 LyricsKit 下一次发版时一起修。</li>
     <li><strong>给 LyricsKit 拆出 <code>LyricsCore</code> product</strong>：扩展就不必链接歌词源服务，体积会更小。要先给 LyricsKit 发版，不值得为这次单独发。</li>
+    <li><strong>更多旧编码</strong>：俄文的 Windows-1251 等不在候选里，会显示成乱码。候选越多，系统越容易把中日文认错，等有人遇到再加。</li>
     <li><strong>跟随「显示语言」设置</strong>：要先把这个设置经 App Group 传给扩展，扩展也就需要描述文件。有人提出需要时再做。</li>
   </ul>
 </section>
@@ -522,6 +529,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
           <tr><td class="numeric">2026-12-24</td><td>开始实现</td><td>从 <code>develop</code> 切功能分支。</td></tr>
           <tr><td class="numeric">2026-12-24</td><td>在扩展里挡住会让解析库崩溃的时间标签</td><td>预览会读到任何来历的 <code>.lrc</code>；在扩展里挡住就不用给 LyricsKit 发版。</td></tr>
           <tr><td class="numeric">2026-12-24</td><td>编码候选加上 Windows-1252</td><td>西班牙文、法文、德文的旧 <code>.lrc</code> 原先读成汉字或报错；加上后含汉字的文件仍全部认对。</td></tr>
+          <tr><td class="numeric">2026-12-24</td><td>坏了个别字的 UTF-8 仍按 UTF-8 读</td><td>断在一个字中间的文件交给系统判断会整篇乱码；按坏字节的比例就能认出来。</td></tr>
           <tr><td class="numeric">2026-12-24</td><td>文件上限定为 1 MB</td><td>歌词库里最大的文件约 230 KB，更大的多半不是歌词。</td></tr>
           <tr><td class="numeric">2026-12-24</td><td>实现完成</td><td>待用户看过后收尾。</td></tr>
         </tbody>

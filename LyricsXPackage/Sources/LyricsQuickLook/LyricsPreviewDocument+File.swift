@@ -31,7 +31,7 @@ extension LyricsPreviewDocument {
     /// LyricsX writes UTF-8. An `.lrc` from elsewhere, which has the same type,
     /// is often in an older encoding.
     private static func text(of data: Data) throws -> String {
-        if let text = String(data: data, encoding: .utf8) {
+        if let text = String(data: data, encoding: .utf8) ?? damagedUTF8Text(of: data) {
             return text
         }
         // With the Western European encoding to choose from, the system finds
@@ -40,6 +40,26 @@ extension LyricsPreviewDocument {
             return text
         }
         throw CocoaError(.fileReadUnknownStringEncoding)
+    }
+
+    /// `data` read as UTF-8, each damaged character as U+FFFD; nil when it looks
+    /// like another encoding. A download cut off inside a character is no longer
+    /// UTF-8, and the system would read all of it as something else.
+    ///
+    /// Text in another encoding hardly ever forms a UTF-8 character by accident,
+    /// so it has more damage than characters beyond ASCII.
+    private static func damagedUTF8Text(of data: Data) -> String? {
+        let text = String(decoding: data, as: UTF8.self)
+        var damagedCount = 0
+        var intactCount = 0
+        for scalar in text.unicodeScalars where !scalar.isASCII {
+            if scalar == "\u{FFFD}" {
+                damagedCount += 1
+            } else {
+                intactCount += 1
+            }
+        }
+        return damagedCount < intactCount ? text : nil
     }
 
     /// Nil when the system finds `data` to be in none of `encodings`. Judged by
