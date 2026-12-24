@@ -56,6 +56,14 @@ struct LyricsPreviewHTMLTests {
         #expect(try page.count(of: "//b | //script") == 0)
     }
 
+    @Test("control characters in the lyrics stay out of the page")
+    func dropsControlCharacters() throws {
+        let text = "One\u{0}\u{1}\u{B}\u{1F} two\u{FFFF}"
+        let page = try PreviewPage(LyricsPreviewDocument(title: text, lines: [Line(timestamp: "00:01", text: text)]))
+
+        #expect(try page.texts(at: "//h1 | //main//p") == ["One two", "One two"])
+    }
+
     @Test("a missing artist or album leaves nothing behind", arguments: [
         (String?.none, String?.none, ["Song"]),
         ("Artist", nil, ["Song", "Artist"]),

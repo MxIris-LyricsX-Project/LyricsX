@@ -76,6 +76,13 @@ struct LyricsPreviewDocumentTests {
         #expect(document.lines == [Line(timestamp: "00:01", text: "Line")])
     }
 
+    @Test("a tag that is no time leaves the line's other times alone")
+    func keepsTheTimesBesideATagThatIsNone() {
+        let document = LyricsPreviewDocument(lyricsText: "[00:01.000][一:二]First\n[00:½][00:02.000]Second", fallbackTitle: "File")
+
+        #expect(document.lines == [Line(timestamp: "00:01", text: "First"), Line(timestamp: "00:02", text: "Second")])
+    }
+
     @Test("times given to single words inside a line stay out of the preview", arguments: [
         "[00:10.00]<00:10.00>Two <00:10.40>words",
         "[00:10.00]Two [00:10.40]words",
@@ -207,15 +214,21 @@ struct LyricsPreviewDocumentFileTests {
         #expect(document.title == "Memories - Justin Bieber/Big Sean")
     }
 
-    @Test("a file in an older Chinese encoding reads as Chinese")
-    func readsGB18030() throws {
-        let encoding = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))
-        let data = try #require("[ti:晴天]\n[00:01.00]故事的小黄花\n[00:05.00]从出生那年就飘着\n".data(using: encoding))
+    @Test("files in older encodings read as what they say", arguments: [
+        (String.Encoding.utf16, "故事的小黄花\n从出生那年就飘着"),
+        (.coreFoundation(.GB_18030_2000), "故事的小黄花\n从出生那年就飘着"),
+        (.coreFoundation(.big5), "故事的小黃花\n從出生那年就飄著"),
+        (.shiftJIS, "さくら さくら\n野山も里も"),
+        (.coreFoundation(.EUC_KR), "보고 싶다\n이렇게 말하니까 더 보고 싶다"),
+        (.windowsCP1252, "Corazón partío\nDime que algo queda entre nosotros dos, que en tu habitación"),
+    ])
+    func readsOlderEncodings(encoding: String.Encoding, lyrics: String) throws {
+        let lyricsLines = lyrics.components(separatedBy: "\n")
+        let lyricsText = "[00:01.00]\(lyricsLines[0])\n[00:05.00]\(lyricsLines[1])\n"
 
-        let document = try document(containing: data)
+        let document = try document(containing: #require(lyricsText.data(using: encoding)))
 
-        #expect(document.title == "晴天")
-        #expect(document.lines.map(\.text) == ["故事的小黄花", "从出生那年就飘着"])
+        #expect(document.lines.map(\.text) == lyricsLines)
     }
 
     @Test("a UTF-8 byte order mark does not hide the first tag")
@@ -228,7 +241,7 @@ struct LyricsPreviewDocumentFileTests {
     @Test("a file in no known text encoding is an error")
     func rejectsUnknownEncodings() throws {
         let error = try #require(throws: CocoaError.self) {
-            try document(containing: Data([0xFF, 0xFF, 0xFF]))
+            try document(containing: Data([0xFF, 0x81, 0xFF]))
         }
 
         #expect(error.code == .fileReadUnknownStringEncoding)
@@ -241,5 +254,28 @@ struct LyricsPreviewDocumentFileTests {
         }
 
         #expect(error.code == .fileReadTooLarge)
+    }
+
+    @Test("a link to a huge file is as much of an error")
+    func rejectsLinksToHugeFiles() throws {
+        let directoryURL = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directoryURL) }
+        let fileURL = directoryURL.appending(path: "Huge.lrcx")
+        let linkURL = directoryURL.appending(path: "Link.lrcx")
+        try Data(repeating: UInt8(ascii: "\n"), count: 2_000_000).write(to: fileURL)
+        try FileManager.default.createSymbolicLink(at: linkURL, withDestinationURL: fileURL)
+
+        let error = try #require(throws: CocoaError.self) {
+            try LyricsPreviewDocument(contentsOf: linkURL)
+        }
+
+        #expect(error.code == .fileReadTooLarge)
+    }
+}
+
+extension String.Encoding {
+    fileprivate static func coreFoundation(_ encoding: CFStringEncodings) -> String.Encoding {
+        String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(encoding.rawValue)))
     }
 }

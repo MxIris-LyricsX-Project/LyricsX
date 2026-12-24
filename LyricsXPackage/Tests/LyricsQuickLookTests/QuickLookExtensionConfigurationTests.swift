@@ -23,12 +23,13 @@ struct QuickLookExtensionConfigurationTests {
         return try #require(information["NSExtension"] as? [String: Any])
     }
 
-    @Test("the extension supports exactly the lyrics type the app exports")
+    @Test("the extension is a Quick Look preview of exactly the lyrics type the app exports")
     func supportsTheExportedLyricsType() throws {
         let application = try Self.propertyList(at: "LyricsX/Supporting Files/Info.plist")
         let exportedTypes = try #require(application["UTExportedTypeDeclarations"] as? [[String: Any]])
         let attributes = try #require(Self.previewExtension()["NSExtensionAttributes"] as? [String: Any])
 
+        #expect(try Self.previewExtension()["NSExtensionPointIdentifier"] as? String == "com.apple.quicklook.preview")
         #expect(attributes["QLSupportedContentTypes"] as? [String] == exportedTypes.compactMap { $0["UTTypeIdentifier"] as? String })
         #expect(attributes["QLIsDataBasedPreview"] as? Bool == true)
     }
