@@ -33,7 +33,7 @@ public struct LyricsPreviewDocument: Equatable, Sendable {
     /// `fallbackTitle` is shown when the lyrics carry no title tag. Text without
     /// a single timed line is shown as it is, under `fallbackTitle`.
     public init(lyricsText: String, fallbackTitle: String) {
-        guard let lyrics = Lyrics(lyricsText) else {
+        guard let lyrics = Lyrics(Self.readingTimesInOtherDigits(in: lyricsText)) else {
             let lines = lyricsText
                 .split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
                 .map { Line(text: $0.trimmingCharacters(in: .whitespaces)) }
@@ -47,11 +47,13 @@ public struct LyricsPreviewDocument: Equatable, Sendable {
         let lines = lyrics.lines.map { line in
             Line(
                 timestamp: Self.timestamp(for: line.position),
-                text: line.content.trimmingCharacters(in: .whitespacesAndNewlines),
-                translation: line.attachments
-                    .translation(languageCodeCandidate: translationLanguages)?
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                    .nonEmpty
+                text: Self.removingWordTimes(from: line.content).trimmingCharacters(in: .whitespacesAndNewlines),
+                translation: translationLanguages.lazy.compactMap { language in
+                    line.attachments
+                        .translation(languageCodeCandidate: [language])?
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                        .nonEmpty
+                }.first
             )
         }
         self.init(
@@ -74,9 +76,42 @@ public struct LyricsPreviewDocument: Equatable, Sendable {
         return result
     }
 
+    /// `text` with the time tags its lines start with in ASCII digits.
+    ///
+    /// LyricsKit takes a numeral of any script for a digit when it looks for
+    /// time tags, and traps when it then reads one that is not ASCII. That ends
+    /// the extension's process, and any file may be previewed. Tags holding
+    /// numerals that are no digits (`[一:二]`) are no times, and go.
+    private static func readingTimesInOtherDigits(in text: String) -> String {
+        let leadingTimeTags = #/^(?:\[[-+]?\d+:\d+(?:\.\d+)?\])+/#
+            .anchorsMatchLineEndings()
+            .matchingSemantics(.unicodeScalar)
+        return text.replacing(leadingTimeTags) { match -> String in
+            var timeTags = ""
+            for scalar in match.output.unicodeScalars {
+                if scalar.isASCII {
+                    timeTags.unicodeScalars.append(scalar)
+                } else if scalar.properties.numericType == .decimal, let digit = scalar.properties.numericValue {
+                    timeTags += String(Int(digit))
+                } else {
+                    return ""
+                }
+            }
+            return timeTags
+        }
+    }
+
+    /// `text` without the times enhanced LRC gives to single words,
+    /// `<00:10.00>Two <00:10.40>words`, which LyricsKit reads as text. They
+    /// come in square brackets too; `AbsoluteWordTimes` in LyricsPolicies,
+    /// which the extension does not link, looks for the same.
+    private static func removingWordTimes(from text: String) -> String {
+        text.replacing(#/[\[<][0-9]+:[0-9]+(?:\.[0-9]+)?[\]>]/#.matchingSemantics(.unicodeScalar), with: "")
+    }
+
     /// Nil for a time no clock could show: the file can say anything.
     private static func timestamp(for position: TimeInterval) -> String? {
-        guard let seconds = Int(exactly: position.rounded(.down)) else { return nil }
+        guard position >= 0, let seconds = Int(exactly: position.rounded(.down)) else { return nil }
         return String(format: "%02ld:%02ld", seconds / 60, seconds % 60)
     }
 }

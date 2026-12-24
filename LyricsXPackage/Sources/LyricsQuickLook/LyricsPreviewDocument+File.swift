@@ -1,13 +1,22 @@
 import Foundation
 
 extension LyricsPreviewDocument {
-    /// Throws when the file cannot be read or its text encoding is unknown.
+    /// Throws when the file cannot be read, is far larger than lyrics ever are,
+    /// or its text encoding is unknown.
     public init(contentsOf fileURL: URL) throws {
+        if let fileSize = try fileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize, fileSize > Self.maximumFileSize {
+            throw CocoaError(.fileReadTooLarge)
+        }
         try self.init(
             lyricsText: Self.text(of: Data(contentsOf: fileURL)),
             fallbackTitle: Self.displayName(of: fileURL)
         )
     }
+
+    /// In bytes. The largest file in a library of 2,200 songs, with word timing,
+    /// has 230,000. Whatever is far beyond that is not lyrics, and laying it out
+    /// would only keep Quick Look waiting.
+    private static let maximumFileSize = 1_000_000
 
     /// The file's name as the Finder shows it, without its extension. The two
     /// differ where a name has a slash, which the file system keeps as a colon.
