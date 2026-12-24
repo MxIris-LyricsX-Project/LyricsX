@@ -12,8 +12,9 @@ import UIFoundationSettingsUI
 ///
 /// It holds what the old General pane held. Choosing a player clears what it
 /// turns off (`preferredPlayerChoice`, through `PreferredPlayerPolicy`,
-/// tested in `LyricsSettings`). The saving location, the global offset and
-/// the language menu are shared controls (`LyricsSavingLocationPicker`,
+/// tested in `LyricsSettings`). The saving location and its path, the global
+/// offset and the language menu are shared controls
+/// (`LyricsSavingLocationPicker`, `LyricsSavingPathText`,
 /// `GlobalLyricsOffsetEditor`, `InterfaceLanguagePicker`), which bring their
 /// rules, storing and panels with them. The helper login item follows the
 /// launch-and-quit setting through `AppDelegate`'s subscription, not through
@@ -55,8 +56,13 @@ struct GeneralSettingsPage: View {
             }
 
             Section("Lyrics Files") {
-                LabeledContent("Lyrics saving path:") {
-                    LyricsSavingLocationPicker()
+                // The path is under the labeled row, not in it: with a long
+                // path in it, the row moves its controls below the label.
+                VStack(alignment: .trailing, spacing: 4) {
+                    LabeledContent("Lyrics saving path:") {
+                        LyricsSavingLocationPicker()
+                    }
+                    LyricsSavingPathText()
                 }
                 Toggle(isOn: $general.ignoreCachedLyricsLibrary) {
                     Text("Always ignore saved lyrics and search again")

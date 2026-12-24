@@ -32,7 +32,7 @@ APFS 一个文件名最多 255 个 UTF-16 单元（按分解形式数），HFS+�
 
 解析与续期在 `LyricsSettings` 的 `LyricsCustomSavingDirectory` 里：存储读写经 `directoryURL(resolving:)`，过期就续期；
 设置的「通用」页只显示目录，经 `displayedDirectoryURL(resolving:)`，**只解析、从不续期**。页面盯着它显示的书签，在页面里续期会写回书签、
-页面随之刷新、再解析新书签，系统若一直报过期就成了自己触发自己的写入循环。页面每次刷新都要算保存位置菜单，所以经
+页面随之刷新、再解析新书签，系统若一直报过期就成了自己触发自己的写入循环。页面每次刷新都要算保存位置菜单和它下面的路径，所以两个控件各经
 `BookmarkResolutionCache.lyricsCustomSavingDirectory()`（`BookmarkResolutionCacheTests`）只在存的书签变了时才解析一次，
 和旧窗口只解析一次一样；读写歌词续期后存回的新书签算一次变化，再解析一次就记住了。`LyricsCustomSavingDirectoryTests` 用一个真的
 被改名的目录锁住两边：读写会续期，页面的解析不写设置。续期的写入经 `withEscapedDependencies` 带上调用方的依赖到主线程。

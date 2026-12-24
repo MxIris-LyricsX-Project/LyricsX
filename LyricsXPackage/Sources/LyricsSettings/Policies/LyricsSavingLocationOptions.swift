@@ -40,6 +40,21 @@ public struct LyricsSavingLocationOptions: Equatable, Sendable {
         }
     }
 
+    /// The folder `selectedOption` saves lyrics in, whose path the settings
+    /// window writes out under the menu.
+    ///
+    /// - Parameter lyricsXFolderURL: LyricsX's own folder, `~/Music/LyricsX`.
+    public func savingFolderURL(lyricsXFolderURL: URL) -> URL {
+        switch selectedOption {
+        case .userFolder(let folderURL):
+            return folderURL
+        case .lyricsXFolder, .otherFolder:
+            // "Other…" is never selected: it stores nothing until its panel
+            // returns a folder.
+            return lyricsXFolderURL
+        }
+    }
+
     /// What choosing `option` stores in `lyricsSavingPathPopUpIndex`; `nil` for
     /// `otherFolder`, which stores nothing until its panel returns a folder —
     /// the page then stores the folder's bookmark and `userFolder`'s index.

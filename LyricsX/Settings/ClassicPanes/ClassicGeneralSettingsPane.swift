@@ -55,6 +55,8 @@ struct ClassicGeneralSettingsPane: View {
     /// for a divider; a caption's row as tall as the old pane laid it out.
     private static let tallRowHeight: CGFloat = 30
     private static let shortRowHeight: CGFloat = 20
+    /// The old pane had no such row; as tall as its one-line caption's.
+    private static let savingPathRowHeight: CGFloat = 20
     private static let ignoreSavedLyricsCaptionRowHeight: CGFloat = 48
     private static let strictSearchCaptionRowHeight: CGFloat = 20
     private static let stripBracketsCaptionRowHeight: CGFloat = 36
@@ -122,6 +124,14 @@ struct ClassicGeneralSettingsPane: View {
                         LyricsSavingLocationPicker()
                     }
                     .classicGridRowHeight(Self.tallRowHeight)
+                    // A row of its own, so the label above stays level with
+                    // the menu.
+                    GridRow {
+                        emptyLabel
+                        LyricsSavingPathText()
+                            .frame(width: Self.controlColumnWidth, alignment: .leading)
+                    }
+                    .classicGridRowHeight(Self.savingPathRowHeight, yPlacement: .top)
                     GridRow {
                         emptyLabel
                         Toggle("Always ignore saved lyrics and search again", isOn: $general.ignoreCachedLyricsLibrary)

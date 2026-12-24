@@ -9,6 +9,7 @@ import LyricsSettings
 // where every non-zero index means the chosen folder.
 
 private let chosenFolderURL = URL(fileURLWithPath: "/Users/Shared/Lyrics", isDirectory: true)
+private let lyricsXFolderURL = URL(fileURLWithPath: "/Users/someone/Music/LyricsX", isDirectory: true)
 
 @Test
 func savingLocationOptionsShowTheUserFolderOnlyWithABookmark() {
@@ -60,6 +61,21 @@ func theSelectedOptionIsWhereLyricsAreSaved(storedPopUpIndex: Int, customFolderU
     let savesInChosenFolder = LyricsSavingLocation(popUpIndex: storedPopUpIndex) == .customDirectory && customFolderURL != nil
 
     #expect(options.selectedOption == (savesInChosenFolder ? .userFolder(chosenFolderURL) : .lyricsXFolder))
+}
+
+/// The path under the menu is where lyrics are saved: the chosen folder's, or
+/// LyricsX's own while the default is picked or the chosen folder is gone.
+@Test(arguments: [
+    (0, nil, "/Users/someone/Music/LyricsX"),
+    (0, chosenFolderURL, "/Users/someone/Music/LyricsX"),
+    (1, chosenFolderURL, "/Users/Shared/Lyrics"),
+    (3, chosenFolderURL, "/Users/Shared/Lyrics"),
+    (1, nil, "/Users/someone/Music/LyricsX"),
+] as [(Int, URL?, String)])
+func theSavingPathIsTheFolderLyricsAreSavedIn(storedPopUpIndex: Int, customFolderURL: URL?, expectedPath: String) {
+    let options = LyricsSavingLocationOptions(storedPopUpIndex: storedPopUpIndex, customFolderURL: customFolderURL)
+
+    #expect(options.savingFolderURL(lyricsXFolderURL: lyricsXFolderURL).path == expectedPath)
 }
 
 /// Picking the row the menu shows again stores an index that saves in the

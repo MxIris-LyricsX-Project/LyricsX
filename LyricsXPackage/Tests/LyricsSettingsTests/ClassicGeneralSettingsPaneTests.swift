@@ -98,6 +98,7 @@ func classicGeneralPaneShowsTheOldLayout() throws {
     let rows = [
         checkboxRow + #"Toggle("Auto launch & quit with music player", isOn: $general.launchAndQuitWithPlayer)"#,
         #"GridRow { label(Text("Lyrics saving path:")) LyricsSavingLocationPicker() }"#,
+        checkboxRow + "LyricsSavingPathText() .frame(width: Self.controlColumnWidth, alignment: .leading) }",
         checkboxRow + #"Toggle("Always ignore saved lyrics and search again", isOn: $general.ignoreCachedLyricsLibrary) }"#,
         captionRow + #"Text("Skips only lyrics LyricsX saved itself, not embedded, beside-track or hand-picked ones. Used anyway when a search finds nothing.")) }"#,
         checkboxRow + #"Toggle("Load lyrics from music file (order: embedded > beside)", isOn: $general.loadLyricsBesideTrack)"#,
@@ -132,12 +133,13 @@ func classicGeneralPaneShowsTheOldLayout() throws {
 // 6 pt apart, a label 17 pt from its control. Without the heights the rows
 // close up on each other, which is what the classic pane first did.
 
-/// The old grid's rows from top to bottom, with the two rows the old pane did
-/// not have: writing offsets back into Music, as tall as the write-back row
-/// above it, and at the end the settings window's style, as tall as the pop-up
-/// rows above it.
+/// The old grid's rows from top to bottom, with the three rows the old pane
+/// did not have: the saving folder's path under its menu, as tall as a
+/// one-line caption's; writing offsets back into Music, as tall as the
+/// write-back row above it; and at the end the settings window's style, as
+/// tall as the pop-up rows above it.
 private let oldGeneralGridRows: [(height: Double, isPlacedAtTop: Bool)] = [
-    (30, false), (30, false), (20, false), (48, true), (20, true), (20, true), (20, true), (30, false), (30, false),
+    (30, false), (30, false), (20, true), (20, false), (48, true), (20, true), (20, true), (20, true), (30, false), (30, false),
     (20, false),
     (20, false), (20, true), (20, false), (36, true), (30, false), (30, false),
     (20, false),

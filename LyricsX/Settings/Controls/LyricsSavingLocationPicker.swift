@@ -8,7 +8,9 @@ import UIFoundationSettingsUI
 import UniformTypeIdentifiers
 
 /// Where lyrics are saved: the menu of folders, the folder panel behind
-/// "Other…", and a button that shows the folder in Finder.
+/// "Other…", and a button that shows the folder in Finder. The folder's full
+/// path is a control of its own, `LyricsSavingPathText`, which each layout
+/// puts under this one.
 ///
 /// "Other…" stores the folder only once its panel returns one
 /// (`LyricsSavingLocationOptions`, tested in `LyricsSettingsTests`); until

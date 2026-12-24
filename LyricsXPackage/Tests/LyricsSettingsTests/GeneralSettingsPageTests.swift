@@ -174,18 +174,36 @@ func appDelegateRegistersTheLoginItemOnEachLaunchAndQuitChange() throws {
     #expect(match.output.1 == match.output.2, "the login item is registered with something other than the published value")
 }
 
-/// The page works the saving menu out on every update. Resolving the folder's
-/// security-scoped bookmark is file system work, so the page resolves it
-/// through a `BookmarkResolutionCache` keyed by the stored bookmark — once per
+/// The sidebar page writes the saving folder's path under its menu, both
+/// against the row's trailing edge like every other control. The path is
+/// outside the `LabeledContent`, which moves its content below the label when
+/// that is too wide, as a long path makes it. And the path takes no width of
+/// its own: in a frame wider than the text, the text would leave that edge.
+/// The views are in the app target, so this reads their sources.
+@Test
+func theSavingPathSitsUnderItsMenuAtTheTrailingEdge() throws {
+    let page = try ApplicationSource.text(of: "LyricsX/Settings/Pages/GeneralSettingsPage.swift")
+    #expect(
+        page.firstMatch(of: /VStack\(alignment: \.trailing, spacing: \d+\) \{\s*LabeledContent\("Lyrics saving path:"\) \{\s*LyricsSavingLocationPicker\(\)\s*\}\s*LyricsSavingPathText\(\)\s*\}/) != nil,
+        "the path is not under the menu at the row's trailing edge"
+    )
+    let pathText = try ApplicationSource.text(of: "LyricsX/Settings/Controls/LyricsSavingPathText.swift")
+    #expect(!pathText.contains(".frame("), "the path takes a width of its own")
+}
+
+/// The page works the saving menu and the path under it out on every update,
+/// each in a control of its own. Resolving the folder's security-scoped
+/// bookmark is file system work, so each control resolves it through a
+/// `BookmarkResolutionCache` keyed by the stored bookmark — once per
 /// bookmark, as the old pane resolved it once — and never through
 /// `lyricsCustomSavingPath`, which resolves on each read. The cache is the one
 /// that never renews the bookmark (`LyricsCustomSavingDirectoryTests`): the
 /// page observes the bookmark, so renewing it there would write, update the
 /// page and resolve again. The page is in the app target, so this reads its
 /// source.
-@Test
-func theGeneralPageResolvesTheSavingFolderOncePerBookmarkWithoutRenewingIt() throws {
-    let source = try ApplicationSource.text(of: "LyricsX/Settings/Controls/LyricsSavingLocationPicker.swift")
+@Test(arguments: ["LyricsSavingLocationPicker", "LyricsSavingPathText"])
+func theGeneralPageResolvesTheSavingFolderOncePerBookmarkWithoutRenewingIt(control: String) throws {
+    let source = try ApplicationSource.text(of: "LyricsX/Settings/Controls/\(control).swift")
     #expect(source.firstMatch(of: /lyricsCustomSavingPath(?!\w)/) == nil, "the page resolves the bookmark on every read")
     #expect(source.firstMatch(of: /directoryURL\(resolving:/) == nil, "the page resolves the bookmark through what renews it")
     #expect(

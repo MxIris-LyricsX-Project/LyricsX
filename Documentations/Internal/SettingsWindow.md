@@ -49,6 +49,7 @@ LyricsX/Settings/
 | `DesktopLyricsFontPicker(style:)` | 桌面歌词的字体，换字体时把旧字体推进回退列表（`DesktopLyricsFontFallbackPolicy`） |
 | `DesktopLyricsFontFallbackRow` | 回退字体说明与移除按钮，列表为空时不显示 |
 | `LyricsSavingLocationPicker` | 保存位置菜单、「Other…」的文件夹面板与书签、Finder 按钮、`BookmarkResolutionCache` |
+| `LyricsSavingPathText` | 保存目录的完整路径，默认目录也写出来；单行、可选中，太长时中间省略、全文在提示里。它只有文字那么宽，靠哪边由排布定：侧栏放在 `LabeledContent` 下面、靠右（放进去的话，长路径会让这一行把菜单挤到标签下方），经典样式单独占网格的一行 |
 | `GlobalLyricsOffsetEditor(style:)` | 全局偏移输入框（`GlobalLyricsOffsetField`）与按播放器/输出设备偏移表；`.grouped` 拆为两行（圆角边框输入框配 ±100 ms 步进器，下一行放「Configure…」入口），`.classic` 为经典单行 |
 | `InterfaceLanguagePicker` | 界面语言菜单与 `SelectedLanguage` / `AppleLanguages` 的写入 |
 | `MenuBarKaraokeColorRow` | 卡拉OK颜色与「Use Accent Color」（`MenuBarKaraokeProgressPolicy`），标签随取色器一起变灰 |
@@ -109,6 +110,7 @@ LyricsX/Settings/
 英文界面的内容高（macOS 27.2，窗口高减去标题栏与工具栏）：通用 833（旧 782，多出的 36 是旧窗口没有的「Settings window style:」一行，
 另 15 是 SwiftUI `GroupBox` 的标签与边框比 `NSBox` 高）、显示约 383（旧 398：SwiftUI 的标签页外框矮 6，Karaoke 页里的控件合计矮约 9）、
 快捷键 376（旧 376）、过滤 410（旧 408）、歌词源 413（旧 408：单选组与两段小字比旧控件高）；实验室超过 782 时在页里滚动。
+通用页量完之后又多了两行，各占 26 pt（20 的行高加 6 的行距）：写回「音乐」内嵌歌词偏移的开关，和保存位置下面的完整路径；按行高推算是 885，没有重新量。
 屏幕可见高减 100 pt 放不下页高时，页同样在窗口里滚动（测试用的 MacBook 上上限约 739，通用页在那里会滚）。
 
 | id | 页（英文 / 中文） | 视图 | 内容 | 装着哪些侧栏页的设置 |
@@ -321,7 +323,8 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
   不等一个已经离开屏幕的窗口下一次刷新。四是全局快捷键走 `toggle()`：窗口上开着表时不关窗口，只带到最前，
   这样「表开着时窗口关不掉」在每条路径上都成立。所有系统版本都走这一个控制器，不用 macOS 26 才有的 `NSHostingSceneRepresentation`。
 - **歌词保存位置的书签每份只解析一次，而且界面从不续期。** 保存位置菜单每次刷新都要算，解析 security-scoped 书签是文件系统操作，
-  所以 `LyricsSavingLocationPicker` 把 `BookmarkResolutionCache.lyricsCustomSavingDirectory()` 放在 `@State` 里，存的书签变了才再解析。这个缓存经
+  所以 `LyricsSavingLocationPicker` 把 `BookmarkResolutionCache.lyricsCustomSavingDirectory()` 放在 `@State` 里，存的书签变了才再解析；
+  菜单下面的 `LyricsSavingPathText` 同样自己存一份。这个缓存经
   `LyricsCustomSavingDirectory.displayedDirectoryURL(resolving:)` 只解析不续期：控件盯着书签，在这里续期会写回书签、控件刷新、
   再解析新书签，系统一直报过期时就是一个自己触发的写入循环。续期照旧只发生在读写歌词的地方（`lyricsCustomSavingPath`），
   续期后的新书签算一次变化，控件再解析一次。选项与旧代码一样只有 `.withSecurityScope`（`LyricsCustomSavingDirectoryTests`）。
@@ -432,7 +435,9 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
 **通用**
 
 - [ ] 选 Spotify（或 Audirvana、Swinsian）时「从音乐文件加载」与两个「写回」变灰并被关掉；选「Auto」时「跟随播放器启动和退出」变灰并被关掉。
-- [ ] 「Other…」选文件夹后，它出现在菜单里并被选中；在面板里取消，菜单不变。
+- [ ] 「Other…」选文件夹后，它出现在菜单里并被选中，下面的路径跟着变；在面板里取消，两者都不变。
+- [ ] 保存位置的完整路径写在菜单下面，选默认目录时也有：侧栏样式里菜单、文件夹按钮与路径都贴着行的右边；经典样式里路径与其他说明文字左对齐，
+  「Lyrics saving path:」仍与菜单齐平。换成一个很长的路径：中间省略，不把标签挤换行、不撑宽窗口，悬停显示全文。
 - [ ] 开着通用页时在 Finder 里给保存目录改名：菜单仍显示原名，播一首歌（读写歌词续期书签）后变成新名字；页面不卡、CPU 不持续占用。
 - [ ] 「Per Player & Output…」：改一行，留在原位；改成 0，这一行消失；多选删除一次删掉。
 - [ ] 全局偏移填一个数，不按回车直接切到别的页、或直接 ⌘W 关窗，再打开时仍是新数；填非数字后回车，退回原来的值；侧栏样式点 ±100 ms 步进器立即更新并保存。
