@@ -43,17 +43,18 @@
 
 - 顶部是歌名；下面一行是歌手与专辑，缺哪个就省哪个。文件没有歌名标签时用 Finder 里显示的文件名，不带扩展名。
 - 每行歌词左边是「分:秒」，右边是歌词；有译文时译文在歌词下面，颜色更淡、字号更小。
-- 逐字时间、注音、罗马音等标签不显示。
+- 逐字时间、注音、罗马音等标签不显示，写在歌词中间的逐字时间（增强型 LRC 的 `<00:10.40>`）也去掉。
 - 空行变成一段间隔；连续的空行只算一段，开头和结尾的空行去掉。
-- 一个文件有几种译文时，照 App 的规则选覆盖行数最多的那种；某行缺这种译文时用没标语言的译文。
+- 一个文件有几种译文时，照 App 的规则选覆盖行数最多的那种；某行缺这种译文、或译文是空的，就用没标语言的译文。
 - 文件里没有带时间的歌词时，按原文逐行显示，时间那一列不出现；标题用文件名，`[ti:…]` 这类标签行也照原文显示。空文件只有标题。
-- 文字编码先按 UTF-8 读，不是 UTF-8 时在几种常见的中日韩编码里判断（从别处下载的 `.lrc` 常见 GB18030）；都对不上就报错，由系统显示通用图标。
+- 文字编码先按 UTF-8 读，不是 UTF-8 时在几种常见的中日韩编码里判断（从别处下载的 `.lrc` 常见 GB18030）；都对不上就报错，由系统显示通用图标。超过 1 MB 的文件同样报错。
 
 **假设**
 
 - `.lrc` 与 `.lrcx` 是同一个类型，所以一并支持；别的 App 抢走了 `.lrc` 时不去争。
 - 显示的时间是文件里写的时间，不叠加 `[offset:]`：预览是在看文件本身。
 - 不读 App 的「显示语言」和过滤词设置：扩展在沙盒里，读不到 App 的 `Settings.json`。
+- 哪些内容算歌词，听 LyricsKit 的：它不当歌词的行（例如整行用方括号括起来的声明）预览里也没有，和 App 一致。
 - 沿用系统的浅色与深色外观，不跟随桌面歌词的颜色设置。
 
 ### 非目标
@@ -81,7 +82,7 @@
 | `Config/LyricsXQuickLook/*.xcconfig`（三份） | 新增 | 共用、Debug、Release 的构建设置 | 本项目的构建设置都在 `Config/` | 1 |
 | `LyricsX.xcodeproj/project.pbxproj` | 修改 | 新 target、依赖与打包；打包阶段改名 `Embed App Extensions` | 接进 App；原名只说小组件，已不准确 | 1 |
 | `CLAUDE.md`、`AGENTS.md`、`README.md` | 修改 | target 表、配置树、模块说明、测试说明；功能列表加一条 | 文档同批 | 4 |
-| `Documentations/Internal/QuickLookPreview.md`、`Documentations/README.md`、`Documentations/Evolutions/README.md` | 新增 / 修改 | 实现说明与索引 | 文档同批 | 1、4 |
+| `Documentations/Internal/QuickLookPreview.md`、`Documentations/README.md`、`Documentations/Evolutions/README.md`、`Documentations/ReviewDecisions.md` | 新增 / 修改 | 实现说明、索引与审查裁决 | 文档同批 | 1、4 |
 
 ## 架构图
 
@@ -182,7 +183,8 @@ final class LyricsPreviewProvider: QLPreviewProvider, QLPreviewingController {
 
 - **扩展声明**：`NSExtensionPointIdentifier` 为 `com.apple.quicklook.preview`；`NSExtensionAttributes` 里 `QLIsDataBasedPreview` 为真（漏了它，系统会按视图式扩展加载）、`QLSupportedContentTypes` 为 `[org.lyricsx.lrcx]`、`QLSupportsSearchableItems` 为假。
 - **初始尺寸**：480 × 640 点，窗口由用户随意缩放。
-- **时间**：分钟至少两位，超过一小时继续累加（`75:03`）；秒向下取整，不进位成 `00:60`。
+- **时间**：分钟至少两位，超过一小时继续累加（`75:03`）；秒向下取整，不进位成 `00:60`；负数或放不下的时间不显示。
+- **别种文字的数字**：LyricsKit 找时间标签时认任何文字的数字，读数值时只认 ASCII，遇到 `[１:00]` 会崩溃。解析前先把行首时间标签的数字换成 ASCII；`[一:二]` 这种不是数字的，去掉标签。
 - **编码**：先严格按 UTF-8 解码；失败时用 `NSString.stringEncoding(for:encodingOptions:convertedString:usedLossyConversion:)`，只允许 UTF-16、GB18030、Big5、Shift_JIS、EUC-KR（`useOnlySuggestedEncodingsKey`），不接受有损转换；以 `convertedString` 为 `nil` 判失败，因为失败时返回的编码值也可能不是 0。
 - **转义**：`&`、`<`、`>`、`"`、`'` 全部转义，歌词里的 `<b>` 照原样显示成文字。
 - **方向**：歌词、译文与标题用 `dir="auto"`，阿拉伯文、希伯来文从右往左排。
@@ -221,17 +223,19 @@ App 里多一个扩展，和其他部分一起签名、公证。发布流程预�
      - 没有歌名标签时用文件名，不带扩展名
      - 每行带「分:秒」，超过一小时分钟继续累加，秒向下取整
      - 时间照文件里写的显示，不叠加偏移
-     - 时间大得离谱的行不显示时间，也不崩溃
-     - 逐字时间与注音标签不出现在内容里
+     - 时间大得离谱或为负数的行不显示时间，也不崩溃
+     - 用全角等别种数字写的时间照常认出，`[一:二]` 这种不算时间，都不崩溃
+     - 逐字时间与注音标签不出现在内容里，写在歌词中间的逐字时间也去掉
      - 译文跟着它翻译的那一行
      - 有几种译文时选覆盖行数最多的一种
-     - 缺选中的译文时用没标语言的译文
+     - 缺选中的译文、或它是空的时，用没标语言的译文
      - 连续空行只算一段间隔，首尾空行去掉
      - 没有时间标签的文本照原文逐行显示、不带时间
      - 空文件只有标题
      - Windows 换行的文件不多出空行
      - GB18030 编码的文件能读出中文
      - 哪种编码都对不上的文件（字节 `FF FF FF`）报错
+     - 超过 1 MB 的文件报错
    - 验收：在 `LyricsXPackage` 里 `swift test --filter LyricsQuickLookTests` → 退出码 0；移动译文规则后 `swift test --filter LyricsAppCoreTests` → 退出码 0
    - 证据：（实现时填）
 3. **排版成页面** —— 改动地图里标 3 的各行
@@ -263,6 +267,7 @@ C1. **检查点：真实文件能预览** —— 依赖：步骤 1、2、3
 
 ## 后续项
 
+- **在 LyricsKit 里修掉全角数字时间的崩溃**：App 打开这样的文件仍会崩溃，等 LyricsKit 下一次发版时一起修。
 - **给 LyricsKit 拆出 `LyricsCore` product**：扩展就不必链接歌词源服务，体积更小。要先给 LyricsKit 发版，不值得为这次单独发。
 - **跟随「显示语言」设置**：要先把这个设置经 App Group 传给扩展，扩展也就需要描述文件。有人提出需要时再做。
 
@@ -277,3 +282,5 @@ C1. **检查点：真实文件能预览** —— 依赖：步骤 1、2、3
 | 2026-12-24 | 审提案后补全 | 定下无时间文本里标签行照原文显示；写明编码只在候选里选、以转换结果判失败；补上数据式预览的声明与核对；给几条没有对应行为的规则补上行为。 |
 | 2026-12-24 | 译文规则搬到 `LyricsTranslation` | 扩展不能链接 `LyricsAppCore`，抄一份会漂移。 |
 | 2026-12-24 | 开始实现 | 从 `develop` 切功能分支。 |
+| 2026-12-24 | 在扩展里挡住会让解析库崩溃的时间标签 | 预览会读到任何来历的 `.lrc`，全角数字的时间会让 LyricsKit 崩溃；在扩展里挡住就不用给 LyricsKit 发版。 |
+| 2026-12-24 | 文件上限定为 1 MB | 歌词库里最大的文件约 230 KB，更大的多半不是歌词。 |
