@@ -247,13 +247,21 @@ struct LyricsPreviewDocumentFileTests {
         #expect(document.title == "Title")
     }
 
-    @Test("a file in no known text encoding, or cut off inside a character, is an error", arguments: [
-        Data([0xFF, 0x81, 0xFF]),
-        Data("[ti:晴天]\n[00:01.00]故事的小黄花\n[00:05.00]从出生那年就飘着".utf8.dropLast()),
+    @Test("a UTF-8 file with a damaged character still reads as UTF-8", arguments: [
+        (Data("[00:01.00]Corazón partío\n[00:05.00]habitación é".utf8.dropLast()), ["Corazón partío", "habitación \u{FFFD}"]),
+        (Data("[00:01.00]故事的小黄花\n[00:05.00]从出生那年就飘着".utf8.dropLast()), ["故事的小黄花", "从出生那年就飘\u{FFFD}"]),
+        (Data("[00:01.00]Voilà".utf8) + [0xFF] + Data(" l'été\n[00:05.00]Déjà".utf8), ["Voilà\u{FFFD} l'été", "Déjà"]),
     ])
-    func rejectsUnknownEncodings(data: Data) throws {
+    func readsDamagedUTF8(data: Data, lyricsLines: [String]) throws {
+        let document = try document(containing: data)
+
+        #expect(document.lines.map(\.text) == lyricsLines)
+    }
+
+    @Test("a file in no known text encoding is an error")
+    func rejectsUnknownEncodings() throws {
         let error = try #require(throws: CocoaError.self) {
-            try document(containing: data)
+            try document(containing: Data([0xFF, 0x81, 0xFF]))
         }
 
         #expect(error.code == .fileReadUnknownStringEncoding)
