@@ -14,6 +14,11 @@ on:
         description: 'Tag to release the chosen branch as, e.g. v1.9.1-beta.1 (created if missing). Leave empty to build and notarize without publishing.'
         required: false
         type: string
+      runner:
+        description: 'Machine to run on. self-hosted is the maintainer''s MacBook Pro, for when GitHub has no xcode-27 machine to give.'
+        type: choice
+        default: xcode-27
+        options: [xcode-27, self-hosted]
 
 permissions:
   contents: write
@@ -25,10 +30,12 @@ concurrency:
 
 jobs:
   release:
-    # GitHub's macos-26 images stop at Xcode 26.6; Xcode 27 is only on the xcode-27 image.
-    runs-on: xcode-27
+    # GitHub's macos-26 images stop at Xcode 26.6; Xcode 27 is only on the xcode-27 image. That
+    # image can run out of machines: GitHub then cancels the job after 15 minutes with no step run,
+    # and a run by hand can pick the self-hosted runner instead.
+    runs-on: ${{ inputs.runner || 'xcode-27' }}
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      XCODE_VERSION: '27.2'
       RELEASE_TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
     steps:
       - name: Checkout
@@ -36,11 +43,26 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Select Xcode
+        # GitHub's image keeps each Xcode under its version, a Mac of one's own usually only one as
+        # Xcode.app. DEVELOPER_DIR picks it without the sudo that xcode-select needs.
+        run: |
+          for application in "/Applications/Xcode_$XCODE_VERSION.app" /Applications/Xcode.app; do
+            [[ -d $application ]] || continue
+            found_version=$(DEVELOPER_DIR=$application/Contents/Developer xcodebuild -version | sed -n 1p)
+            if [[ $found_version == "Xcode $XCODE_VERSION" ]]; then
+              echo "DEVELOPER_DIR=$application/Contents/Developer" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          echo "::error::this machine has no Xcode $XCODE_VERSION"
+          exit 1
+
       - name: Ensure Metal toolchain
         # LyricsAppleMusicUI compiles a .metal shader, and from Xcode 26 the
         # Metal toolchain is a separately downloadable component rather than
         # part of Xcode itself. Whether a runner image ships with it depends on
-        # the Xcode version pinned in DEVELOPER_DIR, and actions/runner-images
+        # the Xcode version picked above, and actions/runner-images
         # has had it come and go on its macOS images. Without it the archive
         # fails with "cannot execute tool 'metal' due to missing Metal
         # Toolchain". The check short-circuits when the component is present,
@@ -67,10 +89,11 @@ jobs:
         run: |
           engine_version=$(sed -nE 's/^release_engine_version=([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' Release.zsh)
           git clone --quiet --depth 1 --branch "$engine_version" https://github.com/Mx-Iris/AppRelease "$RUNNER_TEMP/AppRelease"
+          # caffeinate keeps a self-hosted MacBook from falling asleep in the middle of it.
           if [ -n "$RELEASE_TAG" ]; then
-            "$RUNNER_TEMP/AppRelease/app-release" all --version-tag "$RELEASE_TAG" --publish
+            caffeinate -i "$RUNNER_TEMP/AppRelease/app-release" all --version-tag "$RELEASE_TAG" --publish
           else
-            "$RUNNER_TEMP/AppRelease/app-release" all
+            caffeinate -i "$RUNNER_TEMP/AppRelease/app-release" all
           fi
 
       - name: Keep the products for inspection
