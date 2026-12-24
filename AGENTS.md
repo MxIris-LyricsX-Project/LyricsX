@@ -28,7 +28,7 @@ swift-xcode-build build --project LyricsX.xcodeproj --scheme LyricsX --configura
 xcodebuild -project LyricsX.xcodeproj -scheme LyricsX -configuration Release archive
 ```
 
-There are no automated tests configured in the Xcode scheme. Automated tests live in `LyricsXPackage` (`LyricsAppCoreTests`, `LyricsFoundationTests`, `LyricsSettingsTests`, `LyricsWidgetSharedTests`, `LyricsAppleMusicUITests`, `MenuBarLyricsTests`); see `CLAUDE.md` for filter commands.
+There are no automated tests configured in the Xcode scheme. Automated tests live in `LyricsXPackage` (`LyricsAppCoreTests`, `LyricsFoundationTests`, `LyricsSettingsTests`, `LyricsWidgetSharedTests`, `LyricsAppleMusicUITests`, `MenuBarLyricsTests`, `LyricsQuickLookTests`); see `CLAUDE.md` for filter commands.
 
 ## Linting & Formatting
 
@@ -52,6 +52,7 @@ Hybrid Xcode project + Swift Package Manager. The Xcode project (`LyricsX.xcodep
 |---|---|
 | `LyricsX` | Main macOS app |
 | `LyricsXHelper` | LoginItem helper embedded in `Contents/Library/LoginItems/`, watches for music player launch and auto-starts the main app |
+| `LyricsXQuickLook` | Quick Look preview extension embedded in `Contents/PlugIns/`, shows `.lrcx` files as laid-out lyrics |
 | `SwiftLint` | Aggregate target for running SwiftLint |
 
 ### Core Dependencies (via SPM)
@@ -63,6 +64,7 @@ Hybrid Xcode project + Swift Package Manager. The Xcode project (`LyricsX.xcodep
 - **LyricsFoundation** (local package product in `LyricsXPackage/`) — facade target re-exporting `LyricsPolicies`, `LyricsTranslation`, `LyricsUI`, `LyricsKit`, and `FoundationToolbox`
 - **LyricsAppleMusicUI** (local package product in `LyricsXPackage/`) — Apple Music-style lyrics panel engine and Metal backdrop
 - **LyricsWidgetShared** (local package product in `LyricsXPackage/`) — shared data models and layout/reload policies for the desktop widget
+- **LyricsQuickLook** (local package product in `LyricsXPackage/`) — reads a lyrics file and turns it into the HTML page the `LyricsXQuickLook` extension returns; see `Documentations/Internal/QuickLookPreview.md`
 - **LyricsSettings** (local package product in `LyricsXPackage/`) — `PersistentSettings`-backed preferences store, snapshot reader, migration, and settings page policies
 
 ### App Internal Structure (`LyricsX/`)

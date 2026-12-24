@@ -40,6 +40,7 @@ To use **Musixmatch** as lyrics source, you need to follow the steps provided [h
 - Settings in a sidebar window, or in the classic toolbar window of earlier versions: switch with Settings window style on the General page.
 - Navigate the song with lyrics - Double click a line to jump to specific position.
 - Drag & Drop to import/export lyrics file.
+- Preview LRCX files in the Finder: select one and press Space to read the lyrics, with times and translations.
 - Auto launch & quit with music player.
 - Automatic conversion between Traditional Chinese and Simplified Chinese.
 

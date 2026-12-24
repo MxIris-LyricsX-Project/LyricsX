@@ -42,9 +42,9 @@ Actions workflow runs on pull requests — `release.yml` is tag-triggered only, 
 the package tests below are the only automated gate and they have to be run by
 hand.
 
-`LyricsXPackage` has six suites (`LyricsAppCoreTests`, `LyricsFoundationTests`,
+`LyricsXPackage` has seven suites (`LyricsAppCoreTests`, `LyricsFoundationTests`,
 `LyricsSettingsTests`, `LyricsWidgetSharedTests`, `LyricsAppleMusicUITests`,
-`MenuBarLyricsTests`). `LyricsFoundationTests` covers the pure
+`MenuBarLyricsTests`, `LyricsQuickLookTests`). `LyricsFoundationTests` covers the pure
 policies — lyrics storage destinations and what rejecting lyrics may take
 with it (LyricsX's library file, and Music's lyrics only while they are
 still the text LyricsX wrote there), what automatic writing may replace in
@@ -430,6 +430,19 @@ supported families, name — on the desktop needs a temporarily higher
 caches widget descriptors by version, and a Debug build's never changes.
 `Documentations/Internal/DesktopWidget.md` has both.
 
+`LyricsQuickLookTests` covers the Quick Look preview of `.lrcx` files: what a
+file turns into (tags, times, which translation, gaps, untimed text, older text
+encodings), the page made of it (read back as XML), and the extension's
+plists, entitlements and place in the Xcode project, where a mistake still
+compiles and the preview just never appears. Run it on any change to
+`LyricsQuickLook`, to `LyricsXQuickLook/` or to the lyrics type the app exports
+(<1s); how to see the preview itself is in
+`Documentations/Internal/QuickLookPreview.md`:
+
+```bash
+cd LyricsXPackage && swift test --filter LyricsQuickLookTests
+```
+
 `LyricsSettingsTests` covers `LyricsSettings`: that every field's default is
 what `UserDefaults` gave the app before the move (against a frozen copy of the
 old `UserDefaults.plist` in `Tests/LyricsSettingsTests/Fixtures/`), the table
@@ -616,7 +629,9 @@ particular to LyricsX:
   encoded from the whole tag (`semantic-version-encoding`).
 - Release signs every target by hand against its Developer ID profile
   (`Config/*/*-Release.xcconfig`), and `ExportOptions.plist` names the same
-  profiles. Do not add signing settings to `release_archive_arguments`:
+  profiles. `LyricsXQuickLook` has none: its entitlements need no profile, and
+  one that does would need a profile in all three places, `release.yml`
+  included. Do not add signing settings to `release_archive_arguments`:
   overriding them on the command line leaks into the SwiftPM dependency
   targets, which fail with "conflicting provisioning settings".
 - The hooks: `release_preflight` stops a release without both notes files
@@ -700,7 +715,7 @@ Hybrid Xcode project + Swift Package Manager. The Xcode project (`LyricsX.xcodep
 
 #### Build settings live in `Config/*.xcconfig`, not the pbxproj
 
-All build settings are split out of `LyricsX.xcodeproj/project.pbxproj` into a layered set of `.xcconfig` files under `Config/`. The 8 `XCBuildConfiguration` entries in the pbxproj keep empty `buildSettings = { }` blocks and only carry a `baseConfigurationReference` pointing at the corresponding xcconfig. Edit `Config/**/*.xcconfig` to change settings — do not add settings back into the pbxproj.
+All build settings are split out of `LyricsX.xcodeproj/project.pbxproj` into a layered set of `.xcconfig` files under `Config/`. The 10 `XCBuildConfiguration` entries in the pbxproj keep empty `buildSettings = { }` blocks and only carry a `baseConfigurationReference` pointing at the corresponding xcconfig. Edit `Config/**/*.xcconfig` to change settings — do not add settings back into the pbxproj.
 
 ```
 Config/
@@ -718,13 +733,17 @@ Config/
 │   ├── LyricsXHelper.xcconfig
 │   ├── LyricsXHelper-Debug.xcconfig
 │   └── LyricsXHelper-Release.xcconfig
-└── LyricsXWidget/
-    ├── LyricsXWidget.xcconfig     # widget keeps MACOSX_DEPLOYMENT_TARGET = 15.0 separately (independent of project's 14.0)
-    ├── LyricsXWidget-Debug.xcconfig
-    └── LyricsXWidget-Release.xcconfig
+├── LyricsXWidget/
+│   ├── LyricsXWidget.xcconfig     # widget keeps MACOSX_DEPLOYMENT_TARGET = 15.0 separately (independent of project's 14.0)
+│   ├── LyricsXWidget-Debug.xcconfig
+│   └── LyricsXWidget-Release.xcconfig
+└── LyricsXQuickLook/
+    ├── LyricsXQuickLook.xcconfig  # Quick Look extension; one entitlements file for both configurations
+    ├── LyricsXQuickLook-Debug.xcconfig
+    └── LyricsXQuickLook-Release.xcconfig  # Developer ID, no provisioning profile
 ```
 
-Setting evaluation order (high overrides low): target xcconfig → project xcconfig → Xcode platform defaults. Debug vs Release bundle identifiers are produced via the `$(LX_BUNDLE_ID_PREFIX)` variable defined in `Shared-Debug.xcconfig` / `Shared-Release.xcconfig`; the entitlements files live in `<Target>/Supporting Files/*-Debug.entitlements` and `*-Release.entitlements`.
+Setting evaluation order (high overrides low): target xcconfig → project xcconfig → Xcode platform defaults. Debug vs Release bundle identifiers are produced via the `$(LX_BUNDLE_ID_PREFIX)` variable defined in `Shared-Debug.xcconfig` / `Shared-Release.xcconfig`; the entitlements files live in `<Target>/Supporting Files/*-Debug.entitlements` and `*-Release.entitlements` (`LyricsXQuickLook` has one for both).
 
 ### Targets
 
@@ -732,6 +751,7 @@ Setting evaluation order (high overrides low): target xcconfig → project xccon
 |---|---|
 | `LyricsX` | Main macOS app |
 | `LyricsXHelper` | LoginItem helper embedded in `Contents/Library/LoginItems/`, watches for music player launch and auto-starts the main app |
+| `LyricsXQuickLook` | Quick Look preview extension embedded in `Contents/PlugIns/`, shows `.lrcx` files as laid-out lyrics when Space is pressed in the Finder |
 
 ### Core Dependencies (via SPM)
 
@@ -740,9 +760,10 @@ Setting evaluation order (high overrides low): target xcconfig → project xccon
 - **mediaremote-adapter** (`MxIris-LyricsX-Project/mediaremote-adapter`) — transitive dependency of MusicPlayer; provides the `MediaRemoteAdapter` product used by `SystemMedia` to bridge the private MediaRemote APIs
 - **LyricsUtilities** (local package product in `LyricsXPackage/`, Swift 5 language mode) — pure utilities shared across the runtime and UI: `DispatchQueue.lyricsDisplay`, `performOnLyricsDisplayQueue`, Combine helpers (`CXExtensions`), `CAMediaTimingFunction` presets, `Then`, `Observation`, `CFExtension`, and `@_exported import SwiftCF`. Holds no business state or `UserDefaults` references
 - **LyricsAppCore** (local package product in `LyricsXPackage/`, Swift 5 language mode) — headless runtime and playback orchestration extracted from the app target: `LyricsAppConfiguration` / `LyricsAppEnvironment` / `LyricsAppRuntime` (configured once in `AppDelegate.applicationDidFinishLaunching` to inject `#if DEBUG` identifiers, OpenCC Chinese conversion, and app termination), `SelectedPlayer`, `RuntimeDefaultsKeys`, lyrics domain extensions (`Lyrics.filtrate()`, `Lyrics.persist()`, priority & metadata helpers), the 8 standalone runtime services under `Services/` (`PlaybackRouteLyricsOffsetController`, `LyricsSourceTokenStore`, `AITranslationService`, `HighResolutionArtworkService`, `ArtworkSimilarityScorer`, `UserDefaultsMigrator`, `StaleWidgetExtensionTerminator`, `WidgetReloadCoordinator`), and `LyricsPlaybackCoordinator` composed from 8 focused coordinators under `Coordinators/` (`LyricsProviderCoordinator`, `LyricsLineSynchronizer`, `LyricsLibraryRepository`, `TrackLyricsOffsetCoordinator`, `MusicLyricsWriter`, `LyricsSearchCoordinator`, `LyricsTranslationCoordinator`, `LyricsWidgetBridge`). Re-exports `Dependencies` and `GenericID`, and exposes `@Dependency(\.lyricsPlayback)`, `@Dependency(\.lyricsProviders)`, `@Dependency(\.playbackRouteOffsets)`, `@Dependency(\.artworkSimilarityScorer)`, and `@Dependency(\.highResolutionArtwork)`
-- **LyricsFoundation** (local package product in `LyricsXPackage/`) — facade target that `@_exported import`s `LyricsPolicies`, `LyricsTranslation`, `LyricsUI`, `LyricsKit`, and `FoundationToolbox`. Inside the package, code is split by layer: **`LyricsPolicies`** holds the pure policies, data models, `AudioOutputDevice`, and shared `MusicPlayer`/`LyricsKit` extensions (`PlaybackState.lyricsDisplayTime`, `MusicTrack.resolvedArtwork`, `Lyrics.isUserPicked`); **`LyricsTranslation`** holds the AI and System Translation engines and their settings policies; **`LyricsUI`** holds the shared AppKit views and helpers (`MenuBarMarqueeLabel`, `MenuBarLyricsContentView`, `TitleAlignedMenuItemView`, `LyricsSearchPanelSearchField`, `LyricsSearchResultsTable`, `MenuItemSwitch`, window configurations, etc.). Package-internal consumers (`LyricsAppleMusicUI`, `StatusItemProbeSupport`) depend only on the layers they use instead of the facade
+- **LyricsFoundation** (local package product in `LyricsXPackage/`) — facade target that `@_exported import`s `LyricsPolicies`, `LyricsTranslation`, `LyricsUI`, `LyricsKit`, and `FoundationToolbox`. Inside the package, code is split by layer: **`LyricsPolicies`** holds the pure policies, data models, `AudioOutputDevice`, and shared `MusicPlayer`/`LyricsKit` extensions (`PlaybackState.lyricsDisplayTime`, `MusicTrack.resolvedArtwork`, `Lyrics.isUserPicked`); **`LyricsTranslation`** holds the AI and System Translation engines, their settings policies, and the rule for which translation language to show by default (`Lyrics.bestCoveringTranslationLanguage()`, which the Quick Look extension shares); **`LyricsUI`** holds the shared AppKit views and helpers (`MenuBarMarqueeLabel`, `MenuBarLyricsContentView`, `TitleAlignedMenuItemView`, `LyricsSearchPanelSearchField`, `LyricsSearchResultsTable`, `MenuItemSwitch`, window configurations, etc.). Package-internal consumers (`LyricsAppleMusicUI`, `StatusItemProbeSupport`) depend only on the layers they use instead of the facade
 - **LyricsAppleMusicUI** (local package product in `LyricsXPackage/`) — the Apple Music-style lyrics panel: CALayer karaoke engine, panel view controller, gradient background. Extracted from the app target so it builds and probe-tests standalone (`swift test --filter LineEmphasisProbes`). Depends on `LyricsPolicies` and `LyricsKit` (not `LyricsTranslation` or `LyricsUI`). All app coupling flows through one injection seam, `AppleMusicLyrics.HostEnvironment` (player, translation policy, lyric time delay), installed by the app-side glue
 - **LyricsWidgetShared** (local package product in `LyricsXPackage/`) — shared snapshot models, cover artwork preparation, and layout/reload/process policies used by the app and `LyricsXWidget`
+- **LyricsQuickLook** (local package product in `LyricsXPackage/`, Swift 6 language mode) — everything the `LyricsXQuickLook` extension does: `LyricsPreviewDocument` reads a lyrics file (`init(contentsOf:)`) and turns it into the HTML page Quick Look shows (`html`). Depends on `LyricsTranslation` and `LyricsKit` only, so the extension links no music player code. Why it returns HTML and how to check it by hand is in `Documentations/Internal/QuickLookPreview.md`
 - **UIFoundation** (`Mx-Iris/UIFoundation`, `from: "0.55.0"`: 0.54.0 brought the settings window's toolbar style, `SettingsConfiguration.Style.toolbar`, which the classic settings window uses, and 0.55.0 lets an untinted `plainSymbol` take the sidebar's tint, which the sidebar pages use for Xcode-style icons) — AppKit widgets and helpers used by the app and by `LyricsAppleMusicUI`, whose scrubber is UIFoundation's `PlaybackSlider`, the settings store (`UIFoundationSettings`: `PersistentSettings`, `SettingsStore`) that `LyricsSettings` is built on, and the settings window (`UIFoundationSettingsUI`). From 0.54.0 the store stops saving after a load it could not read until `resumeSaving()`, which `SettingsAccess.load` calls once the unreadable file is moved aside. UIFoundation requires FrameworkToolbox 0.19.0 or later, so resolving it moves FrameworkToolbox past the `from: "0.14.0"` the package declares. Two traits are on, in both the Xcode project's package reference and `LyricsXPackage/Package.swift`: `Settings`, without which `UIFoundationSettings` is not compiled at all, and `AppleInternal`, which compiles in the private plus-lighter filter that gives the bar Music's colours, and without it the bar silently blends normally, a little darker. Check for `-DAppleInternal` in the build log, and delete the DerivedData of any build made before a trait change — Xcode's incremental build keeps passing the old `-D` flags. The trait also makes AppKit's private headers, which UIFoundation re-exports, visible to the whole app module: a property named like a private AppKit one stops compiling, which is why `ScrollLyricsView` has a `lyricsViewDelegate` rather than a `delegate`. It also embeds FrameworkToolbox's `ObjCRuntimeToolbox.framework` (about 450 KB) in the app. AppKitPlus, which supplied the scrubber before, is no longer a dependency
 - **LyricsSettings** (local package product in `LyricsXPackage/`, Swift 6 language mode) — the preferences the settings window and the status menu change: a `PersistentSettings` model, `Settings`, with eight struct branches (`general`, `desktopLyrics`, `lyricsWindow`, `menuBar`, `filter`, `lyricsSources`, `translation`, `lab`; the Apple Music page's fields are in `lyricsSources`, the shortcuts stay in KeyboardShortcuts' own storage), stored in `~/Library/Application Support/<bundle identifier>/Settings.json` (`com.JH.LyricsX` for Release, `dev.JH.LyricsX` for Debug). Main-thread code reaches it through `@Dependency(\.settings)` and is the only code that writes it; code on any other queue reads `@Dependency(\.settingsSnapshot)`, a locked copy refreshed before each write returns, and subscribes through its `publisher(for:)`. The first launch without the file migrates the user's values from `UserDefaults` once (`SettingsAccess.load`, called from `applicationDidFinishLaunching`). The settings window's pages bind to the live model through `@Setting` (UIFoundation's `AppSettings`); the status menu's two switches (`MenuItemSwitch`) and the desktop lyrics, the lyrics window and the Touch Bar follow it through the snapshot's publishers. The pure rules behind the pages live here too, under `Policies/`, with their tests, as do the settings window's style (`SettingsWindowStyle`), the two styles' page ids and the mapping between them. Data tables, running state, old keys kept for a downgrade, the system's language keys and the hidden switches stay in `UserDefaults`, declared in `LyricsXPackage/Sources/LyricsAppCore/Runtime/RuntimeDefaultsKeys.swift` (`LyricsX/Utility/Global.swift` now holds UI identifiers only). It re-exports `Dependencies`, so the app needs no package reference of its own for swift-dependencies; MetaCodable is the other dependency it alone brings. Why it is built this way, and what adding a setting takes, is in `Documentations/Internal/SettingsStorage.md`
 
