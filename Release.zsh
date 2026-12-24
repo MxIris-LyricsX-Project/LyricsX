@@ -20,7 +20,8 @@ release_build_number_source=semantic-version-encoding
 
 # Release signs every target by hand with Developer ID and a provisioning profile of its own
 # (Config/*/*-Release.xcconfig), so the export names the same profiles. On CI AppRelease installs them
-# from APP_RELEASE_PROVISIONING_PROFILE_*_BASE64.
+# from APP_RELEASE_PROVISIONING_PROFILE_*_BASE64. LyricsXQuickLook has none: its entitlements need no
+# profile.
 release_export_options_path=ExportOptions.plist
 release_archive_arguments=(
     # A fresh CI runner has never been asked to trust the macros and plugins in the package graph.

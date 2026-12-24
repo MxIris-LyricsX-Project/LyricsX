@@ -118,6 +118,8 @@
     —— 应用模块化第 1 期：拆分纯工具层 `LyricsUtilities` 与核心运行时层 `LyricsAppCore`，将 `AppController` 拆解为 7 个协作者并经 `swift-dependencies` 暴露，收口 `GenericID` / `SwiftCF` 依赖并升级核心测试与源码守卫。
   - [0039 记住每首歌的歌词偏移，并写进其他播放器读得到的时间里](Evolutions/0039-track-lyrics-offsets.md)
     —— 移植 PR #228：偏移按曲目记住；写回同目录歌词文件和「音乐」内嵌歌词时改进每行时间，写「音乐」另设一个默认关闭的开关。
+  - [Draft 在 Finder 里按空格预览 LRCX 歌词](Evolutions/draft-lrcx-quick-look.md)
+    —— 新增 Quick Look 扩展 `LyricsXQuickLook`，把歌词排成一页 HTML 交给系统显示；逻辑全在包模块 `LyricsQuickLook` 里，扩展不需要描述文件。
 
 ## 使用说明
 
@@ -180,6 +182,9 @@
   再单边收缩），为什么只还原自己设过的光标；日文注音为什么按段判断语言、一个假名为什么不算证据，「ヶ」「〆」和扩展区汉字
   为什么必须算汉字；同样的两行再次发布时为什么要主动清掉高亮、遮罩为什么只并入第一行的罗马音；以及没有自动化测试时怎么复查。
 
+- [LRCX 的 Quick Look 预览](Internal/QuickLookPreview.md) —— 在 Finder 里按空格看歌词的扩展：为什么交回网页而不是视图、
+  为什么 Release 不用描述文件、系统按什么认文件类型、和 App 显示的内容有哪些不同，以及改完怎么实机看、
+  同一台 Mac 上有几份 LyricsX 时怎么确认系统用的是哪一份。
 - [按播放器与输出设备的歌词偏移](Internal/PlaybackRouteLyricsOffset.md) —— 为什么按组合而不是按设备存（QQ 音乐对
   AirPlay 写死减 2.205 秒、网易云不补偿），播放器为什么按 bundle ID 认，AirPlay 设备为什么不能按 UID 认
   （每次连接都换一个，CoreAudio 里也没有接收端的名字）以及怎么复查，偏移为什么放在锁里，设置入口为什么不另起一行。

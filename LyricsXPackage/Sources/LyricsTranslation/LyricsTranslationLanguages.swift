@@ -1,0 +1,62 @@
+import Foundation
+import LyricsKit
+
+extension Lyrics.Metadata {
+    /// The languages the lyrics' translations are tagged with.
+    ///
+    /// Sorted, because `attachmentTags` is a `Set` and its order changes from
+    /// one process to the next; an unsorted list would make whatever
+    /// falls back on it pick a different translation on every launch.
+    public var translationLanguages: [String] {
+        return attachmentTags.compactMap { $0.translationLanguageCode }.sorted()
+    }
+}
+
+extension Lyrics {
+    /// The translation language covering the most lines.
+    ///
+    /// Coverage rather than the alphabetically first code, because the two part
+    /// company exactly where it matters: a provider that translated a handful
+    /// of lines must not outrank a complete translation merely because `zh-Hans`
+    /// sorts before `zh-Hant`. Ties break on the sorted code so the choice is
+    /// stable across launches — `attachmentTags` is a `Set`.
+    ///
+    /// Deliberately independent of the AI target-language setting: that setting
+    /// is written whenever the settings sheet is saved, whether or not the user
+    /// ever turned the feature on, so keying the display off it would re-language
+    /// the lyrics of someone who only opened the sheet once.
+    public func bestCoveringTranslationLanguage() -> String? {
+        let languages = metadata.translationLanguages
+        guard languages.count > 1 else { return languages.first }
+
+        var coverage: [String: Int] = [:]
+        for language in languages {
+            let candidates: [String?] = [language]
+            coverage[language] = lines.reduce(0) { total, line in
+                line.attachments.translation(languageCodeCandidate: candidates) == nil
+                    ? total
+                    : total + 1
+            }
+        }
+        return languages.max { lhs, rhs in
+            let lhsCoverage = coverage[lhs] ?? 0
+            let rhsCoverage = coverage[rhs] ?? 0
+            if lhsCoverage != rhsCoverage {
+                return lhsCoverage < rhsCoverage
+            }
+            // `max(by:)` keeps the element it already holds when this returns
+            // false, so calling a larger code "smaller" leaves the smallest on top.
+            return lhs > rhs
+        } ?? languages.first
+    }
+}
+
+extension LyricsLine.Attachments.Tag {
+    fileprivate var translationLanguageCode: String? {
+        guard rawValue.hasPrefix("tr:") else {
+            return nil
+        }
+        let code = rawValue.dropFirst(3)
+        return code.isEmpty ? nil : String(code)
+    }
+}

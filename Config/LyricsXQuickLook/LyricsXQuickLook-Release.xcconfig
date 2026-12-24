@@ -1,0 +1,14 @@
+// LyricsXQuickLook Release.
+
+#include "LyricsXQuickLook.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = $(LX_BUNDLE_ID_PREFIX).LyricsX.QuickLook
+
+// Manual signing for distribution — see LyricsX-Release.xcconfig for the
+// rationale. Unlike the other targets there is no
+// PROVISIONING_PROFILE_SPECIFIER: the sandbox and reading the file being
+// previewed are entitlements any Developer ID signature may carry. Adding one
+// that a profile has to authorize, such as App Groups, needs a profile here,
+// in ExportOptions.plist and in release.yml.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = Developer ID Application

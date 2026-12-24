@@ -80,6 +80,10 @@ let package = Package(
             name: "LyricsAppCore",
             targets: ["LyricsAppCore"]
         ),
+        .library(
+            name: "LyricsQuickLook",
+            targets: ["LyricsQuickLook"]
+        ),
     ],
     dependencies: [
         .package(
@@ -257,6 +261,19 @@ let package = Package(
             ]
         ),
         .target(
+            name: "LyricsQuickLook",
+            dependencies: [
+                // For the rule that picks which translation to show. The
+                // extension stays off LyricsPolicies and LyricsAppCore, which
+                // bring the music players with them.
+                "LyricsTranslation",
+                .product(name: "LyricsKit", package: "LyricsKit"),
+            ],
+            swiftSettings: [
+                .swiftLanguageMode(.v6),
+            ]
+        ),
+        .target(
             name: "LyricsAppleMusicUI",
             dependencies: [
                 "LyricsPolicies",
@@ -301,6 +318,13 @@ let package = Package(
         .testTarget(
             name: "LyricsWidgetSharedTests",
             dependencies: ["LyricsWidgetShared"]
+        ),
+        .testTarget(
+            name: "LyricsQuickLookTests",
+            dependencies: ["LyricsQuickLook"],
+            swiftSettings: [
+                .swiftLanguageMode(.v6),
+            ]
         ),
         .target(
             name: "StatusItemProbeSupport",
