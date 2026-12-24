@@ -5,6 +5,35 @@
         <description>Most recent changes with links to updates.</description>
         <language>en</language>
         <item>
+            <title>1.12.0</title>
+            <pubDate>Thu, 24 Dec 2026 15:53:27 +0800</pubDate>
+            <sparkle:version>11200999</sparkle:version>
+            <sparkle:shortVersionString>1.12.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<h2>What's New</h2>
+<h3>New</h3>
+<ul>
+<li>Lyrics offsets are now remembered for each song, including for lyrics embedded in Music or stored beside the track.</li>
+<li><strong>Allow writing offset changes back to lyrics embedded in Music</strong> in <strong>Settings → General</strong> saves a song's offset into its lyrics in Music; it is off by default.</li>
+<li><strong>Settings → General</strong> now shows the full path of the lyrics saving folder.</li>
+</ul>
+<h3>Improvements</h3>
+<ul>
+<li>Offsets written to Music or to lyrics files beside the track now shift the line times, so other players show the lyrics in sync too.</li>
+</ul>
+<h3>Fixes</h3>
+<ul>
+<li>Fixed an issue where lyrics could run up to a second early or late for a whole song with players such as QQ Music.</li>
+<li><strong>Wrong Lyrics</strong> and <strong>Disable Lyrics for Entire Album</strong> no longer clear your own embedded lyrics from Music.</li>
+</ul>
+<h3>Acknowledgements</h3>
+<ul>
+<li>@garyyeap (#228) contributed remembering each song's offset and writing it into the line times.</li>
+<li>@dongge0210 (#234) proposed showing the full lyrics saving path.</li>
+</ul>]]></description>
+            <enclosure url="https://github.com/MxIris-LyricsX-Project/LyricsX/releases/download/v1.12.0/LyricsX_1.12.0+11200999.zip" length="13364796" type="application/octet-stream" sparkle:edSignature="TJeQZMIwz+7JyN2UzmKucJ12e/FOSILtXkBEYuXkkEtpYeEbNFZ5NuryaWPm3ZOq9qkB9LbvmM9SaLtwMxKwDg==" />
+        </item>
+        <item>
             <title>1.11.0</title>
             <pubDate>Sun, 20 Dec 2026 11:48:24 +0000</pubDate>
             <sparkle:version>11100999</sparkle:version>
