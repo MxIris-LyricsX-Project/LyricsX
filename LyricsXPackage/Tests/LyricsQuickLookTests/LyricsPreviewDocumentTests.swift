@@ -53,6 +53,39 @@ struct LyricsPreviewDocumentTests {
         #expect(document.lines == [Line(text: "Line")])
     }
 
+    @Test("a time before the start of the track leaves the line without one")
+    func leavesNegativeTimesOut() {
+        let document = LyricsPreviewDocument(lyricsText: "[-1:30.000]Line", fallbackTitle: "File")
+
+        #expect(document.lines == [Line(text: "Line")])
+    }
+
+    /// The parser takes any script's digits for a time and then traps on
+    /// reading them, which would end the extension's process.
+    @Test("times in other digits read like any other", arguments: ["[００:０１.５００]Line", "[٠٠:٠١]Line", "[00:０1]Line"])
+    func readsTimesInOtherDigits(lyricsText: String) {
+        let document = LyricsPreviewDocument(lyricsText: lyricsText, fallbackTitle: "File")
+
+        #expect(document.lines == [Line(timestamp: "00:01", text: "Line")])
+    }
+
+    @Test("numerals that are no digits make no time, and no crash", arguments: ["[一:二]Not timed", "[00:½]Not timed"])
+    func survivesNumeralsThatAreNoDigits(line: String) {
+        let document = LyricsPreviewDocument(lyricsText: "\(line)\n[00:01.000]Line", fallbackTitle: "File")
+
+        #expect(document.lines == [Line(timestamp: "00:01", text: "Line")])
+    }
+
+    @Test("times given to single words inside a line stay out of the preview", arguments: [
+        "[00:10.00]<00:10.00>Two <00:10.40>words",
+        "[00:10.00]Two [00:10.40]words",
+    ])
+    func leavesTimesInsideTheLineOut(lyricsText: String) {
+        let document = LyricsPreviewDocument(lyricsText: lyricsText, fallbackTitle: "File")
+
+        #expect(document.lines == [Line(timestamp: "00:10", text: "Two words")])
+    }
+
     @Test("word timing and readings stay out of the preview")
     func leavesWordTimingOut() {
         let document = LyricsPreviewDocument(
@@ -100,6 +133,20 @@ struct LyricsPreviewDocumentTests {
         )
 
         #expect(document.lines.map(\.translation) == ["Un", "Deux", "Three, in no named language"])
+    }
+
+    @Test("an empty translation gives way to the next one")
+    func skipsEmptyTranslations() {
+        let document = LyricsPreviewDocument(
+            lyricsText: """
+            [00:01.000]一
+            [00:01.000][tr:en]
+            [00:01.000][tr]One
+            """,
+            fallbackTitle: "File"
+        )
+
+        #expect(document.lines == [Line(timestamp: "00:01", text: "一", translation: "One")])
     }
 
     @Test("blank lines make one gap between verses and none at the ends")
@@ -179,9 +226,20 @@ struct LyricsPreviewDocumentFileTests {
     }
 
     @Test("a file in no known text encoding is an error")
-    func rejectsUnknownEncodings() {
-        #expect(throws: CocoaError.self) {
+    func rejectsUnknownEncodings() throws {
+        let error = try #require(throws: CocoaError.self) {
             try document(containing: Data([0xFF, 0xFF, 0xFF]))
         }
+
+        #expect(error.code == .fileReadUnknownStringEncoding)
+    }
+
+    @Test("a file far larger than any lyrics is an error rather than a long wait")
+    func rejectsHugeFiles() throws {
+        let error = try #require(throws: CocoaError.self) {
+            try document(containing: Data(repeating: UInt8(ascii: "\n"), count: 2_000_000))
+        }
+
+        #expect(error.code == .fileReadTooLarge)
     }
 }
