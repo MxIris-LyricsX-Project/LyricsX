@@ -74,6 +74,14 @@ jobs:
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
+          # Away from the logins a self-hosted machine keeps: one that has expired fails
+          # `gh auth status`, and with it the release, however good GH_TOKEN is.
+          GH_CONFIG_DIR: ${{ runner.temp }}/gh-config
+          # No credential helper: macOS's would keep the tokens that push the feeds in the
+          # self-hosted machine's keychain.
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: credential.helper
+          GIT_CONFIG_VALUE_0: ''
           APP_RELEASE_CERTIFICATE_BASE64: ${{ secrets.DEVELOPER_ID_CERTIFICATE_BASE64 }}
           APP_RELEASE_CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_CERTIFICATE_PASSWORD }}
           APP_RELEASE_NOTARY_KEY_BASE64: ${{ secrets.NOTARY_KEY_BASE64 }}
