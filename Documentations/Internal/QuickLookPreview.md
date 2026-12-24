@@ -1,7 +1,7 @@
 # LRCX 的 Quick Look 预览
 
 在 Finder 里选中 `.lrcx` 按空格，看到的歌词由扩展 `LyricsXQuickLook` 提供。这份说明记录从代码里看不出来的取舍，以及改完怎么
-检查。来龙去脉见提案 [在 Finder 里按空格预览 LRCX 歌词](../Evolutions/draft-lrcx-quick-look.md)。
+检查。来龙去脉见提案 [0040 在 Finder 里按空格预览 LRCX 歌词](../Evolutions/0040-lrcx-quick-look.md)。
 
 ## 怎么搭的
 

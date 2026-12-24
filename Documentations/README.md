@@ -118,7 +118,7 @@
     —— 应用模块化第 1 期：拆分纯工具层 `LyricsUtilities` 与核心运行时层 `LyricsAppCore`，将 `AppController` 拆解为 7 个协作者并经 `swift-dependencies` 暴露，收口 `GenericID` / `SwiftCF` 依赖并升级核心测试与源码守卫。
   - [0039 记住每首歌的歌词偏移，并写进其他播放器读得到的时间里](Evolutions/0039-track-lyrics-offsets.md)
     —— 移植 PR #228：偏移按曲目记住；写回同目录歌词文件和「音乐」内嵌歌词时改进每行时间，写「音乐」另设一个默认关闭的开关。
-  - [Draft 在 Finder 里按空格预览 LRCX 歌词](Evolutions/draft-lrcx-quick-look.md)
+  - [0040 在 Finder 里按空格预览 LRCX 歌词](Evolutions/0040-lrcx-quick-look.md)
     —— 新增 Quick Look 扩展 `LyricsXQuickLook`，把歌词排成一页 HTML 交给系统显示；逻辑全在包模块 `LyricsQuickLook` 里，扩展不需要描述文件。
 
 ## 使用说明
