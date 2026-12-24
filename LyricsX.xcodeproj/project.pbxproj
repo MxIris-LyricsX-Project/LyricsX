@@ -14,7 +14,7 @@
 		BBA82F0A256AB8620076831F /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = BBA82F09256AB8620076831F /* Sparkle */; };
 		BBB03F30232FB40400A3879E /* Semver in Frameworks */ = {isa = PBXBuildFile; productRef = BBB03F2F232FB40400A3879E /* Semver */; };
 		BBB03F3A2331D8A800A3879E /* OpenCC in Frameworks */ = {isa = PBXBuildFile; productRef = BBB03F392331D8A800A3879E /* OpenCC */; };
-		E0E547608AC04099D096F1FC /* LyricsXWidget.appex in Embed Widget Extension */ = {isa = PBXBuildFile; fileRef = 42DEBEEA21FDC62DBC7F5E52 /* LyricsXWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E0E547608AC04099D096F1FC /* LyricsXWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 42DEBEEA21FDC62DBC7F5E52 /* LyricsXWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		E967A20C2D2AD6DB00982E06 /* LaunchAtLogin in Frameworks */ = {isa = PBXBuildFile; productRef = E967A20B2D2AD6DB00982E06 /* LaunchAtLogin */; };
 		E983FA242C86302200170CF7 /* MarqueeLabel in Frameworks */ = {isa = PBXBuildFile; productRef = E983FA232C86302200170CF7 /* MarqueeLabel */; };
 		E9C4E2992AC9A10F004B9EC1 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = E9C4E2982AC9A10F004B9EC1 /* KeyboardShortcuts */; };
@@ -28,6 +28,8 @@
 		E9EF0D532D6F5ECD00D45E0F /* UIFoundationToolbox in Frameworks */ = {isa = PBXBuildFile; productRef = E9EF0D522D6F5ECD00D45E0F /* UIFoundationToolbox */; };
 		E90006A12F00000100000001 /* UIFoundationSettingsUI in Frameworks */ = {isa = PBXBuildFile; productRef = E90006A12F00000100000002 /* UIFoundationSettingsUI */; };
 		F00DA0010A0A0A0A0A0A0A01 /* MSDisplayLink in Frameworks */ = {isa = PBXBuildFile; productRef = F00DA0030A0A0A0A0A0A0A03 /* MSDisplayLink */; };
+		E9D100010000000000000002 /* LyricsXQuickLook.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = E9D100010000000000000001 /* LyricsXQuickLook.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E9D10001000000000000000F /* LyricsQuickLook in Frameworks */ = {isa = PBXBuildFile; productRef = E9D10001000000000000000E /* LyricsQuickLook */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -38,17 +40,25 @@
 			remoteGlobalIDString = 1E11AF12B3274D813B724258;
 			remoteInfo = LyricsXWidget;
 		};
+		E9D100010000000000000003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BB4141A21E458BA800A51775 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E9D100010000000000000005;
+			remoteInfo = LyricsXQuickLook;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		241F4F4E706B3117872B3C10 /* Embed Widget Extension */ = {
+		241F4F4E706B3117872B3C10 /* Embed App Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			dstPath = "";
 			dstSubfolder = PlugIns;
 			files = (
-				E0E547608AC04099D096F1FC /* LyricsXWidget.appex in Embed Widget Extension */,
+				E0E547608AC04099D096F1FC /* LyricsXWidget.appex in Embed App Extensions */,
+				E9D100010000000000000002 /* LyricsXQuickLook.appex in Embed App Extensions */,
 			);
-			name = "Embed Widget Extension";
+			name = "Embed App Extensions";
 		};
 		BB60F3111E889FC000BA1FD2 /* Copy Helper */ = {
 			isa = PBXCopyFilesBuildPhase;
@@ -80,6 +90,10 @@
 		E9C00C0100000000000000BD /* LyricsXWidget-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "LyricsXWidget-Debug.xcconfig"; sourceTree = "<group>"; };
 		E9C00C0100000000000000BE /* LyricsXWidget-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "LyricsXWidget-Release.xcconfig"; sourceTree = "<group>"; };
 		E9C5763A2DEDF135009107B5 /* LyricsXPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = LyricsXPackage; sourceTree = "<group>"; };
+		E9D100010000000000000001 /* LyricsXQuickLook.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LyricsXQuickLook.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		E9D100010000000000000011 /* LyricsXQuickLook.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = LyricsXQuickLook.xcconfig; sourceTree = "<group>"; };
+		E9D100010000000000000012 /* LyricsXQuickLook-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "LyricsXQuickLook-Debug.xcconfig"; sourceTree = "<group>"; };
+		E9D100010000000000000013 /* LyricsXQuickLook-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "LyricsXQuickLook-Release.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -113,6 +127,13 @@
 			);
 			target = 1E11AF12B3274D813B724258 /* LyricsXWidget */;
 		};
+		E9D10001000000000000000A /* Exceptions for "LyricsXQuickLook" folder in "LyricsXQuickLook" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"Supporting Files/Info.plist",
+			);
+			target = E9D100010000000000000005 /* LyricsXQuickLook */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -139,6 +160,14 @@
 				E9A91BEA2FED6424004BFEEA /* Exceptions for "LyricsXWidget" folder in "LyricsXWidget" target */,
 			);
 			path = LyricsXWidget;
+			sourceTree = "<group>";
+		};
+		E9D100010000000000000009 /* LyricsXQuickLook */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				E9D10001000000000000000A /* Exceptions for "LyricsXQuickLook" folder in "LyricsXQuickLook" target */,
+			);
+			path = LyricsXQuickLook;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -178,6 +207,12 @@
 			files = (
 			);
 		};
+		E9D100010000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				E9D10001000000000000000F /* LyricsQuickLook in Frameworks */,
+			);
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -189,6 +224,7 @@
 				E9A91B6D2FED62D4004BFEEA /* LyricsX */,
 				E9A91BBF2FED63FF004BFEEA /* LyricsXHelper */,
 				E9A91BDA2FED6423004BFEEA /* LyricsXWidget */,
+				E9D100010000000000000009 /* LyricsXQuickLook */,
 				BB4141AB1E458BA800A51775 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -199,6 +235,7 @@
 				BB4141AA1E458BA800A51775 /* LyricsX-Debug.app */,
 				BB60F3011E889A1B00BA1FD2 /* LyricsXHelper.app */,
 				42DEBEEA21FDC62DBC7F5E52 /* LyricsXWidget.appex */,
+				E9D100010000000000000001 /* LyricsXQuickLook.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -214,6 +251,7 @@
 				E9C00C0100000000000000A2 /* LyricsX */,
 				E9C00C0100000000000000A3 /* LyricsXHelper */,
 				E9C00C0100000000000000A4 /* LyricsXWidget */,
+				E9D100010000000000000010 /* LyricsXQuickLook */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -248,6 +286,16 @@
 			path = LyricsXWidget;
 			sourceTree = "<group>";
 		};
+		E9D100010000000000000010 /* LyricsXQuickLook */ = {
+			isa = PBXGroup;
+			children = (
+				E9D100010000000000000011 /* LyricsXQuickLook.xcconfig */,
+				E9D100010000000000000012 /* LyricsXQuickLook-Debug.xcconfig */,
+				E9D100010000000000000013 /* LyricsXQuickLook-Release.xcconfig */,
+			);
+			path = LyricsXQuickLook;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -280,13 +328,14 @@
 				BB4141A71E458BA800A51775 /* Frameworks */,
 				BB4141A81E458BA800A51775 /* Resources */,
 				BB60F3111E889FC000BA1FD2 /* Copy Helper */,
-				241F4F4E706B3117872B3C10 /* Embed Widget Extension */,
+				241F4F4E706B3117872B3C10 /* Embed App Extensions */,
 				E967A20D2D2AD6F800982E06 /* Copy “Launch at Login Helper” */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				24218B85C75FA78B1ADECC29 /* PBXTargetDependency */,
+				E9D100010000000000000004 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				E9A91B6D2FED62D4004BFEEA /* LyricsX */,
@@ -330,6 +379,27 @@
 			productName = LyricsXHelper;
 			productReference = BB60F3011E889A1B00BA1FD2 /* LyricsXHelper.app */;
 			productType = "com.apple.product-type.application";
+		};
+		E9D100010000000000000005 /* LyricsXQuickLook */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E9D10001000000000000000B /* Build configuration list for PBXNativeTarget "LyricsXQuickLook" */;
+			buildPhases = (
+				E9D100010000000000000006 /* Sources */,
+				E9D100010000000000000007 /* Frameworks */,
+				E9D100010000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				E9D100010000000000000009 /* LyricsXQuickLook */,
+			);
+			name = LyricsXQuickLook;
+			packageProductDependencies = (
+				E9D10001000000000000000E /* LyricsQuickLook */,
+			);
+			productName = LyricsXQuickLook;
+			productReference = E9D100010000000000000001 /* LyricsXQuickLook.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -434,6 +504,7 @@
 				BB4141A91E458BA800A51775 /* LyricsX */,
 				BB60F3001E889A1B00BA1FD2 /* LyricsXHelper */,
 				1E11AF12B3274D813B724258 /* LyricsXWidget */,
+				E9D100010000000000000005 /* LyricsXQuickLook */,
 			);
 		};
 /* End PBXProject section */
@@ -450,6 +521,11 @@
 			);
 		};
 		C64F274D2F9EBBB961297E29 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		E9D100010000000000000008 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
 			);
@@ -485,6 +561,11 @@
 			files = (
 			);
 		};
+		E9D100010000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -492,6 +573,11 @@
 			isa = PBXTargetDependency;
 			target = 1E11AF12B3274D813B724258 /* LyricsXWidget */;
 			targetProxy = B18ADA507E35EA57184DED3A /* PBXContainerItemProxy */;
+		};
+		E9D100010000000000000004 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E9D100010000000000000005 /* LyricsXQuickLook */;
+			targetProxy = E9D100010000000000000003 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -554,6 +640,20 @@
 			};
 			name = Release;
 		};
+		E9D10001000000000000000C /* Debug configuration for PBXNativeTarget "LyricsXQuickLook" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = E9D100010000000000000012 /* LyricsXQuickLook-Debug.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		E9D10001000000000000000D /* Release configuration for PBXNativeTarget "LyricsXQuickLook" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = E9D100010000000000000013 /* LyricsXQuickLook-Release.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -586,6 +686,14 @@
 			buildConfigurations = (
 				36F95C6F463C7E023699EF0C /* Debug configuration for PBXNativeTarget "LyricsXWidget" */,
 				160373E16CDDEA775B47C84C /* Release configuration for PBXNativeTarget "LyricsXWidget" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		E9D10001000000000000000B /* Build configuration list for PBXNativeTarget "LyricsXQuickLook" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E9D10001000000000000000C /* Debug configuration for PBXNativeTarget "LyricsXQuickLook" */,
+				E9D10001000000000000000D /* Release configuration for PBXNativeTarget "LyricsXQuickLook" */,
 			);
 			defaultConfigurationName = Release;
 		};
@@ -766,6 +874,10 @@
 			isa = XCSwiftPackageProductDependency;
 			package = F00DA0020A0A0A0A0A0A0A02 /* XCRemoteSwiftPackageReference "MSDisplayLink" */;
 			productName = MSDisplayLink;
+		};
+		E9D10001000000000000000E /* LyricsQuickLook */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LyricsQuickLook;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -1,0 +1,5 @@
+// LyricsXQuickLook Debug.
+
+#include "LyricsXQuickLook.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = $(LX_BUNDLE_ID_PREFIX).LyricsX.QuickLook

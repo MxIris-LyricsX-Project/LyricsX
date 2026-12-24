@@ -1,0 +1,14 @@
+// Settings shared by LyricsXQuickLook Debug and Release.
+
+// The Info.plist takes CFBundleShortVersionString and CFBundleVersion from
+// MARKETING_VERSION and CURRENT_PROJECT_VERSION in Config/Version.xcconfig,
+// so the extension always carries the app's version and build number. Do not
+// set either here.
+APPLICATION_EXTENSION_API_ONLY = YES
+CODE_SIGN_ENTITLEMENTS = LyricsXQuickLook/Supporting Files/LyricsXQuickLook.entitlements
+CODE_SIGN_STYLE = Automatic
+GENERATE_INFOPLIST_FILE = NO
+INFOPLIST_FILE = LyricsXQuickLook/Supporting Files/Info.plist
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks
+MACOSX_DEPLOYMENT_TARGET = 14.0
+SKIP_INSTALL = YES
