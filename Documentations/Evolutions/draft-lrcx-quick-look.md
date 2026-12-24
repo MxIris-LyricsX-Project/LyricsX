@@ -47,7 +47,7 @@
 - 空行变成一段间隔；连续的空行只算一段，开头和结尾的空行去掉。
 - 一个文件有几种译文时，照 App 的规则选覆盖行数最多的那种；某行缺这种译文、或译文是空的，就用没标语言的译文。
 - 文件里没有带时间的歌词时，按原文逐行显示，时间那一列不出现；标题用文件名，`[ti:…]` 这类标签行也照原文显示。空文件只有标题。
-- 文字编码先按 UTF-8 读，不是 UTF-8 时在几种常见的中日韩编码里判断（从别处下载的 `.lrc` 常见 GB18030）；都对不上就报错，由系统显示通用图标。超过 1 MB 的文件同样报错。
+- 文字编码先按 UTF-8 读，不是 UTF-8 时在常见的中日韩编码与西欧编码里判断（从别处下载的 `.lrc` 常见 GB18030）；都对不上就报错，由系统显示通用图标。超过 1 MB 的文件同样报错。
 
 **假设**
 
@@ -185,7 +185,7 @@ final class LyricsPreviewProvider: QLPreviewProvider, QLPreviewingController {
 - **初始尺寸**：480 × 640 点，窗口由用户随意缩放。
 - **时间**：分钟至少两位，超过一小时继续累加（`75:03`）；秒向下取整，不进位成 `00:60`；负数或放不下的时间不显示。
 - **别种文字的数字**：LyricsKit 找时间标签时认任何文字的数字，读数值时只认 ASCII，遇到 `[１:00]` 会崩溃。解析前先把行首时间标签的数字换成 ASCII；`[一:二]` 这种不是数字的，去掉标签。
-- **编码**：先严格按 UTF-8 解码；失败时用 `NSString.stringEncoding(for:encodingOptions:convertedString:usedLossyConversion:)`，只允许 UTF-16、GB18030、Big5、Shift_JIS、EUC-KR（`useOnlySuggestedEncodingsKey`），不接受有损转换；以 `convertedString` 为 `nil` 判失败，因为失败时返回的编码值也可能不是 0。
+- **编码**：先严格按 UTF-8 解码；失败时用 `NSString.stringEncoding(for:encodingOptions:convertedString:usedLossyConversion:)`，只允许 UTF-16、GB18030、Big5、Shift_JIS、EUC-KR 与 Windows-1252（`useOnlySuggestedEncodingsKey`），判断不出时去掉 Windows-1252 再判断一次，不接受有损转换；以 `convertedString` 为 `nil` 判失败，因为失败时返回的编码值也可能不是 0。
 - **转义**：`&`、`<`、`>`、`"`、`'` 全部转义，歌词里的 `<b>` 照原样显示成文字。
 - **方向**：歌词、译文与标题用 `dir="auto"`，阿拉伯文、希伯来文从右往左排。
 - **颜色**：由 `CanvasText` 与 `Canvas` 两个系统颜色混出，`color-scheme: light dark`，不写死色值。
@@ -233,16 +233,16 @@ App 里多一个扩展，和其他部分一起签名、公证。发布流程预�
      - 没有时间标签的文本照原文逐行显示、不带时间
      - 空文件只有标题
      - Windows 换行的文件不多出空行
-     - GB18030 编码的文件能读出中文
-     - 哪种编码都对不上的文件（字节 `FF FF FF`）报错
-     - 超过 1 MB 的文件报错
+     - UTF-16、GB18030、Big5、Shift_JIS、EUC-KR、Windows-1252 编码的文件都能读对
+     - 哪种编码都对不上的文件（字节 `FF 81 FF`）报错
+     - 超过 1 MB 的文件报错，指向它的符号链接也一样
    - 验收：在 `LyricsXPackage` 里 `swift test --filter LyricsQuickLookTests` → 退出码 0；移动译文规则后 `swift test --filter LyricsAppCoreTests` → 退出码 0
    - 证据：（实现时填）
 3. **排版成页面** —— 改动地图里标 3 的各行
    - 依赖：步骤 2
    - 行为：
      - 页面依次是歌名、歌手与专辑、各行歌词；每行依次是时间、歌词、译文
-     - 歌词里的 HTML 标记显示成文字
+     - 歌词里的 HTML 标记显示成文字，控制字符去掉
      - 从右往左写的文字按自己的方向排
      - 没有歌手和专辑时不留空的副标题
      - 没有译文的行不留空的译文
@@ -283,4 +283,5 @@ C1. **检查点：真实文件能预览** —— 依赖：步骤 1、2、3
 | 2026-12-24 | 译文规则搬到 `LyricsTranslation` | 扩展不能链接 `LyricsAppCore`，抄一份会漂移。 |
 | 2026-12-24 | 开始实现 | 从 `develop` 切功能分支。 |
 | 2026-12-24 | 在扩展里挡住会让解析库崩溃的时间标签 | 预览会读到任何来历的 `.lrc`，全角数字的时间会让 LyricsKit 崩溃；在扩展里挡住就不用给 LyricsKit 发版。 |
+| 2026-12-24 | 编码候选加上 Windows-1252 | 西班牙文、法文、德文的旧 `.lrc` 原先读成汉字或报错；加上后含汉字的文件仍全部认对。 |
 | 2026-12-24 | 文件上限定为 1 MB | 歌词库里最大的文件约 230 KB，更大的多半不是歌词。 |

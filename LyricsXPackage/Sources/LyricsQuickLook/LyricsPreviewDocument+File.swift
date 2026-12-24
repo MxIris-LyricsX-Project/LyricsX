@@ -4,7 +4,9 @@ extension LyricsPreviewDocument {
     /// Throws when the file cannot be read, is far larger than lyrics ever are,
     /// or its text encoding is unknown.
     public init(contentsOf fileURL: URL) throws {
-        if let fileSize = try fileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize, fileSize > Self.maximumFileSize {
+        // A link has a size of its own; what counts is the file behind it.
+        let fileSize = try fileURL.resolvingSymlinksInPath().resourceValues(forKeys: [.fileSizeKey]).fileSize
+        if let fileSize, fileSize > Self.maximumFileSize {
             throw CocoaError(.fileReadTooLarge)
         }
         try self.init(
@@ -27,31 +29,39 @@ extension LyricsPreviewDocument {
     }
 
     /// LyricsX writes UTF-8. An `.lrc` from elsewhere, which has the same type,
-    /// is often in one of the older East Asian encodings.
+    /// is often in an older encoding.
     private static func text(of data: Data) throws -> String {
         if let text = String(data: data, encoding: .utf8) {
             return text
         }
+        // With the Western European encoding to choose from, the system finds
+        // none for a few East Asian files that it reads without it.
+        if let text = text(of: data, inOneOf: eastAsianEncodings + [.windowsCP1252]) ?? text(of: data, inOneOf: eastAsianEncodings) {
+            return text
+        }
+        throw CocoaError(.fileReadUnknownStringEncoding)
+    }
+
+    /// Nil when the system finds `data` to be in none of `encodings`. Judged by
+    /// the text and not by the encoding returned, which can name one even when
+    /// nothing was converted.
+    private static func text(of data: Data, inOneOf encodings: [String.Encoding]) -> String? {
         var convertedText: NSString?
-        // Judged by the text and not by the encoding returned, which can name
-        // one even when nothing was converted.
         _ = NSString.stringEncoding(
             for: data,
             encodingOptions: [
-                .suggestedEncodingsKey: olderEncodings.map(\.rawValue),
+                .suggestedEncodingsKey: encodings.map(\.rawValue),
                 .useOnlySuggestedEncodingsKey: true,
                 .allowLossyKey: false,
             ],
             convertedString: &convertedText,
             usedLossyConversion: nil
         )
-        guard let convertedText else {
-            throw CocoaError(.fileReadUnknownStringEncoding)
-        }
-        return convertedText as String
+        return convertedText as String?
     }
 
-    private static let olderEncodings: [String.Encoding] = [
+    /// UTF-16 with them: it only shows up with a byte order mark.
+    private static let eastAsianEncodings: [String.Encoding] = [
         .utf16,
         String.Encoding(coreFoundationEncoding: .GB_18030_2000),
         String.Encoding(coreFoundationEncoding: .big5),

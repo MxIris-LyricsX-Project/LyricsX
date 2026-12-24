@@ -48,7 +48,8 @@ extension LyricsPreviewDocument {
         return #"<\#(name)\#(classAttribute) dir="auto">\#(escaped(text))</\#(name)>"#
     }
 
-    /// `text` with every character HTML gives a meaning written as itself.
+    /// `text` with every character HTML gives a meaning written as itself, and
+    /// without the control characters that no page may hold.
     private static func escaped(_ text: String) -> String {
         text.unicodeScalars.reduce(into: "") { result, scalar in
             switch scalar {
@@ -57,6 +58,12 @@ extension LyricsPreviewDocument {
             case ">": result += "&gt;"
             case "\"": result += "&quot;"
             case "'": result += "&#39;"
+            case "\u{0}" ... "\u{8}",
+                 "\u{B}",
+                 "\u{C}",
+                 "\u{E}" ... "\u{1F}",
+                 "\u{FFFE}",
+                 "\u{FFFF}": break
             default: result.unicodeScalars.append(scalar)
             }
         }

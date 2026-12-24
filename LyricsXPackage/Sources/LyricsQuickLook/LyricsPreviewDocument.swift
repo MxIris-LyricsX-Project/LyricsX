@@ -80,25 +80,31 @@ public struct LyricsPreviewDocument: Equatable, Sendable {
     ///
     /// LyricsKit takes a numeral of any script for a digit when it looks for
     /// time tags, and traps when it then reads one that is not ASCII. That ends
-    /// the extension's process, and any file may be previewed. Tags holding
-    /// numerals that are no digits (`[一:二]`) are no times, and go.
+    /// the extension's process, and any file may be previewed. A tag holding
+    /// numerals that are no digits (`[一:二]`) is no time, and goes.
     private static func readingTimesInOtherDigits(in text: String) -> String {
+        let timeTag = #/\[[-+]?\d+:\d+(?:\.\d+)?\]/#.matchingSemantics(.unicodeScalar)
         let leadingTimeTags = #/^(?:\[[-+]?\d+:\d+(?:\.\d+)?\])+/#
             .anchorsMatchLineEndings()
             .matchingSemantics(.unicodeScalar)
-        return text.replacing(leadingTimeTags) { match -> String in
-            var timeTags = ""
-            for scalar in match.output.unicodeScalars {
-                if scalar.isASCII {
-                    timeTags.unicodeScalars.append(scalar)
-                } else if scalar.properties.numericType == .decimal, let digit = scalar.properties.numericValue {
-                    timeTags += String(Int(digit))
-                } else {
-                    return ""
-                }
-            }
-            return timeTags
+        return text.replacing(leadingTimeTags) { match in
+            match.output.replacing(timeTag) { inASCIIDigits($0.output) ?? "" }
         }
+    }
+
+    /// Nil when `timeTag` holds a numeral that is not a decimal digit.
+    private static func inASCIIDigits(_ timeTag: Substring) -> String? {
+        var result = ""
+        for scalar in timeTag.unicodeScalars {
+            if scalar.isASCII {
+                result.unicodeScalars.append(scalar)
+            } else if scalar.properties.numericType == .decimal, let digit = scalar.properties.numericValue {
+                result += String(Int(digit))
+            } else {
+                return nil
+            }
+        }
+        return result
     }
 
     /// `text` without the times enhanced LRC gives to single words,
