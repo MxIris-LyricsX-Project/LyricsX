@@ -365,9 +365,7 @@ public final class LyricsSearchCoordinator {
         selectionIsPinned = true
         candidatePool.selectCandidate(identicalTo: lyrics)
 
-        if let index = userDefaults[.noSearchingTrackIds].firstIndex(of: track.id) {
-            userDefaults[.noSearchingTrackIds].remove(at: index)
-        }
+        LyricsSearchRejections(userDefaults: userDefaults).liftTrack(track)
 
         let didPersist = performOnLyricsDisplayQueue {
             lyrics.associateWithTrack(track)

@@ -722,7 +722,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         guard let track = selectedPlayer.currentTrack else {
             return
         }
-        defaults[.noSearchingTrackIds].append(track.id)
+        LyricsSearchRejections().rejectTrack(track)
         if settingsSnapshot.current.lab.writeToiTunesAutomatically {
             lyricsPlayback.removeRejectedLyricsFromMusic(of: track)
         }
@@ -733,10 +733,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
 
     @IBAction func doNotSearchLyricsForThisAlbum(_ sender: Any?) {
         guard let track = selectedPlayer.currentTrack,
-              let album = track.album else {
+              track.album != nil else {
             return
         }
-        defaults[.noSearchingAlbumNames].append(album)
+        LyricsSearchRejections().rejectAlbum(of: track)
         if settingsSnapshot.current.lab.writeToiTunesAutomatically {
             lyricsPlayback.removeRejectedLyricsFromMusic(of: track)
         }

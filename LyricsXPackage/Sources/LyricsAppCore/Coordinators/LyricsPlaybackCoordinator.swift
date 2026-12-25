@@ -51,6 +51,7 @@ public final class LyricsPlaybackCoordinator: NSObject {
     public let translation: LyricsTranslationCoordinator
     public let widgetBridge: LyricsWidgetBridge
 
+    private let rejections = LyricsSearchRejections()
     private var observations = Set<AnyCancellable>()
     private var hasStarted = false
 
@@ -294,7 +295,7 @@ public final class LyricsPlaybackCoordinator: NSObject {
         let title = track.title ?? ""
         let artist = track.artist ?? ""
 
-        guard !defaults[.noSearchingTrackIds].contains(track.id) else {
+        guard !rejections.containsTrack(track) else {
             return
         }
 
@@ -312,7 +313,7 @@ public final class LyricsPlaybackCoordinator: NSObject {
             }
         }
 
-        if let album = track.album, defaults[.noSearchingAlbumNames].contains(album) {
+        if rejections.containsAlbum(of: track) {
             return
         }
 
@@ -414,12 +415,8 @@ public final class LyricsPlaybackCoordinator: NSObject {
             return
         }
         cancelLyricsSearches()
-        if let index = defaults[.noSearchingTrackIds].firstIndex(of: track.id) {
-            defaults[.noSearchingTrackIds].remove(at: index)
-        }
-        if let index = defaults[.noSearchingAlbumNames].firstIndex(of: track.album ?? "") {
-            defaults[.noSearchingAlbumNames].remove(at: index)
-        }
+        rejections.liftTrack(track)
+        rejections.liftAlbum(of: track)
         let lyrics = choice.loaded.lyrics
         display(choice.loaded, for: track)
         let otherCandidates = search.candidatePoolTrackIdentifier == track.id
@@ -444,12 +441,8 @@ public final class LyricsPlaybackCoordinator: NSObject {
             return lyrics.persist()
         }
         adoptLyricsCandidates([lyrics], selecting: lyrics, for: track)
-        if let index = defaults[.noSearchingTrackIds].firstIndex(of: track.id) {
-            defaults[.noSearchingTrackIds].remove(at: index)
-        }
-        if let index = defaults[.noSearchingAlbumNames].firstIndex(of: track.album ?? "") {
-            defaults[.noSearchingAlbumNames].remove(at: index)
-        }
+        rejections.liftTrack(track)
+        rejections.liftAlbum(of: track)
         if didPersist, let persistedURL = lyrics.metadata.localURL {
             rememberLyricsSelection(.file(persistedURL), for: track)
         }

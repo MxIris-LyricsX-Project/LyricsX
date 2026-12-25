@@ -269,12 +269,9 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
     /// Clears an earlier "wrong lyrics" or "don't search this album" verdict:
     /// picking lyrics by hand contradicts it.
     private func clearRejection(of track: MusicTrack) {
-        if let index = defaults[.noSearchingTrackIds].firstIndex(of: track.id) {
-            defaults[.noSearchingTrackIds].remove(at: index)
-        }
-        if let index = defaults[.noSearchingAlbumNames].firstIndex(of: track.album ?? "") {
-            defaults[.noSearchingAlbumNames].remove(at: index)
-        }
+        let rejections = LyricsSearchRejections()
+        rejections.liftTrack(track)
+        rejections.liftAlbum(of: track)
     }
 
     /// The search ran for a track that has stopped playing since, so the
