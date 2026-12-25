@@ -13,6 +13,28 @@
 
 最该先处理的是第 1 条（用户在外部编辑器里改好的歌词会被旧内容盖掉）和第 2 条（启动后第一首歌没有歌词）：都在默认设置下就能遇到。第 6 条不影响用户，但令牌现在很可能就在 MacBook 的磁盘上，处理起来只要几分钟。
 
+## 修复状态
+
+用户在 2026-12-26 决定修第 1–8 条，第 9 条先实测再定，三条轻微问题不修（见[已裁决清单](../../ReviewDecisions.md)「2026-12-26 · 第二次代码库体检」）。
+修复在分支 `fix/second-codebase-audit` 上逐条提交，每条都先在只有测试、还没修的提交上看到失败。
+
+| 编号 | 结果 | 提交 | 验证 |
+|------|------|------|------|
+| 1 | 已修：文件在 LyricsX 之外被改过，或里面是用户写的歌词时不再写回；调偏移、切候选之前先换上改过的内容 | `9ab59a12`、`d1ee7256`、`285584ef`、`ed6d6db7` | `LyricsEditedElsewhereTests`、`LyricsPlaybackLaunchTests`；TextEdit 往返的手工步骤见[歌词库的存放](../../Internal/LyricsLibraryStorage.md)「怎么复查」 |
+| 2 | 已修：先同步装好不需要 token 的歌词源，最后才订阅曲目；主线程那次直接处理一并去掉 | `c0ca72e7` | `LyricsPlaybackLaunchTests` |
+| 3 | 已修：拒绝记录不重复追加，手选时全部清掉，旧版本留下的重复记录也清 | `fde939bb` | `LyricsSearchRejectionsTests`、`pickingACandidateLiftsRepeatedRejections` |
+| 4 | 已修：行的原始序号算进签名 | `7c8b1339` | `LyricsReplacementTests`，修复前错行并越界崩溃 |
+| 5 | 已修：没编辑过的关键词原样保留，全空白的照旧丢掉 | `cf1e0883`、`d1ee7256` | `keywordsTheUserDidNotEditStayAsStored`、`blankStoredKeywordsAreDropped` |
+| 6 | 已修：令牌改由环境变量以请求头交给 git，不进地址、参数和磁盘 | `e1c17ba2` | `Scripts/Tests/test_deploy_feed.py`；MacBook 上 1.12.0 留下的两份克隆确有明文令牌，已去掉，发版日志与 runner 日志里没有 |
+| 7 | 已修：先解析成具体的那首歌再读写；解析不出时自动写入放弃，手动写入再核对一次后照旧 | `e1f48f27`、`d1ee7256` | `MusicLyricsWriterTrackChangeTests` 用替身；真实「音乐」里的云端歌曲没有实测 |
+| 8 | 已修：写入前核对歌词属于这首歌 | `e1f48f27` | `lyricsOfThePreviousSongAreNotTakenForTheNextOnes` |
+| 9 | 未修，待实测 | — | 步骤见下文该条 |
+
+修复经过三轮独立审查。前两轮查出第 1 条没修全的几种情形（再点一次「编辑歌词」、非 UTF-8 的文件、全选粘贴、切候选来回），第三轮查出切候选会盖掉
+刚写的歌词，都已补修；第三轮之后的改动没有再复审。
+
+结构类发现里，第 3 条「拒绝歌词的业务流程留在 app 外壳里」和第 1 条「采用手选歌词写了五份」只做了一小步：拒绝记录的增删收进了 `LyricsSearchRejections`。
+
 ## 严重 bug
 
 ### 1. 在外部编辑器里改好的歌词，会被 LyricsX 用内存里的旧歌词盖掉
@@ -77,7 +99,7 @@
 ### 6. 发版用的组织站点令牌，明文留在自托管的 MacBook 上
 
 - **位置**: `Release.zsh:127`、`:133`
-- **判定**: CONFIRMED（没有登录 MacBook 查看实际文件）
+- **判定**: CONFIRMED（体检时没有登录 MacBook；修复时查看，令牌确实在两份克隆的配置里）
 - **失败场景**: 发版脚本把令牌拼进克隆地址，git 把完整地址写进克隆目录的 `.git/config`，用完不删，要到下一次运行才清理。GitHub 的机器用完即弃，没有影响；自托管机器上它会一直留着。这个 `PAGES_MIRROR_TOKEN` 能改写 1.9.0 及以后版本读取更新信息的站点。
 - **能复现吗**: 能。1.12.0 在 2026-12-24 正是在 `JHs-MacBook-Pro` 上发布的，令牌现在很可能就在那里，路径按脚本推算是检出目录下的 `build/AppRelease/LyricsX/1.12.0/AppcastDeployment/OrganizationSite/.git/config`。
 - **新的还是旧的**: **上次体检以来新出现**。拼地址的写法早就有，`ddd9402a`（2026-12-24）让发版能在自托管机器上跑之后才有实际暴露；master 上没有。

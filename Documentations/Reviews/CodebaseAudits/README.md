@@ -9,25 +9,25 @@
 
 | 模块 | 路径 | 源码行数 | 最近深审 | 深审时的提交 | 未结的严重问题 |
 |------|------|---------|---------|-------------|---------------|
-| LyricsX · Component | `LyricsX/Component/` | 851 | 2026-12-25 | `72dcc0ca` | 3（第 1、3、8 条） |
+| LyricsX · Component | `LyricsX/Component/` | 851 | 2026-12-25 | `72dcc0ca` | 0 |
 | LyricsX · Controller | `LyricsX/Controller/` | 1,151 | 2026-12-25 | `72dcc0ca` | 0 |
 | LyricsX · Search | `LyricsX/Search/` | 1,897 | 2026-12-25（两个结果单元格文件没读） | `72dcc0ca` | 0 |
-| LyricsX · Settings（Preferences） | `LyricsX/Settings/` | 5,213 | 2026-12-25（经典样式只核对绑定与启用条件） | `72dcc0ca` | 2（第 5、9 条） |
+| LyricsX · Settings（Preferences） | `LyricsX/Settings/` | 5,213 | 2026-12-25（经典样式只核对绑定与启用条件） | `72dcc0ca` | 1（第 9 条，待实测） |
 | LyricsX · Utility | `LyricsX/Utility/` | 184 | 2026-12-25 | `72dcc0ca` | 0 |
 | LyricsX · View | `LyricsX/View/` | 1,699 | 2026-12-04（12-25 只审了改动） | `f5b606eb` | 0 |
 | LyricsX · 其余 | `LyricsX/AppleMusicLyrics/`、`Intents/`、`LyricsHUD/`、`TouchBar/` | 766 | 2026-12-04（12-25 只审了改动） | `f5b606eb` | 0 |
 | LyricsXHelper | `LyricsXHelper/` | 113 | 2026-12-04（12-25 只审了改动） | `f5b606eb` | 0 |
 | LyricsXWidget | `LyricsXWidget/` | 922 | 2026-12-04（12-25 只审了改动） | `f5b606eb` | 0 |
 | LyricsXQuickLook 与 LyricsQuickLook | `LyricsXQuickLook/`、`LyricsXPackage/Sources/LyricsQuickLook/` | 365 | 2026-12-25 | `72dcc0ca` | 0 |
-| LyricsAppCore（AppController 等） | `LyricsXPackage/Sources/LyricsAppCore/` | 6,213 | 2026-12-25 | `72dcc0ca` | 2（第 2、7 条） |
-| LyricsSettings | `LyricsXPackage/Sources/LyricsSettings/` | 2,452 | 2026-12-25 | `72dcc0ca` | 0（第 5 条的一半在这里） |
-| LyricsAppleMusicUI（AppleMusicLyricsPanel） | `LyricsXPackage/Sources/LyricsAppleMusicUI/` | 12,107 | 2026-12-25 | `72dcc0ca` | 1（第 4 条） |
+| LyricsAppCore（AppController 等） | `LyricsXPackage/Sources/LyricsAppCore/` | 6,213 | 2026-12-25 | `72dcc0ca` | 0 |
+| LyricsSettings | `LyricsXPackage/Sources/LyricsSettings/` | 2,452 | 2026-12-25 | `72dcc0ca` | 0 |
+| LyricsAppleMusicUI（AppleMusicLyricsPanel） | `LyricsXPackage/Sources/LyricsAppleMusicUI/` | 12,107 | 2026-12-25 | `72dcc0ca` | 0 |
 | LyricsPolicies（LyricsXFoundation） | `LyricsXPackage/Sources/LyricsPolicies/` | 3,696 | 2026-12-04（12-25 只审了改动） | `f5b606eb` | 0 |
 | LyricsTranslation（LyricsXFoundation） | `LyricsXPackage/Sources/LyricsTranslation/` | 1,399 | 2026-12-04（12-25 只审了改动） | `f5b606eb` | 0 |
 | LyricsUI（LyricsXFoundation） | `LyricsXPackage/Sources/LyricsUI/` | 1,745 | 2026-12-04（12-25 只审了改动） | `f5b606eb` | 0 |
 | LyricsUtilities（LyricsX/Utility） | `LyricsXPackage/Sources/LyricsUtilities/` | 1,235 | 2026-12-04（12-25 只审了改动） | `f5b606eb` | 0 |
 | LyricsWidgetShared（LyricsXWidgetShared） | `LyricsXPackage/Sources/LyricsWidgetShared/` | 689 | 2026-12-04（12-25 只审了改动） | `f5b606eb` | 0 |
-| 发版工具 | `Release.zsh`、`Scripts/`、`.github/workflows/` | 742 | 2026-12-25 | `72dcc0ca` | 1（第 6 条） |
+| 发版工具 | `Release.zsh`、`Scripts/`、`.github/workflows/` | 742 | 2026-12-25 | `72dcc0ca` | 0 |
 | LyricsAppleMusicUITests | `LyricsXPackage/Tests/LyricsAppleMusicUITests/` | 7,600 | 从未 | — | — |
 | LyricsFoundationTests | `LyricsXPackage/Tests/LyricsFoundationTests/` | 6,766 | 从未 | — | — |
 | LyricsSettingsTests | `LyricsXPackage/Tests/LyricsSettingsTests/` | 6,543 | 从未 | — | — |
@@ -37,7 +37,8 @@
 | 菜单栏探针 | `LyricsXPackage/Tests/MenuBarLyricsTests/`、`StatusItemProbeHost/`、`StatusItemProbeSupport/` | 2,775 | 从未 | — | — |
 
 「未结的严重问题」含待确认的，编号指 2026-12-25 那份报告；`LyricsFoundation` 只有 5 行转出声明，不单列。
-2026-12-04 那一轮的 13 条当天都已修复或判为误报，见那份报告的「修复状态」。
+2026-12-04 那一轮的 13 条当天都已修复或判为误报；2026-12-25 那一轮的第 1–8 条在次日修复。见两份报告的「修复状态」。
+「深审时的提交」仍记体检时的提交，下一轮的改动集从它算起，修复本身也在其中。
 
 **不审**：`swift-syntax/`（预编译 swift-syntax 的聚合 shim）、`docs/`（网站图片与旧设计文档）、`build/` 与 `Product/`（未跟踪的构建产物）、`Documentations/`、`ReleaseNotes/`（只做规则计数）、资源文件（`*.storyboard`、`*.xib`、`*.xcstrings`、`*.xcassets`，只在排除死代码的动态引用时搜）、`LyricsX.xcodeproj/`（只做规则计数）。
 
