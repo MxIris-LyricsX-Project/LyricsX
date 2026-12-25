@@ -16,21 +16,40 @@ public struct FilterKeywordList: Equatable, Sendable {
         /// spaces stay until the keyword is stored.
         public var keyword: String
 
+        /// The keyword the row was made from; `nil` for a row the user added.
+        private let storedKeyword: String?
+
+        /// A row the user adds.
         public init(keyword: String) {
             id = UUID()
             self.keyword = keyword
+            storedKeyword = nil
+        }
+
+        fileprivate init(storedKeyword: String) {
+            id = UUID()
+            keyword = storedKeyword
+            self.storedKeyword = storedKeyword
+        }
+
+        /// What the row stores, or `nil` for nothing.
+        fileprivate var keywordToStore: String? {
+            // The old window stored keywords as typed, and a trailing space
+            // keeps `by ` from hiding every line with "baby" in it.
+            keyword == storedKeyword ? keyword : FilterKeywordPolicy.normalized([keyword]).first
         }
     }
 
     public var rows: [Row]
 
     public init(keywords: [String]) {
-        rows = keywords.map(Row.init(keyword:))
+        rows = keywords.map(Row.init(storedKeyword:))
     }
 
-    /// What the rows store: ``FilterKeywordPolicy/normalized(_:)``.
+    /// What the rows store: the ones the user edited or added by
+    /// ``FilterKeywordPolicy/normalized(_:)``, the others as they were stored.
     public var keywords: [String] {
-        FilterKeywordPolicy.normalized(rows.map(\.keyword))
+        rows.compactMap(\.keywordToStore)
     }
 
     /// Adds a blank row at the end, for the user to type a keyword into.
@@ -62,7 +81,7 @@ public struct FilterKeywordList: Equatable, Sendable {
     /// or the space just typed.
     public mutating func follow(storedKeywords: [String]) {
         guard storedKeywords != keywords else { return }
-        rows = storedKeywords.map(Row.init(keyword:))
+        rows = storedKeywords.map(Row.init(storedKeyword:))
     }
 
     /// Reset: stores the keywords the app ships with in `filter` and shows
@@ -71,6 +90,6 @@ public struct FilterKeywordList: Equatable, Sendable {
     public mutating func restoreDefaultKeywords(in filter: inout Settings.Filter) {
         let defaultKeywords = Settings.Filter.default.lyricsFilterKeys
         filter.lyricsFilterKeys = defaultKeywords
-        rows = defaultKeywords.map(Row.init(keyword:))
+        rows = defaultKeywords.map(Row.init(storedKeyword:))
     }
 }
