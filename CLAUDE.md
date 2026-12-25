@@ -493,9 +493,12 @@ cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsSe
 app target — `LyricsProviderCoordinator`, `LyricsLineSynchronizer`,
 `LyricsSearchCoordinator`, `LyricsTranslationCoordinator`,
 `LyricsLibraryRepository`, `MusicLyricsWriter`, `TrackLyricsOffsetCoordinator`,
-`UserDefaultsMigrator`, `Lyrics.filtrate()` and `Lyrics.persist()` — without
-launching the app (<1s). The offset suites save and reload real files in a
-temporary folder and stand a fake song in for Music; what they cannot cover, a
+`LyricsSearchRejections`, `UserDefaultsMigrator`, `Lyrics.filtrate()` and
+`Lyrics.persist()` — without launching the app (<1s). The offset suites save and
+reload real files in a temporary folder and stand a fake song in for Music, as do
+`LyricsEditedElsewhereTests` (a save never overwrites what the user changed in
+the file, in TextEdit say) and `MusicLyricsWriterTrackChangeTests` (Music moving
+on between the check and the write); what they cannot cover, a
 real song in Music, is the manual list in
 `Documentations/Internal/MusicLyricsWriting.md`:
 
@@ -505,8 +508,10 @@ cd LyricsXPackage && LYRICSX_USE_LOCAL_DEPENDENCY=1 swift test --filter LyricsAp
 
 Its `LyricsPlaybackLaunchTests` resolve the live dependencies as the app does
 at launch, each in a process of its own that counts as hung after ten seconds:
-that resolving and starting `LyricsPlaybackCoordinator` never deadlocks, and
-that no live value waits for `DispatchQueue.lyricsDisplay` while it is created.
+that resolving and starting `LyricsPlaybackCoordinator` never deadlocks, that
+no live value waits for `DispatchQueue.lyricsDisplay` while it is created, that
+the lyrics sources are installed before the song playing at launch is searched
+for, and that this song's embedded lyrics are read off the main thread.
 Red on the old initializer, which subscribed to the player and handled the
 current track while swift-dependencies held its lock, so the app hung before
 its menu bar item appeared. Run them on any change to that initializer, to
@@ -652,7 +657,10 @@ particular to LyricsX:
 - Secrets: the Developer ID certificate, the notary key and the Sparkle key
   are organization secrets shared with the maintainer's other apps; the
   three `LYRICSX_*_DEVID_PROFILE_BASE64` profiles and `PAGES_MIRROR_TOKEN`,
-  which pushes the organization site, belong to this repository.
+  which pushes the organization site, belong to this repository. Git gets
+  the tokens that push the feeds as a header in its environment, never in a
+  URL: git writes a clone's URL into its `.git/config`, and the self-hosted
+  machine keeps the clones. `Scripts/Tests/test_deploy_feed.py` holds that.
 - GitHub's `xcode-27` image can run out of machines: the job is cancelled
   after 15 minutes with no step run, and its annotation says it "was not
   acquired by Runner". Run it by hand on the maintainer's MacBook Pro
