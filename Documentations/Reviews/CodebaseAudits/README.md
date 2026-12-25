@@ -52,7 +52,7 @@
 | 泛型参数不用单字母 | 全局指令「编码风格」 | `rg -nP '\b(func\|struct\|class\|enum\|extension\|typealias\|init)\b[^\n(=]*<\s*[A-Z]\s*[:,>]' -g '*.swift' <源码>` | 23 | 16 |
 | 变量与闭包参数不用单字母（「不许缩写」的机械近似） | 全局指令「编码风格」 | `rg -nP '\b(let\|var)\s+[a-z]\s*[=:,)]\|\bfor\s+[a-z]\s+in\b\|[{(,]\s*[a-z]\s+in\b' -g '*.swift' <源码>` | 8 | 5 |
 | `persist()` 只在歌词队列上调用 | `CLAUDE.md`「Data Flow」 | `rg -n '\.persist\(\)' -g '*.swift' LyricsX` 列出调用点，逐个人工核对 | 10 处，违规 0 | 6 处，违规 0（其余 4 处搬进了包，见下一行） |
-| `persist()` 只在歌词队列上调用（含包内，2026-12-25 起） | `CLAUDE.md`「Data Flow」 | `rg -n '\.persist\(\)' -g '*.swift' LyricsX LyricsXPackage/Sources` 列出调用点，逐个人工核对 | — | 10 处，违规 0 |
+| `persist()` 只在歌词队列上调用（含包内，2026-12-25 起） | `CLAUDE.md`「Data Flow」 | `rg -n '\.persist\(' -g '*.swift' LyricsX LyricsXPackage/Sources` 列出调用点，逐个人工核对 | — | 10 处，违规 0 |
 | 实时设置只在主线程用（2026-12-25 起） | `CLAUDE.md`「Data Flow」 | `rg -n 'Dependency\(\\\.settings\) (private )?var' -g '*.swift' LyricsX LyricsXPackage/Sources` 列出读取点，逐个人工核对 | — | 10 处，违规 0 |
 | 桌面歌词不用 cursor rect | `CLAUDE.md`（桌面歌词一段） | `rg -n 'addCursorRect\|resetCursorRects\|discardCursorRects' LyricsX/View LyricsX/Controller` | 0 | 0 |
 | 小组件保持 `StaticConfiguration` | `CLAUDE.md`（小组件一段） | `rg -n 'AppIntentConfiguration\|IntentConfiguration\(' LyricsXWidget` | 0 | 0 |

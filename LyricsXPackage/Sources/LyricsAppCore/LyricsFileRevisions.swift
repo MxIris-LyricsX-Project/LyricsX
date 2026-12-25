@@ -27,7 +27,7 @@ enum LyricsFileRevisions {
             #log(.info, "Not saved: the lyrics file was changed outside LyricsX")
             return false
         }
-        // Lyrics the user picks may replace anything; the search's may not.
+        // Lyrics the user has picked may replace these; the search's may not.
         guard lyrics.metadata.localURL == fileURL || lyrics.isUserPicked || !holdsWorkOfTheUser(at: fileURL) else {
             #log(.info, "Not saved: the lyrics file holds lyrics the user wrote")
             return false
@@ -69,7 +69,14 @@ enum LyricsFileRevisions {
             return true
         }
         let markLine = Lyrics.userPickMarkLine(origin: .edit).trimmingCharacters(in: .newlines)
-        let lines = text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
-        return lines.contains(markLine) && lines.contains { !$0.isEmpty && $0 != markLine }
+        let lines = text.components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        guard lines.contains(where: { $0 != markLine }) else {
+            return false
+        }
+        // LyricsX only writes files it can read, so text it cannot, lyrics
+        // without times say, is the user's even without the mark.
+        return lines.contains(markLine) || Lyrics(text) == nil
     }
 }

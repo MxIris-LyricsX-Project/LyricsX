@@ -463,7 +463,7 @@ public final class LyricsPlaybackCoordinator: NSObject {
         )
         let didPersist = performOnLyricsDisplayQueue {
             currentLyrics = lyrics
-            return lyrics.persist()
+            return lyrics.persist(asHandPick: true)
         }
         adoptLyricsCandidates([lyrics], selecting: lyrics, for: track)
         rejections.liftTrack(track)

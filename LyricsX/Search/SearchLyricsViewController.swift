@@ -283,7 +283,7 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
             lrc.associateWithTrack(track)
             lrc.markAsUserPicked(origin: .searchPanel)
             lrc.metadata.needsPersist = true
-            return lrc.persist()
+            return lrc.persist(asHandPick: true)
         }
         rememberSelection(of: lrc, for: track, ifPersisted: didPersist)
     }
@@ -316,7 +316,7 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
             // Written now rather than at the next track change: the mark is only
             // worth anything once it is on disk, and the choice is already made.
             lrc.metadata.needsPersist = true
-            return lrc.persist()
+            return lrc.persist(asHandPick: true)
         }
         // Hand the whole sorted list over, not just the pick: the
         // next-candidate shortcut should carry on from what the user chose

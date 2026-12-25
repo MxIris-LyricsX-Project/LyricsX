@@ -390,7 +390,7 @@ public final class LyricsSearchCoordinator {
             lyrics.markAsUserPicked(origin: .nextCandidate)
             lyrics.metadata.needsPersist = true
             setCurrentLyrics(lyrics)
-            return lyrics.persist()
+            return lyrics.persist(asHandPick: true)
         }
         if didPersist, let persistedURL = lyrics.metadata.localURL {
             onRememberSelection(.file(persistedURL), track)

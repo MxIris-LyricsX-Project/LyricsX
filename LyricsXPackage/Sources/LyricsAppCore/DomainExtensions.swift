@@ -139,8 +139,11 @@ public extension Lyrics {
     /// Writes nothing and returns `false` when that would undo the user's work:
     /// the file these lyrics came from was changed outside LyricsX, or lyrics
     /// nobody picked would replace ones the user typed (`LyricsFileRevisions`).
+    ///
+    /// - Parameter isHandPick: The user is picking these lyrics for the track
+    ///   right now, so they replace whatever the file says.
     @discardableResult
-    func persist() -> Bool {
+    func persist(asHandPick isHandPick: Bool = false) -> Bool {
         #if DEBUG
         dispatchPrecondition(condition: .onQueue(.lyricsDisplay))
         #endif
@@ -164,7 +167,7 @@ public extension Lyrics {
         let directoryURL = fileURL.deletingLastPathComponent()
         let fileManager = FileManager.default
 
-        guard LyricsFileRevisions.allowsSaving(self, to: fileURL) else {
+        guard isHandPick || LyricsFileRevisions.allowsSaving(self, to: fileURL) else {
             return false
         }
 
@@ -208,10 +211,14 @@ public extension Lyrics {
     /// The new file opens with the mark already on its first line, so lyrics
     /// typed underneath count as the user's own choice.
     static func prepareNewFileForEditing(at destination: LyricsStorageDestination) throws -> URL {
-        try LyricsStoragePolicy.prepareEmptyFile(
-            at: destination,
-            initialContents: userPickMarkLine(origin: .edit)
-        )
+        let initialContents = userPickMarkLine(origin: .edit)
+        let fileURL = try LyricsStoragePolicy.prepareEmptyFile(at: destination, initialContents: initialContents)
+        // Lyrics pasted over everything in the file take the mark along, and
+        // are the user's because they are not what LyricsX wrote.
+        if (try? String(contentsOf: fileURL, encoding: .utf8)) == initialContents {
+            LyricsFileRevisions.noteWrite(of: initialContents, to: fileURL)
+        }
+        return fileURL
     }
 
     /// Gets these lyrics' file ready for the user to edit in another app and

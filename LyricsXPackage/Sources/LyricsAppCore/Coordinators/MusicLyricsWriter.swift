@@ -185,7 +185,7 @@ public final class MusicLyricsWriter {
     /// asks for, not for automatic ones, which are to miss a song sooner than
     /// hit the next one.
     private func lyricsFieldOfPlayingSong(_ track: MusicTrack) -> LyricsField? {
-        guard musicIsPlaying(track), let playingTrack = player().currentTrack else {
+        guard musicIsPlaying(track), let playingTrack = player().currentTrack, playingTrack.originalTrack != nil else {
             return nil
         }
         return Self.lyricsField(of: playingTrack)

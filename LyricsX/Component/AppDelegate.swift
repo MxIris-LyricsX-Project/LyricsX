@@ -538,9 +538,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             if lyrics.metadata.needsPersist {
                 lyrics.persist()
             }
-            return lyrics.metadata.localURL
+            // Lyrics kept from replacing the user's have no file of their own;
+            // the user's is the one there is.
+            return lyrics.metadata.localURL ?? lyrics.persistDestination?.fileURL
         }
-        guard let localURL else {
+        guard let localURL, FileManager.default.fileExists(atPath: localURL.path) else {
             return
         }
         NSWorkspace.shared.activateFileViewerSelecting([localURL])
