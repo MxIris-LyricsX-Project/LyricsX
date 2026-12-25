@@ -192,15 +192,9 @@ public final class LyricsPlaybackCoordinator: NSObject {
         guard !hasStarted else { return }
         hasStarted = true
 
-        // Dedup by track id (MusicTrack.Equatable compares ids) so that
-        // SystemMedia's artwork-only updates within the same song do not
-        // re-trigger lyrics search.
-        selectedPlayer.currentTrackWillChange
-            .removeDuplicates()
-            .signal()
-            .receive(on: DispatchQueue.lyricsDisplay)
-            .invoke(LyricsPlaybackCoordinator.currentTrackChanged, weaklyOn: self)
-            .store(in: &observations)
+        MainActor.assumeIsolated {
+            _ = providers.installTokenFreeProviders()
+        }
 
         selectedPlayer.playbackStateWillChange
             .receive(on: DispatchQueue.lyricsDisplay)
@@ -243,7 +237,20 @@ public final class LyricsPlaybackCoordinator: NSObject {
 
         translation.startObservingSettings()
 
-        currentTrackChanged()
+        // Last, once everything that follows a track is in place: the
+        // publisher starts with the track playing now, so this handles the song
+        // playing at launch too, on the queue where its embedded lyrics may be
+        // read.
+        //
+        // Dedup by track id (MusicTrack.Equatable compares ids) so that
+        // SystemMedia's artwork-only updates within the same song do not
+        // re-trigger lyrics search.
+        selectedPlayer.currentTrackWillChange
+            .removeDuplicates()
+            .signal()
+            .receive(on: DispatchQueue.lyricsDisplay)
+            .invoke(LyricsPlaybackCoordinator.currentTrackChanged, weaklyOn: self)
+            .store(in: &observations)
 
         Task { await providers.reloadProviders() }
     }

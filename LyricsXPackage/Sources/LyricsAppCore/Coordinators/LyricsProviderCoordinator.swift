@@ -93,11 +93,16 @@ public final class LyricsProviderCoordinator {
         return serviceIdentifiers
     }
 
+    /// Installs the sources that need no token, which takes no waiting: a
+    /// search that starts from here on has them. Returns them with the search
+    /// plugins, for `reloadProviders()` to add Apple Music to.
+    ///
+    /// Playback calls this before it follows the player. A search asks the
+    /// sources there are when it starts, and the song playing at launch is
+    /// searched for at once.
     @MainActor
-    public func reloadProviders() async {
-        reloadGeneration += 1
-        let generation = reloadGeneration
-
+    @discardableResult
+    public func installTokenFreeProviders() -> (providers: [LyricsProvider], plugins: [LyricsSearchRequestPlugin]) {
         // A source the user switched off on the Lyrics Sources page is never created,
         // so no search — automatic, the search panel's or the next-candidate
         // refill — sends it a request.
@@ -133,9 +138,18 @@ public final class LyricsProviderCoordinator {
             plugins.append(AppleMusicNameRecoveryPlugin())
         }
 
+        lyricsManager = LyricsProviders.Group(providers: tokenFreeProviders, plugins: plugins)
+        return (tokenFreeProviders, plugins)
+    }
+
+    @MainActor
+    public func reloadProviders() async {
+        reloadGeneration += 1
+        let generation = reloadGeneration
+
         // Installed before the token check below, which waits on the network:
         // a search that starts meanwhile still has every source that needs no token.
-        lyricsManager = LyricsProviders.Group(providers: tokenFreeProviders, plugins: plugins)
+        let (tokenFreeProviders, plugins) = installTokenFreeProviders()
 
         // Route A: official Apple Music syllable-lyrics via amp-api. Only
         // added once amp-api has accepted the user's `media-user-token`.
@@ -158,6 +172,9 @@ public final class LyricsProviderCoordinator {
         guard generation == reloadGeneration else { return }
 
         appleMusicTokenCheck = .finished(status)
+        let sourceSwitches = LyricsSourceSwitches(
+            disabledSourceIdentifiers: settingsSnapshot.current.lyricsSources.disabledLyricsSources
+        )
         // The check above runs even with Apple Music switched off: its verdict
         // is what the Apple Music page shows under the token field.
         if appleMusicTokenCheck.includesAppleMusicLyrics, sourceSwitches.isEnabled(.appleMusic) {
