@@ -1062,7 +1062,7 @@ extension AppleMusicLyrics {
             }
         }
 
-        private func lineDuration(forOriginalIndex index: Int) -> TimeInterval {
+        func lineDuration(forOriginalIndex index: Int) -> TimeInterval {
             guard let lyrics else { return 5 }
             if let duration = lyrics.lines[index].timetagDuration, duration > 0 {
                 return duration

@@ -2,7 +2,9 @@ import Dependencies
 import Foundation
 @testable import LyricsAppCore
 @testable import LyricsSettings
+import LyricsFoundation
 import LyricsUtilities
+import MusicPlayer
 import Testing
 
 /// swift-dependencies computes a live value while holding one lock for every
@@ -28,6 +30,83 @@ struct LyricsPlaybackLaunchTests {
                 }
                 // Returns once the queue has handled the track `start()` sent it.
                 performOnLyricsDisplayQueue {}
+            }
+        }
+    }
+
+    /// A search asks the sources there are when it starts. The song playing at
+    /// launch is searched for at once, and used to find none.
+    @Test("the lyrics sources are there before the song playing at launch is searched for")
+    func launchInstallsSourcesBeforeSearching() async {
+        await #expect(processExitsWith: .success) {
+            LaunchTestProcess.prepare()
+            await MainActor.run {
+                withDependencies {
+                    $0.context = .live
+                } operation: {
+                    @Dependency(\.lyricsPlayback) var lyricsPlayback
+                    lyricsPlayback.start()
+                    // Searches run on the main actor, so none has started yet.
+                    let group = lyricsPlayback.providers.lyricsManager as? LyricsProviders.Group
+                    precondition(group?.providers.isEmpty == false, "a search started now would ask no source")
+                }
+            }
+        }
+    }
+
+    /// Reading a song's lyrics asks Music and waits for the answer; Debug
+    /// builds trap when that happens on the main thread.
+    @Test("the lyrics embedded in the song playing at launch are read off the main thread")
+    func launchReadsEmbeddedLyricsOffTheMainThread() async {
+        await #expect(processExitsWith: .success) {
+            LaunchTestProcess.prepare(loadsLyricsBesideTrack: true)
+            await MainActor.run {
+                withDependencies {
+                    $0.context = .live
+                } operation: {
+                    let song = FakeMusicSong(lyrics: "[00:01.000]Embedded line")
+                    selectedPlayer.designatedPlayer = FakeMusicPlayer(
+                        track: MusicTrack(id: "TRACK", title: "Song", album: nil, artist: "Artist", originalTrack: song)
+                    )
+                    @Dependency(\.lyricsPlayback) var lyricsPlayback
+                    lyricsPlayback.start()
+                    performOnLyricsDisplayQueue {}
+                    precondition(lyricsPlayback.currentLyrics?.lines.first?.content == "Embedded line")
+                    performOnLyricsDisplayQueue { lyricsPlayback.retireWidgetSnapshot() }
+                }
+            }
+        }
+    }
+
+    /// The menu's "Write Lyrics to iTunes" takes the playing song and the
+    /// lyrics on screen. Right after a song change the second still belong to
+    /// the song before.
+    @Test("lyrics on screen are never taken for those of the song that just started")
+    func lyricsOfThePreviousSongAreNotTakenForTheNextOnes() async {
+        await #expect(processExitsWith: .success) {
+            LaunchTestProcess.prepare()
+            await MainActor.run {
+                withDependencies {
+                    $0.context = .live
+                } operation: {
+                    let firstTrack = MusicTrack(id: "FIRST", title: "First", album: nil, artist: "Artist")
+                    let secondTrack = MusicTrack(id: "SECOND", title: "Second", album: nil, artist: "Artist")
+                    let player = FakeMusicPlayer(track: firstTrack)
+                    selectedPlayer.designatedPlayer = player
+                    @Dependency(\.lyricsPlayback) var lyricsPlayback
+                    lyricsPlayback.start()
+                    performOnLyricsDisplayQueue {
+                        lyricsPlayback.currentLyrics = Lyrics("[00:01.000]First song's line")
+                    }
+                    precondition(lyricsPlayback.lyricsOnScreen(for: firstTrack) != nil)
+
+                    // The queue that handles song changes is busy when the next song starts.
+                    DispatchQueue.lyricsDisplay.async { Thread.sleep(forTimeInterval: 0.3) }
+                    player.currentTrack = secondTrack
+                    let lyrics = lyricsPlayback.lyricsOnScreen(for: secondTrack)
+                    precondition(lyrics?.lines.first?.content != "First song's line")
+                    performOnLyricsDisplayQueue { lyricsPlayback.retireWidgetSnapshot() }
+                }
             }
         }
     }
@@ -62,7 +141,7 @@ private enum LaunchTestProcess {
 
     /// Points the live runtime away from the user's data and players, and ends
     /// the process with a failure should it hang.
-    static func prepare() {
+    static func prepare(loadsLyricsBesideTrack: Bool = false) {
         // Not `exit`, which runs handlers that could wait on the hung threads.
         DispatchQueue.global().asyncAfter(deadline: .now() + hangTimeout) {
             _exit(EXIT_FAILURE)
@@ -82,6 +161,7 @@ private enum LaunchTestProcess {
         // moment it subscribes.
         var snapshot = SettingsSnapshot()
         snapshot.general.preferredPlayerIndex = 99
+        snapshot.general.loadLyricsBesideTrack = loadsLyricsBesideTrack
         SettingsSnapshotReader.live.replace(with: snapshot)
     }
 }

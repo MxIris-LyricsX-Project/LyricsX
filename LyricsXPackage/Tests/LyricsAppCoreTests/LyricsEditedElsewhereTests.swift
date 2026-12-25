@@ -1,0 +1,130 @@
+import Foundation
+import LyricsAppCore
+import LyricsFoundation
+import LyricsUtilities
+import Testing
+
+/// "Edit Lyrics" opens the file in TextEdit, where LyricsX never hears of the
+/// save. Until the song is over it still holds the lyrics it read before, and
+/// writing those would undo the user's work.
+@Suite("Lyrics files edited outside LyricsX")
+struct LyricsEditedElsewhereTests {
+    enum Location: CaseIterable {
+        case library, plainLRCInLibrary, besideTrack
+
+        func fileURL(in environment: LyricsOffsetTestEnvironment) -> URL {
+            switch self {
+            case .library: environment.libraryFileURL
+            case .plainLRCInLibrary: environment.libraryFileURL.deletingPathExtension().appendingPathExtension("lrc")
+            case .besideTrack: environment.besideTrackURL
+            }
+        }
+    }
+
+    private let savedText = "[00:01.000]Mistaken line"
+    private let editedText = "[00:01.000]Corrected line\n[00:05.000]Added line"
+
+    private func write(_ text: String, to fileURL: URL) throws {
+        try text.write(to: fileURL, atomically: true, encoding: .utf8)
+    }
+
+    private func contents(of fileURL: URL) throws -> String {
+        try String(contentsOf: fileURL, encoding: .utf8)
+    }
+
+    /// Lyrics the automatic search found for the environment's track.
+    private func makeFoundLyrics() throws -> Lyrics {
+        let lyrics = try #require(Lyrics("[00:02.000]Found line"))
+        lyrics.metadata.title = "Song"
+        lyrics.metadata.artist = "Artist"
+        return lyrics
+    }
+
+    @Test("a save after an offset change leaves the edited text alone", arguments: Location.allCases)
+    func editsSurviveALaterSave(location: Location) throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        let fileURL = location.fileURL(in: environment)
+        try write(savedText, to: fileURL)
+        try environment.withSettings(writesBackBesideTrack: true) {
+            let lyrics = try environment.load(environment.track()).lyrics
+            try write(editedText, to: fileURL)
+            lyrics.offset = 500
+            #expect(performOnLyricsDisplayQueue { lyrics.persist() } == false)
+
+            #expect(try contents(of: fileURL) == editedText)
+            let shownNextTime = try environment.load(environment.track()).lyrics
+            #expect(shownNextTime.lines.map(\.content) == ["Corrected line", "Added line"])
+        }
+    }
+
+    @Test("an edit made after LyricsX saved the file itself survives too")
+    func editsAfterLyricsXSavedSurvive() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        try write(savedText, to: environment.libraryFileURL)
+        try environment.withSettings {
+            let lyrics = try environment.load(environment.track()).lyrics
+            lyrics.markAsUserPicked(origin: .edit)
+            #expect(performOnLyricsDisplayQueue { lyrics.persist() })
+            try write(editedText, to: environment.libraryFileURL)
+
+            // Choosing "Edit Lyrics" a second time saves again.
+            #expect(performOnLyricsDisplayQueue { lyrics.persist() } == false)
+            #expect(try contents(of: environment.libraryFileURL) == editedText)
+        }
+    }
+
+    @Test("a late search result leaves lyrics typed into a new file alone", arguments: [
+        "[00:03.000]Typed line",
+        "Typed without times",
+    ])
+    func typedLyricsSurviveASearchResult(typedText: String) throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        let fileText = Lyrics.userPickMarkLine(origin: .edit) + typedText
+        try write(fileText, to: environment.libraryFileURL)
+        try environment.withSettings {
+            let foundLyrics = try makeFoundLyrics()
+            #expect(performOnLyricsDisplayQueue { foundLyrics.persist() } == false)
+            #expect(try contents(of: environment.libraryFileURL) == fileText)
+        }
+    }
+
+    @Test("a new file nobody typed into gets the search result")
+    func anUntouchedNewFileIsFilled() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        try write(Lyrics.userPickMarkLine(origin: .edit), to: environment.libraryFileURL)
+        try environment.withSettings {
+            let foundLyrics = try makeFoundLyrics()
+            #expect(performOnLyricsDisplayQueue { foundLyrics.persist() })
+            #expect(try contents(of: environment.libraryFileURL).contains("Found line"))
+        }
+    }
+
+    @Test("lyrics the user picks replace the file, and going back to the first ones does too")
+    func handPicksReplaceTheFile() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        try write(Lyrics.userPickMarkLine(origin: .edit) + savedText, to: environment.libraryFileURL)
+        try environment.withSettings {
+            let firstLyrics = try environment.load(environment.track()).lyrics
+            let pickedLyrics = try makeFoundLyrics()
+            pickedLyrics.markAsUserPicked(origin: .nextCandidate)
+            #expect(performOnLyricsDisplayQueue { pickedLyrics.persist() })
+            #expect(try contents(of: environment.libraryFileURL).contains("Found line"))
+
+            firstLyrics.markAsUserPicked(origin: .nextCandidate)
+            #expect(performOnLyricsDisplayQueue { firstLyrics.persist() })
+            #expect(try contents(of: environment.libraryFileURL).contains("Mistaken line"))
+        }
+    }
+
+    @Test("a file deleted meanwhile is written again")
+    func aDeletedFileIsWrittenAgain() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        try write(savedText, to: environment.libraryFileURL)
+        try environment.withSettings {
+            let lyrics = try environment.load(environment.track()).lyrics
+            try FileManager.default.removeItem(at: environment.libraryFileURL)
+            #expect(performOnLyricsDisplayQueue { lyrics.persist() })
+            #expect(try contents(of: environment.libraryFileURL).contains("Mistaken line"))
+        }
+    }
+}

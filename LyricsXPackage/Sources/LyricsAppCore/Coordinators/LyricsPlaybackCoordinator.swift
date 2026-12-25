@@ -458,8 +458,12 @@ public final class LyricsPlaybackCoordinator: NSObject {
     // MARK: - Apple Music Write-back
 
     public func writeLyricsToMusic(for track: MusicTrack, automatically: Bool) {
-        guard let currentLyrics else { return }
-        musicWriter.writeLyrics(currentLyrics, for: track, automatically: automatically)
+        guard let lyrics = lyricsOnScreen(for: track) else { return }
+        musicWriter.writeLyrics(lyrics, for: track, automatically: automatically)
+    }
+
+    func lyricsOnScreen(for track: MusicTrack) -> Lyrics? {
+        currentLyrics
     }
 
     public func removeRejectedLyricsFromMusic(of track: MusicTrack) {
