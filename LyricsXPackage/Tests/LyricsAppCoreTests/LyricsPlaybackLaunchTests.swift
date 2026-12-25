@@ -105,6 +105,13 @@ struct LyricsPlaybackLaunchTests {
                     player.currentTrack = secondTrack
                     let lyrics = lyricsPlayback.lyricsOnScreen(for: secondTrack)
                     precondition(lyrics?.lines.first?.content != "First song's line")
+
+                    // Nor the other way round, for a write that is late.
+                    performOnLyricsDisplayQueue {
+                        lyricsPlayback.currentLyrics = Lyrics("[00:01.000]Second song's line")
+                    }
+                    precondition(lyricsPlayback.lyricsOnScreen(for: secondTrack) != nil)
+                    precondition(lyricsPlayback.lyricsOnScreen(for: firstTrack) == nil)
                     performOnLyricsDisplayQueue { lyricsPlayback.retireWidgetSnapshot() }
                 }
             }

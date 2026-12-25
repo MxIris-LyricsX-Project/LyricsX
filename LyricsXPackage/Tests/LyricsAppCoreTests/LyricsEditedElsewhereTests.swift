@@ -160,4 +160,63 @@ struct LyricsEditedElsewhereTests {
             #expect(performOnLyricsDisplayQueue { lyrics.persist() } == false)
         }
     }
+
+    /// The search can still show a result after the user typed lyrics into the
+    /// new file, or on the next play when the typed text has no times.
+    @Test("choosing \"Edit Lyrics\" over a search result opens the lyrics the user typed")
+    func editingOpensTheTypedLyrics() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        let fileText = Lyrics.userPickMarkLine(origin: .edit) + "Typed without times"
+        try write(fileText, to: environment.libraryFileURL)
+        try environment.withSettings {
+            let foundLyrics = try makeFoundLyrics()
+            foundLyrics.metadata.needsPersist = true
+            let editedFileURL = performOnLyricsDisplayQueue { foundLyrics.prepareForEditing() }
+            #expect(editedFileURL?.standardizedFileURL == environment.libraryFileURL.standardizedFileURL)
+            #expect(try contents(of: environment.libraryFileURL) == fileText)
+
+            // Nor do the lyrics count as the user's pick on the next save.
+            #expect(performOnLyricsDisplayQueue { foundLyrics.persist() } == false)
+            #expect(try contents(of: environment.libraryFileURL) == fileText)
+        }
+    }
+
+    @Test("choosing \"Edit Lyrics\" over a search result with no file yet saves and marks it")
+    func editingSavesAResultWithoutAFile() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        try environment.withSettings {
+            let foundLyrics = try makeFoundLyrics()
+            foundLyrics.metadata.needsPersist = true
+            let editedFileURL = performOnLyricsDisplayQueue { foundLyrics.prepareForEditing() }
+            #expect(editedFileURL?.standardizedFileURL == environment.libraryFileURL.standardizedFileURL)
+            #expect(try #require(Lyrics(contents(of: environment.libraryFileURL))).isUserPicked)
+        }
+    }
+
+    @Test("typed lyrics saved in another encoding survive a search result")
+    func typedLyricsInAnotherEncodingSurvive() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        let fileText = Lyrics.userPickMarkLine(origin: .edit) + "[00:03.000]输入的歌词"
+        try fileText.write(to: environment.libraryFileURL, atomically: true, encoding: .utf16)
+        try environment.withSettings {
+            let foundLyrics = try makeFoundLyrics()
+            #expect(performOnLyricsDisplayQueue { foundLyrics.persist() } == false)
+            #expect(try String(contentsOf: environment.libraryFileURL, encoding: .utf16) == fileText)
+        }
+    }
+
+    /// "Show in Finder" saves the lyrics on screen without marking them, and a
+    /// better result of the same search can still take their place.
+    @Test("an unmarked file edited since LyricsX saved it survives a later search result")
+    func anEditedUnmarkedFileSurvivesALaterResult() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        try environment.withSettings {
+            let firstResult = try makeFoundLyrics()
+            #expect(performOnLyricsDisplayQueue { firstResult.persist() })
+            try write(editedText, to: environment.libraryFileURL)
+            let betterResult = try makeFoundLyrics()
+            #expect(performOnLyricsDisplayQueue { betterResult.persist() } == false)
+            #expect(try contents(of: environment.libraryFileURL) == editedText)
+        }
+    }
 }

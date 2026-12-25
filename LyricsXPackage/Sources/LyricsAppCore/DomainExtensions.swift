@@ -201,6 +201,40 @@ public extension Lyrics {
     }
 }
 
+public extension Lyrics {
+    /// Gets these lyrics' file ready for the user to edit in another app and
+    /// returns it, or `nil` when they have none. Call it on
+    /// `DispatchQueue.lyricsDisplay`, where lyrics are saved.
+    ///
+    /// The mark has to be in the file before the editor gets it: the saving is
+    /// done by the user in another app from here on, and LyricsX never sees the
+    /// result to mark it afterwards.
+    ///
+    /// Only when the write lands on the file about to be opened, though. Lyrics
+    /// that came from beside the track are read-only by default, so persisting
+    /// them produces a library copy — and the user would then be editing a file
+    /// the lookup never reaches, since the beside-track original still wins.
+    /// Those files are not the "ignore saved lyrics" switch's business anyway,
+    /// so leaving them unmarked costs nothing.
+    func prepareForEditing() -> URL? {
+        @Dependency(\.settingsSnapshot) var settingsSnapshot
+        if let localURL = metadata.localURL {
+            if settingsSnapshot.lyricsPersistRewritesFileInPlace(localURL) {
+                markAsUserPicked(origin: .edit)
+                metadata.needsPersist = true
+                persist()
+            }
+            return localURL
+        }
+        guard metadata.needsPersist else { return nil }
+        // Never written anywhere yet, so this creates the library file and the
+        // mark rides along with it.
+        markAsUserPicked(origin: .edit)
+        persist()
+        return metadata.localURL
+    }
+}
+
 private enum LyricsFilterPredicateCache {
     private static let lock = NSLock()
     private static var cachedKeys: [String]?

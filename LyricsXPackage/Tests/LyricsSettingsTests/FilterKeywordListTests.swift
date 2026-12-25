@@ -161,3 +161,11 @@ func keywordsTheUserDidNotEditStayAsStored() {
     keywordList.rows[1].keyword = "作曲 "
     #expect(keywordList.keywordsToStore(over: storedKeywords) == ["by ", "作曲"])
 }
+
+/// A stored keyword of nothing but spaces hides every line with a space in it,
+/// and nobody can see it in the list.
+@Test
+func blankStoredKeywordsAreDropped() {
+    let keywordList = FilterKeywordList(keywords: ["by ", "  ", ""])
+    #expect(keywordList.keywordsToStore(over: ["by ", "  ", ""]) == ["by "])
+}
