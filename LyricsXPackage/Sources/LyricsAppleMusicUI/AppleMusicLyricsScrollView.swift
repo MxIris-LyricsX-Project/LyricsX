@@ -1062,7 +1062,7 @@ extension AppleMusicLyrics {
             }
         }
 
-        private func lineDuration(forOriginalIndex index: Int) -> TimeInterval {
+        func lineDuration(forOriginalIndex index: Int) -> TimeInterval {
             guard let lyrics else { return 5 }
             if let duration = lyrics.lines[index].timetagDuration, duration > 0 {
                 return duration
@@ -1085,8 +1085,11 @@ extension AppleMusicLyrics {
                 var enabledCount = 0
                 var hasher = Hasher()
                 hasher.combine(lyrics.idTags[.init("lang")] ?? "")
-                for line in lyrics.lines where line.enabled && !line.content.isEmpty {
+                for (originalIndex, line) in lyrics.lines.enumerated() where line.enabled && !line.content.isEmpty {
                     enabledCount += 1
+                    // The rows are found by their line's index, which moves
+                    // when only the hidden lines around it change.
+                    hasher.combine(originalIndex)
                     hasher.combine(line.content)
                     hasher.combine(line.position)
                     // Fold in timing + translation so a same-track source swap

@@ -4,6 +4,7 @@ import LyricsSettings
 
 public extension Lyrics.Metadata.Key {
     static var localURL = Lyrics.Metadata.Key("localURL")
+    static var localFileFingerprint = Lyrics.Metadata.Key("localFileFingerprint")
     static var title = Lyrics.Metadata.Key("title")
     static var artist = Lyrics.Metadata.Key("artist")
     static var needsPersist = Lyrics.Metadata.Key("needsPersist")
@@ -14,6 +15,13 @@ public extension Lyrics.Metadata {
     var localURL: URL? {
         get { return data[.localURL] as? URL }
         set { data[.localURL] = newValue }
+    }
+
+    /// What the file at `localURL` said when these lyrics were read from it or
+    /// last saved to it. See `LyricsFileRevisions`.
+    internal var localFileFingerprint: String? {
+        get { return data[.localFileFingerprint] as? String }
+        set { data[.localFileFingerprint] = newValue }
     }
 
     var title: String? {

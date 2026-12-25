@@ -186,4 +186,32 @@ struct LyricsSearchCoordinatorTests {
         )
         #expect(others.map(ObjectIdentifier.init) == [otherTiming, otherWords].map(ObjectIdentifier.init))
     }
+
+    /// "Wrong Lyrics" pressed twice records the track twice. While a record is
+    /// left, the next play stops before it looks for the lyrics picked here.
+    @Test("picking another candidate lifts every rejection of the track")
+    func pickingACandidateLiftsRepeatedRejections() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        environment.userDefaults[.noSearchingTrackIds] = ["TRACK", "OTHER", "TRACK"]
+        try environment.withSettings {
+            let track = environment.track()
+            let first = try #require(Lyrics("[00:01.00]First"))
+            let second = try #require(Lyrics("[00:01.00]Second"))
+            var displayed: Lyrics? = first
+            let coordinator = LyricsSearchCoordinator(
+                userDefaults: environment.userDefaults,
+                providerGroup: { LyricsProviders.Group() },
+                currentTrack: { track },
+                currentPlayerBundleIdentifier: { nil },
+                currentLyrics: { displayed },
+                setCurrentLyrics: { displayed = $0 }
+            )
+            coordinator.resetForTrackChange(newTrackIdentifier: track.id)
+            coordinator.adoptCandidates([first, second], selecting: first, for: track)
+            coordinator.advanceToNextCandidate()
+
+            #expect(displayed === second)
+            #expect(environment.userDefaults[.noSearchingTrackIds] == ["OTHER"])
+        }
+    }
 }

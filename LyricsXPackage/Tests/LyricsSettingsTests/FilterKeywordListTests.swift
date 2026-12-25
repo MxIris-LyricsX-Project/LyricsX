@@ -147,3 +147,25 @@ func theListStoresItsKeywordsNormalized() {
     #expect(keywordList.keywordsToStore(over: ["/^\\.$"]) == nil)
     #expect(keywordList.rows[1].id == rowIdentifier)
 }
+
+/// The old window stored keywords as typed, and a trailing space is how a user
+/// kept `by ` from hiding every line with "baby" in it. The page writes what
+/// its rows hold when it goes away, edited or not.
+@Test
+func keywordsTheUserDidNotEditStayAsStored() {
+    let storedKeywords = ["by ", "作词"]
+    var keywordList = FilterKeywordList(keywords: storedKeywords)
+    #expect(keywordList.keywordsToStore(over: storedKeywords) == nil)
+
+    // Editing one row leaves the others alone.
+    keywordList.rows[1].keyword = "作曲 "
+    #expect(keywordList.keywordsToStore(over: storedKeywords) == ["by ", "作曲"])
+}
+
+/// A stored keyword of nothing but spaces hides every line with a space in it,
+/// and nobody can see it in the list.
+@Test
+func blankStoredKeywordsAreDropped() {
+    let keywordList = FilterKeywordList(keywords: ["by ", "  ", ""])
+    #expect(keywordList.keywordsToStore(over: ["by ", "  ", ""]) == ["by "])
+}

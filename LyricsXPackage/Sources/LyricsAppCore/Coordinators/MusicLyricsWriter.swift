@@ -86,6 +86,9 @@ public final class MusicLyricsWriter {
     }
 
     /// Writes `lyrics` into Music's lyrics field for `track`.
+    ///
+    /// The song is looked up once and then written to by itself: Music can move
+    /// on between two Apple Events, and the lyrics would go into the next song.
     public func writeLyrics(
         _ lyrics: Lyrics,
         for track: MusicTrack,
@@ -97,20 +100,20 @@ public final class MusicLyricsWriter {
         // Read on the caller's queue (where the lyrics on screen are read), not on `scriptingQueue`.
         let content = formattedContent(for: lyrics)
         scriptingQueue.async { [self] in
-            guard musicIsPlaying(track), let scriptingBridgeTrack = player().currentTrack?.originalTrack else {
+            guard musicIsPlaying(track),
+                  let lyricsField = lyricsField(track) ?? (automatically ? nil : lyricsFieldOfPlayingSong(track)) else {
                 return
             }
             if automatically {
-                let lyricsInMusic = scriptingBridgeTrack.value(forKey: "lyrics") as? String
                 guard MusicLyricsWriteRecord.allowsAutomaticWrite(
-                    over: lyricsInMusic,
+                    over: lyricsField.read(),
                     forTrackId: track.id,
                     in: userDefaults[.lyricsWrittenToMusic]
                 ) else {
                     return
                 }
             }
-            scriptingBridgeTrack.setValue(content, forKey: "lyrics")
+            lyricsField.replace(content)
             recordWrite(content, forTrackIdentifier: track.id)
         }
     }
@@ -176,6 +179,18 @@ public final class MusicLyricsWriter {
         return lyricsField(of: pinnedTrack)
     }
 
+    /// The lyrics field of whatever Music plays, as long as that is `track`: for
+    /// a song Music does not resolve, as LXMusicTrack found with streamed ones.
+    /// Music can still move on before the write, so this is for a write the user
+    /// asks for, not for automatic ones, which are to miss a song sooner than
+    /// hit the next one.
+    private func lyricsFieldOfPlayingSong(_ track: MusicTrack) -> LyricsField? {
+        guard musicIsPlaying(track), let playingTrack = player().currentTrack, playingTrack.originalTrack != nil else {
+            return nil
+        }
+        return Self.lyricsField(of: playingTrack)
+    }
+
     private static func lyricsField(of track: MusicTrack) -> LyricsField {
         LyricsField(
             hasLocalFile: { track.localFileURL != nil },
@@ -220,10 +235,10 @@ public final class MusicLyricsWriter {
             return
         }
         scriptingQueue.async { [self] in
-            guard musicIsPlaying(track) else {
+            guard musicIsPlaying(track), let lyricsField = lyricsField(track) else {
                 return
             }
-            takeBackLyrics(from: Self.lyricsField(of: track), forTrackIdentifier: track.id)
+            takeBackLyrics(from: lyricsField, forTrackIdentifier: track.id)
         }
     }
 

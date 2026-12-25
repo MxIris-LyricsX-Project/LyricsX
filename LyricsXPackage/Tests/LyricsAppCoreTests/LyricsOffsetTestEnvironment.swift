@@ -45,6 +45,11 @@ final class LyricsOffsetTestEnvironment {
         songFolderURL.appending(path: "Song.lrcx")
     }
 
+    /// Where LyricsX saves the lyrics of `track()` in this environment's library.
+    var libraryFileURL: URL {
+        libraryFolderURL.appending(path: "Song - Artist.lrcx")
+    }
+
     /// Runs `operation` with the library in this environment's folder.
     func withSettings<Result>(
         writesBackBesideTrack: Bool = false,
@@ -74,7 +79,7 @@ final class LyricsOffsetTestEnvironment {
         )
     }
 
-    private var library: LyricsLibraryRepository {
+    var library: LyricsLibraryRepository {
         LyricsLibraryRepository(
             scriptingQueue: DispatchQueue(label: "LyricsOffsetTests"),
             userDefaults: userDefaults,
@@ -101,8 +106,10 @@ final class LyricsOffsetTestEnvironment {
 /// Stands in for the scripting object of a song in Music.
 final class FakeMusicSong: NSObject {
     @objc dynamic var lyrics: String
+    @objc let persistentID: String
 
-    init(lyrics: String) {
+    init(lyrics: String, persistentID: String = "TRACK") {
         self.lyrics = lyrics
+        self.persistentID = persistentID
     }
 }

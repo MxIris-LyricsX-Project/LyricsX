@@ -51,6 +51,7 @@ public final class LyricsPlaybackCoordinator: NSObject {
     public let translation: LyricsTranslationCoordinator
     public let widgetBridge: LyricsWidgetBridge
 
+    private let rejections = LyricsSearchRejections()
     private var observations = Set<AnyCancellable>()
     private var hasStarted = false
 
@@ -72,6 +73,7 @@ public final class LyricsPlaybackCoordinator: NSObject {
         }
         set {
             performOnLyricsDisplayQueue {
+                showLyricsEditedElsewhere()
                 guard let currentLyrics else { return }
                 currentLyrics.offset = newValue
                 currentLyrics.metadata.needsPersist = true
@@ -191,15 +193,9 @@ public final class LyricsPlaybackCoordinator: NSObject {
         guard !hasStarted else { return }
         hasStarted = true
 
-        // Dedup by track id (MusicTrack.Equatable compares ids) so that
-        // SystemMedia's artwork-only updates within the same song do not
-        // re-trigger lyrics search.
-        selectedPlayer.currentTrackWillChange
-            .removeDuplicates()
-            .signal()
-            .receive(on: DispatchQueue.lyricsDisplay)
-            .invoke(LyricsPlaybackCoordinator.currentTrackChanged, weaklyOn: self)
-            .store(in: &observations)
+        MainActor.assumeIsolated {
+            _ = providers.installTokenFreeProviders()
+        }
 
         selectedPlayer.playbackStateWillChange
             .receive(on: DispatchQueue.lyricsDisplay)
@@ -242,7 +238,20 @@ public final class LyricsPlaybackCoordinator: NSObject {
 
         translation.startObservingSettings()
 
-        currentTrackChanged()
+        // Last, once everything that follows a track is in place: the
+        // publisher starts with the track playing now, so this handles the song
+        // playing at launch too, on the queue where its embedded lyrics may be
+        // read.
+        //
+        // Dedup by track id (MusicTrack.Equatable compares ids) so that
+        // SystemMedia's artwork-only updates within the same song do not
+        // re-trigger lyrics search.
+        selectedPlayer.currentTrackWillChange
+            .removeDuplicates()
+            .signal()
+            .receive(on: DispatchQueue.lyricsDisplay)
+            .invoke(LyricsPlaybackCoordinator.currentTrackChanged, weaklyOn: self)
+            .store(in: &observations)
 
         Task { await providers.reloadProviders() }
     }
@@ -294,7 +303,7 @@ public final class LyricsPlaybackCoordinator: NSObject {
         let title = track.title ?? ""
         let artist = track.artist ?? ""
 
-        guard !defaults[.noSearchingTrackIds].contains(track.id) else {
+        guard !rejections.containsTrack(track) else {
             return
         }
 
@@ -312,7 +321,7 @@ public final class LyricsPlaybackCoordinator: NSObject {
             }
         }
 
-        if let album = track.album, defaults[.noSearchingAlbumNames].contains(album) {
+        if rejections.containsAlbum(of: track) {
             return
         }
 
@@ -343,6 +352,20 @@ public final class LyricsPlaybackCoordinator: NSObject {
         }
         display(fallbackLyrics, for: track)
         search.adoptAsSoleCandidate(fallbackLyrics.lyrics)
+    }
+
+    /// Shows what the user has made of the lyrics on screen in another app
+    /// since they were read. An offset set now is then saved with the edited
+    /// lyrics, where a save would otherwise keep the edit and drop the offset,
+    /// and switching candidates back and forth comes back to the edit.
+    private func showLyricsEditedElsewhere() {
+        guard let track = selectedPlayer.currentTrack,
+              let lyrics = lyricsOnScreen(for: track),
+              let editedLyrics = library.lyricsEditedElsewhere(since: lyrics) else {
+            return
+        }
+        search.replaceCandidateOnScreen(with: editedLyrics.lyrics)
+        display(editedLyrics, for: track)
     }
 
     /// Puts local lyrics on screen with the offset remembered for them.
@@ -388,6 +411,15 @@ public final class LyricsPlaybackCoordinator: NSObject {
     // MARK: - Candidate Switching & Search Panel Adoption
 
     public func advanceToNextLyricsCandidate() {
+        performOnLyricsDisplayQueue {
+            showLyricsEditedElsewhere()
+            // Lyrics just typed for a song without any are not on screen yet.
+            // The next candidate is saved over them, so they have to be among
+            // the candidates to be gone back to.
+            if let track = selectedPlayer.currentTrack, let typedLyrics = library.lyricsWrittenByTheUser(for: track) {
+                search.insertIntoCandidatePool(typedLyrics, for: track)
+            }
+        }
         search.advanceToNextCandidate()
     }
 
@@ -414,12 +446,8 @@ public final class LyricsPlaybackCoordinator: NSObject {
             return
         }
         cancelLyricsSearches()
-        if let index = defaults[.noSearchingTrackIds].firstIndex(of: track.id) {
-            defaults[.noSearchingTrackIds].remove(at: index)
-        }
-        if let index = defaults[.noSearchingAlbumNames].firstIndex(of: track.album ?? "") {
-            defaults[.noSearchingAlbumNames].remove(at: index)
-        }
+        rejections.liftTrack(track)
+        rejections.liftAlbum(of: track)
         let lyrics = choice.loaded.lyrics
         display(choice.loaded, for: track)
         let otherCandidates = search.candidatePoolTrackIdentifier == track.id
@@ -441,15 +469,11 @@ public final class LyricsPlaybackCoordinator: NSObject {
         )
         let didPersist = performOnLyricsDisplayQueue {
             currentLyrics = lyrics
-            return lyrics.persist()
+            return lyrics.persist(asHandPick: true)
         }
         adoptLyricsCandidates([lyrics], selecting: lyrics, for: track)
-        if let index = defaults[.noSearchingTrackIds].firstIndex(of: track.id) {
-            defaults[.noSearchingTrackIds].remove(at: index)
-        }
-        if let index = defaults[.noSearchingAlbumNames].firstIndex(of: track.album ?? "") {
-            defaults[.noSearchingAlbumNames].remove(at: index)
-        }
+        rejections.liftTrack(track)
+        rejections.liftAlbum(of: track)
         if didPersist, let persistedURL = lyrics.metadata.localURL {
             rememberLyricsSelection(.file(persistedURL), for: track)
         }
@@ -458,8 +482,16 @@ public final class LyricsPlaybackCoordinator: NSObject {
     // MARK: - Apple Music Write-back
 
     public func writeLyricsToMusic(for track: MusicTrack, automatically: Bool) {
-        guard let currentLyrics else { return }
-        musicWriter.writeLyrics(currentLyrics, for: track, automatically: automatically)
+        guard let lyrics = lyricsOnScreen(for: track) else { return }
+        musicWriter.writeLyrics(lyrics, for: track, automatically: automatically)
+    }
+
+    /// The lyrics on screen, if they are `track`'s. Right after a song change
+    /// they still belong to the song before, until the queue has handled it.
+    func lyricsOnScreen(for track: MusicTrack) -> Lyrics? {
+        performOnLyricsDisplayQueue {
+            search.candidatePoolTrackIdentifier == track.id ? currentLyrics : nil
+        }
     }
 
     public func removeRejectedLyricsFromMusic(of track: MusicTrack) {

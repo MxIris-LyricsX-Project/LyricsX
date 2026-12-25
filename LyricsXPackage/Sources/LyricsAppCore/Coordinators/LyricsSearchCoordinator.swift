@@ -150,6 +150,24 @@ public final class LyricsSearchCoordinator {
         candidatePool.replaceAll(with: [lyrics], selecting: lyrics)
     }
 
+    /// Puts `lyrics`, read again from a file the user has edited, in the place
+    /// of the candidate on screen. Call it before they go on screen themselves.
+    /// Going on to another candidate saves that one over the file, and only the
+    /// edited lyrics in the pool can bring the edit back.
+    public func replaceCandidateOnScreen(with lyrics: Lyrics) {
+        reconcileCandidatePoolWithScreen()
+        let onScreenLyrics = currentLyrics()
+        let selectedCandidate = candidatePool.selectedCandidate
+        guard candidatePool.contains(where: { $0 === onScreenLyrics }) else {
+            candidatePool.replaceAll(with: candidatePool.candidates + [lyrics], selecting: lyrics)
+            return
+        }
+        candidatePool.replaceAll(
+            with: candidatePool.candidates.map { $0 === onScreenLyrics ? lyrics : $0 },
+            selecting: selectedCandidate === onScreenLyrics ? lyrics : selectedCandidate
+        )
+    }
+
     /// Adopts a list the user already sorted through (search panel or Local Lyrics menu).
     public func adoptCandidates(
         _ candidates: [Lyrics],
@@ -365,16 +383,20 @@ public final class LyricsSearchCoordinator {
         selectionIsPinned = true
         candidatePool.selectCandidate(identicalTo: lyrics)
 
-        if let index = userDefaults[.noSearchingTrackIds].firstIndex(of: track.id) {
-            userDefaults[.noSearchingTrackIds].remove(at: index)
-        }
+        LyricsSearchRejections(userDefaults: userDefaults).liftTrack(track)
 
         let didPersist = performOnLyricsDisplayQueue {
             lyrics.associateWithTrack(track)
             lyrics.markAsUserPicked(origin: .nextCandidate)
             lyrics.metadata.needsPersist = true
             setCurrentLyrics(lyrics)
-            return lyrics.persist()
+            // The candidates share one file. Going through them may replace
+            // lyrics, which are among them and can be gone back to, but not
+            // text that never could be.
+            let replacesReadableFile = lyrics.persistDestination.map {
+                !LyricsFileRevisions.holdsUnreadableText(at: $0.fileURL)
+            } ?? true
+            return lyrics.persist(asHandPick: replacesReadableFile)
         }
         if didPersist, let persistedURL = lyrics.metadata.localURL {
             onRememberSelection(.file(persistedURL), track)

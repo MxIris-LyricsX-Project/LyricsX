@@ -336,7 +336,7 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
   `.onMove` 只在 `List` 里起作用。歌词源列表只在用源顺序的排序模式里能拖，开关在各种模式下都能点。
 - **系统翻译的下载器挂在滚动区外层**（侧栏翻译页是 `SettingsForm` 的 `.background`，经典 Lab 页是 `ScrollView` 的 `.background`）。
   弹系统下载框的唯一公开途径是窗口里一个 SwiftUI 视图的 `translationTask`；挂在会滚出屏幕的行里的话，行一离开就没了。
-- **过滤词改完即存，又不吞掉正在填的行。** `FilterKeywordList` 给每行一个身份，只把去掉空白、丢掉空行后的结果写回；存储值回来时，
+- **过滤词改完即存，又不吞掉正在填的行。** `FilterKeywordList` 给每行一个身份，只把去掉空白、丢掉空行后的结果写回，用户没动过的行照存着的原样写（旧窗口不裁空格，有人靠 `by ` 末尾的空格避开 `baby`）；存储值回来时，
   只要和编辑中的列表写回的结果一样就不替换行，否则刚加的空行和刚敲的空格会被冲掉。「+」加一个空行并聚焦，不再加字面的「keyword」
   （那会立刻滤掉含这个词的歌词行）。
 - **字体经 `NSFontManager.shared.target` 收字体面板的改动。** `FontPanelTarget` 收到 `changeFont(_:)` 后 `convert` 再写回模型，

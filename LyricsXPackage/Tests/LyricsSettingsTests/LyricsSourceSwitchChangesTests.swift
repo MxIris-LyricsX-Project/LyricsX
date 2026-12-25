@@ -58,12 +58,18 @@ func providerCoordinatorRebuildsTheLyricsManagerOnEachSwitchChange() throws {
     let rebuildOnSignal = #/settingsSnapshot\.lyricsSourceSwitchChanges\s*(?:\.receive\(on: DispatchQueue\.main\)\s*)?\.sink \{ \[weak self\] in\s*Task \{ @MainActor in await self\?\.reloadProviders\(\) \}\s*\}\s*\.store\(in: &observations\)/#
     #expect(source.firstMatch(of: rebuildOnSignal) != nil, "LyricsProviderCoordinator does not rebuild the lyrics manager on lyricsSourceSwitchChanges")
 
-    let rebuild = try ApplicationSource.functionBody(named: "reloadProviders", in: source)
     let readsTheSwitches = #/let (\w+) = LyricsSourceSwitches\(\s*disabledSourceIdentifiers: settingsSnapshot\.current\.lyricsSources\.disabledLyricsSources\s*\)/#
-    let switchesName = try #require(rebuild.firstMatch(of: readsTheSwitches)?.output.1, "reloadProviders does not read the switches")
-    #expect(rebuild.contains("enabledTokenFreeServiceIdentifiers(using: \(switchesName))"), "reloadProviders does not filter token-free sources through enabledTokenFreeServiceIdentifiers")
-    #expect(rebuild.contains("\(switchesName).isEnabled(.appleMusic)"), "Apple Music is not filtered by the switches")
-    #expect(rebuild.contains("lyricsManager = LyricsProviders.Group(providers: tokenFreeProviders"), "reloadProviders does not install the filtered sources")
+
+    // The sources that need no token, installed at launch too.
+    let installation = try ApplicationSource.functionBody(named: "installTokenFreeProviders", in: source)
+    let installationSwitchesName = try #require(installation.firstMatch(of: readsTheSwitches)?.output.1, "installTokenFreeProviders does not read the switches")
+    #expect(installation.contains("enabledTokenFreeServiceIdentifiers(using: \(installationSwitchesName))"), "installTokenFreeProviders does not filter its sources through enabledTokenFreeServiceIdentifiers")
+    #expect(installation.contains("lyricsManager = LyricsProviders.Group(providers: tokenFreeProviders"), "installTokenFreeProviders does not install the filtered sources")
+
+    let rebuild = try ApplicationSource.functionBody(named: "reloadProviders", in: source)
+    #expect(rebuild.contains("= installTokenFreeProviders()"), "reloadProviders does not install the filtered sources")
+    let rebuildSwitchesName = try #require(rebuild.firstMatch(of: readsTheSwitches)?.output.1, "reloadProviders does not read the switches")
+    #expect(rebuild.contains("\(rebuildSwitchesName).isEnabled(.appleMusic)"), "Apple Music is not filtered by the switches")
 
     let filterHelper = try ApplicationSource.functionBody(named: "enabledTokenFreeServiceIdentifiers", in: source)
     #expect(filterHelper.contains(".filter { sourceSwitches.isEnabled($0) }"), "the token-free sources are not filtered by the switches")

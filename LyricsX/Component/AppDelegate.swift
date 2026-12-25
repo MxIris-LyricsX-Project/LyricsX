@@ -538,9 +538,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             if lyrics.metadata.needsPersist {
                 lyrics.persist()
             }
-            return lyrics.metadata.localURL
+            // Lyrics kept from replacing the user's have no file of their own;
+            // the user's is the one there is.
+            guard lyrics.metadata.localURL == nil, lyrics.metadata.needsPersist else {
+                return lyrics.metadata.localURL
+            }
+            return lyrics.persistDestination?.fileURL
         }
-        guard let localURL else {
+        guard let localURL, FileManager.default.fileExists(atPath: localURL.path) else {
             return
         }
         NSWorkspace.shared.activateFileViewerSelecting([localURL])
@@ -594,29 +599,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
                 return .unavailable
             }
 
-            // The mark has to be in the file before the editor gets it: the
-            // saving is done by the user in another app from here on, and
-            // LyricsX never sees the result to mark it afterwards.
-            //
-            // Only when the write lands on the file about to be opened, though.
-            // Lyrics that came from beside the track are read-only by default,
-            // so persisting them produces a library copy — and the user would
-            // then be editing a file the lookup never reaches, since the
-            // beside-track original still wins. Those files are not the switch's
-            // business anyway, so leaving them unmarked costs nothing.
-            if let localURL = lyrics.metadata.localURL {
-                if settingsSnapshot.lyricsPersistRewritesFileInPlace(localURL) {
-                    lyrics.markAsUserPicked(origin: .edit)
-                    lyrics.metadata.needsPersist = true
-                    lyrics.persist()
-                }
-            } else if lyrics.metadata.needsPersist {
-                // Never written anywhere yet, so this creates the library file
-                // and the mark rides along with it.
-                lyrics.markAsUserPicked(origin: .edit)
-                lyrics.persist()
-            }
-            guard let localURL = lyrics.metadata.localURL else {
+            guard let localURL = lyrics.prepareForEditing() else {
                 return .unavailable
             }
             // Opening should work for every local lyrics file, including user-owned
@@ -644,12 +627,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
                 return
             }
             do {
-                // The new file opens with the mark already on its first line,
-                // so lyrics typed underneath count as the user's own choice.
-                url = try LyricsStoragePolicy.prepareEmptyFile(
-                    at: destination,
-                    initialContents: Lyrics.userPickMarkLine(origin: .edit)
-                )
+                url = try Lyrics.prepareNewFileForEditing(at: destination)
                 securityScopedDirectoryURL = destination.securityScopedDirectoryURL
             } catch {
                 log(error.localizedDescription)
@@ -722,7 +700,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         guard let track = selectedPlayer.currentTrack else {
             return
         }
-        defaults[.noSearchingTrackIds].append(track.id)
+        LyricsSearchRejections().rejectTrack(track)
         if settingsSnapshot.current.lab.writeToiTunesAutomatically {
             lyricsPlayback.removeRejectedLyricsFromMusic(of: track)
         }
@@ -733,10 +711,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
 
     @IBAction func doNotSearchLyricsForThisAlbum(_ sender: Any?) {
         guard let track = selectedPlayer.currentTrack,
-              let album = track.album else {
+              track.album != nil else {
             return
         }
-        defaults[.noSearchingAlbumNames].append(album)
+        LyricsSearchRejections().rejectAlbum(of: track)
         if settingsSnapshot.current.lab.writeToiTunesAutomatically {
             lyricsPlayback.removeRejectedLyricsFromMusic(of: track)
         }
