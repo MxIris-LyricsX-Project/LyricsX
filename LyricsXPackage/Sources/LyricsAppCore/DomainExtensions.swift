@@ -202,6 +202,18 @@ public extension Lyrics {
 }
 
 public extension Lyrics {
+    /// Makes the file the user is about to type a track's first lyrics into and
+    /// returns it; a file that is there already is returned as it is.
+    ///
+    /// The new file opens with the mark already on its first line, so lyrics
+    /// typed underneath count as the user's own choice.
+    static func prepareNewFileForEditing(at destination: LyricsStorageDestination) throws -> URL {
+        try LyricsStoragePolicy.prepareEmptyFile(
+            at: destination,
+            initialContents: userPickMarkLine(origin: .edit)
+        )
+    }
+
     /// Gets these lyrics' file ready for the user to edit in another app and
     /// returns it, or `nil` when they have none. Call it on
     /// `DispatchQueue.lyricsDisplay`, where lyrics are saved.

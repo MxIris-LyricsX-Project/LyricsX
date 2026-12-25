@@ -622,12 +622,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
                 return
             }
             do {
-                // The new file opens with the mark already on its first line,
-                // so lyrics typed underneath count as the user's own choice.
-                url = try LyricsStoragePolicy.prepareEmptyFile(
-                    at: destination,
-                    initialContents: Lyrics.userPickMarkLine(origin: .edit)
-                )
+                url = try Lyrics.prepareNewFileForEditing(at: destination)
                 securityScopedDirectoryURL = destination.securityScopedDirectoryURL
             } catch {
                 log(error.localizedDescription)

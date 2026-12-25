@@ -253,4 +253,75 @@ struct LyricsEditedElsewhereTests {
             #expect(try contents(of: environment.libraryFileURL).contains("Corrected line"))
         }
     }
+
+    /// Both candidates have been saved to the file by now, so each knows a text
+    /// of it that the edit has replaced.
+    @Test("a candidate saved before can be picked again after the file was edited")
+    func aSavedCandidateCanBePickedAgain() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        try write(savedText, to: environment.libraryFileURL)
+        try environment.withSettings {
+            let track = environment.track()
+            let loadedLyrics = try environment.load(track).lyrics
+            let foundLyrics = try makeFoundLyrics()
+            var displayedLyrics: Lyrics? = loadedLyrics
+            var rememberedSelectionCount = 0
+            let coordinator = LyricsSearchCoordinator(
+                userDefaults: environment.userDefaults,
+                providerGroup: { LyricsProviders.Group() },
+                currentTrack: { track },
+                currentPlayerBundleIdentifier: { nil },
+                currentLyrics: { displayedLyrics },
+                setCurrentLyrics: { displayedLyrics = $0 },
+                onRememberSelection: { _, _ in rememberedSelectionCount += 1 }
+            )
+            coordinator.resetForTrackChange(newTrackIdentifier: track.id)
+            coordinator.adoptCandidates([loadedLyrics, foundLyrics], selecting: loadedLyrics, for: track)
+            coordinator.advanceToNextCandidate()
+            #expect(displayedLyrics === foundLyrics)
+
+            try write(editedText, to: environment.libraryFileURL)
+            let editedLyrics = try #require(environment.library.lyricsEditedElsewhere(since: foundLyrics)).lyrics
+            coordinator.replaceCandidateOnScreen(with: editedLyrics)
+            displayedLyrics = editedLyrics
+
+            coordinator.advanceToNextCandidate()
+            #expect(displayedLyrics === loadedLyrics)
+            #expect(rememberedSelectionCount == 2)
+            #expect(try contents(of: environment.libraryFileURL).contains("Mistaken line"))
+            // The pick is what the file says now, so nothing takes its place.
+            #expect(environment.library.lyricsEditedElsewhere(since: loadedLyrics) == nil)
+        }
+    }
+
+    /// Select all and paste takes the mark on the first line along.
+    @Test("lyrics pasted over the mark of a new file survive a search result", arguments: [
+        "[00:03.000]Pasted line",
+        "Pasted without times",
+    ])
+    func lyricsPastedOverTheMarkSurvive(pastedText: String) throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        try environment.withSettings {
+            let foundLyrics = try makeFoundLyrics()
+            let destination = try #require(foundLyrics.persistDestination)
+            let fileURL = try Lyrics.prepareNewFileForEditing(at: destination)
+            try write(pastedText, to: fileURL)
+
+            #expect(performOnLyricsDisplayQueue { foundLyrics.persist() } == false)
+            #expect(try contents(of: fileURL) == pastedText)
+        }
+    }
+
+    /// After a relaunch nothing is known of the file but what it says, and
+    /// LyricsX itself only writes files it can read.
+    @Test("a file that does not read as lyrics is the user's, whoever made it")
+    func unreadableTextSurvives() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        try write("Typed without times", to: environment.libraryFileURL)
+        try environment.withSettings {
+            let foundLyrics = try makeFoundLyrics()
+            #expect(performOnLyricsDisplayQueue { foundLyrics.persist() } == false)
+            #expect(try contents(of: environment.libraryFileURL) == "Typed without times")
+        }
+    }
 }
