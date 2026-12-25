@@ -216,6 +216,10 @@ public extension Lyrics {
     /// the lookup never reaches, since the beside-track original still wins.
     /// Those files are not the "ignore saved lyrics" switch's business anyway,
     /// so leaving them unmarked costs nothing.
+    ///
+    /// A search result does not go over lyrics the user has typed already: their
+    /// file is returned as it is, and the result stays unmarked, or its next
+    /// save would count as the user's pick.
     func prepareForEditing() -> URL? {
         @Dependency(\.settingsSnapshot) var settingsSnapshot
         if let localURL = metadata.localURL {
@@ -225,6 +229,9 @@ public extension Lyrics {
                 persist()
             }
             return localURL
+        }
+        if let fileURL = persistDestination?.fileURL, LyricsFileRevisions.holdsWorkOfTheUser(at: fileURL) {
+            return fileURL
         }
         guard metadata.needsPersist else { return nil }
         // Never written anywhere yet, so this creates the library file and the

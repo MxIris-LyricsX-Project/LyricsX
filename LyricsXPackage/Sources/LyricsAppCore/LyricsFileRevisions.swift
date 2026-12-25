@@ -28,8 +28,8 @@ enum LyricsFileRevisions {
             return false
         }
         // Lyrics the user picks may replace anything; the search's may not.
-        guard lyrics.metadata.localURL == fileURL || lyrics.isUserPicked || !holdsTypedLyrics(at: fileURL) else {
-            #log(.info, "Not saved: the lyrics file holds lyrics the user typed")
+        guard lyrics.metadata.localURL == fileURL || lyrics.isUserPicked || !holdsWorkOfTheUser(at: fileURL) else {
+            #log(.info, "Not saved: the lyrics file holds lyrics the user wrote")
             return false
         }
         return true
@@ -53,11 +53,20 @@ enum LyricsFileRevisions {
             && fingerprint != lastWrittenFingerprints.withLock { $0[fileURL.standardizedFileURL] }
     }
 
-    /// Whether `fileURL` holds lyrics the user typed into the file "Edit
-    /// Lyrics" made for a track without any. Nothing else has a copy of them.
-    private static func holdsTypedLyrics(at fileURL: URL) -> Bool {
-        guard let text = try? String(contentsOf: fileURL, encoding: .utf8) else {
+    /// Whether `fileURL` holds lyrics nothing else has a copy of: typed into
+    /// the file "Edit Lyrics" made for a track without any, or changed since
+    /// LyricsX saved the file.
+    static func holdsWorkOfTheUser(at fileURL: URL) -> Bool {
+        guard let data = try? Data(contentsOf: fileURL), !data.isEmpty else {
             return false
+        }
+        // LyricsX writes UTF-8 only, so another program saved this.
+        guard let text = String(data: data, encoding: .utf8) else {
+            return true
+        }
+        if let lastWrittenFingerprint = lastWrittenFingerprints.withLock({ $0[fileURL.standardizedFileURL] }),
+           lastWrittenFingerprint != StableFingerprint.hexadecimal(of: text) {
+            return true
         }
         let markLine = Lyrics.userPickMarkLine(origin: .edit).trimmingCharacters(in: .newlines)
         let lines = text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }

@@ -100,7 +100,8 @@ public final class MusicLyricsWriter {
         // Read on the caller's queue (where the lyrics on screen are read), not on `scriptingQueue`.
         let content = formattedContent(for: lyrics)
         scriptingQueue.async { [self] in
-            guard musicIsPlaying(track), let lyricsField = lyricsField(track) else {
+            guard musicIsPlaying(track),
+                  let lyricsField = lyricsField(track) ?? (automatically ? nil : lyricsFieldOfPlayingSong(track)) else {
                 return
             }
             if automatically {
@@ -176,6 +177,18 @@ public final class MusicLyricsWriter {
         var pinnedTrack = track
         pinnedTrack.originalTrack = resolvedTrack
         return lyricsField(of: pinnedTrack)
+    }
+
+    /// The lyrics field of whatever Music plays, as long as that is `track`: for
+    /// a song Music does not resolve, as LXMusicTrack found with streamed ones.
+    /// Music can still move on before the write, so this is for a write the user
+    /// asks for, not for automatic ones, which are to miss a song sooner than
+    /// hit the next one.
+    private func lyricsFieldOfPlayingSong(_ track: MusicTrack) -> LyricsField? {
+        guard musicIsPlaying(track), let playingTrack = player().currentTrack else {
+            return nil
+        }
+        return Self.lyricsField(of: playingTrack)
     }
 
     private static func lyricsField(of track: MusicTrack) -> LyricsField {

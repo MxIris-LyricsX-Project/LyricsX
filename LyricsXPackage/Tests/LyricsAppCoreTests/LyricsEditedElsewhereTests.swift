@@ -219,4 +219,38 @@ struct LyricsEditedElsewhereTests {
             #expect(try contents(of: environment.libraryFileURL) == editedText)
         }
     }
+
+    /// Going through the candidates saves each one over the file.
+    @Test("going on to the next candidate and back brings the edit back")
+    func switchingCandidatesKeepsTheEdit() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        try write(savedText, to: environment.libraryFileURL)
+        try environment.withSettings {
+            let track = environment.track()
+            let loadedLyrics = try environment.load(track).lyrics
+            let foundLyrics = try makeFoundLyrics()
+            var displayedLyrics: Lyrics? = loadedLyrics
+            let coordinator = LyricsSearchCoordinator(
+                userDefaults: environment.userDefaults,
+                providerGroup: { LyricsProviders.Group() },
+                currentTrack: { track },
+                currentPlayerBundleIdentifier: { nil },
+                currentLyrics: { displayedLyrics },
+                setCurrentLyrics: { displayedLyrics = $0 }
+            )
+            coordinator.resetForTrackChange(newTrackIdentifier: track.id)
+            coordinator.adoptCandidates([loadedLyrics, foundLyrics], selecting: loadedLyrics, for: track)
+
+            try write(editedText, to: environment.libraryFileURL)
+            let editedLyrics = try #require(environment.library.lyricsEditedElsewhere(since: loadedLyrics)).lyrics
+            coordinator.replaceCandidateOnScreen(with: editedLyrics)
+            displayedLyrics = editedLyrics
+
+            coordinator.advanceToNextCandidate()
+            #expect(displayedLyrics === foundLyrics)
+            coordinator.advanceToNextCandidate()
+            #expect(displayedLyrics === editedLyrics)
+            #expect(try contents(of: environment.libraryFileURL).contains("Corrected line"))
+        }
+    }
 }

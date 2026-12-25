@@ -355,16 +355,17 @@ public final class LyricsPlaybackCoordinator: NSObject {
     }
 
     /// Shows what the user has made of the lyrics on screen in another app
-    /// since they were read, so that an offset set now is saved with the edited
-    /// lyrics. A save would otherwise keep the edits and drop the offset.
+    /// since they were read. An offset set now is then saved with the edited
+    /// lyrics, where a save would otherwise keep the edit and drop the offset,
+    /// and switching candidates back and forth comes back to the edit.
     private func showLyricsEditedElsewhere() {
         guard let track = selectedPlayer.currentTrack,
               let lyrics = lyricsOnScreen(for: track),
               let editedLyrics = library.lyricsEditedElsewhere(since: lyrics) else {
             return
         }
+        search.replaceCandidateOnScreen(with: editedLyrics.lyrics)
         display(editedLyrics, for: track)
-        search.adoptAsSoleCandidate(editedLyrics.lyrics)
     }
 
     /// Puts local lyrics on screen with the offset remembered for them.
@@ -410,6 +411,9 @@ public final class LyricsPlaybackCoordinator: NSObject {
     // MARK: - Candidate Switching & Search Panel Adoption
 
     public func advanceToNextLyricsCandidate() {
+        performOnLyricsDisplayQueue {
+            showLyricsEditedElsewhere()
+        }
         search.advanceToNextCandidate()
     }
 

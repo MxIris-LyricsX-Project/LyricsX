@@ -20,6 +20,8 @@ struct MusicLyricsWriterTrackChangeTests {
     /// moves on to `nextSong` once the lyrics field has been read.
     private func withWriter(
         _ environment: LyricsOffsetTestEnvironment,
+        resolvesSong: Bool = true,
+        movesOn: Bool = true,
         _ operation: (MusicLyricsWriter, MusicTrack) throws -> Void
     ) rethrows {
         // An index no player has, so that no real player is asked for its track.
@@ -29,7 +31,7 @@ struct MusicLyricsWriterTrackChangeTests {
             $0.settingsSnapshot = SettingsSnapshotReader(snapshot)
         } operation: {
             let reference = FakeCurrentTrackReference(playingSong: firstSong)
-            reference.songAfterNextRead = nextSong
+            reference.songAfterNextRead = movesOn ? nextSong : nil
             let track = MusicTrack(id: "TRACK", title: "Song", album: nil, artist: "Artist", originalTrack: reference)
             let player = MusicPlayers.Selected()
             player.designatedPlayer = FakeMusicPlayer(track: track)
@@ -37,7 +39,8 @@ struct MusicLyricsWriterTrackChangeTests {
                 userDefaults: environment.userDefaults,
                 player: { player },
                 lyricsField: { [firstSong] _ in
-                    MusicLyricsWriter.LyricsField(
+                    guard resolvesSong else { return nil }
+                    return MusicLyricsWriter.LyricsField(
                         hasLocalFile: { true },
                         read: {
                             defer { reference.moveOnIfDue() }
@@ -75,5 +78,16 @@ struct MusicLyricsWriterTrackChangeTests {
         }
         #expect(nextSong.lyrics == Self.ownWords)
         #expect(firstSong.lyrics.isEmpty)
+    }
+
+    /// Without the song itself, a write could land in the next one: only the
+    /// one the user asks for goes ahead.
+    @Test("a song Music does not resolve is written to by hand only", arguments: [true, false])
+    func unresolvedSongsAreWrittenByHandOnly(automatically: Bool) throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        try withWriter(environment, resolvesSong: false, movesOn: false) { writer, track in
+            try writer.writeLyrics(#require(Lyrics("[00:01.000]Line")), for: track, automatically: automatically)
+        }
+        #expect(firstSong.lyrics == (automatically ? "" : "Line"))
     }
 }

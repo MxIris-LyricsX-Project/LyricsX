@@ -35,8 +35,10 @@ public struct FilterKeywordList: Equatable, Sendable {
         /// What the row stores, or `nil` for nothing.
         fileprivate var keywordToStore: String? {
             // The old window stored keywords as typed, and a trailing space
-            // keeps `by ` from hiding every line with "baby" in it.
-            keyword == storedKeyword ? keyword : FilterKeywordPolicy.normalized([keyword]).first
+            // keeps `by ` from hiding every line with "baby" in it. A blank one
+            // goes all the same: it hides every line with a space.
+            guard let normalizedKeyword = FilterKeywordPolicy.normalized([keyword]).first else { return nil }
+            return keyword == storedKeyword ? keyword : normalizedKeyword
         }
     }
 
