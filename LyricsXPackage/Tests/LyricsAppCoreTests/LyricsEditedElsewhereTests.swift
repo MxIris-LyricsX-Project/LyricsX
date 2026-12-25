@@ -324,4 +324,37 @@ struct LyricsEditedElsewhereTests {
             #expect(try contents(of: environment.libraryFileURL) == "Typed without times")
         }
     }
+
+    /// Text that does not read as lyrics cannot be among the candidates, so
+    /// no later switch could bring it back.
+    @Test("the next candidate leaves text that does not read as lyrics alone")
+    func switchingCandidatesLeavesUnreadableTextAlone() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        try environment.withSettings {
+            let track = environment.track()
+            let firstResult = try makeFoundLyrics()
+            let secondResult = try #require(Lyrics("[00:02.000]Another line"))
+            var displayedLyrics: Lyrics? = firstResult
+            let coordinator = LyricsSearchCoordinator(
+                userDefaults: environment.userDefaults,
+                providerGroup: { LyricsProviders.Group() },
+                currentTrack: { track },
+                currentPlayerBundleIdentifier: { nil },
+                currentLyrics: { displayedLyrics },
+                setCurrentLyrics: { displayedLyrics = $0 }
+            )
+            coordinator.resetForTrackChange(newTrackIdentifier: track.id)
+            coordinator.adoptCandidates([firstResult, secondResult], selecting: firstResult, for: track)
+            let fileText = Lyrics.userPickMarkLine(origin: .edit) + "Typed without times"
+            try write(fileText, to: environment.libraryFileURL)
+
+            coordinator.advanceToNextCandidate()
+            #expect(displayedLyrics === secondResult)
+            #expect(try contents(of: environment.libraryFileURL) == fileText)
+
+            // Nor does the save at the end of the song replace it.
+            #expect(performOnLyricsDisplayQueue { secondResult.persist() } == false)
+            #expect(try contents(of: environment.libraryFileURL) == fileText)
+        }
+    }
 }

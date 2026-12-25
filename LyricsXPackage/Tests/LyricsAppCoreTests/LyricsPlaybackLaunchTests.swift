@@ -89,6 +89,10 @@ struct LyricsPlaybackLaunchTests {
                 withDependencies {
                     $0.context = .live
                 } operation: {
+                    // No source, so that nothing is searched for online.
+                    var snapshot = SettingsSnapshotReader.live.current
+                    snapshot.lyricsSources.disabledLyricsSources = LyricsProviders.ServiceID.allCases.map(\.rawValue)
+                    SettingsSnapshotReader.live.replace(with: snapshot)
                     let firstTrack = MusicTrack(id: "FIRST", title: "First", album: nil, artist: "Artist")
                     let secondTrack = MusicTrack(id: "SECOND", title: "Second", album: nil, artist: "Artist")
                     let player = FakeMusicPlayer(track: firstTrack)
@@ -112,6 +116,67 @@ struct LyricsPlaybackLaunchTests {
                     }
                     precondition(lyricsPlayback.lyricsOnScreen(for: secondTrack) != nil)
                     precondition(lyricsPlayback.lyricsOnScreen(for: firstTrack) == nil)
+                    performOnLyricsDisplayQueue { lyricsPlayback.retireWidgetSnapshot() }
+                }
+            }
+        }
+    }
+
+    /// The coordinator looks at the file before it changes the offset or goes
+    /// on to the next candidate, both of which save lyrics over it.
+    @Test("lyrics edited in another app come on screen before an offset or a candidate replaces them")
+    func editedLyricsAreShownBeforeTheyWouldBeReplaced() async {
+        await #expect(processExitsWith: .success) {
+            let environment = try LyricsOffsetTestEnvironment()
+            try "[00:01.000]Mistaken line".write(to: environment.libraryFileURL, atomically: true, encoding: .utf8)
+            LaunchTestProcess.prepare(libraryFolderURL: environment.libraryFolderURL)
+            try await MainActor.run {
+                try withDependencies {
+                    $0.context = .live
+                } operation: {
+                    selectedPlayer.designatedPlayer = FakeMusicPlayer(track: environment.track())
+                    @Dependency(\.lyricsPlayback) var lyricsPlayback
+                    func shownLine() -> String? {
+                        performOnLyricsDisplayQueue { lyricsPlayback.currentLyrics?.lines.first?.content }
+                    }
+                    lyricsPlayback.start()
+                    precondition(shownLine() == "Mistaken line")
+
+                    try "[00:01.000]Corrected line".write(to: environment.libraryFileURL, atomically: true, encoding: .utf8)
+                    lyricsPlayback.lyricsOffset = 500
+                    precondition(shownLine() == "Corrected line")
+                    precondition(lyricsPlayback.lyricsOffset == 500)
+
+                    try "[00:01.000]Corrected again".write(to: environment.libraryFileURL, atomically: true, encoding: .utf8)
+                    lyricsPlayback.advanceToNextLyricsCandidate()
+                    precondition(shownLine() == "Corrected again")
+                    performOnLyricsDisplayQueue { lyricsPlayback.retireWidgetSnapshot() }
+                }
+            }
+        }
+    }
+
+    /// Lyrics typed into the file "Edit Lyrics" made are not on screen before
+    /// the next play. The next candidate goes over that file.
+    @Test("lyrics just typed for a song without any are among its candidates")
+    func typedLyricsAreAmongTheCandidates() async {
+        await #expect(processExitsWith: .success) {
+            let environment = try LyricsOffsetTestEnvironment()
+            LaunchTestProcess.prepare(libraryFolderURL: environment.libraryFolderURL)
+            try await MainActor.run {
+                try withDependencies {
+                    $0.context = .live
+                } operation: {
+                    selectedPlayer.designatedPlayer = FakeMusicPlayer(track: environment.track())
+                    @Dependency(\.lyricsPlayback) var lyricsPlayback
+                    lyricsPlayback.start()
+                    performOnLyricsDisplayQueue {}
+                    precondition(lyricsPlayback.currentLyrics == nil)
+
+                    let typedText = Lyrics.userPickMarkLine(origin: .edit) + "[00:01.000]Typed line"
+                    try typedText.write(to: environment.libraryFileURL, atomically: true, encoding: .utf8)
+                    lyricsPlayback.advanceToNextLyricsCandidate()
+                    precondition(lyricsPlayback.search.candidatePool.contains { $0.lines.first?.content == "Typed line" })
                     performOnLyricsDisplayQueue { lyricsPlayback.retireWidgetSnapshot() }
                 }
             }
@@ -148,7 +213,7 @@ private enum LaunchTestProcess {
 
     /// Points the live runtime away from the user's data and players, and ends
     /// the process with a failure should it hang.
-    static func prepare(loadsLyricsBesideTrack: Bool = false) {
+    static func prepare(loadsLyricsBesideTrack: Bool = false, libraryFolderURL: URL? = nil) {
         // Not `exit`, which runs handlers that could wait on the hung threads.
         DispatchQueue.global().asyncAfter(deadline: .now() + hangTimeout) {
             _exit(EXIT_FAILURE)
@@ -169,6 +234,13 @@ private enum LaunchTestProcess {
         var snapshot = SettingsSnapshot()
         snapshot.general.preferredPlayerIndex = 99
         snapshot.general.loadLyricsBesideTrack = loadsLyricsBesideTrack
+        if let libraryFolderURL {
+            // Songs are looked for in this folder, and nowhere online.
+            guard (try? LyricsSavingLocationOptions.chooseOtherFolder(libraryFolderURL, in: &snapshot.general)) != nil else {
+                preconditionFailure("the library folder could not be chosen")
+            }
+            snapshot.lyricsSources.disabledLyricsSources = LyricsProviders.ServiceID.allCases.map(\.rawValue)
+        }
         SettingsSnapshotReader.live.replace(with: snapshot)
     }
 }

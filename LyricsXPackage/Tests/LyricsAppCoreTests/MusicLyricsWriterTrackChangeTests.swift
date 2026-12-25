@@ -90,4 +90,28 @@ struct MusicLyricsWriterTrackChangeTests {
         }
         #expect(firstSong.lyrics == (automatically ? "" : "Line"))
     }
+
+    /// Such as one the system reports as playing, which has no object in Music.
+    @Test("a song that cannot be written to is not recorded as written")
+    func songsWithoutAnObjectInMusicAreNotRecorded() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        var snapshot = SettingsSnapshot()
+        snapshot.general.preferredPlayerIndex = 99
+        try withDependencies {
+            $0.settingsSnapshot = SettingsSnapshotReader(snapshot)
+        } operation: {
+            let track = MusicTrack(id: "TRACK", title: "Song", album: nil, artist: "Artist")
+            let player = MusicPlayers.Selected()
+            player.designatedPlayer = FakeMusicPlayer(track: track)
+            let writer = MusicLyricsWriter(
+                userDefaults: environment.userDefaults,
+                player: { player },
+                lyricsField: { _ in nil },
+                musicIsRunning: { true }
+            )
+            try writer.writeLyrics(#require(Lyrics("[00:01.000]Line")), for: track, automatically: false)
+            writer.scriptingQueue.sync {}
+        }
+        #expect(environment.userDefaults[.lyricsWrittenToMusic].isEmpty)
+    }
 }
