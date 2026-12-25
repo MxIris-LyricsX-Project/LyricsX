@@ -413,6 +413,12 @@ public final class LyricsPlaybackCoordinator: NSObject {
     public func advanceToNextLyricsCandidate() {
         performOnLyricsDisplayQueue {
             showLyricsEditedElsewhere()
+            // Lyrics just typed for a song without any are not on screen yet.
+            // The next candidate is saved over them, so they have to be among
+            // the candidates to be gone back to.
+            if let track = selectedPlayer.currentTrack, let typedLyrics = library.lyricsWrittenByTheUser(for: track) {
+                search.insertIntoCandidatePool(typedLyrics, for: track)
+            }
         }
         search.advanceToNextCandidate()
     }

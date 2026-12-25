@@ -278,6 +278,21 @@ public final class LyricsLibraryRepository {
         )
     }
 
+    /// The lyrics the user wrote into `track`'s file in the library, when it
+    /// holds any that read as lyrics.
+    public func lyricsWrittenByTheUser(for track: MusicTrack) -> Lyrics? {
+        guard let fileURL = settingsSnapshot.lyricsSavingDestination(title: track.title, artist: track.artist)?.fileURL,
+              LyricsFileRevisions.holdsWorkOfTheUser(at: fileURL) else {
+            return nil
+        }
+        return loadLyrics(
+            at: fileURL,
+            securityScopedURL: settingsSnapshot.lyricsSecurityScopedDirectory(containing: fileURL),
+            title: track.title ?? "",
+            artist: track.artist ?? ""
+        )?.lyrics
+    }
+
     /// Prepares imported lyrics for `track`, throwing if parsing fails or no
     /// track is playing.
     public func prepareImportedLyrics(

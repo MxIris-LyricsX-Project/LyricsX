@@ -390,7 +390,13 @@ public final class LyricsSearchCoordinator {
             lyrics.markAsUserPicked(origin: .nextCandidate)
             lyrics.metadata.needsPersist = true
             setCurrentLyrics(lyrics)
-            return lyrics.persist(asHandPick: true)
+            // The candidates share one file. Going through them may replace
+            // lyrics, which are among them and can be gone back to, but not
+            // text that never could be.
+            let replacesReadableFile = lyrics.persistDestination.map {
+                !LyricsFileRevisions.holdsUnreadableText(at: $0.fileURL)
+            } ?? true
+            return lyrics.persist(asHandPick: replacesReadableFile)
         }
         if didPersist, let persistedURL = lyrics.metadata.localURL {
             onRememberSelection(.file(persistedURL), track)

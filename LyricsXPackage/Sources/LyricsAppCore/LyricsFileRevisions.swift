@@ -27,6 +27,10 @@ enum LyricsFileRevisions {
             #log(.info, "Not saved: the lyrics file was changed outside LyricsX")
             return false
         }
+        guard !holdsUnreadableText(at: fileURL) else {
+            #log(.info, "Not saved: the lyrics file holds text LyricsX cannot read")
+            return false
+        }
         // Lyrics the user has picked may replace these; the search's may not.
         guard lyrics.metadata.localURL == fileURL || lyrics.isUserPicked || !holdsWorkOfTheUser(at: fileURL) else {
             #log(.info, "Not saved: the lyrics file holds lyrics the user wrote")
@@ -57,26 +61,38 @@ enum LyricsFileRevisions {
     /// the file "Edit Lyrics" made for a track without any, or changed since
     /// LyricsX saved the file.
     static func holdsWorkOfTheUser(at fileURL: URL) -> Bool {
-        guard let data = try? Data(contentsOf: fileURL), !data.isEmpty else {
-            return false
-        }
-        // LyricsX writes UTF-8 only, so another program saved this.
-        guard let text = String(data: data, encoding: .utf8) else {
+        if holdsUnreadableText(at: fileURL) {
             return true
+        }
+        guard let text = try? String(contentsOf: fileURL, encoding: .utf8), !linesBesidesTheMark(in: text).isEmpty else {
+            return false
         }
         if let lastWrittenFingerprint = lastWrittenFingerprints.withLock({ $0[fileURL.standardizedFileURL] }),
            lastWrittenFingerprint != StableFingerprint.hexadecimal(of: text) {
             return true
         }
-        let markLine = Lyrics.userPickMarkLine(origin: .edit).trimmingCharacters(in: .newlines)
-        let lines = text.components(separatedBy: .newlines)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-        guard lines.contains(where: { $0 != markLine }) else {
+        return Lyrics(text)?.idTags[.userPick] == LyricsUserPickOrigin.edit.rawValue
+    }
+
+    /// Whether `fileURL` holds text that does not read as lyrics, such as lyrics
+    /// typed without times. LyricsX only writes files it can read, so the text
+    /// is the user's, mark or no mark. It cannot go on screen or among the
+    /// candidates either, so nothing could bring it back once replaced.
+    static func holdsUnreadableText(at fileURL: URL) -> Bool {
+        guard let data = try? Data(contentsOf: fileURL), !data.isEmpty else {
             return false
         }
-        // LyricsX only writes files it can read, so text it cannot, lyrics
-        // without times say, is the user's even without the mark.
-        return lines.contains(markLine) || Lyrics(text) == nil
+        guard let text = String(data: data, encoding: .utf8) else {
+            return true
+        }
+        return !linesBesidesTheMark(in: text).isEmpty && Lyrics(text) == nil
+    }
+
+    /// The lines of `text` without blank ones and the mark a new file starts with.
+    private static func linesBesidesTheMark(in text: String) -> [String] {
+        let markLine = Lyrics.userPickMarkLine(origin: .edit).trimmingCharacters(in: .newlines)
+        return text.components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && $0 != markLine }
     }
 }

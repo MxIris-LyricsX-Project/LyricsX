@@ -540,7 +540,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             }
             // Lyrics kept from replacing the user's have no file of their own;
             // the user's is the one there is.
-            return lyrics.metadata.localURL ?? lyrics.persistDestination?.fileURL
+            guard lyrics.metadata.localURL == nil, lyrics.metadata.needsPersist else {
+                return lyrics.metadata.localURL
+            }
+            return lyrics.persistDestination?.fileURL
         }
         guard let localURL, FileManager.default.fileExists(atPath: localURL.path) else {
             return
