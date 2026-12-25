@@ -463,7 +463,9 @@ public final class LyricsPlaybackCoordinator: NSObject {
     }
 
     func lyricsOnScreen(for track: MusicTrack) -> Lyrics? {
-        currentLyrics
+        performOnLyricsDisplayQueue {
+            search.candidatePoolTrackIdentifier == track.id ? currentLyrics : nil
+        }
     }
 
     public func removeRejectedLyricsFromMusic(of track: MusicTrack) {
@@ -476,6 +478,8 @@ public final class LyricsPlaybackCoordinator: NSObject {
         translation.retryTranslation()
     }
 
+    /// The lyrics on screen, if they are `track`'s. Right after a song change
+    /// they still belong to the song before, until the queue has handled it.
     // MARK: - Desktop Widget Bridge
 
     public func updateWidgetSnapshot() {
