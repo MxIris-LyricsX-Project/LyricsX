@@ -263,6 +263,21 @@ public final class LyricsLibraryRepository {
         return choices
     }
 
+    /// The lyrics now in the file `lyrics` came from, when someone has changed
+    /// it since; `nil` when nobody has, or it no longer reads as lyrics.
+    public func lyricsEditedElsewhere(since lyrics: Lyrics) -> LoadedLocalLyrics? {
+        guard LyricsFileRevisions.fileWasChangedElsewhere(since: lyrics),
+              let fileURL = lyrics.metadata.localURL else {
+            return nil
+        }
+        return loadLyrics(
+            at: fileURL,
+            securityScopedURL: settingsSnapshot.lyricsSecurityScopedDirectory(containing: fileURL),
+            title: lyrics.metadata.title ?? "",
+            artist: lyrics.metadata.artist ?? ""
+        )
+    }
+
     /// Prepares imported lyrics for `track`, throwing if parsing fails or no
     /// track is playing.
     public func prepareImportedLyrics(
@@ -334,6 +349,7 @@ public final class LyricsLibraryRepository {
             return nil
         }
         lyrics.metadata.localURL = fileURL
+        lyrics.metadata.localFileFingerprint = StableFingerprint.hexadecimal(of: fileContents)
         lyrics.metadata.title = title
         lyrics.metadata.artist = artist
         lyrics.applyQQMusicKanaFurigana()

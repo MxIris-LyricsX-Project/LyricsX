@@ -79,7 +79,7 @@ final class LyricsOffsetTestEnvironment {
         )
     }
 
-    private var library: LyricsLibraryRepository {
+    var library: LyricsLibraryRepository {
         LyricsLibraryRepository(
             scriptingQueue: DispatchQueue(label: "LyricsOffsetTests"),
             userDefaults: userDefaults,

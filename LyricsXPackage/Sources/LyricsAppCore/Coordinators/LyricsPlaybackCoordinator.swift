@@ -73,6 +73,7 @@ public final class LyricsPlaybackCoordinator: NSObject {
         }
         set {
             performOnLyricsDisplayQueue {
+                showLyricsEditedElsewhere()
                 guard let currentLyrics else { return }
                 currentLyrics.offset = newValue
                 currentLyrics.metadata.needsPersist = true
@@ -353,6 +354,19 @@ public final class LyricsPlaybackCoordinator: NSObject {
         search.adoptAsSoleCandidate(fallbackLyrics.lyrics)
     }
 
+    /// Shows what the user has made of the lyrics on screen in another app
+    /// since they were read, so that an offset set now is saved with the edited
+    /// lyrics. A save would otherwise keep the edits and drop the offset.
+    private func showLyricsEditedElsewhere() {
+        guard let track = selectedPlayer.currentTrack,
+              let lyrics = lyricsOnScreen(for: track),
+              let editedLyrics = library.lyricsEditedElsewhere(since: lyrics) else {
+            return
+        }
+        display(editedLyrics, for: track)
+        search.adoptAsSoleCandidate(editedLyrics.lyrics)
+    }
+
     /// Puts local lyrics on screen with the offset remembered for them.
     private func display(_ loaded: LoadedLocalLyrics, for track: MusicTrack) {
         performOnLyricsDisplayQueue {
@@ -462,6 +476,8 @@ public final class LyricsPlaybackCoordinator: NSObject {
         musicWriter.writeLyrics(lyrics, for: track, automatically: automatically)
     }
 
+    /// The lyrics on screen, if they are `track`'s. Right after a song change
+    /// they still belong to the song before, until the queue has handled it.
     func lyricsOnScreen(for track: MusicTrack) -> Lyrics? {
         performOnLyricsDisplayQueue {
             search.candidatePoolTrackIdentifier == track.id ? currentLyrics : nil
@@ -478,8 +494,6 @@ public final class LyricsPlaybackCoordinator: NSObject {
         translation.retryTranslation()
     }
 
-    /// The lyrics on screen, if they are `track`'s. Right after a song change
-    /// they still belong to the song before, until the queue has handled it.
     // MARK: - Desktop Widget Bridge
 
     public func updateWidgetSnapshot() {

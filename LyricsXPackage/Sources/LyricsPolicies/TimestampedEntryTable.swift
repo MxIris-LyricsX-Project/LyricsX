@@ -60,8 +60,8 @@ enum TimestampedEntryTable {
 /// A fingerprint of a string that is the same in every process: 64-bit
 /// FNV-1a over its UTF-8 bytes, as hexadecimal. `hashValue` will not do — it
 /// is seeded differently in every process.
-enum StableFingerprint {
-    static func hexadecimal(of text: String) -> String {
+package enum StableFingerprint {
+    package static func hexadecimal(of text: String) -> String {
         var hash: UInt64 = 0xCBF2_9CE4_8422_2325
         for byte in text.utf8 {
             hash ^= UInt64(byte)

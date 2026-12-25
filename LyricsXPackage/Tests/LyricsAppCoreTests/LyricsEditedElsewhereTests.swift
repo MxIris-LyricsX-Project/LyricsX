@@ -127,4 +127,37 @@ struct LyricsEditedElsewhereTests {
             #expect(try contents(of: environment.libraryFileURL).contains("Mistaken line"))
         }
     }
+
+    /// Setting an offset shows the edited lyrics first, so that the offset is
+    /// saved with them instead of being dropped.
+    @Test("an edited file is read again, and an offset set then is saved with it")
+    func anEditedFileIsReadAgain() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        try write(savedText, to: environment.libraryFileURL)
+        try environment.withSettings {
+            let lyrics = try environment.load(environment.track()).lyrics
+            #expect(environment.library.lyricsEditedElsewhere(since: lyrics) == nil)
+
+            try write(editedText, to: environment.libraryFileURL)
+            let editedLyrics = try #require(environment.library.lyricsEditedElsewhere(since: lyrics)).lyrics
+            #expect(editedLyrics.lines.map(\.content) == ["Corrected line", "Added line"])
+            editedLyrics.offset = 500
+            #expect(performOnLyricsDisplayQueue { editedLyrics.persist() })
+            let shownNextTime = try environment.load(environment.track()).lyrics
+            #expect(shownNextTime.lines.map(\.content) == ["Corrected line", "Added line"])
+            #expect(shownNextTime.offset == 500)
+        }
+    }
+
+    @Test("a file that no longer reads as lyrics, half typed say, is not shown")
+    func aHalfTypedFileIsNotShown() throws {
+        let environment = try LyricsOffsetTestEnvironment()
+        try write(savedText, to: environment.libraryFileURL)
+        try environment.withSettings {
+            let lyrics = try environment.load(environment.track()).lyrics
+            try write("Half typed", to: environment.libraryFileURL)
+            #expect(environment.library.lyricsEditedElsewhere(since: lyrics) == nil)
+            #expect(performOnLyricsDisplayQueue { lyrics.persist() } == false)
+        }
+    }
 }

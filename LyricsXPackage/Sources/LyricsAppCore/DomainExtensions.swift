@@ -135,6 +135,10 @@ public extension Lyrics {
     /// Saves the lyrics to `persistDestination` and announces the save
     /// (`LyricsSaveEvents`). A file beside the track gets the offset in its
     /// line times, where every player sees it, instead of an `[offset:]` tag.
+    ///
+    /// Writes nothing and returns `false` when that would undo the user's work:
+    /// the file these lyrics came from was changed outside LyricsX, or lyrics
+    /// nobody picked would replace ones the user typed (`LyricsFileRevisions`).
     @discardableResult
     func persist() -> Bool {
         #if DEBUG
@@ -160,6 +164,10 @@ public extension Lyrics {
         let directoryURL = fileURL.deletingLastPathComponent()
         let fileManager = FileManager.default
 
+        guard LyricsFileRevisions.allowsSaving(self, to: fileURL) else {
+            return false
+        }
+
         do {
             var isDir: ObjCBool = false
             if fileManager.fileExists(atPath: directoryURL.path, isDirectory: &isDir) {
@@ -181,7 +189,9 @@ public extension Lyrics {
             let contents = (putsOffsetInLineTimes ? withOffsetInLineTimes : nil)?.description ?? description
             try Data(contents.utf8).write(to: fileURL, options: .atomic)
             metadata.localURL = fileURL
+            metadata.localFileFingerprint = StableFingerprint.hexadecimal(of: contents)
             metadata.needsPersist = false
+            LyricsFileRevisions.noteWrite(of: contents, to: fileURL)
             LyricsSaveEvents.didSave.send(.init(lyrics: self, fileURL: fileURL, contents: contents))
             return true
         } catch {
