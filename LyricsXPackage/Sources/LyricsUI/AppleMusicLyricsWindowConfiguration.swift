@@ -43,6 +43,19 @@ public enum AppleMusicLyricsWindowConfiguration {
         window.isMovableByWindowBackground = false
         window.contentMinSize = minimumSize
         installCornerRadiusToolbar(on: window)
+        growToMinimumSize(window)
+    }
+
+    /// A minimum only limits later resizing; it leaves a window that is already
+    /// smaller as it is. The panel's window is made around its view controller,
+    /// so it starts as small as the content allows, which is next to nothing.
+    @MainActor
+    private static func growToMinimumSize(_ window: NSWindow) {
+        let contentSize = window.contentRect(forFrameRect: window.frame).size
+        window.setContentSize(NSSize(
+            width: max(contentSize.width, minimumSize.width),
+            height: max(contentSize.height, minimumSize.height)
+        ))
     }
 
     /// An empty toolbar, carried for its side effect: a titled window with a
