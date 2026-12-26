@@ -165,12 +165,7 @@ extension AppleMusicLyrics {
 
         /// Half the line spacing: Music lays text-only line frames that far
         /// apart, and two of these paddings meet between neighbouring rows.
-        /// Unlike Music's flat 50 pt it follows the font size, so a full-screen
-        /// window does not crowd its much larger text
-        /// (`NowPlayingLyricsLayoutPolicy.lineSpacing(forMainFontSize:)`).
-        var verticalPadding: CGFloat {
-            NowPlayingLyricsLayoutPolicy.lineSpacing(forMainFontSize: mainFontSize) / 2
-        }
+        let verticalPadding: CGFloat = NowPlayingLyricsLayoutPolicy.lineSpacing / 2
 
         private let horizontalPadding: CGFloat = 24
 

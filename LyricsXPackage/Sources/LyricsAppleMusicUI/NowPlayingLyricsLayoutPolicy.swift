@@ -15,53 +15,34 @@ extension AppleMusicLyrics {
         case contentCenter(y: CGFloat)
     }
 
-    /// Music 26.6's Now Playing (`prettyMode`) lyrics sizing and placement, read
-    /// out of `Music.i64` on 2026-09-13.
+    /// Music's Now Playing (`prettyMode`) lyrics sizing and placement, as Music
+    /// 1.7.2 on macOS 27.2.1 has it.
     ///
     /// `Music.LyricsXViewController` recomputes its `LyricsSpecs` from
-    /// `viewWillLayout` (`sub_100125ABC` → `sub_100128AD8`): the main font size
-    /// is stepped by the lyrics view's own width, every other font is a multiple
-    /// of it (`sub_100128D3C`), and the per-mode closure `sub_1001D0A1C` fixes
-    /// the line spacing. The same layout pass rebuilds the outer gradient mask
-    /// (`sub_1001284F8`).
+    /// `viewWillLayout`: the main font size is stepped by the lyrics view's own
+    /// width (`0x1010342e0`; `sub_100128AD8` in 26.6), every other font is a
+    /// multiple of it (`0x10103455c`; `sub_100128D3C`), and the per-mode closure
+    /// (`0x1010da9b8`; `sub_1001D0A1C`) fixes the line spacing. The same layout
+    /// pass rebuilds the outer gradient mask (`0x101033d6c`; `sub_1001284F8`).
+    /// Only the font steps changed between the two versions.
     enum NowPlayingLyricsLayoutPolicy {
-        /// `sub_100128AD8`: below the first threshold — or outside pretty mode —
-        /// Music uses 24 pt.
+        /// Below the first threshold — or outside pretty mode — Music uses 24 pt.
         static let narrowMainFontSize: CGFloat = 24
-        /// The width thresholds and the font size each one unlocks, in the order
-        /// `sub_100128AD8` tests them.
+        /// The width thresholds and the font size each one unlocks. 50 pt is the
+        /// largest: Music 26.6 went on to 72 pt from 760 pt up, which is the step
+        /// a full-screen window landed on, and macOS 27.2.1 no longer has it.
         static let mainFontSizeSteps: [(minimumLyricsWidth: CGFloat, fontSize: CGFloat)] = [
             (300, 28),
             (528, 38),
             (672, 50),
-            (760, 72),
         ]
         /// `sub_100128D3C` derives `translationLargeFont` as the main size × 0.57
         /// (`translationSmallFont` is × 0.46, background vocals × 0.63).
         static let translationFontScale: CGFloat = 0.57
-        /// `LyricsSpecs.lineSpacing` in pretty mode (`sub_1001D0A1C`; the sidebar
-        /// uses 36). `sub_1001E0C34` lays the next line at `previous.maxY +
-        /// lineSpacing`, so it is the gap between two lines' text blocks.
-        ///
-        /// Music holds this at 50 for every font step, which is the one value in
-        /// here the panel deliberately does not copy — see
-        /// ``lineSpacing(forMainFontSize:)``.
-        static let musicConstantLineSpacing: CGFloat = 50
-        /// The font step at which the panel's spacing equals Music's 50 pt. It is
-        /// the size a normal, non-full-screen window lands on.
-        static let lineSpacingReferenceFontSize: CGFloat = 28
-
-        /// The gap between two lines' text blocks.
-        ///
-        /// Because Music's spacing is a constant while its font steps up to
-        /// 72 pt, its own lines crowd together as the window grows — JH checked
-        /// Music at full screen and judged it too tight to copy. So the spacing
-        /// rides the font here instead, keeping the proportions of a normal-sized
-        /// window at every step: at the 28 pt step it is exactly Music's 50 pt,
-        /// and at the 72 pt full-screen step it opens up to about 129 pt.
-        static func lineSpacing(forMainFontSize mainFontSize: CGFloat) -> CGFloat {
-            musicConstantLineSpacing * max(0, mainFontSize) / lineSpacingReferenceFontSize
-        }
+        /// `LyricsSpecs.lineSpacing` in pretty mode (the sidebar uses 36): the gap
+        /// between two lines' text blocks. Music lays the next line at
+        /// `previous.maxY + lineSpacing`, the same distance at every font step.
+        static let lineSpacing: CGFloat = 50
 
         /// `sub_1001284F8`: while the lyrics follow playback, both the top and
         /// the bottom of the container fade over this many points.
@@ -75,7 +56,7 @@ extension AppleMusicLyrics {
         ///
         /// The 2026-09-05 hierarchy capture (`Music.viewhierarchy`) has a
         /// 1176 × 811 window whose `Music.LyricsXViewController` view — the one
-        /// `sub_100128AD8` measures — is 533.5 pt wide, sitting at x = 556 with
+        /// the font steps measure — is 533.5 pt wide, sitting at x = 556 with
         /// the 329 pt artwork centred in the left half and 86.5 pt of trailing
         /// margin. The panel's own columns are proportional too but give the
         /// lyrics a larger share (~55 %), so stepping the font by the panel's

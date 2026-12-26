@@ -50,4 +50,4 @@
 | [0038](0038-modularize-lyrics-app-core.md) | 拆出 LyricsUtilities 与 LyricsAppCore，分解 AppController 并收口核心依赖 | Implemented |
 | [0039](0039-track-lyrics-offsets.md) | 记住每首歌的歌词偏移，并写进其他播放器读得到的时间里 | Implemented |
 | [0040](0040-lrcx-quick-look.md) | 在 Finder 里按空格预览 LRCX 歌词 | Implemented |
-| [draft](draft-panel-parity-music-27.md) | 歌词面板对齐 macOS 27.2 的 Music：全屏字号、逐字放大、悬停与背景色调 | Accepted |
+| [draft](draft-panel-parity-music-27.md) | 歌词面板对齐 macOS 27.2 的 Music：全屏字号、逐字放大、悬停与背景色调 | In Progress |
