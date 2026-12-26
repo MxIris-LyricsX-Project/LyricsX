@@ -403,12 +403,14 @@ extension AppleMusicLyrics {
             hasWordTiming = lyrics.lines.contains { line in
                 line.synchronizedTextTiming != nil || line.attachments.timetag?.tags.isEmpty == false
             }
+            let languageIdentifier = SongLanguagePolicy.languageIdentifier(for: lyrics)
             var enabledPosition = 0
             for (originalIndex, line) in lyrics.lines.enumerated() where line.enabled && !line.content.isEmpty {
                 let view = SyncedLyricsLineView()
                 view.configure(
                     line: line,
                     translation: AppleMusicLyrics.hostEnvironment.displayTranslation(lyrics, line),
+                    languageIdentifier: languageIdentifier,
                     originalIndex: originalIndex,
                     enabledPosition: enabledPosition,
                     mainFontSize: mainFontSize,

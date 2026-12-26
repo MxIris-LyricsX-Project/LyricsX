@@ -121,6 +121,11 @@ factor = min(wordDuration, 2) - 1 > 0
 弹簧。本项目里 `WordEmphasisPlan.make` 对 `.none` 返回 `nil`，`SyncedLyricsLineContentLayer` 据此决定一个词走
 swell 还是走音节抬高。
 
+语言以整首歌为单位，由 `SongLanguagePolicy` 给出：有 `lang` 标签就用它（只有 Apple Music 的歌词带），没有就数整首歌
+原文里中日文字与其他文字的词数，哪种多算哪种，译文不算。2026-12-26 之前没有标签一律按「允许放大」处理，于是酷狗、QQ
+音乐、网易云的中日文歌里拖长音的字都会放大发光，而 Music 从不这样。没有用 app 现成的 `metadata.language`：它来自
+`CFStringTokenizerCopyBestStringLanguage`，偏重文本开头，抽样 866 首里有约 5% 的中文歌因为第一行是英文歌名被判成英文。
+
 这条门槛对结构化词和 `[tt]` 行内标签段一视同仁，且可以整档切换。`StructuredEmphasisPolicy` 由隐藏的
 defaults 键 `AppleMusicLyricsStructuredEmphasisPolicy` 选择，`SyncedLyricsLineContentLayer` 在每个词起跳时读取，
 `WordEmphasisPlan.make` 只看这一档、不看 timing 来源：

@@ -58,6 +58,7 @@ struct LineInteractionProbes {
         rowView.configure(
             line: line,
             translation: line.attachments.translation(),
+            languageIdentifier: line.lyrics?.idTags[.init("lang")],
             originalIndex: 0,
             enabledPosition: 0,
             mainFontSize: 30,

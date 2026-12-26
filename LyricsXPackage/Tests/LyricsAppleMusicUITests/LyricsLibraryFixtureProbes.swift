@@ -171,6 +171,57 @@ struct LyricsLibraryFixtureProbes {
         )
     }
 
+    /// No held word of a real Chinese or Japanese song may swell, whichever
+    /// source it came from. Songs are picked by what is sung rather than by the
+    /// policy under test: most of their timed segments hold a Chinese character
+    /// or kana.
+    @Test func realChineseAndJapaneseSongsNeverSwell() {
+        var songCount = 0
+        var heldSegmentCount = 0
+        var violations: [String] = []
+        for url in LyricsLibrary.fileURLs() {
+            guard let lyrics = LyricsLibrary.loadLyrics(from: url) else { continue }
+            let segments = LyricsLibrary.displayedLines(of: lyrics).flatMap { Self.timedSegments(of: $0.line) }
+            let eastAsianSegmentCount = segments.count { $0.text.contains(#/[\p{Han}\p{Hiragana}\p{Katakana}]/#) }
+            guard eastAsianSegmentCount * 10 > segments.count * 6 else { continue }
+            songCount += 1
+
+            let languageIdentifier = AppleMusicLyrics.SongLanguagePolicy.languageIdentifier(for: lyrics)
+            for segment in segments where segment.duration > 1 {
+                heldSegmentCount += 1
+                let plan = AppleMusicLyrics.WordEmphasisPlan.make(
+                    wordDuration: segment.duration,
+                    wordLength: segment.text.trimmingCharacters(in: .whitespacesAndNewlines).count,
+                    renderedGlyphCount: segment.text.count,
+                    timingGlyphCount: segment.text.count,
+                    languageIdentifier: languageIdentifier
+                )
+                if plan != nil {
+                    violations.append("\(url.lastPathComponent): '\(segment.text)' (\(languageIdentifier ?? "nil"))")
+                }
+            }
+        }
+        #expect(songCount > 0, "no Chinese or Japanese song in the sample")
+        #expect(heldSegmentCount > 0, "no held segment in the sample — nothing could have swelled")
+        #expect(
+            violations.isEmpty,
+            "\(violations.count) of \(heldSegmentCount) held segments in \(songCount) songs swell; first five: \(violations.prefix(5).joined(separator: " ⏐ "))"
+        )
+    }
+
+    private static func timedSegments(of line: LyricsLine) -> [(text: String, duration: TimeInterval)] {
+        let characters = Array(line.content)
+        let timings = line.wordTimingEntries ?? []
+        return timings.indices.compactMap { index in
+            let start = timings[index]
+            let isLast = index == timings.count - 1
+            let endCharacterIndex = isLast ? characters.count : timings[index + 1].characterIndex
+            let endTime = isLast ? line.timetagDuration ?? start.timeOffset : timings[index + 1].timeOffset
+            guard start.characterIndex < endCharacterIndex, endCharacterIndex <= characters.count else { return nil }
+            return (String(characters[start.characterIndex ..< endCharacterIndex]), endTime - start.timeOffset)
+        }
+    }
+
     /// Feeds a real library file to the actual scroll container and checks the
     /// panel-visible outcome: one row per displayable line, laid out top to
     /// bottom without overlap, and highlighting selects exactly the asked-for
