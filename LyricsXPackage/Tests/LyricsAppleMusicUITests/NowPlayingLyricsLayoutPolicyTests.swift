@@ -2,10 +2,11 @@ import CoreGraphics
 import Testing
 @testable import LyricsAppleMusicUI
 
-/// Music 26.6's Now Playing sizing, as `sub_100128AD8` / `sub_100128D3C` /
-/// `sub_1001D0A1C` / `sub_1001284F8` compute it. The expected values are the
-/// literals read out of `Music.i64`, plus the 2026-09-05 view-hierarchy
-/// capture as a worked example (a 533.5 pt lyrics column → 38 pt).
+/// Music's Now Playing sizing on macOS 27.2.1, as the function at
+/// `0x1010342e0` computes it. The font stops at 50 pt there: the 72 pt step
+/// Music 26.6 took from 760 pt up is gone. The expected values are the literals
+/// read out of the binary, plus the 2026-09-05 view-hierarchy capture as a
+/// worked example (a 533.5 pt lyrics column → 38 pt).
 struct NowPlayingLyricsLayoutPolicyTests {
     @Test(arguments: [
         (lyricsWidth: CGFloat(0), expectedFontSize: CGFloat(24)),
@@ -17,8 +18,8 @@ struct NowPlayingLyricsLayoutPolicyTests {
         (lyricsWidth: 671.9, expectedFontSize: 38),
         (lyricsWidth: 672, expectedFontSize: 50),
         (lyricsWidth: 759.9, expectedFontSize: 50),
-        (lyricsWidth: 760, expectedFontSize: 72),
-        (lyricsWidth: 1200, expectedFontSize: 72),
+        (lyricsWidth: 760, expectedFontSize: 50),
+        (lyricsWidth: 1200, expectedFontSize: 50),
     ])
     func mainFontSizeStepsByTheLyricsViewWidth(lyricsWidth: CGFloat, expectedFontSize: CGFloat) {
         #expect(
@@ -31,13 +32,14 @@ struct NowPlayingLyricsLayoutPolicyTests {
     /// its own lyrics column a larger one, so stepping by the panel's column
     /// would run a size (or two) hot. The expected values are what Music
     /// renders in a window of that width: 38 pt in the 1176 pt captured window,
-    /// 28 pt in the 993 pt side-by-side screenshot, 50 pt full screen on a
-    /// 1512 pt display.
+    /// 28 pt in the 993 pt side-by-side screenshot, 50 pt full screen on every
+    /// display.
     @Test(arguments: [
         (panelWidth: CGFloat(1176), lyricsColumnWidth: CGFloat(646.8), expectedFontSize: CGFloat(38)),
         (panelWidth: 993, lyricsColumnWidth: 546.1, expectedFontSize: 28),
         (panelWidth: 1512, lyricsColumnWidth: 831.6, expectedFontSize: 50),
-        (panelWidth: 1728, lyricsColumnWidth: 950.4, expectedFontSize: 72),
+        (panelWidth: 1728, lyricsColumnWidth: 950.4, expectedFontSize: 50),
+        (panelWidth: 2560, lyricsColumnWidth: 1408, expectedFontSize: 50),
         (panelWidth: 640, lyricsColumnWidth: 592, expectedFontSize: 24),
     ])
     func mainFontSizeMatchesMusicInAWindowOfTheSameWidth(
@@ -67,27 +69,17 @@ struct NowPlayingLyricsLayoutPolicyTests {
         #expect(abs(translationFontSize - 21.66) < 0.000_001)
     }
 
-    @Test func musicsOwnLineSpacingIsTheConstantItLaysPrettyModeLinesWith() {
-        #expect(AppleMusicLyrics.NowPlayingLyricsLayoutPolicy.musicConstantLineSpacing == 50)
-    }
-
-    /// The one value deliberately not copied: Music keeps 50 pt at every font
-    /// step, so its own lines crowd as the window grows. The panel keeps the
-    /// proportions a normal window has, which pins the 28 pt step to Music's
-    /// 50 pt and opens the larger steps up.
-    @Test(arguments: [
-        (mainFontSize: CGFloat(28), expectedLineSpacing: CGFloat(50)),
-        (mainFontSize: CGFloat(24), expectedLineSpacing: CGFloat(42.857_142_857_142_854)),
-        (mainFontSize: CGFloat(38), expectedLineSpacing: CGFloat(67.857_142_857_142_854)),
-        (mainFontSize: CGFloat(50), expectedLineSpacing: CGFloat(89.285_714_285_714_292)),
-        (mainFontSize: CGFloat(72), expectedLineSpacing: CGFloat(128.571_428_571_428_58)),
-    ])
-    func lineSpacingKeepsTheSameProportionAtEveryFontStep(mainFontSize: CGFloat, expectedLineSpacing: CGFloat) {
-        let lineSpacing = AppleMusicLyrics.NowPlayingLyricsLayoutPolicy.lineSpacing(forMainFontSize: mainFontSize)
-        #expect(abs(lineSpacing - expectedLineSpacing) < 0.000_001)
-        // The whole point of the rule: spacing over font size never changes.
-        let proportion: CGFloat = 50 / 28
-        #expect(abs(lineSpacing / mainFontSize - proportion) < 0.000_001)
+    /// Music lays its Now Playing lines 50 pt apart whatever the font size.
+    @MainActor
+    @Test(arguments: [CGFloat(24), 28, 38, 50])
+    func linesSitMusicsFiftyPointsApartAtEveryFontStep(mainFontSize: CGFloat) {
+        let rowView = AppleMusicLyrics.SyncedLyricsLineView()
+        rowView.updateFonts(
+            mainFontSize: mainFontSize,
+            translationFontSize: AppleMusicLyrics.NowPlayingLyricsLayoutPolicy.translationFontSize(forMainFontSize: mainFontSize)
+        )
+        // Two rows' paddings meet between their lines.
+        #expect(rowView.verticalPadding * 2 == 50)
     }
 
     @Test func followingFadesOverOneHundredTwentyEightPointsAndScrollingOverThirty() {
