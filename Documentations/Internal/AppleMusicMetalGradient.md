@@ -36,7 +36,7 @@ MiniPlayer 的大封面态和旧沉浸模式。两套管线的色彩空间（gam
 ```text
 GradientBackgroundView            ArtworkGradientMetalView (MTKView)        ArtworkBackdropRenderer
 ──────────────────────            ───────────────────────────────────       ───────────────────────
-变体解析、封面预处理、贴图上传 ──→ drawable size、外观、backing scale ──→ 命令队列、过渡队列、动画时钟、诊断
+变体解析、封面预处理、贴图上传 ──→ drawable size、backing scale ────────→ 命令队列、过渡队列、动画时钟、诊断
                                                                                   │ ArtworkBackdropFrameContext
                                                                                   ▼
                                                               any ArtworkBackdropFramePipeline
@@ -50,9 +50,9 @@ GradientBackgroundView            ArtworkGradientMetalView (MTKView)        Artw
   `.ready / .rebuilt / .failed`，驱动器只在 `.rebuilt` 时记日志。
 - 帧上下文里除了两张封面贴图、线性过渡进度和已扣除暂停的 wall-clock 动画时间，还带 `backingScaleFactor`：`MediaCoreUI`
   的模糊半径以 pt 计，由 `MTKView` 在 `viewDidChangeBackingProperties` 时推给驱动器。
-- 变体决定四件与管线配套的事：封面最长边（128 / 300）、缩小封面时是否保留原来的色值（保留 / 转 sRGB）、`MTKTextureLoader` 选项（`SRGB: false` 无 mipmap / `SRGB: true`
-  带 mipmap）、无封面回退延迟。`ArtworkBackdropVariant` 把这些和 `makePipeline(device:)` 放在一起，`GradientBackgroundView`
-  不再持有具体配置。
+- 变体决定四件与管线配套的事：封面最长边（128 / 300）、缩小封面时是否保留原来的色值（保留 / 转 sRGB）、
+  `MTKTextureLoader` 选项（`SRGB: false` 无 mipmap / `SRGB: true` 带 mipmap）、无封面回退延迟。
+  `ArtworkBackdropVariant` 把这些和 `makePipeline(device:)` 放在一起，`GradientBackgroundView` 不再持有具体配置。
 - drawable 像素格式、`CAMetalLayer` 色彩空间和 clear color 都由管线声明：`mediaCoreUI26` 用 extended sRGB（与 Music 的
   `BGRA10_XR + kCGColorSpaceExtendedSRGB` 等价，值域 0–1 时与 sRGB 相同），`legacyTSL` 沿用 `nil`。
 
@@ -134,10 +134,13 @@ R(a) 的第一列是 (cos a, −sin a)，即 y 向上的裁剪空间里顺时针
 ### LUT 近似
 
 Music 最后采样资源 `BackdropLUT`（32³ 色立方，不能随包分发）。实测它对灰阶、绿、黄、青、品红恒等，只压纯红
-(1, 0, 0) → (0.694, 0.055, 0.059) 与纯蓝 (0, 0, 1) → (0.035, 0.035, 0.710)，且效果随输入线性缩放。Music 的着色器直接拿颜色当归一化坐标去采
-色立方，第 i 格的中心在 (i + 0.5) / 32，所以颜色 c 读到的是色立方里 (32c − 0.5) / 31 那一格：暗部更暗（0.1 → 0.087）、
-亮部更亮，0.5 不变。近似函数因此先做这个换算（2026-12-26 补上，此前暗部整体亮 2–3 个色阶）。着色器里的
-`nowPlayingGradeColor` 用七个参数复现：主通道按 `strength × chroma × hueWeight` 减少（红 0.306、蓝 0.29），
+(1, 0, 0) → (0.694, 0.055, 0.059) 与纯蓝 (0, 0, 1) → (0.035, 0.035, 0.710)，且效果随输入线性缩放。
+
+Music 的着色器直接拿颜色当归一化坐标去采色立方，第 i 格的中心在 (i + 0.5) / 32，所以颜色 c 读到的是色立方里
+(32c − 0.5) / 31 那一格：暗部更暗（0.1 → 0.087）、亮部更亮，0.5 不变。近似函数因此先做这个换算（2026-12-26 补上，此前
+暗部整体亮 2–3 个色阶）。
+
+着色器里的 `nowPlayingGradeColor` 用七个参数复现：主通道按 `strength × chroma × hueWeight` 减少（红 0.306、蓝 0.29），
 其中 `chroma = 主通道 − 最小通道`，`hueWeight` 在色相离纯红/纯蓝 0.26 以内为 1、到 0.77 线性降到 0；减少量的一部分
 溢到另外两个通道（红 0.18、蓝 0.12）；次通道在色相中段按 `0.3 × chroma × 4h(1 − h)` 额外压暗。对整个 32³ 立方体的
 最大误差 0.040、平均 0.0036（恒等映射的最大误差是 0.306）。`ColorGrading.mix = 0` 可整体关掉。测试用八个直接取自

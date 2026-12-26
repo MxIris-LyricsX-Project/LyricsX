@@ -4,6 +4,7 @@
 - **创建日期**: 2026-09-13
 - **最后更新**: 2026-11-01
 - **所属愿景**: 无
+- **关联提案**: [歌词面板对齐 macOS 27.2 的 Music](draft-panel-parity-music-27.md)（本篇的 72 pt 一档与「行距跟着字号缩放」已被它推翻：上限 50 pt，行距恒为 50 pt）
 - **配套文档**: [Apple Music 26.6 歌词动画](../Internal/AppleMusicLyricsAnimation.md#字号行距锚点与边缘渐隐now-playing-模式)
 
 ## 摘要
