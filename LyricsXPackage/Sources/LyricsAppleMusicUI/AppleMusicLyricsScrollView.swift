@@ -260,7 +260,7 @@ extension AppleMusicLyrics {
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            // A panel that opens under the pointer has not been pointed at yet.
+            // A panel built under the pointer has not been pointed at yet.
             pointerTracker.rowsDidMove()
             replaceWindowObservations()
             refreshDisplayLinkActivity()

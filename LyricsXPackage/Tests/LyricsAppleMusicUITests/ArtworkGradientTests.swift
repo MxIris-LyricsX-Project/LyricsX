@@ -176,9 +176,10 @@ struct ArtworkBackdropImageProcessorTests {
         ))
         context.setFillColor(gray: 0.5, alpha: 1)
         context.fill(CGRect(x: 0, y: 0, width: dimension, height: dimension))
+        let cover = try #require(context.makeImage())
 
         let prepared = try #require(AppleMusicLyrics.ArtworkBackdropImageProcessor.prepare(
-            #require(context.makeImage()),
+            cover,
             maximumDimension: 128,
             keepsSourceColorValues: true
         ))
