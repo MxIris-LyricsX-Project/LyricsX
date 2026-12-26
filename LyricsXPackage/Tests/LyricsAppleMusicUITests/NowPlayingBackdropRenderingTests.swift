@@ -38,11 +38,12 @@ struct NowPlayingBackdropRenderingTests {
         let graded = try harness.renderPinchPass(canvasTexture: canvas, colorGradingMix: 1)
 
         // Unpremultiplied (0.6, 0.2, 0.1) lifted 10 % towards white is
-        // (0.64, 0.28, 0.19). The red side of the grading then takes
-        // 0.306 × chroma (0.45) off red, spills 18 % of that into green and
+        // (0.64, 0.28, 0.19), which Music's table is sampled with at
+        // (0.6445, 0.2729, 0.18). The red side of the grading then takes
+        // 0.306 × chroma (0.4645) off red, spills 18 % of that into green and
         // blue, and darkens green by 0.3 × chroma × 4h(1 − h) at hue 0.2.
         expectClose(ungraded, SIMD3(0.64, 0.28, 0.19), tolerance: 0.004)
-        expectClose(graded, SIMD3(0.5023, 0.2806, 0.2148), tolerance: 0.004)
+        expectClose(graded, SIMD3(0.5024, 0.2741, 0.2056), tolerance: 0.004)
     }
 
     @Test(arguments: [
@@ -60,13 +61,35 @@ struct NowPlayingBackdropRenderingTests {
         expected: SIMD3<Float>
     ) throws {
         let harness = try NowPlayingBackdropHarness()
-        let canvas = try harness.makeSolidTexture(SIMD4(input.x, input.y, input.z, 1))
+        // `input` names an entry of the 32³ table; this is the colour whose
+        // lookup lands on that entry's centre.
+        let color = (input * 31 + 0.5) / 32
+        let canvas = try harness.makeSolidTexture(SIMD4(color.x, color.y, color.z, 1))
 
         // With no white lift and an opaque canvas the pinch pass is the
         // grading alone; the expected values are samples of Music's BackdropLUT.
         let graded = try harness.renderPinchPass(canvasTexture: canvas, colorGradingMix: 1, whiteMix: 0)
 
         expectClose(graded, expected, tolerance: 0.012)
+    }
+
+    /// Music looks its table up with the colour itself, not with the centres of
+    /// the outer texels, so dark greys come out darker and light ones lighter.
+    @Test(arguments: [
+        (gray: Float(0.1), expected: Float(0.0871)),
+        (gray: 0.2, expected: 0.1903),
+        (gray: 0.5, expected: 0.5),
+        (gray: 0.9, expected: 0.9129),
+        (gray: 0, expected: 0),
+        (gray: 1, expected: 1),
+    ])
+    func greysPassThroughTheTableTheWayMusicSamplesIt(gray: Float, expected: Float) throws {
+        let harness = try NowPlayingBackdropHarness()
+        let canvas = try harness.makeSolidTexture(SIMD4(gray, gray, gray, 1))
+
+        let graded = try harness.renderPinchPass(canvasTexture: canvas, colorGradingMix: 1, whiteMix: 0)
+
+        expectClose(graded, SIMD3(repeating: expected), tolerance: 0.002)
     }
 
     @Test(arguments: [0.0, 20.0])
@@ -253,8 +276,7 @@ private struct NowPlayingBackdropHarness {
             transitionProgress: 1,
             animationTime: animationTime,
             drawableSize: drawableSize,
-            backingScaleFactor: backingScaleFactor,
-            isDarkAppearance: true
+            backingScaleFactor: backingScaleFactor
         )
     }
 
