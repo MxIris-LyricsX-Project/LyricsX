@@ -20,8 +20,8 @@
 
 | 编号 | 结果 | 提交 | 验证 |
 |------|------|------|------|
-| 1 | 已修：文件在 LyricsX 之外被改过，或里面是用户写的歌词时不再写回；调偏移、切候选之前先换上改过的内容 | `9ab59a12`、`d1ee7256`、`285584ef`、`ed6d6db7` | `LyricsEditedElsewhereTests`、`LyricsPlaybackLaunchTests`；TextEdit 往返的手工步骤见[歌词库的存放](../../Internal/LyricsLibraryStorage.md)「怎么复查」 |
-| 2 | 已修：先同步装好不需要 token 的歌词源，最后才订阅曲目；主线程那次直接处理一并去掉 | `c0ca72e7` | `LyricsPlaybackLaunchTests` |
+| 1 | 已修：文件在 LyricsX 之外被改过，或里面是用户写的歌词时不再写回；调偏移、切候选之前先换上改过的内容 | `9ab59a12`、`d1ee7256`、`285584ef`、`ed6d6db7` | `LyricsEditedElsewhereTests`、`LyricsPlaybackLaunchTests`；用户在 2026-12-26 手工试过 TextEdit 往返，正常；手工步骤见[歌词库的存放](../../Internal/LyricsLibraryStorage.md)「怎么复查」 |
+| 2 | 已修：先同步装好不需要 token 的歌词源，最后才订阅曲目；主线程那次直接处理一并去掉 | `c0ca72e7` | `LyricsPlaybackLaunchTests`；用户在 2026-12-26 手工试过先放歌再启动，能搜到歌词 |
 | 3 | 已修：拒绝记录不重复追加，手选时全部清掉，旧版本留下的重复记录也清 | `fde939bb` | `LyricsSearchRejectionsTests`、`pickingACandidateLiftsRepeatedRejections` |
 | 4 | 已修：行的原始序号算进签名 | `7c8b1339` | `LyricsReplacementTests`，修复前错行并越界崩溃 |
 | 5 | 已修：没编辑过的关键词原样保留，全空白的照旧丢掉 | `cf1e0883`、`d1ee7256` | `keywordsTheUserDidNotEditStayAsStored`、`blankStoredKeywordsAreDropped` |
