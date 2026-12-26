@@ -56,7 +56,7 @@ extension AppleMusicLyrics {
         var saturation: Float
         var whiteMix: Float
         var darken: Float
-        var padding: Float = 0
+        var lookupTableDimension: Float
         var spectrum: SIMD4<Float>
         var colorGrading: NowPlayingColorGradingUniforms
     }

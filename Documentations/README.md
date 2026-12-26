@@ -125,6 +125,9 @@
     —— 移植 PR #228：偏移按曲目记住；写回同目录歌词文件和「音乐」内嵌歌词时改进每行时间，写「音乐」另设一个默认关闭的开关。
   - [0040 在 Finder 里按空格预览 LRCX 歌词](Evolutions/0040-lrcx-quick-look.md)
     —— 新增 Quick Look 扩展 `LyricsXQuickLook`，把歌词排成一页 HTML 交给系统显示；逻辑全在包模块 `LyricsQuickLook` 里，扩展不需要描述文件。
+  - [Draft 歌词面板对齐 macOS 27.2 的 Music：全屏字号、逐字放大、悬停与背景色调](Evolutions/draft-panel-parity-music-27.md)
+    —— 全屏字号上限从 72 pt 降到 50 pt、行距恒为 50 pt；没有语言标签的中日文歌不再放大单字；歌词滚到静止的指针下不再提亮；
+    背景恒按深色压暗、保留广色域封面的原色值、按 Music 的方式取色表。
 
 ## 使用说明
 
@@ -152,7 +155,7 @@
   在测试里，以及下一版要删什么。
 - [设置窗口的尺寸（旧窗口，已删除）](Internal/PreferenceWindowSizing.md) —— 只剩一个指针：讲 storyboard 旧窗口切 tab 定尺寸的那篇
   随 0006 作废，留着让旧提案的链接不断，全文怎么从 git 历史里取出来写在里面。
-- [Apple Music 26.6 歌词动画](Internal/AppleMusicLyricsAnimation.md) —— TTML 的 word/syllable timing
+- [Apple Music 歌词动画](Internal/AppleMusicLyricsAnimation.md) —— TTML 的 word/syllable timing
   如何经过 LRCX 保存，行内 factor 与可切换的结构化 emphasis 策略、按音节字形坐标线性推进的扫光与可切换的旧扫光、
   扫光与抬高共用的 0.1 秒提前量、Apple Music 真实的逐行 cascade 与
   可切换的两档参数、行 layer 光栅化、`.topRelative(40)`、多行坐标、contextual blur 与 viewport edge fade

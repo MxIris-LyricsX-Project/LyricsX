@@ -43,6 +43,13 @@ extension AppleMusicLyrics {
             }
         }
 
+        /// `MediaCoreUI` hands a cover's own components to its shaders, without
+        /// converting a wide-gamut one to sRGB; the MiniPlayer pipeline works in
+        /// linear sRGB and needs the conversion.
+        var keepsSourceColorValues: Bool {
+            self == .mediaCoreUI26
+        }
+
         var artworkAbsenceFallbackDelay: TimeInterval {
             switch self {
             case .mediaCoreUI26:

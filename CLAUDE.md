@@ -239,6 +239,14 @@ swift test --filter LineTransitionProbes
 # PlaybackProgressView or to the views around it.
 swift test --filter PlaybackScrubberProbes
 
+# The rules the panel copies from Music on macOS 27.2: the font steps and line
+# spacing, which songs' words may swell (untagged Chinese and Japanese songs
+# never do), and that a line sliding under a resting pointer is not lit.
+# Headless except LineInteractionProbes, which opens windows. Run on any change
+# to NowPlayingLyricsLayoutPolicy, SongLanguagePolicy or LinePointerTracker;
+# LyricsLibraryFixtureProbes checks the language rule on real files.
+swift test --filter "NowPlayingLyricsLayoutPolicyTests|SongLanguagePolicyTests|LinePointerTrackerTests|LineInteractionProbes"
+
 # Dragging the panel window: a press in the strip the title bar and toolbar
 # cover leaves the move to the window server, which drags the window from
 # there by itself, and still pauses the backdrop; anywhere else the panel

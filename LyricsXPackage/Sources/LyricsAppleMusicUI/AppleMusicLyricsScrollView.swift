@@ -59,6 +59,9 @@ extension AppleMusicLyrics {
         /// main-queue turn so a burst of changes renders once.
         private var isSingleFrameScheduled = false
         private let lineTransitionCoordinator = LineTransitionCoordinator()
+        /// Shared by every row, so a line sliding under a resting pointer is not
+        /// taken for the pointer moving onto it. Probes put their own pointer in.
+        private(set) var pointerTracker = LinePointerTracker()
         private var pendingInteractiveTargetOriginalIndex: Int?
         private var lastLineTransitionTime: CFTimeInterval?
         private var lineTransitionTimeProvider: () -> CFTimeInterval = CACurrentMediaTime
@@ -145,6 +148,15 @@ extension AppleMusicLyrics {
                 name: NSScrollView.willStartLiveScrollNotification,
                 object: scrollView
             )
+            // Every line change and every scroll moves the clip, and with it the
+            // rows under the pointer; `relayout()` covers the rest.
+            scrollView.contentView.postsBoundsChangedNotifications = true
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(clipBoundsDidChange),
+                name: NSView.boundsDidChangeNotification,
+                object: scrollView.contentView
+            )
             // Re-render translations live when the host's translation
             // preferences change while a track is displayed.
             AppleMusicLyrics.hostEnvironment.translationSettingsDidChange
@@ -172,6 +184,11 @@ extension AppleMusicLyrics {
 
         func setLineTransitionTimeProvider(_ provider: @escaping () -> CFTimeInterval) {
             lineTransitionTimeProvider = provider
+        }
+
+        /// For probes: before the first `update(lyrics:…)`.
+        func setPointerTracker(_ tracker: LinePointerTracker) {
+            pointerTracker = tracker
         }
 
         func setLineCascadeVariantProvider(_ provider: @escaping () -> LineCascadeVariant) {
@@ -243,6 +260,8 @@ extension AppleMusicLyrics {
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            // A panel built under the pointer has not been pointed at yet.
+            rowsDidMove()
             replaceWindowObservations()
             refreshDisplayLinkActivity()
         }
@@ -403,12 +422,15 @@ extension AppleMusicLyrics {
             hasWordTiming = lyrics.lines.contains { line in
                 line.synchronizedTextTiming != nil || line.attachments.timetag?.tags.isEmpty == false
             }
+            let languageIdentifier = SongLanguagePolicy.languageIdentifier(for: lyrics)
             var enabledPosition = 0
             for (originalIndex, line) in lyrics.lines.enumerated() where line.enabled && !line.content.isEmpty {
                 let view = SyncedLyricsLineView()
+                view.pointerTracker = pointerTracker
                 view.configure(
                     line: line,
                     translation: AppleMusicLyrics.hostEnvironment.displayTranslation(lyrics, line),
+                    languageIdentifier: languageIdentifier,
                     originalIndex: originalIndex,
                     enabledPosition: enabledPosition,
                     mainFontSize: mainFontSize,
@@ -506,6 +528,7 @@ extension AppleMusicLyrics {
             let totalHeight = cursorY + bottomContentInset
             documentView.frame = NSRect(x: 0, y: 0, width: width, height: max(totalHeight, clipHeight))
             lastLaidOutSize = bounds.size
+            rowsDidMove()
         }
 
         // MARK: Highlight
@@ -838,6 +861,15 @@ extension AppleMusicLyrics {
                 contentCenterOffset: lineView.contentCenterOffset(forWidth: layoutWidth),
                 firstBaselineOffset: lineView.mainTextFirstBaselineOffset
             )
+        }
+
+        @objc private func clipBoundsDidChange() {
+            rowsDidMove()
+        }
+
+        private func rowsDidMove() {
+            pointerTracker.rowsDidMove()
+            enabledLineViews.forEach { $0.forgetPointerIfItIsElsewhere() }
         }
 
         @objc private func userWillScroll() {

@@ -47,10 +47,23 @@ extension AppleMusicLyrics {
             var plateauEnd: Float = 0.26
             var falloffEnd: Float = 0.77
             var secondaryDarkening: Float = 0.3
+            /// Entries per axis of Music's table. Its shader looks a colour up
+            /// with the colour itself as the normalized coordinate, so 0 and 1
+            /// fall half an entry outside the outer entries' centres; the
+            /// approximation has to be asked for the colour the table is
+            /// actually read at.
+            var lookupTableDimension: Float = 32
             /// 1 applies the approximation, 0 leaves colours ungraded.
             var mix: Float = 1
 
             init() {}
+
+            /// What a grey comes out as. The table leaves greys alone, so this is
+            /// only where it is read.
+            func gradedGray(_ gray: Float) -> Float {
+                let tableGray = min(1, max(0, (gray * lookupTableDimension - 0.5) / (lookupTableDimension - 1)))
+                return gray + (tableGray - gray) * mix
+            }
         }
 
         /// Longest edge the cover is redrawn to before upload.
@@ -73,8 +86,11 @@ extension AppleMusicLyrics {
         /// 1 keeps the warped surface, 0 the unwarped one zoomed by 1.25.
         let pinchMix: Float
         let whiteMix: Float
-        let darkAppearanceDarken: Float
-        let lightAppearanceDarken: Float
+        /// How far each cover copy is mixed towards black. Music has a lighter
+        /// 0.35 for the light appearance, but its
+        /// `ArtworkCentricPresentationController` puts the window in the dark
+        /// one whenever the backdrop shows, so this is the only value on screen.
+        let darken: Float
         let colorGrading: ColorGrading
         let rotationInstances: [RotationInstance]
         let landscapeEnvironment: Environment
@@ -100,8 +116,7 @@ extension AppleMusicLyrics {
             warpTimingSpeed: Float = 3.5,
             pinchMix: Float = 1,
             whiteMix: Float = 0.1,
-            darkAppearanceDarken: Float = 0.5,
-            lightAppearanceDarken: Float = 0.35,
+            darken: Float = 0.5,
             colorGrading: ColorGrading = ColorGrading(),
             rotationInstances: [RotationInstance] = NowPlayingBackdropConfiguration.musicRotationInstances,
             landscapeEnvironment: Environment = Environment(saturation: 2.4, blurRadiusPoints: 120),
@@ -122,8 +137,7 @@ extension AppleMusicLyrics {
             self.warpTimingSpeed = warpTimingSpeed
             self.pinchMix = pinchMix
             self.whiteMix = whiteMix
-            self.darkAppearanceDarken = darkAppearanceDarken
-            self.lightAppearanceDarken = lightAppearanceDarken
+            self.darken = darken
             self.colorGrading = colorGrading
             self.rotationInstances = rotationInstances
             self.landscapeEnvironment = landscapeEnvironment
@@ -165,10 +179,6 @@ extension AppleMusicLyrics {
 
         func meshSegmentCount(isLandscape: Bool) -> Int {
             isLandscape ? landscapeMeshSegmentCount : portraitMeshSegmentCount
-        }
-
-        func darken(isDarkAppearance: Bool) -> Float {
-            isDarkAppearance ? darkAppearanceDarken : lightAppearanceDarken
         }
 
         /// Keeps each artwork copy square: landscape stretches y by width /

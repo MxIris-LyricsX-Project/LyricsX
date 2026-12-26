@@ -190,7 +190,7 @@ struct NowPlayingBackdropUniforms {
     float saturation;
     float whiteMix;
     float darken;
-    float padding;
+    float lookupTableDimension;
     float4 spectrum;
     NowPlayingColorGrading colorGrading;
 };
@@ -377,7 +377,9 @@ float3 nowPlayingGradeColor(float3 color, constant NowPlayingColorGrading &gradi
 
 // PinchRenderer fragment: undo the premultiplied darkening the blur pulled in
 // from the transparent canvas edge, lift towards white, then grade. Music
-// samples a 32³ LUT here, whose sampler clamps the colour to 0...1 first.
+// samples a 32³ LUT here, whose sampler clamps the colour to 0...1 first and
+// takes it as the normalized coordinate: entry i sits at (i + 0.5) / 32, so the
+// colour read at c is the one the table holds for (32c - 0.5) / 31.
 fragment float4 nowPlayingPinchFragment(
     NowPlayingMeshVertexOutput input [[stage_in]],
     texture2d<float> blurredCanvasTexture [[texture(0)]],
@@ -388,6 +390,8 @@ fragment float4 nowPlayingPinchFragment(
     float3 color = canvas.rgb / max(canvas.a, 0.0001);
     color = mix(color, float3(1.0), uniforms.whiteMix);
     color = clamp(color, 0.0, 1.0);
-    float3 graded = nowPlayingGradeColor(color, uniforms.colorGrading);
+    float dimension = uniforms.lookupTableDimension;
+    float3 tableColor = clamp((color * dimension - 0.5) / (dimension - 1.0), 0.0, 1.0);
+    float3 graded = nowPlayingGradeColor(tableColor, uniforms.colorGrading);
     return float4(mix(color, graded, uniforms.colorGrading.mix), 1.0);
 }

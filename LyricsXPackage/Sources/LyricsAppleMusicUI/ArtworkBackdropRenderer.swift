@@ -126,7 +126,6 @@ extension AppleMusicLyrics {
         private var transitionState: ArtworkBackdropTransitionState
         private var animationClock = ArtworkGradientAnimationClock()
         private var backingScaleFactor: CGFloat = 1
-        private var isDarkAppearance = true
         private var frameTimingAccumulator = FrameTimingAccumulator()
         private var frameStageTimingAccumulator = GradientFrameStageTimingAccumulator()
         private var lastSlowFrameLogTimestamp: TimeInterval = -.infinity
@@ -152,12 +151,10 @@ extension AppleMusicLyrics {
             )
         }
 
-        /// The display properties a pipeline's look depends on: Music's blur
-        /// radius is specified in points, and its darkening follows the
-        /// effective appearance.
-        func setDisplayEnvironment(backingScaleFactor: CGFloat, isDarkAppearance: Bool) {
+        /// The display property a pipeline's look depends on: Music's blur
+        /// radius is specified in points.
+        func setBackingScaleFactor(_ backingScaleFactor: CGFloat) {
             self.backingScaleFactor = max(1, backingScaleFactor)
-            self.isDarkAppearance = isDarkAppearance
         }
 
         func setRenderingState(
@@ -276,8 +273,7 @@ extension AppleMusicLyrics.ArtworkBackdropRenderer {
             transitionProgress: transitionState.progress(at: animationTime),
             animationTime: animationTime,
             drawableSize: metalView.drawableSize,
-            backingScaleFactor: backingScaleFactor,
-            isDarkAppearance: isDarkAppearance
+            backingScaleFactor: backingScaleFactor
         )
         guard prepareResources(for: frameContext) else {
             return

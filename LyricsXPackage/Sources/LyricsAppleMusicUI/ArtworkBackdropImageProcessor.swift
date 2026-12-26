@@ -10,9 +10,18 @@ extension AppleMusicLyrics {
     enum ArtworkBackdropImageProcessor {
         private static let luminositySampleDimension = 32
 
+        /// Shrinks a cover for a backdrop pipeline.
+        ///
+        /// With `keepsSourceColorValues` an RGB cover keeps its own colour space
+        /// and components, whatever its gamut, as Music's renderer does: it
+        /// redraws only greyscale images and two alpha layouts, and hands
+        /// everything else to its shaders as it is (`0x22adf51d8`). Otherwise a
+        /// cover that has to be shrunk is converted to sRGB. One that is not in
+        /// an RGB colour space always is, whatever its size.
         static func prepare(
             _ sourceImage: CGImage,
-            maximumDimension: Int
+            maximumDimension: Int,
+            keepsSourceColorValues: Bool
         ) -> PreparedArtworkBackdrop? {
             guard maximumDimension > 0,
                   sourceImage.width > 0,
@@ -23,9 +32,12 @@ extension AppleMusicLyrics {
 
             let sourceMaximumDimension = max(sourceImage.width, sourceImage.height)
             let preparedImage: CGImage
-            if sourceMaximumDimension > maximumDimension {
-                let downsampleScale = CGFloat(maximumDimension)
-                    / CGFloat(sourceMaximumDimension)
+            if sourceMaximumDimension > maximumDimension || sourceImage.colorSpace?.model != .rgb {
+                let downsampleScale = min(
+                    1,
+                    CGFloat(maximumDimension)
+                        / CGFloat(sourceMaximumDimension)
+                )
                 let destinationWidth = max(
                     1,
                     Int((CGFloat(sourceImage.width) * downsampleScale).rounded())
@@ -37,7 +49,8 @@ extension AppleMusicLyrics {
                 guard let downsampledImage = draw(
                     sourceImage,
                     width: destinationWidth,
-                    height: destinationHeight
+                    height: destinationHeight,
+                    keepsSourceColorValues: keepsSourceColorValues
                 ) else {
                     return nil
                 }
@@ -55,22 +68,19 @@ extension AppleMusicLyrics {
         private static func draw(
             _ sourceImage: CGImage,
             width: Int,
-            height: Int
+            height: Int,
+            keepsSourceColorValues: Bool
         ) -> CGImage? {
-            guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
-                  let context = CGContext(
-                      data: nil,
-                      width: width,
-                      height: height,
-                      bitsPerComponent: 8,
-                      bytesPerRow: width * 4,
-                      space: colorSpace,
-                      bitmapInfo: CGBitmapInfo.byteOrder32Big.rawValue
-                          | CGImageAlphaInfo.premultipliedLast.rawValue
-                  )
-            else {
-                return nil
+            var context: CGContext?
+            if keepsSourceColorValues, let colorSpace = sourceImage.colorSpace, colorSpace.model == .rgb {
+                context = makeContext(width: width, height: height, colorSpace: colorSpace)
             }
+            // Not every colour space can back an 8-bit bitmap; a cover in one
+            // that cannot is converted after all.
+            if context == nil, let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) {
+                context = makeContext(width: width, height: height, colorSpace: colorSpace)
+            }
+            guard let context else { return nil }
 
             context.interpolationQuality = .high
             context.draw(
@@ -78,6 +88,19 @@ extension AppleMusicLyrics {
                 in: CGRect(x: 0, y: 0, width: width, height: height)
             )
             return context.makeImage()
+        }
+
+        private static func makeContext(width: Int, height: Int, colorSpace: CGColorSpace) -> CGContext? {
+            CGContext(
+                data: nil,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: width * 4,
+                space: colorSpace,
+                bitmapInfo: CGBitmapInfo.byteOrder32Big.rawValue
+                    | CGImageAlphaInfo.premultipliedLast.rawValue
+            )
         }
 
         private static func averageLuminosity(of sourceImage: CGImage) -> Float {

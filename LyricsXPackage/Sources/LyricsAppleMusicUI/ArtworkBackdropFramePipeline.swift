@@ -16,7 +16,6 @@ extension AppleMusicLyrics {
         let animationTime: TimeInterval
         let drawableSize: CGSize
         let backingScaleFactor: CGFloat
-        let isDarkAppearance: Bool
     }
 
     enum ArtworkBackdropResourcePreparation {

@@ -1,14 +1,22 @@
-# Apple Music 26.6 歌词动画
+# Apple Music 歌词动画
 
 > 对应提案：[对齐 Apple Music 26.6 歌词动画](../Evolutions/0007-apple-music-lyrics-animation-parity.md)、
 > [行间 cascade 对齐 Apple Music 26.6 并修复全屏掉帧](../Evolutions/0009-apple-music-line-cascade-parity.md)、
 > [歌词面板的悬停与按下反馈、非当前行亮度和翻译样式对齐 Music 26.6](../Evolutions/0024-apple-music-line-interaction-parity.md)、
 > [歌词面板进度条换成 AppKitPlus 的 NSPlaybackSlider](../Evolutions/0022-panel-playback-slider.md)、
 > [歌词面板进度条改用 UIFoundation 的 PlaybackSlider，移除 AppKitPlus](../Evolutions/0023-panel-slider-from-uifoundation.md)、
-> [行内扫光改按 Music 26.6 的逐音节线性推进](../Evolutions/0026-apple-music-syllable-sweep.md)
+> [行内扫光改按 Music 26.6 的逐音节线性推进](../Evolutions/0026-apple-music-syllable-sweep.md)、
+> [歌词面板对齐 macOS 27.2 的 Music](../Evolutions/draft-panel-parity-music-27.md)
 >
 > 面向维护者。这里记录最终数据链、动画状态所有权和降级边界；旧的探索文档保留为历史记录，
 > 不再作为 26.6 行为的实现依据。
+
+## 以哪一版 Music 为准
+
+2026-12-26 起以 macOS 27.2.1（26B131）的 Music 1.7.2 为准。文中的 `sub_1001…` 地址都来自此前逐函数读过的
+26.6；两版按常量、浮点运算与被调函数配对核对过，歌词部分只有字号分档变了（见「字号、行距、锚点与边缘渐隐」），
+其余规则沿用。27.2.1 重新编译过、地址全变，需要时按常量在 `0x101060000`–`0x101100000`（`LyricsX` 模块）与
+`0x10102d000`–`0x10103b000`（`LyricsXViewController`）里找。
 
 ## 一句话
 
@@ -112,6 +120,11 @@ factor = min(wordDuration, 2) - 1 > 0
 其余一律 `.none`。`.none` 的词**没有任何逐字动画**（`sub_10018B2B4` 开头即返回），它的抬高来自下一节的逐音节
 弹簧。本项目里 `WordEmphasisPlan.make` 对 `.none` 返回 `nil`，`SyncedLyricsLineContentLayer` 据此决定一个词走
 swell 还是走音节抬高。
+
+语言以整首歌为单位，由 `SongLanguagePolicy` 给出：有 `lang` 标签就用它（只有 Apple Music 的歌词带），没有就数整首歌
+原文里中日文字与其他文字的词数，哪种多算哪种，译文不算。2026-12-26 之前没有标签一律按「允许放大」处理，于是酷狗、QQ
+音乐、网易云的中日文歌里拖长音的字都会放大发光，而 Music 从不这样。没有用 app 现成的 `metadata.language`：它来自
+`CFStringTokenizerCopyBestStringLanguage`，偏重文本开头，抽样 866 首里有约 5% 的中文歌因为第一行是英文歌名被判成英文。
 
 这条门槛对结构化词和 `[tt]` 行内标签段一视同仁，且可以整档切换。`StructuredEmphasisPolicy` 由隐藏的
 defaults 键 `AppleMusicLyricsStructuredEmphasisPolicy` 选择，`SyncedLyricsLineContentLayer` 在每个词起跳时读取，
@@ -373,8 +386,9 @@ Apple Music 的 `SyncedLyricsLineLayer.init`（`sub_1001A5294`）设置 `shouldR
 `NowPlayingLyricsLayoutPolicy`，提案见
 [0013-now-playing-lyrics-sizing-parity](../Evolutions/0013-now-playing-lyrics-sizing-parity.md)。
 
-- **字号**：`viewWillLayout`（`sub_100125ABC`）→ `sub_100128AD8`，输入只有歌词视图自身宽度：`< 300 → 24`
-  （侧栏也是 24），`≥ 300 → 28`，`≥ 528 → 38`，`≥ 672 → 50`，`≥ 760 → 72`。`sub_100128D3C` 再按主字号乘系数填
+- **字号**：`viewWillLayout`（`sub_100125ABC`）→ 分档函数（27.2.1 的 `0x1010342e0`，26.6 的 `sub_100128AD8`），
+  输入只有歌词视图自身宽度：`< 300 → 24`（侧栏也是 24），`≥ 300 → 28`，`≥ 528 → 38`，`≥ 672 → 50`。26.6 还有一档
+  `≥ 760 → 72`，27.2.1 删掉了，所以全屏的字号到 50 pt 为止。`sub_100128D3C` 再按主字号乘系数填
   其它字体：背景和声 ×0.63，翻译 ×0.46（small）/ ×0.57（large），音译 ×0.46 / ×0.27，全部 `boldSystemFont`；
   同一函数按外观取 `focusStyle`，并在 pretty 模式把 `selectedLinePosition` 设成
   `.center(rect: y = activeBaseline.valueInItem(view))`。2026-09-05 的视图层级抓取能对上：歌词列 533.5 pt →
@@ -392,10 +406,9 @@ Apple Music 的 `SyncedLyricsLineLayer.init`（`sub_1001A5294`）设置 `shouldR
   `lineBlurEnabled = prettyMode`、`syllableLift = 3`（pretty）、`lineDelay = 0.02`（侧栏，pretty 保持默认 0.05）、
   `firstLineStartingPosition = 98 − (ascent + descent)`。`sub_1001E0C34` 的 y 布局是 `上一行.maxY + lineSpacing`
   （`[X21,#0xA0]` 即 specs + 0x78），**不随字号变**。左右边距 20 由 Music 侧 `sub_100124334` 设 `margins`。
-  **这是本节唯一一个明确不照抄的值**：字号能涨到 72 而行距恒为 50，Music 自己在全屏下就挤，用户核对后要求
-  按「不是全屏那种」的疏密来。因此行距改成跟着主字号走，锚在 28 pt 档上正好等于 Music 的 50 pt，
-  即 `lineSpacing = 50 × 主字号 / 28`（24 → 42.9，38 → 67.9，50 → 89.3，72 → 128.6）。本项目的 row 上下各有
-  内边距，`verticalPadding` 就是这个值的一半，两个内边距在相邻行之间相接。
+  本项目照抄：`lineSpacing` 恒为 50，`verticalPadding` 是它的一半，两个内边距在相邻行之间相接。2026-09-13 到
+  2026-12-26 之间行距曾按字号放大（`50 × 主字号 / 28`），因为 72 pt 的字配 50 pt 行距太挤；72 pt 一档没了，这个理由也就
+  没了，而放大后的行距让全屏每次换行多移动近一倍，同样的弹簧看起来就是猛地一窜。
 - **锚点**：pretty 模式 `.center(rect:)`，y 来自 `MusicPlayerController.LyricsViewController` 的
   `activeBaselineConstraint`，常量由 `Observations` 流持续写入 `NowPlayingViewModel.layoutHints
   .primaryArtworkCenterY − hostedContentMinY`（`sub_100131EC0`、`sub_100132638`）。`sub_10015A090` 按
@@ -412,8 +425,8 @@ Apple Music 的 `SyncedLyricsLineLayer.init`（`sub_1001A5294`）设置 `shouldR
   `syllableLift 2`（pretty 闭包改 3），`vocalGroupWidthCoefficient 0.85`，`lineChangeSpring 1 / 100 / 18`。
 
 验证：`NowPlayingLyricsLayoutPolicyTests` 断言分档边界、翻译系数、渐隐距离与 locations、两种锚点的
-`topInset`，「同宽窗口下与 Music 同字号」的四个窗口宽度（993 → 28、1176 → 38、1512 → 50、1728 → 72）
-和窄窗口回退，以及行距在五个字号档上「行距 ÷ 字号」恒定且 28 pt 档等于 50；`LineTransitionProbes` 的 mask 探针改断言 128 pt，新增「手动滚动收窄到 30 pt、跟随恢复后回到
+`topInset`，「同宽窗口下与 Music 同字号」的五个窗口宽度（993 → 28、1176 → 38、1512 / 1728 / 2560 → 50）
+和窄窗口回退，以及每一档字号的行距都是 50；`LineTransitionProbes` 的 mask 探针改断言 128 pt，新增「手动滚动收窄到 30 pt、跟随恢复后回到
 128 pt」和「`.contentCenter` 锚点把选中行内容中心投影到视口后落在锚点 ±1 pt」两条探针。没有交互式 UI 验证
 授权，未启动应用。
 
@@ -475,9 +488,17 @@ SyncedLyricsLineView 的 backing layer   filters = [gaussianBlur, colorBrightnes
 - 只对非当前行：**立即**（调用时传的是 `animated: false`）把 blur 半径设 0，并把
   `filters.colorBrightness.inputAmount` 设 +1。−1 只在 `focusStyle`（+0x2F4）为 `.dark` 时出现，pretty 闭包设的是
   `.bright`。亮度滤镜第一次悬停时才装上，顺序与 Music 一致 `[blur, brightness]`。移出时立即恢复。
-- 悬停中的行变成当前行时，亮度沿 0.12 秒的 blur 曲线撤回——这是 `sub_10019E6C4` 唯一要求动画的一条路径。反过来
-  （当前行退成非当前行时指针还停在上面）本项目按同一曲线把亮度加回；Music 这一侧没核对。
-- tracking area 用 `.activeAlways`：面板经常浮在别的 app 上，只在前台生效就很少看得到。Music 用的选项没核对。
+- 悬停中的行变成当前行时，亮度沿 0.12 秒的 blur 曲线撤回——这是 `sub_10019E6C4` 唯一要求动画的一条路径。
+- 指针真的动过才算悬停。换行会让歌词一行行滚到静止的指针下面，AppKit 照样发 `mouseEntered:`。容器在每次行移动时
+  （换行、滚动、重新布局，即 clip bounds 变化或 `relayout()`）让 `LinePointerTracker` 记下指针位置；之后指针还在原处，就不
+  算移到歌词上，等它真的动了，由 `mouseMoved:` 补上提亮。记「行移动时指针在哪」而不是「指针上次出现在哪」：指针可以停在
+  第一行上方的空白、间奏圆点或按着键拖动过，那些地方没有行能看见它移动。当前行退成非当前行时也要指针再动一下才提亮。
+  2026-12-26 之前没有这层判断，指针停在歌词上，每次换行都有一行闪白，全屏时最明显。Music 会不会同样闪白没能验证（它的
+  `mouseEntered:` 里没有查到相应的判断）。
+- 行移动后，容器还让每一行检查指针是否还在自己里面，不在就收回提亮。换行途中行的 tracking area 会重建，AppKit 不再为它发
+  `mouseExited:`；不检查的话，指针移到过的那一行会一直亮到自己被唱（2026-12-26 全屏录屏时发现）。
+- tracking area 用 `.activeAlways`：面板经常浮在别的 app 上，只在前台生效就很少看得到。Music 的选项是 `0x221`
+  （`mouseEnteredAndExited`、`activeInKeyWindow`、`inVisibleRect`），即只在窗口是 key 时响应，这一点有意不照抄。
 - 亮度 +1 落在白字上是什么观感取决于 render server 的 `colorBrightness` 实现，没有做像素级验证，留给用户目测。
 
 ### 按下（`setHighlighted:` → `sub_10019D630`）
@@ -536,7 +557,9 @@ defaults delete dev.JH.LyricsX AppleMusicLyricsDeselectedLineOpacityVariant     
 
 验证：`LineInteractionPlanTests` 断言上面的数值、翻译查重规则、明暗变体的读取，并在真实的 content layer 上断言选中 /
 取消选中的弹簧、扫光原地淡出与从零开始；`LayerPresentationCopyTests` 覆盖新的 `LineTranslationLayer`；
-`LineInteractionProbes` 把一行挂进窗口模拟悬停、按下、拖出、松开与切换当前行，并在容器里检查明暗变体的传递。
+`LineInteractionProbes` 把一行挂进窗口模拟悬停、按下、拖出、松开与切换当前行，并在容器里检查明暗变体的传递；
+悬停的指针判断也在这里：滚到静止的指针下不提亮、动一下才提亮、跨行、取消选中，以及容器在换行、滚动、重新布局和进入窗口时
+都记下指针位置。`LinePointerTrackerTests` 单独测 tracker 本身。
 `WrappedRowOrderProbes`、`LineEmphasisStructureProbes`、`TranslatedLineEmphasisProbes` 改为通过行 view 的
 `contentLayer` 取主歌词层。
 
@@ -972,6 +995,8 @@ Release 构建的 bundle identifier 是 `com.JH.LyricsX`。无法解析的值按
   以歌词列为准」一条；旧的 546 pt → 38 pt 断言正是修复前的行为，可作红→绿对照。
 
 ### 2026-09-13 修正：行距不再照抄 Music 的常量
+
+> 2026-12-26 已改回恒为 50 pt，下面提到的函数与常量都已删除，见「字号、行距、锚点与边缘渐隐」。
 
 - **现象**：用户看过 Music 自己的全屏后说「AM 的全屏也是很挤，行距就不抄它的了，跟不是全屏那种计算吧」。
 - **判断**：这不是移植错误——`sub_1001D0A1C` 里 `lineSpacing` 确实是与字号无关的常量 50，Music 全屏下

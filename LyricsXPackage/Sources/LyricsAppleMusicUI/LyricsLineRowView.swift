@@ -49,6 +49,9 @@ extension AppleMusicLyrics {
 
         var onTap: ((LyricsLine) -> Void)?
 
+        /// The song's language, which decides whether its words may swell; see
+        /// `SongLanguagePolicy`.
+        private var languageIdentifier: String?
         private var mainFontSize: CGFloat = 32
         private var translationFontSize: CGFloat = 18
 
@@ -58,6 +61,11 @@ extension AppleMusicLyrics {
         /// The pointer is over the row, between `mouseEntered:` and
         /// `mouseExited:`.
         private(set) var isPointerInside = false
+        /// The pointer has moved while it was over the row, rather than the row
+        /// having slid under it. Only then is the line focused.
+        private var hasPointerMovedInside = false
+        /// Where the pointer was when the container's rows last moved.
+        var pointerTracker = LinePointerTracker()
         /// The mouse button went down on the row and the pointer is still on it.
         private(set) var isPressed = false
         /// The mouse button that went down on the row is still down, wherever
@@ -165,12 +173,7 @@ extension AppleMusicLyrics {
 
         /// Half the line spacing: Music lays text-only line frames that far
         /// apart, and two of these paddings meet between neighbouring rows.
-        /// Unlike Music's flat 50 pt it follows the font size, so a full-screen
-        /// window does not crowd its much larger text
-        /// (`NowPlayingLyricsLayoutPolicy.lineSpacing(forMainFontSize:)`).
-        var verticalPadding: CGFloat {
-            NowPlayingLyricsLayoutPolicy.lineSpacing(forMainFontSize: mainFontSize) / 2
-        }
+        let verticalPadding: CGFloat = NowPlayingLyricsLayoutPolicy.lineSpacing / 2
 
         private let horizontalPadding: CGFloat = 24
 
@@ -241,6 +244,7 @@ extension AppleMusicLyrics {
         func configure(
             line: LyricsLine,
             translation: String?,
+            languageIdentifier: String?,
             originalIndex: Int,
             enabledPosition: Int,
             mainFontSize: CGFloat,
@@ -248,6 +252,7 @@ extension AppleMusicLyrics {
         ) {
             self.line = line
             displayTranslation = translation
+            self.languageIdentifier = languageIdentifier
             self.originalIndex = originalIndex
             self.enabledPosition = enabledPosition
             self.mainFontSize = mainFontSize
@@ -454,7 +459,7 @@ extension AppleMusicLyrics {
                 content: line.content,
                 wordTimings: line.wordTimingEntries ?? [],
                 synchronizedTextTiming: line.synchronizedTextTiming,
-                languageIdentifier: line.lyrics?.idTags[.init("lang")],
+                languageIdentifier: languageIdentifier,
                 lineDuration: line.timetagDuration ?? 0,
                 textWidth: textWidth
             )
@@ -505,6 +510,9 @@ extension AppleMusicLyrics {
             isHighlighted = highlighted
             if !highlighted {
                 karaokeFraction = 0
+                // The line is about to move off the pointer, which has to move
+                // again to focus it.
+                hasPointerMovedInside = false
             }
             contentLayer.setHighlighted(highlighted, animatedWith: animated ? LineSelectionPlan.springTiming : nil)
             updateTranslationOpacity()
@@ -552,7 +560,7 @@ extension AppleMusicLyrics {
             // be seen.
             let trackingArea = NSTrackingArea(
                 rect: bounds,
-                options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+                options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
                 owner: self
             )
             addTrackingArea(trackingArea)
@@ -560,18 +568,44 @@ extension AppleMusicLyrics {
         }
 
         override func mouseEntered(with event: NSEvent) {
-            setPointerInside(true)
+            notePointerInside()
+        }
+
+        override func mouseMoved(with event: NSEvent) {
+            notePointerInside()
         }
 
         override func mouseExited(with event: NSEvent) {
-            setPointerInside(false)
+            setPointerInside(false, hasMoved: false)
+        }
+
+        /// A line the pointer has moved over stays so until the pointer leaves
+        /// it, even if the rows have moved a little under it since.
+        private func notePointerInside() {
+            setPointerInside(
+                true,
+                hasMoved: hasPointerMovedInside || pointerTracker.hasPointerMovedSinceRowsDid
+            )
+        }
+
+        /// For the container, once its rows have moved. AppKit sends no
+        /// `mouseExited(with:)` for that: the row's tracking area is replaced
+        /// along the way, and the new one never saw the pointer enter.
+        func forgetPointerIfItIsElsewhere() {
+            guard isPointerInside else { return }
+            if let window {
+                let location = window.convertPoint(fromScreen: pointerTracker.pointerLocation())
+                guard !bounds.contains(convert(location, from: nil)) else { return }
+            }
+            setPointerInside(false, hasMoved: false)
         }
 
         /// `mouseEntered:` and `mouseExited:` both reach `sub_10019EEDC` with
         /// `animated: false`: the focus look comes and goes at once.
-        private func setPointerInside(_ pointerInside: Bool) {
-            guard pointerInside != isPointerInside else { return }
+        private func setPointerInside(_ pointerInside: Bool, hasMoved: Bool) {
+            guard pointerInside != isPointerInside || hasMoved != hasPointerMovedInside else { return }
             isPointerInside = pointerInside
+            hasPointerMovedInside = hasMoved
             let lineOriginalIndex = originalIndex
             let transition = pointerInside ? "entered" : "exited"
             #log(.debug, "Line pointer \(transition, privacy: .public) originalIndex=\(lineOriginalIndex, privacy: .public)")
@@ -579,10 +613,12 @@ extension AppleMusicLyrics {
             applyBlurRadius(animated: false)
         }
 
-        /// Music's focused line: one the pointer rests on, unless it is the
-        /// selected line. It is not blurred, and it is brightened.
+        /// Music's focused line: one the pointer moved onto, unless it is the
+        /// selected line. It is not blurred, and it is brightened. Music takes
+        /// `mouseEntered:` alone for it; whether it lights lines that slide under
+        /// a resting pointer has not been seen, and this panel does not.
         private var isFocused: Bool {
-            isPointerInside && !isHighlighted
+            isPointerInside && hasPointerMovedInside && !isHighlighted
         }
 
         private func applyBrightness(animated: Bool) {
