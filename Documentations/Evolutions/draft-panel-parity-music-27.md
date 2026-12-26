@@ -207,17 +207,17 @@ float3 graded = nowPlayingGradeColor(tableColor, uniforms.colorGrading);
    - 依赖：无
    - 行为：歌词列不小于 672 pt 时主字号恒为 50；每一档行距都是 50；28 pt 档的画面与现在相同
    - 验收：`NowPlayingLyricsLayoutPolicyTests` 与 `LineTransitionProbes` → 通过；画面效果在 C1 看
-   - 证据：（实现时填）
+   - 证据：`swift test --filter NowPlayingLyricsLayoutPolicyTests` 在旧代码上退出码 1（7 处不符），改后退出码 0；`LineTransitionProbes` 随面板全部测试通过
 2. **语言判断** —— 改动地图里步骤 2 的行
    - 依赖：无
    - 行为：没有标签的中文、日文歌不放大；有标签时以标签为准；英文、韩文歌照旧放大；第一行是英文歌名的中文歌仍算中文；中文署名行不影响英文歌；译文不参与判断
    - 验收：对本机歌词库跑 `LyricsLibraryFixtureProbes` → 中日文歌产生的放大计划为 0
-   - 证据：（实现时填）
+   - 证据：从本机 3,290 首逐字歌词里随机抽 220 首，197 首中日文歌、2,957 处超过 1 秒的长音，放大 0 处，退出码 0；新测试在旧代码上编不过（没有 `SongLanguagePolicy`）
 3. **悬停** —— 改动地图里步骤 3 的行
    - 依赖：无
    - 行为：歌词滚到静止的指针下不提亮；指针在行内一动就提亮；移出恢复；当前行从不提亮；按下反馈不变
    - 验收：先让新探针在旧代码上失败，再通过；画面效果在 C1 看
-   - 证据：（实现时填）
+   - 证据：关掉"指针动过没有"的判断、去掉 `.mouseMoved`（等于旧行为）跑 `LineInteractionProbes|LinePointerTrackerTests`，退出码 1、5 条失败；恢复后退出码 0
 4. **背景色调** —— 改动地图里步骤 4 的行
    - 依赖：无
    - 行为：深浅外观画面相同；广色域封面保留原色值；灰度封面照旧转换；暗部按 Music 的取样变暗；`legacyTSL` 的输出不变
@@ -230,7 +230,10 @@ C1. **检查点：全屏实测** —— 依赖：步骤 1–4
 
 ## 实测结果
 
-实现后填写。
+2026-12-26，家里的 MacBook（M2 Pro，macOS 27.2，Xcode 27.2）：
+
+- `swift test --no-parallel --filter LyricsAppleMusicUITests`：234 项全部通过，退出码 0。
+- Debug 版 LyricsX 构建：退出码 0。
 
 ## 后续项
 
