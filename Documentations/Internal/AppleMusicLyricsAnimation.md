@@ -489,10 +489,10 @@ SyncedLyricsLineView 的 backing layer   filters = [gaussianBlur, colorBrightnes
   `filters.colorBrightness.inputAmount` 设 +1。−1 只在 `focusStyle`（+0x2F4）为 `.dark` 时出现，pretty 闭包设的是
   `.bright`。亮度滤镜第一次悬停时才装上，顺序与 Music 一致 `[blur, brightness]`。移出时立即恢复。
 - 悬停中的行变成当前行时，亮度沿 0.12 秒的 blur 曲线撤回——这是 `sub_10019E6C4` 唯一要求动画的一条路径。
-- 指针真的动过才算悬停。换行会让歌词一行行滚到静止的指针下面，AppKit 照样发 `mouseEntered:`，带的却是指针原来的位置；
-  `LinePointerTracker` 比较前后两次位置，没动就不提亮，等 `mouseMoved:` 再补。同一容器的所有行共用一个 tracker。移出时
-  不记位置：指针一次移动跨过两行时，移出与移入带的是同一个位置，记了就会把真的移动当成静止。当前行退成非当前行时也要
-  指针再动一下才提亮。2026-12-26 之前没有这层判断，指针停在歌词上，每次换行都有一行闪白，全屏时最明显。Music 会不会同样
+- 指针真的动过才算悬停。换行会让歌词一行行滚到静止的指针下面，AppKit 照样发 `mouseEntered:`。容器在每次行移动时
+  （换行、滚动、重新布局，即 clip bounds 变化或 `relayout()`）让 `LinePointerTracker` 记下指针位置；之后指针还在原处，就不
+  算移到歌词上，等它真的动了，由 `mouseMoved:` 补上提亮。记「行移动时指针在哪」而不是「指针上次出现在哪」：指针可以停在
+  第一行上方的空白、间奏圆点或按着键拖动过，那些地方没有行能看见它移动。当前行退成非当前行时也要指针再动一下才提亮。2026-12-26 之前没有这层判断，指针停在歌词上，每次换行都有一行闪白，全屏时最明显。Music 会不会同样
   闪白没能验证（它的 `mouseEntered:` 里没有查到相应的判断）。
 - tracking area 用 `.activeAlways`：面板经常浮在别的 app 上，只在前台生效就很少看得到。Music 的选项是 `0x221`
   （`mouseEnteredAndExited`、`activeInKeyWindow`、`inVisibleRect`），即只在窗口是 key 时响应，这一点有意不照抄。
@@ -990,6 +990,8 @@ Release 构建的 bundle identifier 是 `com.JH.LyricsX`。无法解析的值按
   以歌词列为准」一条；旧的 546 pt → 38 pt 断言正是修复前的行为，可作红→绿对照。
 
 ### 2026-09-13 修正：行距不再照抄 Music 的常量
+
+> 2026-12-26 已改回恒为 50 pt，下面提到的函数与常量都已删除，见「字号、行距、锚点与边缘渐隐」。
 
 - **现象**：用户看过 Music 自己的全屏后说「AM 的全屏也是很挤，行距就不抄它的了，跟不是全屏那种计算吧」。
 - **判断**：这不是移植错误——`sub_1001D0A1C` 里 `lineSpacing` 确实是与字号无关的常量 50，Music 全屏下

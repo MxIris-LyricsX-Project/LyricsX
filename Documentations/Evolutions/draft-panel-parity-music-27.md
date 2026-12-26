@@ -78,10 +78,10 @@
 | `AppleMusicLyricsScrollView.swift` · `rebuildLineViews` | 修改 | 建行前判断一次，交给每一行 | 同上 | 2 |
 | `SongLanguagePolicyTests.swift` | 新增 | 各种文字、标签、署名行与译文的判定，以及面板里拖长音的字是否发光 | 回归 | 2 |
 | `LyricsLibraryFixtureProbes.swift` | 修改 | 真实歌词库里中日文歌不产生任何放大计划 | 验收 | 2 |
-| `LinePointerTracker.swift` · `LinePointerTracker` | 新增 | 记住指针上次的位置，判断进入事件是不是指针移动引起的 | 分清"指针移到歌词上"与"歌词滚到指针下" | 3 |
+| `LinePointerTracker.swift` · `LinePointerTracker` | 新增 | 记住行移动时指针在哪，判断之后指针动过没有 | 分清"指针移到歌词上"与"歌词滚到指针下" | 3 |
 | `LyricsLineRowView.swift` | 修改 | tracking area 加 `.mouseMoved`；进入时先问 tracker，`mouseMoved` 时补提亮 | 同上 | 3 |
-| `AppleMusicLyricsScrollView.swift` | 修改 | 容器持有一个 tracker，交给每一行 | 各行共用同一个指针位置 | 3 |
-| `LinePointerTrackerTests.swift` | 新增 | 静止、移动与坐标换算误差的判定 | 回归 | 3 |
+| `AppleMusicLyricsScrollView.swift` | 修改 | 容器持有一个 tracker 交给每一行，行移动时通知它 | 只有容器知道行什么时候移动 | 3 |
+| `LinePointerTrackerTests.swift` | 新增 | 静止与移动的判定 | 回归 | 3 |
 | `LineInteractionProbes.swift` | 修改 | 新增指针静止、移动、跨行、取消选中四种情形的探针 | 回归 | 3 |
 | `NowPlayingBackdropConfiguration.swift` | 修改 | `darken` 变成常量 0.5，删 `lightAppearanceDarken` 与 `darken(isDarkAppearance:)`；新增 `lookupTableDimension = 32` | Music 强制深色；色表取样 | 4 |
 | `ArtworkBackdropFramePipeline.swift`、`ArtworkBackdropRenderer.swift`、`ArtworkGradientMetalView.swift` | 修改 | 删去 `isDarkAppearance` 的传递 | 没有使用者了 | 4 |
@@ -123,14 +123,14 @@ LyricsAppleMusicUI
 ```text
 A line slides under a resting pointer
 =====================================
-cascade moves the rows
+a line change moves the rows
+  -> SyncedLyricsContainerView: clip bounds changed
+       -> LinePointerTracker.rowsDidMove()          remembers the pointer's location
   -> AppKit: mouseEntered(row)
-       -> LinePointerTracker.pointerMoved(to: location)
-            same location as last time -> false -> row stays as it is
+       -> hasPointerMovedSinceRowsDid == false  ->  row stays as it is
 the user moves the mouse
   -> AppKit: mouseMoved(row)
-       -> LinePointerTracker.pointerMoved(to: location)
-            new location               -> true  -> row brightens, blur off
+       -> hasPointerMovedSinceRowsDid == true   ->  row brightens, blur off
 ```
 
 ## 界面原型图
@@ -161,19 +161,18 @@ extension AppleMusicLyrics {
     /// pointer at rest. AppKit reports both as `mouseEntered(with:)`.
     @MainActor
     final class LinePointerTracker {
-        private var lastPointerLocation: CGPoint?
-
-        /// Records where the pointer is, in screen coordinates, and returns
-        /// whether it has moved since the last call.
-        func pointerMoved(to location: CGPoint) -> Bool
+        init(pointerLocation: @escaping () -> CGPoint = { NSEvent.mouseLocation })
+        /// The container calls this whenever its rows move.
+        func rowsDidMove()
+        /// Whether the pointer is somewhere else than when the rows last moved.
+        var hasPointerMovedSinceRowsDid: Bool { get }
     }
 }
 ```
 
-- 容器进入窗口时用 `NSEvent.mouseLocation` 填初值，所以面板在静止的指针下打开也不提亮。
+- 行移动的时机：clip bounds 变化（换行、滚动）、`relayout()`（尺寸、字号、歌词变化）、容器进入窗口。
 - 行只有在"指针在行内"且"指针在行内动过"时才算 focused；移出时两者都清掉，当前行退成非当前行时清掉后者。
-- 移出时不更新 tracker：指针一次移动跨过两行时，移出与移入带的是同一个位置，更新了会把真的移动当成静止。
-- 已经提亮的行随换行移走时，照常由 `mouseExited` 收回。
+- 已经动过的行不会因为 AppKit 重发 `mouseEntered` 而变回去。
 
 色表取样换算（`nowPlayingPinchFragment`，在 `clamp` 之后、`nowPlayingGradeColor` 之前）：
 
@@ -194,7 +193,7 @@ float3 graded = nowPlayingGradeColor(tableColor, uniforms.colorGrading);
 ### 用户可见变化
 
 - 全屏（面板宽约 1,675 pt 以上）：主歌词 72 → 50 pt，一屏能看到的行数接近翻倍。
-- 面板宽约 1,164 pt 以上的窗口：行距从 68–89 pt 收到 50 pt，比现在密。更窄的窗口不变。
+- 面板宽约 1,164 pt 以上的窗口：行距从 68–89 pt 收到 50 pt，比现在密。更窄的窗口不变；字号落在 24 pt 的极窄窗口从 43 pt 放宽到 50 pt。
 - 中文、日文歌：拖长音的字只抬高，不再放大发光。
 - 指针停着不动时不再有歌词闪白；浅色模式下背景略暗；广色域封面的背景没那么艳。
 
@@ -249,3 +248,5 @@ C1. **检查点：全屏实测** —— 依赖：步骤 1–4
 | 2026-12-26 | 可选工序：用了带验收，没用独立方案对比 | 用户选定 |
 | 2026-12-26 | 用户批准，开始实现 | 提案随功能分支提交；实现在当前会话里逐步做，不分给 subagent、不并行 |
 | 2026-12-26 | 语言改在面板里按文字判断，否掉用 app 识别好的 `metadata.language` | 抽样 866 首，后者把约 5% 的中文歌判成英文；也不用新增对外接口 |
+| 2026-12-26 | 悬停改记"行移动时指针在哪"，否掉"指针上次出现在哪" | 审查指出后者看不到指针在行外的移动，仍会错亮一行 |
+| 2026-12-26 | 小于 128 像素的灰度封面也转 RGB | 旧代码漏掉，正好在这次改的函数里 |

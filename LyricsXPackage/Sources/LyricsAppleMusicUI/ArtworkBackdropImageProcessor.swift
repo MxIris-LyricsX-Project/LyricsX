@@ -15,8 +15,9 @@ extension AppleMusicLyrics {
         /// With `keepsSourceColorValues` an RGB cover keeps its own colour space
         /// and components, whatever its gamut, as Music's renderer does: it
         /// redraws only greyscale images and two alpha layouts, and hands
-        /// everything else to its shaders as it is (`0x22adf51d8`). Otherwise the
-        /// cover is converted to sRGB.
+        /// everything else to its shaders as it is (`0x22adf51d8`). Otherwise a
+        /// cover that has to be shrunk is converted to sRGB. One that is not in
+        /// an RGB colour space always is, whatever its size.
         static func prepare(
             _ sourceImage: CGImage,
             maximumDimension: Int,
@@ -31,9 +32,12 @@ extension AppleMusicLyrics {
 
             let sourceMaximumDimension = max(sourceImage.width, sourceImage.height)
             let preparedImage: CGImage
-            if sourceMaximumDimension > maximumDimension {
-                let downsampleScale = CGFloat(maximumDimension)
-                    / CGFloat(sourceMaximumDimension)
+            if sourceMaximumDimension > maximumDimension || sourceImage.colorSpace?.model != .rgb {
+                let downsampleScale = min(
+                    1,
+                    CGFloat(maximumDimension)
+                        / CGFloat(sourceMaximumDimension)
+                )
                 let destinationWidth = max(
                     1,
                     Int((CGFloat(sourceImage.width) * downsampleScale).rounded())
@@ -67,22 +71,15 @@ extension AppleMusicLyrics {
             height: Int,
             keepsSourceColorValues: Bool
         ) -> CGImage? {
-            // A colour space that cannot be drawn into falls back to sRGB.
             let sourceColorSpace = keepsSourceColorValues
-                ? sourceImage.colorSpace.flatMap { $0.model == .rgb && $0.supportsOutput ? $0 : nil }
+                ? sourceImage.colorSpace.flatMap { $0.model == .rgb ? $0 : nil }
                 : nil
-            guard let colorSpace = sourceColorSpace ?? CGColorSpace(name: CGColorSpace.sRGB),
-                  let context = CGContext(
-                      data: nil,
-                      width: width,
-                      height: height,
-                      bitsPerComponent: 8,
-                      bytesPerRow: width * 4,
-                      space: colorSpace,
-                      bitmapInfo: CGBitmapInfo.byteOrder32Big.rawValue
-                          | CGImageAlphaInfo.premultipliedLast.rawValue
-                  )
-            else {
+            // Not every colour space can back an 8-bit bitmap; a cover in one
+            // that cannot is converted after all.
+            let candidateColorSpaces = [sourceColorSpace, CGColorSpace(name: CGColorSpace.sRGB)]
+            guard let context = candidateColorSpaces.lazy.compactMap({ colorSpace in
+                colorSpace.flatMap { makeContext(width: width, height: height, colorSpace: $0) }
+            }).first else {
                 return nil
             }
 
@@ -92,6 +89,19 @@ extension AppleMusicLyrics {
                 in: CGRect(x: 0, y: 0, width: width, height: height)
             )
             return context.makeImage()
+        }
+
+        private static func makeContext(width: Int, height: Int, colorSpace: CGColorSpace) -> CGContext? {
+            CGContext(
+                data: nil,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: width * 4,
+                space: colorSpace,
+                bitmapInfo: CGBitmapInfo.byteOrder32Big.rawValue
+                    | CGImageAlphaInfo.premultipliedLast.rawValue
+            )
         }
 
         private static func averageLuminosity(of sourceImage: CGImage) -> Float {
