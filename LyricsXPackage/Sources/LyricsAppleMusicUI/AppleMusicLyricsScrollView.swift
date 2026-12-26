@@ -261,7 +261,7 @@ extension AppleMusicLyrics {
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             // A panel built under the pointer has not been pointed at yet.
-            pointerTracker.rowsDidMove()
+            rowsDidMove()
             replaceWindowObservations()
             refreshDisplayLinkActivity()
         }
@@ -528,7 +528,7 @@ extension AppleMusicLyrics {
             let totalHeight = cursorY + bottomContentInset
             documentView.frame = NSRect(x: 0, y: 0, width: width, height: max(totalHeight, clipHeight))
             lastLaidOutSize = bounds.size
-            pointerTracker.rowsDidMove()
+            rowsDidMove()
         }
 
         // MARK: Highlight
@@ -864,7 +864,12 @@ extension AppleMusicLyrics {
         }
 
         @objc private func clipBoundsDidChange() {
+            rowsDidMove()
+        }
+
+        private func rowsDidMove() {
             pointerTracker.rowsDidMove()
+            enabledLineViews.forEach { $0.forgetPointerIfItIsElsewhere() }
         }
 
         @objc private func userWillScroll() {

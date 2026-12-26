@@ -495,6 +495,8 @@ SyncedLyricsLineView 的 backing layer   filters = [gaussianBlur, colorBrightnes
   第一行上方的空白、间奏圆点或按着键拖动过，那些地方没有行能看见它移动。当前行退成非当前行时也要指针再动一下才提亮。
   2026-12-26 之前没有这层判断，指针停在歌词上，每次换行都有一行闪白，全屏时最明显。Music 会不会同样闪白没能验证（它的
   `mouseEntered:` 里没有查到相应的判断）。
+- 行移动后，容器还让每一行检查指针是否还在自己里面，不在就收回提亮。换行途中行的 tracking area 会重建，AppKit 不再为它发
+  `mouseExited:`；不检查的话，指针移到过的那一行会一直亮到自己被唱（2026-12-26 全屏录屏时发现）。
 - tracking area 用 `.activeAlways`：面板经常浮在别的 app 上，只在前台生效就很少看得到。Music 的选项是 `0x221`
   （`mouseEnteredAndExited`、`activeInKeyWindow`、`inVisibleRect`），即只在窗口是 key 时响应，这一点有意不照抄。
 - 亮度 +1 落在白字上是什么观感取决于 render server 的 `colorBrightness` 实现，没有做像素级验证，留给用户目测。

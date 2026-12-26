@@ -588,6 +588,18 @@ extension AppleMusicLyrics {
             )
         }
 
+        /// For the container, once its rows have moved. AppKit sends no
+        /// `mouseExited(with:)` for that: the row's tracking area is replaced
+        /// along the way, and the new one never saw the pointer enter.
+        func forgetPointerIfItIsElsewhere() {
+            guard isPointerInside else { return }
+            if let window {
+                let location = window.convertPoint(fromScreen: pointerTracker.pointerLocation())
+                guard !bounds.contains(convert(location, from: nil)) else { return }
+            }
+            setPointerInside(false, hasMoved: false)
+        }
+
         /// `mouseEntered:` and `mouseExited:` both reach `sub_10019EEDC` with
         /// `animated: false`: the focus look comes and goes at once.
         private func setPointerInside(_ pointerInside: Bool, hasMoved: Bool) {
