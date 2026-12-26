@@ -17,8 +17,10 @@ struct NowPlayingBackdropConfigurationTests {
         #expect(configuration.warpTimingSpeed == 3.5)
         #expect(configuration.pinchMix == 1)
         #expect(configuration.whiteMix == 0.1)
-        #expect(configuration.darken(isDarkAppearance: true) == 0.5)
-        #expect(configuration.darken(isDarkAppearance: false) == 0.35)
+        // Music puts the window in the dark appearance while the backdrop shows,
+        // so its lighter 0.35 never applies, whatever the system's appearance.
+        #expect(configuration.darken == 0.5)
+        #expect(configuration.colorGrading.lookupTableDimension == 32)
     }
 
     @Test func environmentFollowsTheWindowOrientation() {

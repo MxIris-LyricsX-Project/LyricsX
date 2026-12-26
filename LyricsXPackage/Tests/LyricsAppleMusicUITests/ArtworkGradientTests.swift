@@ -132,7 +132,8 @@ struct ArtworkBackdropImageProcessorTests {
         let preparedArtwork = try #require(
             AppleMusicLyrics.ArtworkBackdropImageProcessor.prepare(
                 coreGraphicsImage,
-                maximumDimension: 300
+                maximumDimension: 300,
+                keepsSourceColorValues: true
             )
         )
 
@@ -141,7 +142,60 @@ struct ArtworkBackdropImageProcessorTests {
         #expect((0 ... 1).contains(preparedArtwork.averageLuminosity))
     }
 
-    private static func makeSplitColorArtworkImage() -> CGImage? {
+    /// Music hands a wide-gamut cover's own components to its shaders; turned
+    /// into sRGB first, the same cover comes out more saturated.
+    @Test func wideGamutArtworkKeepsItsOwnComponents() throws {
+        let cover = try #require(Self.makeSplitColorArtworkImage(colorSpaceName: CGColorSpace.displayP3))
+
+        let kept = try #require(AppleMusicLyrics.ArtworkBackdropImageProcessor.prepare(
+            cover,
+            maximumDimension: 128,
+            keepsSourceColorValues: true
+        ))
+        let converted = try #require(AppleMusicLyrics.ArtworkBackdropImageProcessor.prepare(
+            cover,
+            maximumDimension: 128,
+            keepsSourceColorValues: false
+        ))
+
+        #expect(kept.image.width == 128)
+        #expect(try Self.firstPixel(of: kept.image) == [230, 42, 58])
+        #expect(kept.image.colorSpace?.name == CGColorSpace.displayP3)
+        #expect(try Self.firstPixel(of: converted.image) != [230, 42, 58])
+        #expect(converted.image.colorSpace?.name == CGColorSpace.sRGB)
+    }
+
+    @Test func greyscaleArtworkIsStillTurnedIntoColour() throws {
+        let gray = try #require(CGColorSpace(name: CGColorSpace.genericGrayGamma2_2))
+        let context = try #require(CGContext(
+            data: nil, width: 300, height: 300, bitsPerComponent: 8, bytesPerRow: 0,
+            space: gray, bitmapInfo: CGImageAlphaInfo.none.rawValue
+        ))
+        context.setFillColor(gray: 0.5, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 300, height: 300))
+
+        let prepared = try #require(AppleMusicLyrics.ArtworkBackdropImageProcessor.prepare(
+            #require(context.makeImage()),
+            maximumDimension: 128,
+            keepsSourceColorValues: true
+        ))
+
+        #expect(prepared.image.colorSpace?.model == .rgb)
+    }
+
+    @Test func onlyTheNowPlayingBackdropKeepsTheCoversOwnComponents() {
+        #expect(AppleMusicLyrics.ArtworkBackdropVariant.mediaCoreUI26.keepsSourceColorValues)
+        #expect(!AppleMusicLyrics.ArtworkBackdropVariant.legacyTSL.keepsSourceColorValues)
+    }
+
+    private static func firstPixel(of image: CGImage) throws -> [UInt8] {
+        let data = try #require(image.dataProvider?.data as Data?)
+        return Array(data.prefix(3))
+    }
+
+    private static func makeSplitColorArtworkImage(
+        colorSpaceName: CFString = CGColorSpace.sRGB
+    ) -> CGImage? {
         let imageWidth = 320
         let imageHeight = 160
         let bytesPerPixel = 4
@@ -166,7 +220,7 @@ struct ArtworkBackdropImageProcessorTests {
         }
 
         guard let dataProvider = CGDataProvider(data: Data(pixelBytes) as CFData),
-              let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)
+              let colorSpace = CGColorSpace(name: colorSpaceName)
         else {
             return nil
         }

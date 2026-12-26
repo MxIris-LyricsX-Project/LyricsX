@@ -107,8 +107,7 @@ struct BackdropFrameCostProbes {
                 transitionProgress: 1,
                 animationTime: Double(frameIndex) / 60,
                 drawableSize: recordedDrawableSize,
-                backingScaleFactor: 2,
-                isDarkAppearance: true
+                backingScaleFactor: 2
             )
             try #require(pipeline.prepareResources(for: context) != .failed)
             let renderPass = MTLRenderPassDescriptor()
