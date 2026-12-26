@@ -82,7 +82,7 @@
 | `LyricsLineRowView.swift` | 修改 | tracking area 加 `.mouseMoved`；进入时先问 tracker，`mouseMoved` 时补提亮 | 同上 | 3 |
 | `AppleMusicLyricsScrollView.swift` | 修改 | 容器持有一个 tracker 交给每一行，行移动时通知它 | 只有容器知道行什么时候移动 | 3 |
 | `LinePointerTrackerTests.swift` | 新增 | 静止与移动的判定 | 回归 | 3 |
-| `LineInteractionProbes.swift` | 修改 | 新增指针静止、移动、跨行、取消选中四种情形的探针 | 回归 | 3 |
+| `LineInteractionProbes.swift` | 修改 | 新增指针静止、移动、跨行、取消选中、行离开指针等情形的探针 | 回归 | 3 |
 | `NowPlayingBackdropConfiguration.swift` | 修改 | `darken` 变成常量 0.5，删 `lightAppearanceDarken` 与 `darken(isDarkAppearance:)`；新增 `lookupTableDimension = 32` | Music 强制深色；色表取样 | 4 |
 | `ArtworkBackdropFramePipeline.swift`、`ArtworkBackdropRenderer.swift`、`ArtworkGradientMetalView.swift` | 修改 | 删去 `isDarkAppearance` 的传递 | 没有使用者了 | 4 |
 | `NowPlayingBackdropPipeline.swift`、`NowPlayingBackdropUniforms.swift` | 修改 | 传色表边长，去掉外观分支 | 同上 | 4 |
@@ -126,6 +126,7 @@ A line slides under a resting pointer
 a line change moves the rows
   -> SyncedLyricsContainerView: clip bounds changed
        -> LinePointerTracker.rowsDidMove()          remembers the pointer's location
+       -> rows no longer under the pointer go out
   -> AppKit: mouseEntered(row)
        -> hasPointerMovedSinceRowsDid == false  ->  row stays as it is
 the user moves the mouse
@@ -173,6 +174,7 @@ extension AppleMusicLyrics {
 - 行移动的时机：clip bounds 变化（换行、滚动）、`relayout()`（尺寸、字号、歌词变化）、容器进入窗口。
 - 行只有在"指针在行内"且"指针在行内动过"时才算 focused；移出时两者都清掉，当前行退成非当前行时清掉后者。
 - 已经动过的行不会因为 AppKit 重发 `mouseEntered` 而变回去。
+- 行移动后，指针已经不在某行里，容器就收回它的提亮：换行途中 tracking area 会重建，AppKit 不再为它发 `mouseExited`。
 
 色表取样换算（`nowPlayingPinchFragment`，在 `clamp` 之后、`nowPlayingGradeColor` 之前）：
 
@@ -215,7 +217,7 @@ float3 graded = nowPlayingGradeColor(tableColor, uniforms.colorGrading);
    - 证据：从本机 3,290 首逐字歌词里随机抽 220 首，197 首中日文歌、2,957 处超过 1 秒的长音，放大 0 处，退出码 0；新测试在旧代码上编不过（没有 `SongLanguagePolicy`）
 3. **悬停** —— 改动地图里步骤 3 的行
    - 依赖：无
-   - 行为：歌词滚到静止的指针下不提亮；指针在行内一动就提亮；移出恢复；当前行从不提亮；按下反馈不变
+   - 行为：歌词滚到静止的指针下不提亮；指针在行内一动就提亮；移出恢复，行自己随换行离开指针时也恢复；当前行从不提亮；按下反馈不变
    - 验收：先让新探针在旧代码上失败，再通过；画面效果在 C1 看
    - 证据：关掉"指针动过没有"的判断、去掉 `.mouseMoved`（等于旧行为）跑 `LineInteractionProbes|LinePointerTrackerTests`，退出码 1、5 条失败；恢复后退出码 0
 4. **背景色调** —— 改动地图里步骤 4 的行
@@ -263,3 +265,4 @@ C1. **检查点：全屏实测** —— 依赖：步骤 1–4
 | 2026-12-26 | 语言改在面板里按文字判断，否掉用 app 识别好的 `metadata.language` | 抽样 866 首，后者把约 5% 的中文歌判成英文；也不用新增对外接口 |
 | 2026-12-26 | 悬停改记"行移动时指针在哪"，否掉"指针上次出现在哪" | 审查指出后者看不到指针在行外的移动，仍会错亮一行 |
 | 2026-12-26 | 小于 128 像素的灰度封面也转 RGB | 旧代码漏掉，正好在这次改的函数里 |
+| 2026-12-26 | 行离开指针时由容器收回提亮，不等 `mouseExited` | 全屏录屏发现指针移到过的行换行后仍亮着，直到被唱 |

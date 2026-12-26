@@ -14,7 +14,8 @@ extension AppleMusicLyrics {
     /// see it move.
     @MainActor
     final class LinePointerTracker {
-        private let pointerLocation: () -> CGPoint
+        /// Where the pointer is now.
+        let pointerLocation: () -> CGPoint
         private var locationWhenRowsMoved: CGPoint?
 
         /// `pointerLocation` is in any one coordinate system that stays put while
