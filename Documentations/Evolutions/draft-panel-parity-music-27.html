@@ -190,7 +190,6 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 
 <nav class="toc" aria-label="目录"><ol>
   <li><a href="#summary">摘要</a></li>
-  <li><a href="#decide">要你定</a></li>
   <li><a href="#motivation">动机</a></li>
   <li><a href="#proposal">提议方案</a></li>
   <li><a href="#architecture">架构图</a></li>
@@ -198,9 +197,9 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
   <li><a href="#map">改动地图</a></li>
   <li><a href="#impact">影响</a></li>
   <li><a href="#steps">落地步骤</a></li>
-  <li><a href="#design">详细设计</a></li>
-  <li><a href="#research">调研</a></li>
   <li><a href="#results">实测结果</a></li>
+  <li><a href="#design">详细设计</a></li>
+  <li><a href="#research">前期调研</a></li>
   <li><a href="#follow-ups">后续项</a></li>
   <li><a href="#log">决策日志</a></li>
 </ol></nav>
@@ -212,11 +211,6 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <p>歌词面板以 macOS 27.2.1 的 Music 为准做一轮对齐。全屏时字变小、行变密，换行不再一下窜很远；中文、日文歌里拖长音的字不再放大发光；鼠标停着不动时，滚过指针的歌词不再闪白；背景在广色域封面、暗部和浅色模式下的颜色更接近原版。</p>
 </section>
 
-<section id="decide">
-<h2>要你定</h2>
-<div class="callout"><p class="callout-title">是否批准按这份方案实现？</p><ul><li>行距固定 50 pt，会让面板宽约 1,164 pt 以上的普通窗口也比现在密。</li><li>整首歌只判断一种语言：中文歌里的英文词也不放大。</li></ul></div>
-</section>
-
 <section id="motivation">
 <h2>动机</h2>
 <p>全屏打开歌词面板时，换行跳得又快又远，逐字动画也和 Music 不像。2026-12-26 在 1920 × 1080 pt 的屏幕上全屏录屏，并对照两版 Music 的二进制，确认了下面几处：</p>
@@ -225,7 +219,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 
 <section id="proposal">
 <h2>提议方案</h2>
-<ul><li><strong>字号与行距</strong>：去掉 72 pt 档，<code>≥ 672</code> 一律 50 pt；行距固定 50 pt，不再随字号放大。推翻 0013 里"行距按字号缩放"的决定：当时 Music 全屏是 72 pt 字配 50 pt 行距，确实挤；现在字缩到 50 pt，原来的理由不在了。</li><li><strong>语言</strong>：面板不再只看 <code>lang</code> 标签，改由宿主告诉它这首歌的语言；app 给出标签，没有标签时给出它已经识别好的 <code>metadata.language</code>。仍然未知时维持现状（允许放大）。判断以整首歌为单位，和 Music 一致，中文歌里的英文词也不放大。</li><li><strong>悬停</strong>：指针真的动过才提亮。一行歌词滚到静止的指针下面不算悬停；指针一动，它下面那行立刻提亮。面板不在前台时照旧响应悬停。</li><li><strong>背景</strong>：<ul><li>压暗恒为 0.5，不再看外观。</li><li>RGB 封面缩小时保留原来的色彩空间与色值；非 RGB 的才转 sRGB。</li><li>近似色表之前先做 <code>(32c − 0.5) / 31</code>。</li><li>隐藏的 <code>legacyTSL</code> 变体不受影响。</li></ul></li></ul>
+<ul><li><strong>字号与行距</strong>：去掉 72 pt 档，<code>≥ 672</code> 一律 50 pt；行距固定 50 pt，不再随字号放大。推翻 0013 里"行距按字号缩放"的决定：当时 Music 全屏是 72 pt 字配 50 pt 行距，确实挤；现在字缩到 50 pt，原来的理由不在了。</li><li><strong>语言</strong>：有 <code>lang</code> 标签时照旧用它；没有时，数整首歌原文里中日文字与其他文字的词数，哪种多算哪种，阿拉伯文与希伯来文同理。没有文字可数时维持现状（允许放大）。判断以整首歌为单位，和 Music 一致，中文歌里的英文词也不放大。</li><li><strong>悬停</strong>：指针真的动过才提亮。一行歌词滚到静止的指针下面不算悬停；指针一动，它下面那行立刻提亮。面板不在前台时照旧响应悬停。</li><li><strong>背景</strong>：<ul><li>压暗恒为 0.5，不再看外观。</li><li>RGB 封面缩小时保留原来的色彩空间与色值；非 RGB 的才转 sRGB。</li><li>近似色表之前先做 <code>(32c − 0.5) / 31</code>。</li><li>隐藏的 <code>legacyTSL</code> 变体不受影响。</li></ul></li></ul>
 <h3>非目标</h3>
 <ul><li>间奏圆点、作词行、双行同时选中、对唱与和声：各自是独立的功能，另起提案。</li><li>悬停改成只在前台窗口响应：面板常浮在别的 app 上面，改了就很少看得到悬停。</li><li>分发或读取系统里的 <code>BackdropLUT</code>：Apple 的资源，不能随包分发。</li><li>面板的分栏比例、封面大小：这次没有发现偏差。</li></ul>
 </section>
@@ -233,31 +227,8 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <section id="architecture">
 <h2>架构图</h2>
 <ul class="legend"><li><i class="swatch swatch-added"></i>新增</li><li><i class="swatch swatch-changed"></i>修改</li><li><i class="swatch swatch-removed"></i>删除</li><li><i class="swatch swatch-kept"></i>不变</li></ul>
-<div class="figure"><svg viewBox="0 0 1000 470" role="img" aria-label="What changes in the panel">
-<rect class="group" x="10" y="10" width="980" height="84" rx="10"/><text class="group-label" x="22" y="30">LyricsX (app)</text>
-<rect class="box-changed" x="25" y="42" width="430" height="42" rx="6"/><text x="35" y="60">AppleMusicLyricsWindowController</text><text class="caption" x="35" y="76">lyricsLanguage = lang tag ?? metadata.language</text>
-<rect class="group" x="10" y="124" width="980" height="336" rx="10"/><text class="group-label" x="22" y="144">LyricsAppleMusicUI</text>
-<rect class="box-changed" x="25" y="156" width="430" height="42" rx="6"/><text x="35" y="174">HostEnvironment</text><text class="caption" x="35" y="190">+ lyricsLanguage: (Lyrics) -&gt; String?</text>
-<rect class="box-changed" x="25" y="228" width="430" height="42" rx="6"/><text x="35" y="246">SyncedLyricsContainerView</text><text class="caption" x="35" y="262">LayoutSignature hashes lyricsLanguage</text>
-<rect class="box-added" x="25" y="286" width="430" height="42" rx="6"/><text x="35" y="304">LinePointerTracker</text><text class="caption" x="35" y="320">did the pointer move, or did the line?</text>
-<rect class="box-changed" x="25" y="344" width="430" height="42" rx="6"/><text x="35" y="362">SyncedLyricsLineView</text><text class="caption" x="35" y="378">language, hover and 25 pt padding</text>
-<rect class="box-changed" x="25" y="402" width="430" height="42" rx="6"/><text x="35" y="420">NowPlayingLyricsLayoutPolicy</text><text class="caption" x="35" y="436">50 pt at most, lineSpacing = 50</text>
-<rect class="box-removed" x="475" y="402" width="230" height="42" rx="6"/><text class="strike" x="485" y="420">760 pt step, 72 pt font</text><text class="caption" x="485" y="436">lineSpacing(forMainFontSize:)</text>
-<rect class="box-kept" x="545" y="156" width="430" height="42" rx="6"/><text x="555" y="174">GradientBackgroundView</text><text class="caption" x="555" y="190">passes the variant's colour handling on</text>
-<rect class="box-changed" x="545" y="228" width="430" height="42" rx="6"/><text x="555" y="246">ArtworkBackdropImageProcessor</text><text class="caption" x="555" y="262">keeps an RGB cover's own values</text>
-<rect class="box-changed" x="545" y="286" width="430" height="42" rx="6"/><text x="555" y="304">NowPlayingBackdropPipeline</text><text class="caption" x="555" y="320">darken = 0.5, isDarkAppearance removed</text>
-<rect class="box-changed" x="545" y="344" width="430" height="42" rx="6"/><text x="555" y="362">nowPlayingPinchFragment</text><text class="caption" x="555" y="378">(32c - 0.5) / 31, then the grading</text>
-<path class="arrow" d="M 240 84 L 240 156"/><path class="arrow" d="M 240 198 L 240 228"/><path class="arrow" d="M 240 270 L 240 286"/><path class="arrow" d="M 240 344 L 240 328"/><path class="arrow" d="M 240 402 L 240 386"/>
-<path class="arrow" d="M 760 198 L 760 228"/><path class="arrow" d="M 760 270 L 760 286"/><path class="arrow" d="M 760 328 L 760 344"/>
-</svg></div><p class="figure-caption">左列是歌词，右列是背景。</p>
-<div class="figure"><svg viewBox="0 0 1000 170" role="img" aria-label="Hover flow">
-<rect class="box-kept" x="10" y="20" width="230" height="48" rx="6"/><text x="20" y="40">cascade moves the rows</text><text class="caption" x="20" y="58">mouseEntered(row)</text>
-<rect class="box-kept" x="10" y="100" width="230" height="48" rx="6"/><text x="20" y="120">the user moves the mouse</text><text class="caption" x="20" y="138">mouseEntered / mouseMoved(row)</text>
-<rect class="box-added" x="370" y="60" width="260" height="48" rx="6"/><text x="380" y="80">LinePointerTracker</text><text class="caption" x="380" y="98">pointerMoved(to: location)</text>
-<rect class="box-changed" x="760" y="20" width="230" height="48" rx="6"/><text x="770" y="40">row stays as it is</text><text class="caption" x="770" y="58">same location: false</text>
-<rect class="box-kept" x="760" y="100" width="230" height="48" rx="6"/><text x="770" y="120">row brightens, blur off</text><text class="caption" x="770" y="138">new location: true</text>
-<path class="arrow" d="M 240 44 L 370 76"/><path class="arrow" d="M 240 124 L 370 94"/><path class="arrow" d="M 630 76 L 760 44"/><path class="arrow" d="M 630 94 L 760 124"/>
-</svg></div><p class="figure-caption">歌词滚到静止的指针下，与指针移到歌词上，在这里分开。</p>
+<div class="figure"><svg viewBox="0 0 1000 410" role="img" aria-label="What changes in the panel"><rect class="group" x="10" y="10" width="980" height="390" rx="10"/><text class="group-label" x="22" y="30">LyricsAppleMusicUI</text><rect class="box-changed" x="25" y="42" width="430" height="42" rx="6"/><text x="35" y="60">SyncedLyricsContainerView</text><text class="caption" x="35" y="76">asks for the language once a song; owns the tracker</text><rect class="box-added" x="25" y="114" width="205" height="42" rx="6"/><text x="35" y="132">SongLanguagePolicy</text><text class="caption" x="35" y="148">lang tag, else the writing</text><rect class="box-added" x="250" y="114" width="205" height="42" rx="6"/><text x="260" y="132">LinePointerTracker</text><text class="caption" x="260" y="148">where the pointer was</text><rect class="box-changed" x="25" y="186" width="430" height="42" rx="6"/><text x="35" y="204">SyncedLyricsLineView</text><text class="caption" x="35" y="220">language, hover and 25 pt padding</text><rect class="box-changed" x="25" y="258" width="430" height="42" rx="6"/><text x="35" y="276">NowPlayingLyricsLayoutPolicy</text><text class="caption" x="35" y="292">50 pt at most, lineSpacing = 50</text><rect class="box-removed" x="25" y="330" width="430" height="42" rx="6"/><text class="strike" x="35" y="348">760 pt step, 72 pt font</text><text class="caption" x="35" y="364">lineSpacing(forMainFontSize:)</text><rect class="box-changed" x="545" y="42" width="430" height="42" rx="6"/><text x="555" y="60">GradientBackgroundView</text><text class="caption" x="555" y="76">passes the variant&#x27;s colour handling on</text><rect class="box-changed" x="545" y="114" width="430" height="42" rx="6"/><text x="555" y="132">ArtworkBackdropImageProcessor</text><text class="caption" x="555" y="148">keeps an RGB cover&#x27;s own values</text><rect class="box-changed" x="545" y="186" width="430" height="42" rx="6"/><text x="555" y="204">NowPlayingBackdropPipeline</text><text class="caption" x="555" y="220">darken = 0.5</text><rect class="box-changed" x="545" y="258" width="430" height="42" rx="6"/><text x="555" y="276">nowPlayingPinchFragment</text><text class="caption" x="555" y="292">(32c - 0.5) / 31, then the grading</text><rect class="box-removed" x="545" y="330" width="430" height="42" rx="6"/><text class="strike" x="555" y="348">isDarkAppearance</text><text class="caption" x="555" y="364">renderer, frame context and Metal view</text><path class="arrow" d="M 127 84 L 127 114"/><path class="arrow" d="M 352 84 L 352 114"/><path class="arrow" d="M 127 156 L 127 186"/><path class="arrow" d="M 352 186 L 352 156"/><path class="arrow" d="M 240 258 L 240 228"/><path class="arrow" d="M 760 84 L 760 114"/><path class="arrow" d="M 760 156 L 760 186"/><path class="arrow" d="M 760 228 L 760 258"/></svg></div><p class="figure-caption">左列是歌词，右列是背景；app 一侧没有改动。</p>
+<div class="figure"><svg viewBox="0 0 1000 200" role="img" aria-label="Hover flow"><rect class="box-kept" x="10" y="20" width="230" height="48" rx="6"/><text x="20" y="38">a line change</text><text class="caption" x="20" y="54">the clip bounds move the rows</text><rect class="box-added" x="370" y="20" width="260" height="48" rx="6"/><text x="380" y="38">LinePointerTracker</text><text class="caption" x="380" y="54">rowsDidMove(): remember the pointer</text><rect class="box-kept" x="10" y="100" width="230" height="48" rx="6"/><text x="20" y="118">mouseEntered / mouseMoved</text><text class="caption" x="20" y="134">sent to the row it is over</text><rect class="box-added" x="370" y="100" width="260" height="48" rx="6"/><text x="380" y="118">hasPointerMovedSinceRowsDid</text><text class="caption" x="380" y="134">is it somewhere else now?</text><rect class="box-changed" x="760" y="60" width="230" height="48" rx="6"/><text x="770" y="78">false: row stays as it is</text><text class="caption" x="770" y="94">the line slid under the pointer</text><rect class="box-changed" x="760" y="140" width="230" height="48" rx="6"/><text x="770" y="158">true: row brightens</text><text class="caption" x="770" y="174">and is no longer blurred</text><path class="arrow" d="M 240 44 L 370 44"/><path class="arrow" d="M 240 124 L 370 124"/><path class="arrow" d="M 500 68 L 500 100"/><path class="arrow" d="M 630 116 L 760 88"/><path class="arrow" d="M 630 132 L 760 160"/></svg></div><p class="figure-caption">歌词滚到静止的指针下，与指针移到歌词上，在这里分开。</p>
 </section>
 
 <section id="interface">
@@ -268,52 +239,55 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <section id="map">
 <h2>改动地图</h2>
 <p>路径省略前缀 <code>LyricsXPackage/</code>；面板源码在 <code>Sources/LyricsAppleMusicUI/</code>，测试在 <code>Tests/LyricsAppleMusicUITests/</code>。</p>
-<div class="table-wrap"><table><thead><tr><th>文件 / 类型</th><th>动作</th><th>改什么</th><th>为什么</th><th>步骤</th></tr></thead><tbody><tr><td><code>NowPlayingLyricsLayoutPolicy.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>删 <code>(760, 72)</code> 档；<code>lineSpacing(forMainFontSize:)</code>、<code>musicConstantLineSpacing</code>、<code>lineSpacingReferenceFontSize</code> 换成常量 <code>lineSpacing = 50</code>；注释改写到 27.2.1</td><td>对齐新版 Music</td><td>1</td></tr><tr><td><code>LyricsLineRowView.swift</code> · <code>verticalPadding</code></td><td><span class="tag tag-changed">修改</span></td><td>取 <code>lineSpacing / 2</code></td><td>行距不再依赖字号</td><td>1</td></tr><tr><td><code>NowPlayingLyricsLayoutPolicyTests.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>760 / 1200 / 1728 的期望改成 50；行距测试改成各档恒为 50</td><td>旧断言固定了过时的值</td><td>1</td></tr><tr><td><code>AppleMusicLyrics.swift</code> · <code>HostEnvironment</code></td><td><span class="tag tag-changed">修改</span></td><td>新增 <code>lyricsLanguage</code> 闭包，默认读 <code>lang</code> 标签</td><td>面板不依赖 <code>LyricsAppCore</code>，拿不到识别结果</td><td>2</td></tr><tr><td><code>LyricsLineRowView.swift</code></td><td><span class="tag tag-changed">修改</span></td><td><code>languageIdentifier</code> 改问宿主</td><td>同上</td><td>2</td></tr><tr><td><code>AppleMusicLyricsScrollView.swift</code> · <code>LayoutSignature</code></td><td><span class="tag tag-changed">修改</span></td><td>哈希里的 <code>lang</code> 标签换成宿主给的语言</td><td>语言变了要重建行</td><td>2</td></tr><tr><td><code>LyricsX/AppleMusicLyrics/AppleMusicLyricsWindowController.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>注入 <code>lyricsLanguage</code>：标签优先，其次 <code>metadata.language</code></td><td>app 已经识别过语言</td><td>2</td></tr><tr><td><code>LyricsLanguageResolutionTests.swift</code></td><td><span class="tag tag-added">新增</span></td><td>标签、识别结果、两者都没有时的放大判定</td><td>回归</td><td>2</td></tr><tr><td><code>LyricsLibraryFixtureProbes.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>真实歌词库里中日文歌不产生任何放大计划</td><td>验收</td><td>2</td></tr><tr><td><code>LinePointerTracker.swift</code> · <code>LinePointerTracker</code></td><td><span class="tag tag-added">新增</span></td><td>记住指针上次的位置，判断进入事件是不是指针移动引起的</td><td>分清"指针移到歌词上"与"歌词滚到指针下"</td><td>3</td></tr><tr><td><code>LyricsLineRowView.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>tracking area 加 <code>.mouseMoved</code>；进入时先问 tracker，<code>mouseMoved</code> 时补提亮</td><td>同上</td><td>3</td></tr><tr><td><code>AppleMusicLyricsScrollView.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>容器持有一个 tracker，交给每一行</td><td>各行共用同一个指针位置</td><td>3</td></tr><tr><td><code>LineInteractionProbes.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>新增指针静止、移动两种进入的探针</td><td>回归</td><td>3</td></tr><tr><td><code>NowPlayingBackdropConfiguration.swift</code></td><td><span class="tag tag-changed">修改</span></td><td><code>darken</code> 变成常量 0.5，删 <code>lightAppearanceDarken</code> 与 <code>darken(isDarkAppearance:)</code>；新增 <code>lookupTableDimension = 32</code></td><td>Music 强制深色；色表取样</td><td>4</td></tr><tr><td><code>ArtworkBackdropFramePipeline.swift</code>、<code>ArtworkBackdropRenderer.swift</code>、<code>ArtworkGradientMetalView.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>删去 <code>isDarkAppearance</code> 的传递</td><td>没有使用者了</td><td>4</td></tr><tr><td><code>NowPlayingBackdropPipeline.swift</code>、<code>NowPlayingBackdropUniforms.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>传色表边长，去掉外观分支</td><td>同上</td><td>4</td></tr><tr><td><code>ArtworkGradientShaders.metal</code> · <code>nowPlayingPinchFragment</code></td><td><span class="tag tag-changed">修改</span></td><td>近似色表前做取样坐标换算</td><td>对齐 Music 的取样</td><td>4</td></tr><tr><td><code>ArtworkBackdropImageProcessor.swift</code>、<code>ArtworkBackdropVariant.swift</code></td><td><span class="tag tag-changed">修改</span></td><td><code>prepare</code> 接收"保留原色值"，由变体决定</td><td>广色域封面不再转 sRGB</td><td>4</td></tr><tr><td><code>GradientBackgroundView.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>把变体的选择传给 <code>prepare</code></td><td>同上</td><td>4</td></tr><tr><td><code>NowPlayingBackdropConfigurationTests.swift</code>、<code>NowPlayingBackdropRenderingTests.swift</code>、<code>ArtworkGradientTests.swift</code>、<code>BackdropFrameCostProbes.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>压暗、色表取样、广色域封面的断言；去掉外观参数</td><td>回归</td><td>4</td></tr><tr><td><code>Documentations/Internal/AppleMusicLyricsAnimation.md</code>、<code>AppleMusicMetalGradient.md</code>、<code>CLAUDE.md</code></td><td><span class="tag tag-changed">修改</span></td><td>基线改到 27.2.1，写入新行为、地址与测试说明</td><td>文档同批落地</td><td>1–4</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>文件 / 类型</th><th>动作</th><th>改什么</th><th>为什么</th><th>步骤</th></tr></thead><tbody><tr><td><code>NowPlayingLyricsLayoutPolicy.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>删 <code>(760, 72)</code> 档；<code>lineSpacing(forMainFontSize:)</code>、<code>musicConstantLineSpacing</code>、<code>lineSpacingReferenceFontSize</code> 换成常量 <code>lineSpacing = 50</code>；注释改写到 27.2.1</td><td>对齐新版 Music</td><td>1</td></tr><tr><td><code>LyricsLineRowView.swift</code> · <code>verticalPadding</code></td><td><span class="tag tag-changed">修改</span></td><td>取 <code>lineSpacing / 2</code></td><td>行距不再依赖字号</td><td>1</td></tr><tr><td><code>NowPlayingLyricsLayoutPolicyTests.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>760 / 1200 / 1728 的期望改成 50；行距测试改成各档恒为 50</td><td>旧断言固定了过时的值</td><td>1</td></tr><tr><td><code>SongLanguagePolicy.swift</code> · <code>SongLanguagePolicy</code></td><td><span class="tag tag-added">新增</span></td><td>标签优先，没有标签按整首歌的文字判断语言</td><td>大多数来源没有标签</td><td>2</td></tr><tr><td><code>LyricsLineRowView.swift</code> · <code>configure</code></td><td><span class="tag tag-changed">修改</span></td><td>接收 <code>languageIdentifier</code>，不再自己读标签</td><td>每首歌只判断一次</td><td>2</td></tr><tr><td><code>AppleMusicLyricsScrollView.swift</code> · <code>rebuildLineViews</code></td><td><span class="tag tag-changed">修改</span></td><td>建行前判断一次，交给每一行</td><td>同上</td><td>2</td></tr><tr><td><code>SongLanguagePolicyTests.swift</code></td><td><span class="tag tag-added">新增</span></td><td>各种文字、标签、署名行与译文的判定，以及面板里拖长音的字是否发光</td><td>回归</td><td>2</td></tr><tr><td><code>LyricsLibraryFixtureProbes.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>真实歌词库里中日文歌不产生任何放大计划</td><td>验收</td><td>2</td></tr><tr><td><code>LinePointerTracker.swift</code> · <code>LinePointerTracker</code></td><td><span class="tag tag-added">新增</span></td><td>记住行移动时指针在哪，判断之后指针动过没有</td><td>分清"指针移到歌词上"与"歌词滚到指针下"</td><td>3</td></tr><tr><td><code>LyricsLineRowView.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>tracking area 加 <code>.mouseMoved</code>；进入时先问 tracker，<code>mouseMoved</code> 时补提亮</td><td>同上</td><td>3</td></tr><tr><td><code>AppleMusicLyricsScrollView.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>容器持有一个 tracker 交给每一行，行移动时通知它</td><td>只有容器知道行什么时候移动</td><td>3</td></tr><tr><td><code>LinePointerTrackerTests.swift</code></td><td><span class="tag tag-added">新增</span></td><td>静止与移动的判定</td><td>回归</td><td>3</td></tr><tr><td><code>LineInteractionProbes.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>新增指针静止、移动、跨行、取消选中四种情形的探针</td><td>回归</td><td>3</td></tr><tr><td><code>NowPlayingBackdropConfiguration.swift</code></td><td><span class="tag tag-changed">修改</span></td><td><code>darken</code> 变成常量 0.5，删 <code>lightAppearanceDarken</code> 与 <code>darken(isDarkAppearance:)</code>；新增 <code>lookupTableDimension = 32</code></td><td>Music 强制深色；色表取样</td><td>4</td></tr><tr><td><code>ArtworkBackdropFramePipeline.swift</code>、<code>ArtworkBackdropRenderer.swift</code>、<code>ArtworkGradientMetalView.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>删去 <code>isDarkAppearance</code> 的传递</td><td>没有使用者了</td><td>4</td></tr><tr><td><code>NowPlayingBackdropPipeline.swift</code>、<code>NowPlayingBackdropUniforms.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>传色表边长，去掉外观分支</td><td>同上</td><td>4</td></tr><tr><td><code>ArtworkGradientShaders.metal</code> · <code>nowPlayingPinchFragment</code></td><td><span class="tag tag-changed">修改</span></td><td>近似色表前做取样坐标换算</td><td>对齐 Music 的取样</td><td>4</td></tr><tr><td><code>ArtworkBackdropImageProcessor.swift</code>、<code>ArtworkBackdropVariant.swift</code></td><td><span class="tag tag-changed">修改</span></td><td><code>prepare</code> 接收"保留原色值"，由变体决定</td><td>广色域封面不再转 sRGB</td><td>4</td></tr><tr><td><code>GradientBackgroundView.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>把变体的选择传给 <code>prepare</code></td><td>同上</td><td>4</td></tr><tr><td><code>NowPlayingBackdropConfigurationTests.swift</code>、<code>NowPlayingBackdropRenderingTests.swift</code>、<code>ArtworkGradientTests.swift</code>、<code>BackdropFrameCostProbes.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>压暗、色表取样、广色域封面的断言；去掉外观参数</td><td>回归</td><td>4</td></tr><tr><td><code>Documentations/Internal/AppleMusicLyricsAnimation.md</code>、<code>AppleMusicMetalGradient.md</code>、<code>CLAUDE.md</code></td><td><span class="tag tag-changed">修改</span></td><td>基线改到 27.2.1，写入新行为、地址与测试说明</td><td>文档同批落地</td><td>1–4</td></tr></tbody></table></div>
 </section>
 
 <section id="impact">
 <h2>影响</h2>
 <h3>用户可见变化</h3>
-<ul><li>全屏（面板宽约 1,675 pt 以上）：主歌词 72 → 50 pt，一屏能看到的行数接近翻倍。</li><li>面板宽约 1,164 pt 以上的窗口：行距从 68–89 pt 收到 50 pt，比现在密。更窄的窗口不变。</li><li>中文、日文歌：拖长音的字只抬高，不再放大发光。</li><li>指针停着不动时不再有歌词闪白；浅色模式下背景略暗；广色域封面的背景没那么艳。</li></ul>
+<ul><li>全屏（面板宽约 1,675 pt 以上）：主歌词 72 → 50 pt，一屏能看到的行数接近翻倍。</li><li>面板宽约 1,164 pt 以上的窗口：行距从 68–89 pt 收到 50 pt，比现在密。更窄的窗口不变；字号落在 24 pt 的极窄窗口从 43 pt 放宽到 50 pt。</li><li>中文、日文歌：拖长音的字只抬高，不再放大发光。</li><li>指针停着不动时不再有歌词闪白；浅色模式下背景略暗；广色域封面的背景没那么艳。</li></ul>
 <h3>可发现性</h3>
 <p>没有新设置，更新后直接生效。隐藏开关 <code>AppleMusicLyricsStructuredEmphasisPolicy fullEmphasis</code> 照旧能让所有字都放大。</p>
 </section>
 
 <section id="steps">
 <h2>落地步骤</h2>
-<ol><li><strong>字号与行距</strong> —— 改动地图里步骤 1 的行<ul><li>依赖：无</li><li>行为：歌词列不小于 672 pt 时主字号恒为 50；每一档行距都是 50；28 pt 档的画面与现在相同</li><li>验收：<code>NowPlayingLyricsLayoutPolicyTests</code> 与 <code>LineTransitionProbes</code> → 通过；画面效果在 C1 看</li><li>证据：（实现时填）</li></ul></li><li><strong>语言判断</strong> —— 改动地图里步骤 2 的行<ul><li>依赖：无</li><li>行为：没有标签、识别为中文或日文的歌不放大；有标签时以标签为准；识别为英文的照旧放大；语言未知时照旧放大；识别结果改变后重建歌词行</li><li>验收：对本机歌词库跑 <code>LyricsLibraryFixtureProbes</code> → 中日文歌产生的放大计划为 0</li><li>证据：（实现时填）</li></ul></li><li><strong>悬停</strong> —— 改动地图里步骤 3 的行<ul><li>依赖：无</li><li>行为：歌词滚到静止的指针下不提亮；指针在行内一动就提亮；移出恢复；当前行从不提亮；按下反馈不变</li><li>验收：先让新探针在旧代码上失败，再通过；画面效果在 C1 看</li><li>证据：（实现时填）</li></ul></li><li><strong>背景色调</strong> —— 改动地图里步骤 4 的行<ul><li>依赖：无</li><li>行为：深浅外观画面相同；广色域封面保留原色值；灰度封面照旧转换；暗部按 Music 的取样变暗；<code>legacyTSL</code> 的输出不变</li><li>验收：对比工具跑三张 sRGB 封面和两张广色域封面，各四个时刻 → 每行平均差不超过 1.5 个色阶、最大不超过 9</li><li>证据：（实现时填）</li></ul></li></ol>
+<ol><li><strong>字号与行距</strong> —— 改动地图里步骤 1 的行<ul><li>依赖：无</li><li>行为：歌词列不小于 672 pt 时主字号恒为 50；每一档行距都是 50；28 pt 档的画面与现在相同</li><li>验收：<code>NowPlayingLyricsLayoutPolicyTests</code> 与 <code>LineTransitionProbes</code> → 通过；画面效果在 C1 看</li><li>证据：（实现时填）</li></ul></li><li><strong>语言判断</strong> —— 改动地图里步骤 2 的行<ul><li>依赖：无</li><li>行为：没有标签的中文、日文歌不放大；有标签时以标签为准；英文、韩文歌照旧放大；第一行是英文歌名的中文歌仍算中文；中文署名行不影响英文歌；译文不参与判断</li><li>验收：对本机歌词库跑 <code>LyricsLibraryFixtureProbes</code> → 中日文歌产生的放大计划为 0</li><li>证据：（实现时填）</li></ul></li><li><strong>悬停</strong> —— 改动地图里步骤 3 的行<ul><li>依赖：无</li><li>行为：歌词滚到静止的指针下不提亮；指针在行内一动就提亮；移出恢复；当前行从不提亮；按下反馈不变</li><li>验收：先让新探针在旧代码上失败，再通过；画面效果在 C1 看</li><li>证据：（实现时填）</li></ul></li><li><strong>背景色调</strong> —— 改动地图里步骤 4 的行<ul><li>依赖：无</li><li>行为：深浅外观画面相同；广色域封面保留原色值；灰度封面照旧转换；暗部按 Music 的取样变暗；<code>legacyTSL</code> 的输出不变</li><li>验收：对比工具跑三张 sRGB 封面和两张广色域封面，各四个时刻 → 每行平均差不超过 1.5 个色阶、最大不超过 9</li><li>证据：（实现时填）</li></ul></li></ol>
 <p>C1. <strong>检查点：全屏实测</strong> —— 依赖：步骤 1–4</p>
 <ul><li>验收：全屏播放同一首歌录屏，指针停在歌词列上 → 带翻译的单行歌词换行移动约 151 pt；没有整行闪白；换一首中文歌，拖长音的字不放大</li><li>证据：（实现时填）</li></ul>
 </section>
 
+<section id="results">
+<h2>实测结果</h2>
+<p>实现后填写。</p>
+</section>
+
 <section id="design">
 <h2>详细设计</h2>
-<details><summary>宿主接口、指针判断、色表取样、封面处理</summary><div class="details-body">
-<p>宿主接口：</p>
+<details><summary>语言判断、指针判断、色表取样、封面处理</summary><div class="details-body">
+<p>语言判断：</p>
 <pre><code>extension AppleMusicLyrics {
-    public struct HostEnvironment {
-        /// The language a song's lyrics are in, as an identifier such as
-        /// "zh-Hans", or `nil` when it is unknown. Music never swells the words
-        /// of Arabic, Hebrew, Chinese or Japanese songs. The default is the
-        /// `lang` tag, which only Apple Music's lyrics carry.
-        public var lyricsLanguage: (Lyrics) -&gt; String?
+    enum SongLanguagePolicy {
+        /// The `lang` tag, or the writing most of the song uses.
+        static func languageIdentifier(for lyrics: Lyrics) -&gt; String?
+        static func languageIdentifier(writtenIn contents: some Sequence&lt;String&gt;) -&gt; String?
     }
 }</code></pre>
-<p><code>init</code> 里加在 <code>lyricsTimeDelay</code> 之后，默认值 <code>{ $0.idTags[.init("lang")] }</code>，已有调用点不用改。</p>
+<p>中日文按字数、其他文字按词数计，大致都对应一个唱的单位。</p>
 <p>指针判断：</p>
 <pre><code>extension AppleMusicLyrics {
     /// Tells a pointer that moves onto a line from a line that scrolls under a
     /// pointer at rest. AppKit reports both as `mouseEntered(with:)`.
     @MainActor
     final class LinePointerTracker {
-        private var lastPointerLocation: CGPoint?
-
-        /// Records where the pointer is, in screen coordinates, and returns
-        /// whether it has moved since the last call.
-        func pointerMoved(to location: CGPoint) -&gt; Bool
+        init(pointerLocation: @escaping () -&gt; CGPoint = { NSEvent.mouseLocation })
+        /// The container calls this whenever its rows move.
+        func rowsDidMove()
+        /// Whether the pointer is somewhere else than when the rows last moved.
+        var hasPointerMovedSinceRowsDid: Bool { get }
     }
 }</code></pre>
-<ul><li>容器进入窗口时用 <code>NSEvent.mouseLocation</code> 填初值，所以面板在静止的指针下打开也不提亮。</li><li>行只有在"指针在行内"且"指针在行内动过"时才算 focused；移出时两者都清掉。</li><li>已经提亮的行随换行移走时，照常由 <code>mouseExited</code> 收回。</li></ul>
+<ul><li>行移动的时机：clip bounds 变化（换行、滚动）、<code>relayout()</code>（尺寸、字号、歌词变化）、容器进入窗口。</li><li>行只有在"指针在行内"且"指针在行内动过"时才算 focused；移出时两者都清掉，当前行退成非当前行时清掉后者。</li><li>已经动过的行不会因为 AppKit 重发 <code>mouseEntered</code> 而变回去。</li></ul>
 <p>色表取样换算（<code>nowPlayingPinchFragment</code>，在 <code>clamp</code> 之后、<code>nowPlayingGradeColor</code> 之前）：</p>
 <pre><code>// Music samples its 32³ table with the colour itself as the normalized
 // coordinate, so 0 and 1 fall half a texel outside the outer texel centres.
@@ -326,7 +300,7 @@ float3 graded = nowPlayingGradeColor(tableColor, uniforms.colorGrading);</code><
 </section>
 
 <section id="research">
-<h2>调研</h2>
+<h2>前期调研</h2>
 <details><summary>Music 27.2.1 变了什么、背景的事实、验证过什么</summary><div class="details-body">
 <p>地址都是未滑动地址：Music 1.7.2 与 MediaCoreUI 取自 macOS 27.2.1（26B131），26.6 的取自归档的 Music 26.6。</p>
 <p><strong>Music 27.2.1 变了什么</strong></p>
@@ -338,11 +312,6 @@ float3 graded = nowPlayingGradeColor(tableColor, uniforms.colorGrading);</code><
 </div></details>
 </section>
 
-<section id="results">
-<h2>实测结果</h2>
-<p>实现后填写。</p>
-</section>
-
 <section id="follow-ups">
 <h2>后续项</h2>
 <ul><li>背景还有没有渲染公式之外的差异：等同一首歌、相近窗口大小的两张截图再查。逐像素结果说明公式不是原因。</li><li>近似色表本身的误差（最大约 0.04）：步骤 4 之后若平均差仍高于 1.5 个色阶，再按实测重新拟合参数。</li></ul>
@@ -350,8 +319,8 @@ float3 graded = nowPlayingGradeColor(tableColor, uniforms.colorGrading);</code><
 
 <section id="log">
 <h2>决策日志</h2>
-<details><summary>7 条，最近一条：用户批准</summary><div class="details-body">
-<div class="table-wrap"><table><thead><tr><th>日期</th><th>变更</th><th>说明</th></tr></thead><tbody><tr><td>2026-12-26</td><td>Created as Draft</td><td>用户指出全屏时动画奇怪、背景仍与 Music 不同，要求继续对齐</td></tr><tr><td>2026-12-26</td><td>基线从 26.6 换到 27.2.1</td><td>用户对照的就是 27.2.1；两版差异只有字号上限</td></tr><tr><td>2026-12-26</td><td>字号与行距完全照新版，否掉"只改字号"和"留开关"</td><td>字缩到 50 pt 后，0013 里放大行距的理由不在了</td></tr><tr><td>2026-12-26</td><td>悬停改成指针动过才提亮，否掉只在前台窗口响应</td><td>全屏时窗口就在前台，后者去不掉闪白</td></tr><tr><td>2026-12-26</td><td>语言由宿主提供，不在面板里识别</td><td>app 已经识别过，再做一遍会得出两份结果</td></tr><tr><td>2026-12-26</td><td>可选工序：用了带验收，没用独立方案对比</td><td>用户选定</td></tr><tr><td>2026-12-26</td><td>用户批准，开始实现</td><td>提案随功能分支提交；实现在当前会话里逐步做，不分给 subagent、不并行</td></tr></tbody></table></div>
+<details><summary>9 条</summary><div class="details-body">
+<div class="table-wrap"><table><thead><tr><th>日期</th><th>变更</th><th>说明</th></tr></thead><tbody><tr><td>2026-12-26</td><td>Created as Draft</td><td>用户指出全屏时动画奇怪、背景仍与 Music 不同，要求继续对齐</td></tr><tr><td>2026-12-26</td><td>基线从 26.6 换到 27.2.1</td><td>用户对照的就是 27.2.1；两版差异只有字号上限</td></tr><tr><td>2026-12-26</td><td>字号与行距完全照新版，否掉"只改字号"和"留开关"</td><td>字缩到 50 pt 后，0013 里放大行距的理由不在了</td></tr><tr><td>2026-12-26</td><td>悬停改成指针动过才提亮，否掉只在前台窗口响应</td><td>全屏时窗口就在前台，后者去不掉闪白</td></tr><tr><td>2026-12-26</td><td>可选工序：用了带验收，没用独立方案对比</td><td>用户选定</td></tr><tr><td>2026-12-26</td><td>用户批准，开始实现</td><td>提案随功能分支提交；实现在当前会话里逐步做，不分给 subagent、不并行</td></tr><tr><td>2026-12-26</td><td>语言改在面板里按文字判断，否掉用 app 识别好的 <code>metadata.language</code></td><td>抽样 866 首，后者把约 5% 的中文歌判成英文；也不用新增对外接口</td></tr><tr><td>2026-12-26</td><td>悬停改记"行移动时指针在哪"，否掉"指针上次出现在哪"</td><td>审查指出后者看不到指针在行外的移动，仍会错亮一行</td></tr><tr><td>2026-12-26</td><td>小于 128 像素的灰度封面也转 RGB</td><td>旧代码漏掉，正好在这次改的函数里</td></tr></tbody></table></div>
 </div></details>
 </section>
 

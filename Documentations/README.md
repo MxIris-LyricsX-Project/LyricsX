@@ -150,7 +150,7 @@
   在测试里，以及下一版要删什么。
 - [设置窗口的尺寸（旧窗口，已删除）](Internal/PreferenceWindowSizing.md) —— 只剩一个指针：讲 storyboard 旧窗口切 tab 定尺寸的那篇
   随 0006 作废，留着让旧提案的链接不断，全文怎么从 git 历史里取出来写在里面。
-- [Apple Music 26.6 歌词动画](Internal/AppleMusicLyricsAnimation.md) —— TTML 的 word/syllable timing
+- [Apple Music 歌词动画](Internal/AppleMusicLyricsAnimation.md) —— TTML 的 word/syllable timing
   如何经过 LRCX 保存，行内 factor 与可切换的结构化 emphasis 策略、按音节字形坐标线性推进的扫光与可切换的旧扫光、
   扫光与抬高共用的 0.1 秒提前量、Apple Music 真实的逐行 cascade 与
   可切换的两档参数、行 layer 光栅化、`.topRelative(40)`、多行坐标、contextual blur 与 viewport edge fade
