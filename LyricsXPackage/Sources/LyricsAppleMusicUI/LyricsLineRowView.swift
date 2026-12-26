@@ -64,7 +64,7 @@ extension AppleMusicLyrics {
         /// The pointer has moved while it was over the row, rather than the row
         /// having slid under it. Only then is the line focused.
         private var hasPointerMovedInside = false
-        /// Where the pointer was last seen over any of the container's rows.
+        /// Where the pointer was when the container's rows last moved.
         var pointerTracker = LinePointerTracker()
         /// The mouse button went down on the row and the pointer is still on it.
         private(set) var isPressed = false
@@ -568,22 +568,24 @@ extension AppleMusicLyrics {
         }
 
         override func mouseEntered(with event: NSEvent) {
-            setPointerInside(true, hasMoved: pointerTracker.pointerMoved(to: screenLocation(of: event)))
+            notePointerInside()
         }
 
         override func mouseMoved(with event: NSEvent) {
-            guard pointerTracker.pointerMoved(to: screenLocation(of: event)) else { return }
-            setPointerInside(true, hasMoved: true)
+            notePointerInside()
         }
 
-        /// The location is not recorded: crossing into the next row, AppKit sends
-        /// that row's `mouseEntered` with the very same one, and it is a move.
         override func mouseExited(with event: NSEvent) {
             setPointerInside(false, hasMoved: false)
         }
 
-        private func screenLocation(of event: NSEvent) -> CGPoint {
-            event.window?.convertPoint(toScreen: event.locationInWindow) ?? NSEvent.mouseLocation
+        /// A line the pointer has moved over stays so until the pointer leaves
+        /// it, even if the rows have moved a little under it since.
+        private func notePointerInside() {
+            setPointerInside(
+                true,
+                hasMoved: hasPointerMovedInside || pointerTracker.hasPointerMovedSinceRowsDid
+            )
         }
 
         /// `mouseEntered:` and `mouseExited:` both reach `sub_10019EEDC` with

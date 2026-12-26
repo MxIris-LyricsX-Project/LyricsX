@@ -56,9 +56,9 @@ extension AppleMusicLyrics {
             let eastAsianCount = hanCount + kanaCount
             let largestCount = max(eastAsianCount, arabicWordCount, hebrewWordCount, otherWordCount)
             switch largestCount {
-            case 0,
-                 otherWordCount: return nil
+            case 0: return nil
             case eastAsianCount: return kanaCount > 0 ? "ja" : "zh"
+            case otherWordCount: return nil
             case arabicWordCount: return "ar"
             default: return "he"
             }
@@ -75,13 +75,18 @@ extension AppleMusicLyrics {
             /// `nil` for anything that is not a letter.
             init?(_ scalar: Unicode.Scalar) {
                 switch scalar.value {
-                case 0x3400 ... 0x4DBF,
+                // With the repetition mark 々 and its neighbours.
+                case 0x3005 ... 0x3007,
+                     0x3400 ... 0x4DBF,
                      0x4E00 ... 0x9FFF,
                      0xF900 ... 0xFAFF,
                      0x20000 ... 0x323AF:
                     self = .han
+                // With the long vowel mark ー and the repetition marks.
                 case 0x3041 ... 0x3096,
+                     0x309D ... 0x309F,
                      0x30A1 ... 0x30FA,
+                     0x30FC ... 0x30FF,
                      0x31F0 ... 0x31FF,
                      0xFF66 ... 0xFF9D:
                     self = .kana

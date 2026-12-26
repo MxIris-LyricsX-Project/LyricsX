@@ -60,8 +60,8 @@ extension AppleMusicLyrics {
         private var isSingleFrameScheduled = false
         private let lineTransitionCoordinator = LineTransitionCoordinator()
         /// Shared by every row, so a line sliding under a resting pointer is not
-        /// taken for the pointer moving onto it.
-        private let pointerTracker = LinePointerTracker()
+        /// taken for the pointer moving onto it. Probes put their own pointer in.
+        private(set) var pointerTracker = LinePointerTracker()
         private var pendingInteractiveTargetOriginalIndex: Int?
         private var lastLineTransitionTime: CFTimeInterval?
         private var lineTransitionTimeProvider: () -> CFTimeInterval = CACurrentMediaTime
@@ -148,6 +148,15 @@ extension AppleMusicLyrics {
                 name: NSScrollView.willStartLiveScrollNotification,
                 object: scrollView
             )
+            // Every line change and every scroll moves the clip, and with it the
+            // rows under the pointer; `relayout()` covers the rest.
+            scrollView.contentView.postsBoundsChangedNotifications = true
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(clipBoundsDidChange),
+                name: NSView.boundsDidChangeNotification,
+                object: scrollView.contentView
+            )
             // Re-render translations live when the host's translation
             // preferences change while a track is displayed.
             AppleMusicLyrics.hostEnvironment.translationSettingsDidChange
@@ -175,6 +184,11 @@ extension AppleMusicLyrics {
 
         func setLineTransitionTimeProvider(_ provider: @escaping () -> CFTimeInterval) {
             lineTransitionTimeProvider = provider
+        }
+
+        /// For probes: before the first `update(lyrics:…)`.
+        func setPointerTracker(_ tracker: LinePointerTracker) {
+            pointerTracker = tracker
         }
 
         func setLineCascadeVariantProvider(_ provider: @escaping () -> LineCascadeVariant) {
@@ -247,7 +261,7 @@ extension AppleMusicLyrics {
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             // A panel that opens under the pointer has not been pointed at yet.
-            pointerTracker.pointerMoved(to: NSEvent.mouseLocation)
+            pointerTracker.rowsDidMove()
             replaceWindowObservations()
             refreshDisplayLinkActivity()
         }
@@ -514,6 +528,7 @@ extension AppleMusicLyrics {
             let totalHeight = cursorY + bottomContentInset
             documentView.frame = NSRect(x: 0, y: 0, width: width, height: max(totalHeight, clipHeight))
             lastLaidOutSize = bounds.size
+            pointerTracker.rowsDidMove()
         }
 
         // MARK: Highlight
@@ -846,6 +861,10 @@ extension AppleMusicLyrics {
                 contentCenterOffset: lineView.contentCenterOffset(forWidth: layoutWidth),
                 firstBaselineOffset: lineView.mainTextFirstBaselineOffset
             )
+        }
+
+        @objc private func clipBoundsDidChange() {
+            pointerTracker.rowsDidMove()
         }
 
         @objc private func userWillScroll() {

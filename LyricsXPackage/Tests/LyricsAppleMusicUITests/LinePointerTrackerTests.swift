@@ -4,30 +4,37 @@ import Testing
 
 @MainActor
 struct LinePointerTrackerTests {
-    private let tracker = AppleMusicLyrics.LinePointerTracker()
-
-    @Test func theFirstLocationCountsAsAMove() {
-        #expect(tracker.pointerMoved(to: CGPoint(x: 100, y: 200)))
+    private final class Pointer {
+        var location = CGPoint(x: 100, y: 200)
     }
 
-    /// AppKit reports `mouseEntered` for a line that scrolled under the pointer
-    /// with the location the pointer already had.
-    @Test func theSameLocationAgainIsAPointerAtRest() {
-        _ = tracker.pointerMoved(to: CGPoint(x: 100, y: 200))
-        #expect(!tracker.pointerMoved(to: CGPoint(x: 100, y: 200)))
-        #expect(!tracker.pointerMoved(to: CGPoint(x: 100, y: 200)))
+    private let pointer = Pointer()
+
+    private func makeTracker() -> AppleMusicLyrics.LinePointerTracker {
+        AppleMusicLyrics.LinePointerTracker { [pointer] in pointer.location }
     }
 
+    @Test func anyPointerCountsUntilTheRowsMove() {
+        #expect(makeTracker().hasPointerMovedSinceRowsDid)
+    }
+
+    @Test func aPointerStillWhereTheRowsLeftItHasNotMoved() {
+        let tracker = makeTracker()
+        tracker.rowsDidMove()
+        #expect(!tracker.hasPointerMovedSinceRowsDid)
+        tracker.rowsDidMove()
+        #expect(!tracker.hasPointerMovedSinceRowsDid)
+    }
+
+    /// However it got there: over a line, over the empty space above the first
+    /// one, or while the button was down.
     @Test(arguments: [CGPoint(x: 101, y: 200), CGPoint(x: 100, y: 199), CGPoint(x: -40, y: 900)])
-    func aNewLocationIsAMove(location: CGPoint) {
-        _ = tracker.pointerMoved(to: CGPoint(x: 100, y: 200))
-        #expect(tracker.pointerMoved(to: location))
-        #expect(!tracker.pointerMoved(to: location))
-    }
-
-    /// Converting to screen coordinates and back must not read as a move.
-    @Test func aRoundingErrorIsNotAMove() {
-        _ = tracker.pointerMoved(to: CGPoint(x: 100, y: 200))
-        #expect(!tracker.pointerMoved(to: CGPoint(x: 100.0001, y: 199.9999)))
+    func aPointerAnywhereElseHasMovedUntilTheRowsMoveAgain(location: CGPoint) {
+        let tracker = makeTracker()
+        tracker.rowsDidMove()
+        pointer.location = location
+        #expect(tracker.hasPointerMovedSinceRowsDid)
+        tracker.rowsDidMove()
+        #expect(!tracker.hasPointerMovedSinceRowsDid)
     }
 }
