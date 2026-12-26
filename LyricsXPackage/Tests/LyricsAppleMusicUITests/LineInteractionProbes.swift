@@ -277,6 +277,10 @@ struct LineInteractionProbes {
         func move() {
             position.location.x += 4
         }
+
+        func move(to location: CGPoint) {
+            position.location = location
+        }
     }
 
     /// Every line change moves the rows, so one after another slides under a
@@ -392,6 +396,84 @@ struct LineInteractionProbes {
 
         pointer.move()
         #expect(pointer.tracker.hasPointerMovedSinceRowsDid)
+    }
+
+    /// AppKit does not say so when a line change takes a line away from the
+    /// pointer: the line stayed white, translation and all, until it was sung.
+    @Test func aLitLineThatMovesAwayFromThePointerGoesOut() throws {
+        let stage = try LitLineStage()
+        #expect(Self.filterValue(Self.brightnessKeyPath, on: stage.litRowLayer) == 1)
+
+        try stage.update(highlightedLineIndex: 1)
+
+        #expect(Self.filterValue(Self.brightnessKeyPath, on: stage.litRowLayer) == 0)
+    }
+
+    @Test func aLitLineThatMovesUnderThePointerStaysLit() throws {
+        let stage = try LitLineStage()
+        let clipView = try #require(stage.litRow.enclosingScrollView?.contentView)
+
+        clipView.setBoundsOrigin(NSPoint(x: 0, y: clipView.bounds.origin.y + 4))
+
+        #expect(Self.filterValue(Self.brightnessKeyPath, on: stage.litRowLayer) == 1)
+    }
+
+    /// A container in a window with the pointer moved onto the third line while
+    /// the first is sung.
+    @MainActor
+    private struct LitLineStage {
+        let window: NSWindow
+        let container: AppleMusicLyrics.SyncedLyricsContainerView
+        let litRow: AppleMusicLyrics.SyncedLyricsLineView
+        let litRowLayer: CALayer
+        private let lyrics: Lyrics
+
+        init() throws {
+            lyrics = try #require(Lyrics("""
+            [00:00.000]first line
+            [00:05.000]second line
+            [00:10.000]third line
+            [00:15.000]fourth line
+            """))
+            window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 640, height: 600),
+                styleMask: [.titled],
+                backing: .buffered,
+                defer: false
+            )
+            window.isReleasedWhenClosed = false
+            container = AppleMusicLyrics.SyncedLyricsContainerView(frame: NSRect(x: 0, y: 0, width: 640, height: 600))
+            let pointer = Pointer()
+            container.setPointerTracker(pointer.tracker)
+            try #require(window.contentView).addSubview(container)
+            container.update(lyrics: lyrics, highlightedLineIndex: 0, mainFontSize: 28, translationFontSize: 16)
+            let rows = LineInteractionProbes.rows(in: container)
+            litRow = try #require(rows.first { $0.originalIndex == 2 })
+            litRowLayer = try #require(litRow.layer)
+
+            let center = litRow.convert(NSPoint(x: litRow.bounds.midX, y: litRow.bounds.midY), to: nil)
+            pointer.move(to: window.convertPoint(toScreen: center))
+            try litRow.mouseEntered(with: #require(NSEvent.enterExitEvent(
+                with: .mouseEntered,
+                location: center,
+                modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber,
+                context: nil,
+                eventNumber: 0,
+                trackingNumber: 0,
+                userData: nil
+            )))
+        }
+
+        func update(highlightedLineIndex: Int) throws {
+            container.update(
+                lyrics: lyrics,
+                highlightedLineIndex: highlightedLineIndex,
+                mainFontSize: 28,
+                translationFontSize: 16
+            )
+        }
     }
 
     /// A panel that opens under a pointer at rest has not been pointed at.
