@@ -260,12 +260,22 @@ struct LineInteractionProbes {
 
     /// A pointer the tests can move and leave at rest.
     @MainActor
-    private final class Pointer {
-        var location = CGPoint(x: 100, y: 200)
-        private(set) lazy var tracker = AppleMusicLyrics.LinePointerTracker { [unowned self] in location }
+    private struct Pointer {
+        private final class Position {
+            var location = CGPoint(x: 100, y: 200)
+        }
+
+        private let position: Position
+        let tracker: AppleMusicLyrics.LinePointerTracker
+
+        init() {
+            let position = Position()
+            self.position = position
+            self.tracker = AppleMusicLyrics.LinePointerTracker { position.location }
+        }
 
         func move() {
-            location.x += 4
+            position.location.x += 4
         }
     }
 
@@ -382,6 +392,38 @@ struct LineInteractionProbes {
 
         pointer.move()
         #expect(pointer.tracker.hasPointerMovedSinceRowsDid)
+    }
+
+    /// A panel that opens under a pointer at rest has not been pointed at.
+    @Test func theContainerNotesWhereThePointerIsWhenItEntersAWindow() throws {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 640, height: 400),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let container = AppleMusicLyrics.SyncedLyricsContainerView(frame: NSRect(x: 0, y: 0, width: 640, height: 400))
+        let pointer = Pointer()
+        container.setPointerTracker(pointer.tracker)
+        #expect(pointer.tracker.hasPointerMovedSinceRowsDid)
+
+        try #require(window.contentView).addSubview(container)
+
+        #expect(!pointer.tracker.hasPointerMovedSinceRowsDid)
+    }
+
+    /// Without the option AppKit never sends `mouseMoved(with:)`, and a line that
+    /// slid under the pointer would only light up after the pointer had left it.
+    @Test func rowsAskToHearThePointerMoveInsideThem() throws {
+        let mountedRow = try Self.mountRow()
+        mountedRow.rowView.updateTrackingAreas()
+
+        let options = mountedRow.rowView.trackingAreas.filter { $0.owner === mountedRow.rowView }.map(\.options)
+
+        #expect(options.count == 1)
+        #expect(options.allSatisfy { $0.isSuperset(of: [.mouseEnteredAndExited, .mouseMoved, .activeAlways]) })
     }
 
     private static func rows(in view: NSView) -> [AppleMusicLyrics.SyncedLyricsLineView] {

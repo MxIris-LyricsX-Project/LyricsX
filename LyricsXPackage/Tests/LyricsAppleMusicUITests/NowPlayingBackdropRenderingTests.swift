@@ -90,6 +90,9 @@ struct NowPlayingBackdropRenderingTests {
         let graded = try harness.renderPinchPass(canvasTexture: canvas, colorGradingMix: 1, whiteMix: 0)
 
         expectClose(graded, SIMD3(repeating: expected), tolerance: 0.002)
+        // The clear colour works the same thing out on the CPU.
+        let gradedGray = AppleMusicLyrics.NowPlayingBackdropConfiguration.ColorGrading().gradedGray(gray)
+        #expect(abs(gradedGray - expected) < 0.0002)
     }
 
     @Test(arguments: [0.0, 20.0])

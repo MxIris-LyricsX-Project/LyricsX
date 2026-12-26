@@ -71,17 +71,16 @@ extension AppleMusicLyrics {
             height: Int,
             keepsSourceColorValues: Bool
         ) -> CGImage? {
-            let sourceColorSpace = keepsSourceColorValues
-                ? sourceImage.colorSpace.flatMap { $0.model == .rgb ? $0 : nil }
-                : nil
+            var context: CGContext?
+            if keepsSourceColorValues, let colorSpace = sourceImage.colorSpace, colorSpace.model == .rgb {
+                context = makeContext(width: width, height: height, colorSpace: colorSpace)
+            }
             // Not every colour space can back an 8-bit bitmap; a cover in one
             // that cannot is converted after all.
-            let candidateColorSpaces = [sourceColorSpace, CGColorSpace(name: CGColorSpace.sRGB)]
-            guard let context = candidateColorSpaces.lazy.compactMap({ colorSpace in
-                colorSpace.flatMap { makeContext(width: width, height: height, colorSpace: $0) }
-            }).first else {
-                return nil
+            if context == nil, let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) {
+                context = makeContext(width: width, height: height, colorSpace: colorSpace)
             }
+            guard let context else { return nil }
 
             context.interpolationQuality = .high
             context.draw(
