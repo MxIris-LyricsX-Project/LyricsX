@@ -25,6 +25,31 @@ func panelWindowAsksForFullScreenBecauseAnAgentAppNeverGetsItImplicitly() {
     #expect(window.titlebarAppearsTransparent)
 }
 
+/// Until the panel has been closed once there is no saved frame to open at, and
+/// a window made around a view controller is only as large as its content
+/// insists on: the panel used to open 24 points wide.
+@Test @MainActor
+func panelWindowOpensAtItsMinimumSizeWhenItsContentAsksForLess() {
+    let content = NSView()
+    content.widthAnchor.constraint(greaterThanOrEqualToConstant: 24).isActive = true
+    let viewController = NSViewController()
+    viewController.view = content
+    let window = NSWindow(contentViewController: viewController)
+
+    AppleMusicLyricsWindowConfiguration.apply(to: window)
+
+    #expect(window.contentRect(forFrameRect: window.frame).size == AppleMusicLyricsWindowConfiguration.minimumSize)
+}
+
+@Test @MainActor
+func panelWindowThatIsAlreadyLargerKeepsItsSize() {
+    let window = makePanelWindow()
+
+    AppleMusicLyricsWindowConfiguration.apply(to: window)
+
+    #expect(window.contentRect(forFrameRect: window.frame).width == 1200)
+}
+
 @Test @MainActor
 func panelWindowCarriesAnEmptyToolbarForItsCornerRadius() {
     let window = makePanelWindow()
