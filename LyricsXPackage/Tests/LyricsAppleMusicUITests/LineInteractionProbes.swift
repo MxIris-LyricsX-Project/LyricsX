@@ -429,27 +429,27 @@ struct LineInteractionProbes {
         private let lyrics: Lyrics
 
         init() throws {
-            lyrics = try #require(Lyrics("""
+            self.lyrics = try #require(Lyrics("""
             [00:00.000]first line
             [00:05.000]second line
             [00:10.000]third line
             [00:15.000]fourth line
             """))
-            window = NSWindow(
+            self.window = NSWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 640, height: 600),
                 styleMask: [.titled],
                 backing: .buffered,
                 defer: false
             )
             window.isReleasedWhenClosed = false
-            container = AppleMusicLyrics.SyncedLyricsContainerView(frame: NSRect(x: 0, y: 0, width: 640, height: 600))
+            self.container = AppleMusicLyrics.SyncedLyricsContainerView(frame: NSRect(x: 0, y: 0, width: 640, height: 600))
             let pointer = Pointer()
             container.setPointerTracker(pointer.tracker)
             try #require(window.contentView).addSubview(container)
             container.update(lyrics: lyrics, highlightedLineIndex: 0, mainFontSize: 28, translationFontSize: 16)
             let rows = LineInteractionProbes.rows(in: container)
-            litRow = try #require(rows.first { $0.originalIndex == 2 })
-            litRowLayer = try #require(litRow.layer)
+            self.litRow = try #require(rows.first { $0.originalIndex == 2 })
+            self.litRowLayer = try #require(litRow.layer)
 
             let center = litRow.convert(NSPoint(x: litRow.bounds.midX, y: litRow.bounds.midY), to: nil)
             pointer.move(to: window.convertPoint(toScreen: center))
