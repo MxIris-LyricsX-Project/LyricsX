@@ -5,14 +5,11 @@ import StatusItemProbeSupport
 
 /// What the karaoke progress costs in a real status item of a real app.
 ///
-/// Every step the progress takes is a replicant snapshot round trip of the
-/// whole item, the same as every frame of a scrolling line, so it is held to
-/// the scroll's terms: steps of one device pixel, never more often than the
-/// scroll's frame cap, and only when the edge reaches the next pixel. A line
-/// of about 110 pt sung over four seconds needs about 55 half-point steps a
-/// second, just under the cap. The CPU it costs is a property of the
-/// machine and is printed, not asserted — it is the number behind the
-/// switch being off by default.
+/// `MenuBarMarqueeLabel` updates its `CALayer` sublayers in whole device
+/// pixels at up to the 60 fps cap without invalidating the `NSView`, so the
+/// active display composites the live `CAContext` on the GPU without waking
+/// AppKit's background replicant snapshots. The probe locks in step size,
+/// frame rate cap, and zero per-frame view-level redraws.
 @Suite(.serialized)
 struct StatusItemKaraokeCostProbes {
     private static let line = "Let It Go, let it go"
@@ -44,5 +41,10 @@ struct StatusItemKaraokeCostProbes {
         // One device pixel: half a point on Retina, a point on a 1x display.
         #expect(report.medianStep <= 1, "the karaoke progress moved \(report.medianStep) pt a step, more than a device pixel")
         #expect(report.movesPerSecond <= 66, "the karaoke progress moved \(report.movesPerSecond) times a second, above the 60 fps cap")
+        let totalDrawCount = report.drawCountsBySource.values.reduce(0, +)
+        #expect(
+            totalDrawCount == 0,
+            "karaoke progress triggered \(totalDrawCount) view redraws (\(drawBreakdown)) instead of staying pure CALayer"
+        )
     }
 }

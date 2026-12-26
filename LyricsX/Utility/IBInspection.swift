@@ -1,4 +1,5 @@
 import AppKit
+import LyricsAppCore
 
 // These trait can be customized with Interface Builder.
 

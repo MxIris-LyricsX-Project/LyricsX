@@ -7,7 +7,7 @@
 
 ## 一句话
 
-`IgnoreCachedLyricsLibrary` 开启后，`currentTrackChanged` 的查找链**照常读**最后一层
+`general.ignoreCachedLyricsLibrary` 开启后，`currentTrackChanged` 的查找链**照常读**最后一层
 （LyricsX 自己保存的歌词库），但读到之后只采纳带[手选标记](../Glossary.md#手选标记user-pick-mark)的那些；
 搜索一无所获时这一层无条件读回来。
 
@@ -24,7 +24,7 @@
 | 5 | 保存目录里的 `.lrcx` / `.lrc`，**不带**标记 | LyricsX **自己写的** | **是** |
 
 开关的语义是「不要相信 LyricsX 自己存过的东西」，不是「不要相信任何本地文件」。
-偏好里那行说明文字存在的唯一目的就是防止用户读成后者。
+设置「通用」页上开关下面那行说明文字存在的唯一目的就是防止用户读成后者。
 
 第 4 行和第 5 行是同一个目录里的同一批文件，**只有文件内容能区分它们** —— 这是 0004
 把判断从「加不加进候选」挪到「读完之后采不采纳」的全部原因，见下一节。
@@ -46,8 +46,7 @@
 ### 一、`markAsUserPicked` 不设 `needsPersist`，写盘由调用方负责
 
 提案的代码草案里 `markAsUserPicked` 顺手把 `metadata.needsPersist = true` 也做了。做不到：
-`needsPersist` 是 **app target** 里的 `Lyrics.Metadata` 扩展
-（`LyricsX/Component/LyricsMetadata+Extension.swift`），而标记的定义在 `LyricsXFoundation`
+`needsPersist` 最初是 **app target** 里的 `Lyrics.Metadata` 扩展（现已迁入 `LyricsXPackage/Sources/LyricsAppCore/LyricsMetadata+Extension.swift`），而标记的定义在 `LyricsPolicies`
 包里，包看不见 app。把 `needsPersist` 整个搬进包里会牵动十几处调用点，为一行赋值不值得。
 
 四个入口本来就都在写盘，所以调用方各自设一次是零成本的。
@@ -113,7 +112,7 @@
 
 ## 已知空白
 
-开关与回退的分支都在 `AppController` 里，而 app target 没有测试宿主，因此只能手工验证。
+开关与回退的分支原在 `AppController`（现为 `LyricsAppCore` 的 `LyricsLibraryRepository` 与 `LyricsPlaybackCoordinator`），当时 app target 没有测试宿主，手工验证项仍适用：
 提案已经预判了这一点，实现没有为了「有个测试」而把两三个布尔与的判断硬抽成 policy ——
 那样的测试只会把代码翻译一遍。手工验证项：
 
@@ -126,4 +125,4 @@
 有测试兜底的是标记本身与文件创建这两块 policy：`LyricsUserPickMarkTests`（打标记 → 序列化 →
 重新解析的往返、未知取值仍算手选、只有标记行的文件不解析成歌词）与 `LyricsStoragePolicyTests`
 （`prepareEmptyFile` 的预置内容只对新文件生效、已存在的文件原样返回）。
-`AppController` 里那两个布尔判断仍然只能靠上面的手工项。
+`LyricsLibraryRepository` 与 `LyricsPlaybackCoordinator` 里的回退链路可配合上面的手工项复查。

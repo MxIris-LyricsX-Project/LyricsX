@@ -1,17 +1,24 @@
 import AppKit
 import Combine
-import GenericID
-import LyricsXFoundation
+import LyricsAppCore
+import LyricsFoundation
+import LyricsSettings
+import LyricsUtilities
 import MusicPlayer
 import OpenCC
 import SnapKit
-import SwiftCF
 import CoreGraphicsExt
 
 class KaraokeLyricsWindowController: NSWindowController {
     private static let windowFrame = NSWindow.FrameAutosaveName("KaraokeWindow")
 
     private var lyricsView = KaraokeLyricsView(frame: .zero)
+
+    /// What `handleLyricsDisplay` reads on `DispatchQueue.lyricsDisplay`, and
+    /// what the window's own preferences are read and watched through.
+    @Dependency(\.settingsSnapshot) private var settingsSnapshot
+    @Dependency(\.lyricsPlayback) private var lyricsPlayback
+    @Dependency(\.playbackRouteOffsets) private var playbackRouteOffsets
 
     private var cancelBag = Set<AnyCancellable>()
 
@@ -35,19 +42,19 @@ class KaraokeLyricsWindowController: NSWindowController {
         lyricsView.displayLrc("LyricsX")
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
             self.lyricsView.displayLrc("")
-            AppController.shared.$currentLyrics
+            self.lyricsPlayback.currentLyricsPublisher
                 .signal()
                 .receive(on: DispatchQueue.lyricsDisplay)
                 .invoke(KaraokeLyricsWindowController.handleLyricsDisplay, weaklyOn: self)
                 .store(in: &self.cancelBag)
-            AppController.shared.$currentLineIndex
+            self.lyricsPlayback.currentLineIndexPublisher
                 .signal()
                 .receive(on: DispatchQueue.lyricsDisplay)
                 .invoke(KaraokeLyricsWindowController.handleLyricsDisplay, weaklyOn: self)
                 .store(in: &self.cancelBag)
-            AppController.shared.publisher(for: \.lyricsOffset)
+            self.lyricsPlayback.publisher(for: \.lyricsOffset)
                 .signal()
-                .merge(with: PlaybackRouteLyricsOffsetController.shared.currentRouteOffsetDidChange)
+                .merge(with: self.playbackRouteOffsets.currentRouteOffsetDidChange)
                 .receive(on: DispatchQueue.lyricsDisplay)
                 .invoke(KaraokeLyricsWindowController.lyricsOffsetChanged, weaklyOn: self)
                 .store(in: &self.cancelBag)
@@ -55,7 +62,7 @@ class KaraokeLyricsWindowController: NSWindowController {
                 .receive(on: DispatchQueue.lyricsDisplay)
                 .invoke(KaraokeLyricsWindowController.playbackStateChanged, weaklyOn: self)
                 .store(in: &self.cancelBag)
-            defaults.publisher(for: Self.displayRefreshPreferenceKeys)
+            self.displayRefreshPreferenceChanges
                 .prepend()
                 .receive(on: DispatchQueue.lyricsDisplay)
                 .invoke(KaraokeLyricsWindowController.displayPreferencesChanged, weaklyOn: self)
@@ -69,35 +76,65 @@ class KaraokeLyricsWindowController: NSWindowController {
     }
 
     private func addObserver() {
-        lyricsView.bind(\.textColor, withDefaultName: .desktopLyricsColor)
-        lyricsView.bind(\.progressColor, withDefaultName: .desktopLyricsProgressColor)
-        lyricsView.bind(\.shadowColor, withDefaultName: .desktopLyricsShadowColor)
-        lyricsView.bind(\.backgroundColor, withDefaultName: .desktopLyricsBackgroundColor)
-        lyricsView.bind(\.isVertical, withDefaultName: .desktopLyricsVerticalMode, options: [.nullPlaceholder: false])
-        lyricsView.bind(\.drawFurigana, withDefaultName: .desktopLyricsEnableFurigana, options: [.nullPlaceholder: false])
-        lyricsView.bind(\.useSourceFurigana, withDefaultName: .desktopLyricsUseSourceKana, options: [.nullPlaceholder: true])
-        lyricsView.bind(\.drawRomajin, withDefaultName: .desktopLyricsEnableRomajin, options: [.nullPlaceholder: false])
-        lyricsView.bind(\.isDraggable, withDefaultName: .desktopLyricsDraggable, options: [.nullPlaceholder: false])
+        // Each publisher sends the current value first, then every change, on
+        // the main thread, where preferences are written. Assigning retains the
+        // view, which the window controller owns anyway.
+        settingsSnapshot.colorPublisher(for: \.desktopLyrics.desktopLyricsColor)
+            .assign(to: \.textColor, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.colorPublisher(for: \.desktopLyrics.desktopLyricsProgressColor)
+            .assign(to: \.progressColor, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.colorPublisher(for: \.desktopLyrics.desktopLyricsShadowColor)
+            .assign(to: \.shadowColor, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.colorPublisher(for: \.desktopLyrics.desktopLyricsBackgroundColor)
+            .assign(to: \.backgroundColor, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.publisher(for: \.desktopLyrics.desktopLyricsVerticalMode)
+            .assign(to: \.isVertical, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.publisher(for: \.desktopLyrics.desktopLyricsEnableFurigana)
+            .assign(to: \.drawFurigana, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.publisher(for: \.desktopLyrics.desktopLyricsUseSourceKana)
+            .assign(to: \.useSourceFurigana, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.publisher(for: \.desktopLyrics.desktopLyricsEnableRomajin)
+            .assign(to: \.drawRomajin, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.publisher(for: \.desktopLyrics.desktopLyricsDraggable)
+            .assign(to: \.isDraggable, on: lyricsView)
+            .store(in: &cancelBag)
+        settingsSnapshot.publisher(for: \.desktopLyrics.desktopLyricsEnabled)
+            .sink { [unowned self] desktopLyricsEnabled in
+                self.window?.contentView?.isHidden = !desktopLyricsEnabled
+            }
+            .store(in: &cancelBag)
 
-        let negateOption = [NSBindingOption.valueTransformerName: NSValueTransformerName.negateBooleanTransformerName]
-        window?.contentView?.bind(.hidden, withDefaultName: .desktopLyricsEnabled, options: negateOption)
-
-        observeDefaults(key: .disableLyricsWhenSreenShot, options: [.new, .initial]) { [unowned self] _, change in
-            self.window?.sharingType = change.newValue ? .none : .readOnly
-        }
-        observeDefaults(keys: [
-            .hideLyricsWhenMousePassingBy,
-            .desktopLyricsDraggable,
-        ], options: [.initial]) {
-            self.lyricsView.shouldHideWithMouse = defaults[.hideLyricsWhenMousePassingBy] && !defaults[.desktopLyricsDraggable]
-        }
-        observeDefaults(keys: [
-            .desktopLyricsFontName,
-            .desktopLyricsFontSize,
-            .desktopLyricsFontNameFallback,
-        ], options: [.initial]) { [unowned self] in
-            self.lyricsView.font = defaults.desktopLyricsFont
-        }
+        settingsSnapshot.publisher(for: \.desktopLyrics.disableLyricsWhenSreenShot)
+            .sink { [unowned self] disableLyricsWhenSreenShot in
+                self.window?.sharingType = disableLyricsWhenSreenShot ? .none : .readOnly
+            }
+            .store(in: &cancelBag)
+        settingsSnapshot.changes(of: \.desktopLyrics.hideLyricsWhenMousePassingBy, \.desktopLyrics.desktopLyricsDraggable)
+            .prepend(())
+            .sink { [unowned self] in
+                let desktopLyricsSettings = self.settingsSnapshot.current.desktopLyrics
+                self.lyricsView.shouldHideWithMouse = desktopLyricsSettings.hideLyricsWhenMousePassingBy
+                    && !desktopLyricsSettings.desktopLyricsDraggable
+            }
+            .store(in: &cancelBag)
+        settingsSnapshot.changes(
+            of: \.desktopLyrics.desktopLyricsFontName,
+            \.desktopLyrics.desktopLyricsFontSize,
+            \.desktopLyrics.desktopLyricsFontNameFallback
+        )
+            .prepend(())
+            .sink { [unowned self] in
+                self.lyricsView.font = self.settingsSnapshot.current.desktopLyrics.desktopLyricsFont
+            }
+            .store(in: &cancelBag)
 
         observeNotification(name: NSApplication.didChangeScreenParametersNotification, queue: .main) { [unowned self] _ in
             self.updateWindowFrame(animate: true)
@@ -115,29 +152,31 @@ class KaraokeLyricsWindowController: NSWindowController {
         window?.saveFrame(usingName: KaraokeLyricsWindowController.windowFrame)
     }
 
-    // Mirrors the Cocoa bindings / observeDefaults set above. Those
-    // main-thread invalidations can tear down `inlineProgress`, so these
-    // preference publishes re-install it after the bindings settle.
-    private static let displayRefreshPreferenceKeys: [UserDefaults.DefaultsKeys] = [
-        .desktopLyricsEnabled,
-        .disableLyricsWhenPaused,
-        .preferBilingualLyrics,
-        .preferredLyricsTranslationLanguage,
-        .desktopLyricsOneLineMode,
-        .chineseConversionIndex,
-        .globalLyricsOffset,
-        .desktopLyricsVerticalMode,
-        .desktopLyricsEnableFurigana,
-        .desktopLyricsUseSourceKana,
-        .desktopLyricsEnableRomajin,
-        .desktopLyricsFontName,
-        .desktopLyricsFontSize,
-        .desktopLyricsFontNameFallback,
-        .desktopLyricsColor,
-        .desktopLyricsProgressColor,
-        .desktopLyricsShadowColor,
-        .desktopLyricsBackgroundColor,
-    ]
+    // Mirrors the setting subscriptions set above. Their main-thread
+    // invalidations can tear down `inlineProgress`, so these preference
+    // publishes re-install it after the view's properties settle.
+    private var displayRefreshPreferenceChanges: AnyPublisher<Void, Never> {
+        settingsSnapshot.changes(
+            of: \.desktopLyrics.desktopLyricsEnabled,
+            \.desktopLyrics.disableLyricsWhenPaused,
+            \.general.preferBilingualLyrics,
+            \.translation.preferredLyricsTranslationLanguage,
+            \.desktopLyrics.desktopLyricsOneLineMode,
+            \.general.chineseConversionIndex,
+            \.general.globalLyricsOffset,
+            \.desktopLyrics.desktopLyricsVerticalMode,
+            \.desktopLyrics.desktopLyricsEnableFurigana,
+            \.desktopLyrics.desktopLyricsUseSourceKana,
+            \.desktopLyrics.desktopLyricsEnableRomajin,
+            \.desktopLyrics.desktopLyricsFontName,
+            \.desktopLyrics.desktopLyricsFontSize,
+            \.desktopLyrics.desktopLyricsFontNameFallback,
+            \.desktopLyrics.desktopLyricsColor,
+            \.desktopLyrics.desktopLyricsProgressColor,
+            \.desktopLyrics.desktopLyricsShadowColor,
+            \.desktopLyrics.desktopLyricsBackgroundColor
+        )
+    }
 
     private var hasDisplayedLyrics = false
     private var pendingDisplayPreferenceRefresh = false
@@ -154,10 +193,10 @@ class KaraokeLyricsWindowController: NSWindowController {
         guard !pendingDisplayPreferenceRefresh else { return }
         pendingDisplayPreferenceRefresh = true
 
-        // KVO for UserDefaults and Cocoa bindings can be delivered in the same
-        // turn. Refresh after the main-thread bindings have invalidated
-        // KaraokeLabel caches so the newly installed progress animation is not
-        // immediately removed by font/color/layout updates.
+        // The subscriptions above and this one hear of a change in the same
+        // turn. Refresh after they have set the view's properties and
+        // invalidated KaraokeLabel caches, so the newly installed progress
+        // animation is not immediately removed by font/color/layout updates.
         DispatchQueue.main.async { [weak self] in
             DispatchQueue.lyricsDisplay.async { [weak self] in
                 guard let self = self else { return }
@@ -190,11 +229,19 @@ class KaraokeLyricsWindowController: NSWindowController {
     // with the wider gate that is no longer load-bearing.
     private func handleLyricsDisplay(playbackState: PlaybackState) {
         let isPlaying = playbackState.isPlaying
-        guard defaults[.desktopLyricsEnabled],
-              !defaults[.disableLyricsWhenPaused] || isPlaying,
-              let lyrics = AppController.shared.currentLyrics,
-              let index = AppController.shared.currentLineIndex else {
+        let currentSettings = settingsSnapshot.current
+        guard currentSettings.desktopLyrics.desktopLyricsEnabled,
+              !currentSettings.desktopLyrics.disableLyricsWhenPaused || isPlaying,
+              let lyrics = lyricsPlayback.currentLyrics,
+              let index = lyricsPlayback.currentLineIndex else {
             clearDisplayedLyricsIfNeeded()
+            return
+        }
+        // The lyrics and the line index are read one after the other, and a
+        // search result can replace the lyrics on the main thread in between,
+        // leaving an index into the previous lyrics. The pair that matches
+        // follows at once, so what is on screen stays until then.
+        guard lyrics.lines.indices.contains(index) else {
             return
         }
 
@@ -211,9 +258,9 @@ class KaraokeLyricsWindowController: NSWindowController {
         var secondLine: String
         var secondLineFurigana: LyricsLine.Attachments.RangeAttribute?
         var secondLineIsTranslation = false
-        if defaults[.desktopLyricsOneLineMode] {
+        if currentSettings.desktopLyrics.desktopLyricsOneLineMode {
             secondLine = ""
-        } else if defaults[.preferBilingualLyrics],
+        } else if currentSettings.general.preferBilingualLyrics,
                   let translation = lyrics.displayTranslation(for: lrc) {
             secondLine = translation
             secondLineIsTranslation = true
@@ -236,7 +283,7 @@ class KaraokeLyricsWindowController: NSWindowController {
 
         // Capture the offset on `lyricsDisplay` so the progress animation
         // below is computed against the same lyrics that produced `lrc`
-        // and `index`. Re-reading `AppController.shared.currentLyrics`
+        // and `index`. Re-reading `lyricsPlayback.currentLyrics`
         // inside the `main.async` block would race with track switching
         // and could mix the old line with the new song's offset.
         let timeDelay = lyrics.adjustedTimeDelay
@@ -293,7 +340,7 @@ class KaraokeLyricsWindowController: NSWindowController {
     private var vecToCenter: CGVector?
 
     override func mouseDown(with event: NSEvent) {
-        guard defaults[.desktopLyricsDraggable], let window = window else {
+        guard settingsSnapshot.current.desktopLyrics.desktopLyricsDraggable, let window = window else {
             vecToCenter = nil
             return
         }
@@ -304,7 +351,7 @@ class KaraokeLyricsWindowController: NSWindowController {
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard defaults[.desktopLyricsDraggable],
+        guard settingsSnapshot.current.desktopLyrics.desktopLyricsDraggable,
               let vecToCenter = vecToCenter,
               let window = window else {
             return

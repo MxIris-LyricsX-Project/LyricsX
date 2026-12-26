@@ -8,7 +8,7 @@
 ## 候选池（candidate pool）
 
 一首歌的全部可用歌词结果，按质量排序后留在内存里的那份名单
-（`AppController.lyricsCandidatePool`）。
+（`LyricsSearchCoordinator.candidatePool`）。
 
 **要点在于「全部」**：在此之前，自动搜索只保留优先级最高的那一条，落败结果当场丢弃。
 候选池是「切换到下一条歌词」这个功能的前提。
@@ -20,7 +20,7 @@
 
 ## 钉住（pinned）
 
-用户手动选定某条候选之后的状态（`candidateSelectionIsPinned`）：后续到达的搜索结果
+用户手动选定某条候选之后的状态（`selectionIsPinned`）：后续到达的搜索结果
 **仍然进入候选池**，但**不再自动替换屏幕上的歌词**。
 
 不要读成「锁定歌词不可改」—— 用户按快捷键还能继续往下切，钉住挡的只是**自动**替换。
@@ -42,8 +42,15 @@
 它解决的是顺序问题而非存储问题：自动加载依次查内嵌歌词、音轨旁边的文件、保存目录，
 而用户选定的那条写在保存目录（最末），下次播放会被前两者压过；开关关着时内嵌歌词则根本不会被读到。
 表里的条目把那一份歌词提到查找顺序最前，**且不改写用户自己的任何文件**。每一种亲手选歌词的方式
-都经 `AppController.rememberLyricsSelection` 更新它，细节见
+都经 `LyricsPlaybackCoordinator.rememberLyricsSelection`（委托 `LyricsLibraryRepository.rememberSelection`）更新它，细节见
 [歌词候选池](Internal/LyricsCandidatePool.md)。
+
+## 写入记录（music lyrics write record）
+
+LyricsX 按曲目记下的、它写进「音乐」歌词字段的内容指纹（`MusicLyricsWriteRecord`，存在偏好
+`LyricsWrittenToMusic`），跨启动保留。自动写入靠它分辨字段里是自己写的还是用户的：只写空字段或覆盖
+记录里那份；否掉歌词时也靠它认出以前启动写进去的那份。不要和覆盖表混淆 —— 覆盖表记的是用户手选了
+哪份本地歌词，写入记录记的是 LyricsX 往「音乐」里写了什么。详见[把歌词写进「音乐」](Internal/MusicLyricsWriting.md)。
 
 ## Route B / name recovery
 
@@ -61,7 +68,7 @@ Apple Music 曲目本地化名恢复：先拿到曲目的原文（母语）名�
 标记，两个判断点（正常上屏、封面加分后的重新比较）都要看它。
 
 「能不能上屏」的完整判定 —— 钉住、迟到、Route B 分层、质量比较 —— 集中在
-`LyricsDisplayEligibilityPolicy`。改上屏规则请改那里，不要在 `AppController` 里另开分支。
+`LyricsDisplayEligibilityPolicy`。改上屏规则请改那里，不要在 `LyricsSearchCoordinator` 里另开分支。
 
 ## 歌词库缓存（lyrics library cache）
 
@@ -88,7 +95,7 @@ LyricsX **自己**保存歌词的那个目录（默认 `~/Music/LyricsX/`，或�
   这正是它与[覆盖表](#覆盖表selection-override-table)的分工 —— 覆盖表解决查找**顺序**，
   标记解决**归属**。
 - 旧文件没有标记，一律按自动缓存处理，不做迁移。
-- 定义在 `LyricsXFoundation/LyricsUserPickMark.swift`（`Lyrics.isUserPicked`、
+- 定义在 `LyricsPolicies/LyricsUserPickMark.swift`（`Lyrics.isUserPicked`、
   `markAsUserPicked(origin:)`）。
 
 ## 分数桶（quality bucket）
@@ -117,22 +124,25 @@ LyricsX **自己**保存歌词的那个目录（默认 `~/Music/LyricsX/`，或�
 
 ## 截图副本（replicant）
 
-AppKit 为状态栏条目渲染的截图。macOS 26 起，系统菜单栏显示的就是它，而不是 App 自己的状态栏窗口
-（那个窗口的窗口号是 2³²，不在屏幕上）。条目每变化一次，AppKit 就会重新截图：先把条目的外观切到截图外观，
-`cacheDisplay(in:to:)` 画一张位图，再把外观切回来。
+AppKit 为状态栏条目在后台维护的静态快照（`ActiveSnapshot` / `InactiveSnapshot`）。macOS 26 起，`NSSceneStatusItem`
+采用双轨呈现：活跃屏幕的菜单栏实际直接由 WindowServer GPU 合成 App 的 `NSStatusBarWindow.contentView` 所绑定的实时
+`CAContext`（`primaryPresentation`），而截图副本用于非活跃屏幕与切换过渡态（状态栏窗口号是 2³²，本身不在屏幕上）。
 
-因此在条目里放什么、多久变一次，直接决定 CPU 开销；会对外观切换做出反应的视图（`NSTextField`）甚至能让截图停不下来。
+`NSStatusBarWindow` 监听子视图的 `NSViewNeedsDisplayInRectNotification` 与几何变化通知，**不监听 `CALayer` 属性变化**。
+只要条目内视图触发 `needsDisplay` 或几何变化，AppKit 就会调度 `_updateReplicantsUnlessMenuIsTracking:`，对后台每个副本翻转外观、
+执行 `cacheDisplay(in:to:)` 并做 CPU 阴影模糊。因此高频动画（滚动、卡拉OK进度）必须通过纯 `CALayer` 更新、避免触发 `needsDisplay`，
+而会对外观切换做出反应的视图（`NSTextField`）甚至能让副本截图停不下来。
 详见[菜单栏歌词的绘制](Internal/MenuBarLyricsRendering.md)。
 
 ## 显示语言与目标语言（display language / target language）
 
-实验室页上两个容易混的语言设置：
+设置窗口「翻译」页（经典样式在「实验室」页的翻译盒子里）上两个容易混的语言设置：
 
 - **显示语言**（`PreferredLyricsTranslationLanguage`）：歌词带着几种译文时，桌面歌词、歌词窗口、Apple Music 面板、
   小组件和 iTunes 导出显示哪一种，由 `Lyrics.displayTranslation(for:)` 一处决定。留空就取覆盖行数最多的那种。
   和翻译开没开、用哪个引擎无关。
 - **目标语言**（存储名 `AILyricsTranslationTargetLanguage`，代码里的键叫 `lyricsTranslationTargetLanguage`）：
-  翻译引擎把缺译文的行**翻成**哪种语言，两个引擎共用，在组框里设置，留空即 zh-Hans。存储名沿用只有 AI 翻译的时候，
+  翻译引擎把缺译文的行**翻成**哪种语言，两个引擎共用，和引擎在同一页设置，留空即 zh-Hans。存储名沿用只有 AI 翻译的时候，
   改名会丢掉已存的值。
 
 两者故意分开：目标语言只要填过就会写入，哪怕用户从没打开过翻译。拿它决定显示的话，只填过一次的人，歌词就换了
@@ -140,17 +150,26 @@ AppKit 为状态栏条目渲染的截图。macOS 26 起，系统菜单栏显示�
 
 ## 翻译引擎（translation engine）
 
-实验室页「歌词翻译」组框里「翻译」下拉框选的东西，`LyricsTranslationEngine`：关、**系统翻译**（`system`，用系统的
+设置窗口「翻译」页里「Translation」下拉框选的东西，`LyricsTranslationEngine`：关、**系统翻译**（`system`，用系统的
 Translation 框架在本机翻译，要求 macOS 26，只用已下载的语言）、**AI 翻译**（`ai`，发给 OpenAI 兼容端点）。
-同一时刻只有一个引擎在跑。存在 `LyricsTranslationEngine` 里；还没选过时由旧的 AI 开关
-（`AILyricsTranslationEnabled`）决定，改引擎时也同步写回这个开关，降级回旧版本时 AI 翻译照旧。
-详见[系统翻译的提案](Evolutions/0021-system-lyrics-translation.md)。
+同一时刻只有一个引擎在跑。存在设置模型的 `translation.lyricsTranslationEngine` 里；从 `UserDefaults` 迁移设置时，
+还没选过引擎的人按旧的 AI 开关（`AILyricsTranslationEnabled`）定下引擎。此后不再写回这个开关，降级回旧版本时
+看到的是升级前的开关。详见[系统翻译的提案](Evolutions/0021-system-lyrics-translation.md)与[设置的存储](Internal/SettingsStorage.md)。
+
+## 正则引擎（pattern engine）
+
+LyricsKit 读歌词文本用哪一套正则（`LyricsPatternEngine`）：`regexBuilder` 是默认，即 RegexBuilder 写的模式；
+`legacy` 是改写前的 `NSRegularExpression` 模式，只在带上改写的第一个版本里保留，由 user defaults 键
+`LyricsKitPatternEngine` 选中。详见 [读歌词文本的正则](Internal/LyricsTextPatterns.md)。
+
+- 不要和「翻译引擎」混淆，也不是系统里实际执行 Swift 正则的 `_StringProcessing`（文档里称「系统的正则引擎」）。
+- 下一版删掉 `legacy` 时，这一条一起删。
 
 ## 封面指纹（artwork fingerprint）
 
 判断两张图是不是同一张封面用的签名，`ArtworkFingerprint`：一个 64 位的 dHash（把图分成 9×8 格、比较相邻格子的亮度），
 加一个平均色。每格取的是那一块的平均亮度，所以同一张封面不论 1000 像素还是 100 像素的缩略图，指纹都几乎一样。
-两处用它：实验室「封面相似的歌词加分」给封面和正在播放的歌一致的歌词加分；歌词面板的高清封面在换上之前，
+两处用它：「歌词源」设置页的「封面相似的歌词加分」给封面和正在播放的歌一致的歌词加分；歌词面板的高清封面在换上之前，
 先用它确认联网找到的大图和播放器给的小图是同一张。判定规则（相差几位算同一张、什么时候还要比颜色）在
 `ArtworkFingerprintComparison`。详见[网易云高清封面的提案](Evolutions/0028-netease-panel-artwork.md)。
 
@@ -161,3 +180,12 @@ Translation 框架在本机翻译，要求 macOS 26，只用已下载的语言�
 （AirPlay 设备的 UID 每次连接都换）。「通用」页全局偏移旁的按钮打开的表单，按播放路由各存一个歌词偏移，
 叠加在歌词自带的偏移和全局偏移之上。不是 AVFoundation 的 audio route，那里只有输出端口，不含播放器。
 详见[按播放器与输出设备的歌词偏移](Internal/PlaybackRouteLyricsOffset.md)。
+
+## 设置快照（settings snapshot）
+
+设置模型 `Settings` 的一份纯值拷贝，`SettingsSnapshot`，放在加锁的 `SettingsSnapshotReader` 里，经 `@Dependency(\.settingsSnapshot)` 取用。
+主线程以外读偏好只能读它；写偏好只能在主线程经 `@Dependency(\.settings)` 写模型，写入一返回快照就已是新值。
+
+- 不要和 `Settings` 本身混淆：模型隔离在主线程，快照任何队列都能读、但不能写。
+- 不要和桌面小组件的快照（`WidgetDataStore` 存进 App Group 的那份）混淆，那是给小组件看的当前歌词与播放状态。
+- 详见[设置的存储](Internal/SettingsStorage.md)。

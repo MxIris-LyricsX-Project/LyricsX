@@ -1,10 +1,14 @@
 import AppIntents
+#if !WIDGET_EXTENSION
+import Dependencies
+import LyricsAppCore
+#endif
 
 // The widget's playback buttons. The sandboxed widget extension cannot drive a
 // music player, so these have to run in the app. Adopting `AudioPlaybackIntent`
 // gets them there without opening the app. `openAppWhenRun` used to do it by
 // opening LyricsX, and opening an app that is already running is a reopen,
-// which `applicationShouldHandleReopen` answers with the preferences window.
+// which `applicationShouldHandleReopen` answers with the settings window.
 //
 // WidgetKit reloads the widget when `perform()` returns and reads whatever the
 // app has written for it by then, so each of these returns only once the
@@ -17,7 +21,7 @@ struct PlayPauseIntent: AudioPlaybackIntent {
 
     func perform() async throws -> some IntentResult {
         #if !WIDGET_EXTENSION
-        await AppController.shared.togglePlaybackFromWidget()
+        await widgetPlaybackCoordinator.togglePlaybackFromWidget()
         #endif
         return .result()
     }
@@ -30,7 +34,7 @@ struct NextTrackIntent: AudioPlaybackIntent {
 
     func perform() async throws -> some IntentResult {
         #if !WIDGET_EXTENSION
-        await AppController.shared.skipToNextTrackFromWidget()
+        await widgetPlaybackCoordinator.skipToNextTrackFromWidget()
         #endif
         return .result()
     }
@@ -43,8 +47,15 @@ struct PreviousTrackIntent: AudioPlaybackIntent {
 
     func perform() async throws -> some IntentResult {
         #if !WIDGET_EXTENSION
-        await AppController.shared.skipToPreviousTrackFromWidget()
+        await widgetPlaybackCoordinator.skipToPreviousTrackFromWidget()
         #endif
         return .result()
     }
 }
+
+#if !WIDGET_EXTENSION
+private var widgetPlaybackCoordinator: LyricsPlaybackCoordinator {
+    @Dependencies.Dependency(\.lyricsPlayback) var lyricsPlayback
+    return lyricsPlayback
+}
+#endif

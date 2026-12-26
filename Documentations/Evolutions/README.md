@@ -13,8 +13,8 @@
 | [0002](0002-always-ignore-cached-lyrics.md) | 总是忽略歌词库缓存 | Implemented |
 | [0003](0003-source-ordering-modes.md) | 歌词源排序模式：分数优先，同分再看源 | Implemented |
 | [0004](0004-user-picked-lyrics-exemption.md) | 手动应用过的歌词豁免于「忽略已保存的歌词」 | Implemented |
-| [0005](0005-keyboard-shortcuts-library-swap.md) | 快捷键库从 MASShortcut 换成 KeyboardShortcuts | Draft |
-| [0006](0006-swiftui-settings.md) | 设置界面迁移到 SwiftUI | Draft |
+| [0005](0005-keyboard-shortcuts-library-swap.md) | 快捷键库从 MASShortcut 换成 KeyboardShortcuts | Implemented |
+| [0006](0006-swiftui-settings.md) | 设置界面迁移到 SwiftUI | Implemented |
 | [0007](0007-apple-music-lyrics-animation-parity.md) | 对齐 Apple Music 26.6 歌词动画 | Implemented |
 | [0008](0008-apple-music-metal-gradient.md) | 自绘 Metal 歌词渐变背景 | Implemented |
 | [0009](0009-apple-music-line-cascade-parity.md) | 行间 cascade 对齐 Apple Music 26.6 并修复全屏掉帧 | Implemented |
@@ -40,4 +40,13 @@
 | [0029](0029-playback-route-lyrics-offset.md) | 按播放器与输出设备设置歌词偏移 | Implemented |
 | [0030](0030-apple-music-token-status.md) | 实验室页显示 Apple Music token 是否有效 | Implemented |
 | [0031](0031-lyrics-source-switches.md) | 歌词源可以单独关掉 | Implemented |
-| [draft](draft-split-lyricsx-foundation.md) | 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头 | Draft |
+| [0032](0032-search-panel-synced-preview.md) | 搜索歌词面板：底部改成跟着播放走的歌词预览，搜索框跟着切歌 | Implemented |
+| [0033](0033-player-lyrics-source-bonus.md) | 歌词来源和正在播放的 App 是同一家时加分 | Implemented |
+| [0034](0034-regex-builder-lyrics-patterns.md) | LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14 | Implemented |
+| [0035](0035-search-panel-redesign.md) | 搜索歌词面板改版：双栏与精修两种布局，可切换比较 | Implemented |
+| [0036](0036-settings-persistent-storage.md) | 设置存储迁到 UIFoundation 的 PersistentSettings | Implemented |
+| [0037](0037-menu-bar-lyrics-layer-rendering.md) | 菜单栏歌词改为纯 CALayer 渲染并简化状态栏视图树 | Implemented |
+| [draft](draft-split-lyricsx-foundation.md) | 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头 | In Progress |
+| [0038](0038-modularize-lyrics-app-core.md) | 拆出 LyricsUtilities 与 LyricsAppCore，分解 AppController 并收口核心依赖 | Implemented |
+| [0039](0039-track-lyrics-offsets.md) | 记住每首歌的歌词偏移，并写进其他播放器读得到的时间里 | Implemented |
+| [0040](0040-lrcx-quick-look.md) | 在 Finder 里按空格预览 LRCX 歌词 | Implemented |

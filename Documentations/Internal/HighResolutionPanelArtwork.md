@@ -15,9 +15,9 @@ Apple Music 风格歌词面板的封面，什么时候会被一张联网找来�
 
 | 谁 | 在哪 | 管什么 |
 |---|---|---|
-| `HighResolutionArtworkPolicy` | `LyricsXPackage/Sources/LyricsXFoundation/` | 纯判断：URL 怎么改写、多大才算值得换、缓存键怎么算、没有指纹时怎么用元数据兜底、网易云搜索请求怎么构造与解析。没有网络和磁盘，所以能在 `LyricsXFoundationTests` 里全测。 |
-| `ArtworkFingerprint` | 同上 | 封面指纹与「算不算同一张」的判定（`ArtworkFingerprintComparison`），同样在 `LyricsXFoundationTests` 里测。 |
-| `HighResolutionArtworkService` | `LyricsX/Component/` | actor。发请求、读写磁盘缓存、跟 `ArtworkSimilarityScorer` 握手，最后从 `artworkPublisher` 发出结果。 |
+| `HighResolutionArtworkPolicy` | `LyricsXPackage/Sources/LyricsPolicies/` | 纯判断：URL 怎么改写、多大才算值得换、缓存键怎么算、没有指纹时怎么用元数据兜底、网易云搜索请求怎么构造与解析。没有网络和磁盘，所以能在 `LyricsFoundationTests` 里全测。 |
+| `ArtworkFingerprint` | 同上 | 封面指纹与「算不算同一张」的判定（`ArtworkFingerprintComparison`），同样在 `LyricsFoundationTests` 里测。 |
+| `HighResolutionArtworkService` | `LyricsXPackage/Sources/LyricsAppCore/Services/` | actor。发请求、读写磁盘缓存、跟 `ArtworkSimilarityScorer` 握手，最后从 `artworkPublisher` 发出结果。 |
 | `AppleMusicLyrics.WindowController` | `LyricsX/AppleMusicLyrics/` | 触发与注入。订阅活在面板窗口的生命周期里——**面板没开，这套东西一次网络请求都不发**。 |
 
 面板本身只认 `AppleMusicLyrics.HostEnvironment.artworkUpgrades` 这一个口子，默认值是
@@ -31,7 +31,7 @@ Apple Music 风格歌词面板的封面，什么时候会被一张联网找来�
 所以 `WindowController` 在三个时刻各调一次 `resolve`：
 
 1. `currentTrackWillChange` —— 换歌。
-2. `AppController.$currentLyrics` —— 歌词落定（含落定为 `nil`）。
+2. `LyricsPlaybackCoordinator.currentLyricsPublisher` —— 歌词落定（含落定为 `nil`）。
 3. 换歌后 3 秒的一次性兜底 —— 给「歌词一直不来但封面晚到了」的曲目留的。
 
 `resolve` 自己是幂等的：这首歌已经出过图就直接返回。**下载过的候选按曲目留在内存**，第二次不重
@@ -59,7 +59,7 @@ Apple Music 风格歌词面板的封面，什么时候会被一张联网找来�
   `HighResolutionArtworkPolicy.metadataMatches`：标题（允许去掉括号后相等）、艺人（允许一方多带
   featuring，但必须落在词边界上）、时长差 ≤ 3 秒。
 
-还有一个容易漏的点：ScriptingBridge 会把 `artwork` 缓存成 `NSNull`，`AppController` 因此可能给
+还有一个容易漏的点：ScriptingBridge 会把 `artwork` 缓存成 `NSNull`，`LyricsPlaybackCoordinator` 因此可能给
 这首歌记了个空指纹，而 `MusicTrack.resolvedArtwork` 明明能从原始 AppleEvent 字节里读出图来。
 `supplyNowPlayingIfMissing(image:trackIdentifier:)` 就是来补这一刀的——不补的话，Apple Music
 用户（最大的一群）会全部掉到弱的元数据校验上。
@@ -71,12 +71,22 @@ Spotify 是另一种缺封面：它的脚本字典把 `artwork` 标成已废弃�
 异步下载 `artwork url` 指向的图，下载完把同一首曲目再发布一次，面板的 `refreshArtwork()` 和这里的
 指纹比对都能拿到播放器自己的封面，Spotify 用户不再依赖元数据校验。
 
-## 四个具体的坑
+## 五个具体的坑
 
 **同一张封面，大小差十倍。** dHash 比较的是 9×8 个格子的亮度。早先把图直接画进 9×8，比一格更细的图案不会被平均掉，
 而是混进格子里，混进去多少还随原图尺寸而变；网易云的 100 px 缩略图又带着压缩噪声。同一张封面的 1024 px 大图和
 它的缩略图于是常差 9–14 位，超过上限 10，真的高清图被当成别的封面丢掉。现在先画到 72×64、每 8×8 求和成一格再比，
 同一张封面最多差 5 位。`ArtworkFingerprintTests` 用一张带细波纹的合成封面守着这一点，旧算法下它是红的。
+
+**指纹在 utility 优先级上算。** 把一张大 JPEG 画进指纹的小位图时，ImageIO 走硬件解码器，画图的线程要等解码器自己的
+一个线程，那个线程的优先级低于「用户发起」。打分器的比对都发生在换歌或面板发起的任务里，优先级是「用户发起」，于是
+Xcode 的 Thread Performance Checker 报优先级反转（`[Internal] Thread running at User-initiated quality-of-service class
+waiting on a lower QoS thread`）。现在打分器一律经 `ArtworkFingerprint.computed(from:)` 算指纹：工作交给 utility 队列、
+强制用这个优先级，调用方挂起等结果，不再占着线程干等。当前曲目的参照指纹因此存成一个任务，比对先等它算完，换歌后最早
+到的那批候选照样比得上新歌的封面，不会因为参照还没算完就被当成「没有参照」。`ArtworkFingerprintPriorityInversionProbes`
+在检查器下并发给 16 张 JPEG 封面算指纹，再读回进程日志里的反转报告：用同步的初始化器每次都红，同样的封面改存成 PNG
+（不走硬件解码器）就绿，换成 `computed(from:)` 也绿。检查器由 `xcodebuild test` 注入，所以它只在 xcodebuild 下跑，
+命令见 `CLAUDE.md` 和测试文件开头。
 
 **每次等待之后都要确认还是这首歌。** `resolve` 中间要等网络、等 `ArtworkSimilarityScorer`，这期间可能已经换歌，
 下一首的 `resolve` 会插进来：它把 per-track 状态（下载过的候选、iTunes 结果、已发布的尺寸）换成下一首的，打分器的
@@ -114,5 +124,6 @@ JPEG 报出来的 `size` 是 600×600。所有尺寸比较都走 `longestPixelEd
 
 ## 开关
 
-`HighResolutionPanelArtworkEnabled`，默认开，在 Lab 偏好页。关掉之后 `resolve` 第一行就返回，
+设置的「歌词窗口」页上的「Use a higher-resolution cover in the Apple Music-style window」，
+字段是 `lyricsSources.highResolutionPanelArtworkEnabled`，默认开。关掉之后 `resolve` 第一行就返回，
 面板退回只用播放器给的那张图。

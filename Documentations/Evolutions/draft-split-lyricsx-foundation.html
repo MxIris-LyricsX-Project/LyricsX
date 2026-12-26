@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Draft - 拆分 LyricsXFoundation，包里的模块统一以 Lyrics 开头</title>
+<style id="proposal-page-style">
+/* Evolution proposal page, shared style (style A, "Apple documentation").
+   The source is ProposalPage.css next to the proposals. Pages do not link it: Quick Look
+   previews run sandboxed and read only the previewed file, so each page carries a copy in
+   <style id="proposal-page-style">, written by sync_proposal_styles.py (evolution skill).
+   Edit ProposalPage.css, then run the script; never edit the copy inside a page.
+   Page-specific rules go in a separate <style> block in the page, never here. */
+:root {
+  --background: #ffffff; --foreground: #1d1d1f; --secondary: #6e6e73; --separator: #d2d2d7;
+  --panel: #f5f5f7; --code-background: #f2f2f4; --accent: #0071e3;
+  --added: #1f8a4c; --added-fill: #e3f5ea;
+  --changed: #b26a00; --changed-fill: #fdf0db;
+  --removed: #c62828; --removed-fill: #fbe4e4;
+  --moved: #0066cc; --moved-fill: #e5f0fc;
+  --kept: #6e6e73; --kept-fill: #ececef;
+  --token-keyword: #ad3da4; --token-type: #3900a0; --token-string: #c41a16; --token-number: #1c00cf;
+  --token-comment: #707f8c; --token-macro: #643820;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1c1c1e; --foreground: #f2f2f7; --secondary: #a1a1a6; --separator: #3a3a3c;
+    --panel: #2c2c2e; --code-background: #2a2a2d; --accent: #4ea1ff;
+    --added: #4cd281; --added-fill: #183826;
+    --changed: #ffb340; --changed-fill: #3d2c10;
+    --removed: #ff6b6b; --removed-fill: #3d1a1a;
+    --moved: #5aa9ff; --moved-fill: #142b45;
+    --kept: #b0b0b5; --kept-fill: #333336;
+    --token-keyword: #fc5fa3; --token-type: #d0a8ff; --token-string: #fc6a5d; --token-number: #d0bf69;
+    --token-comment: #7f8c98; --token-macro: #fd8f3f;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--background); color: var(--foreground);
+  font: 15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased; }
+.page { max-width: 1080px; margin: 0 auto; padding: 28px 24px 72px; }
+.svg-definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Header */
+.eyebrow { margin: 0 0 6px; font-size: 13px; color: var(--secondary); }
+.crumb + .crumb::before { content: " / "; }
+h1 { font-size: 28px; line-height: 1.3; letter-spacing: -0.01em; margin: 0 0 12px; }
+h1 code { font-size: 0.8em; }
+.proposal-number { color: var(--secondary); margin-right: 4px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; font-size: 13px; color: var(--secondary); }
+.meta div { display: flex; gap: 6px; align-items: baseline; }
+.meta dd { margin: 0; color: var(--foreground); }
+.meta dd code { font-size: 12px; }
+.status { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--kept); background: var(--kept-fill); }
+.status-accepted { color: var(--moved); background: var(--moved-fill); }
+.status-in-progress { color: var(--changed); background: var(--changed-fill); }
+.status-implemented { color: var(--added); background: var(--added-fill); }
+.status-rejected, .status-withdrawn { color: var(--removed); background: var(--removed-fill); }
+
+/* Table of contents */
+.toc { margin: 22px 0 8px; padding: 8px 10px; background: var(--panel); border-radius: 12px; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 4px; }
+.toc li { margin: 0; }
+.toc a { display: inline-block; padding: 3px 11px; border-radius: 999px; color: var(--accent); text-decoration: none; font-size: 14px; }
+.toc a:hover { background: var(--background); }
+
+/* Text */
+section { scroll-margin-top: 16px; }
+h2 { font-size: 21px; margin: 40px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--separator); }
+h3 { font-size: 16px; margin: 22px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 22px; }
+li { margin: 4px 0; }
+blockquote { margin: 12px 0; padding: 2px 14px; border-left: 3px solid var(--separator); color: var(--secondary); }
+hr { border: none; border-top: 1px solid var(--separator); margin: 24px 0; }
+
+/* Code */
+code { font: 0.86em/1.4 ui-monospace, "SF Mono", Menlo, monospace; background: var(--code-background); padding: 1px 5px; border-radius: 5px; }
+pre { background: var(--code-background); border-radius: 10px; padding: 14px 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
+pre code { font: inherit; background: none; padding: 0; border-radius: 0; }
+.token-keyword { color: var(--token-keyword); font-weight: 600; }
+.token-type { color: var(--token-type); }
+.token-string { color: var(--token-string); }
+.token-number { color: var(--token-number); }
+.token-comment { color: var(--token-comment); }
+.token-macro { color: var(--token-macro); }
+
+/* Callouts */
+.callout { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 10px; padding: 12px 16px; margin: 14px 0; }
+.callout-note { border-left-color: var(--secondary); }
+.callout-warning { border-left-color: var(--changed); }
+.callout-title { margin: 0 0 6px; font-weight: 600; }
+.callout > :last-child { margin-bottom: 0; }
+.callout ol, .callout ul { margin: 6px 0 0; }
+
+/* Diagrams */
+.legend { list-style: none; padding: 0; margin: 8px 0 12px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--secondary); }
+.legend li { margin: 0; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid; vertical-align: -2px; margin-right: 6px; }
+.swatch-added { background: var(--added-fill); border-color: var(--added); }
+.swatch-changed { background: var(--changed-fill); border-color: var(--changed); }
+.swatch-removed { background: var(--removed-fill); border-color: var(--removed); border-style: dashed; }
+.swatch-moved { background: var(--moved-fill); border-color: var(--moved); }
+.swatch-kept { background: var(--kept-fill); border-color: var(--kept); }
+.figure { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--separator); border-radius: 12px; padding: 12px; margin: 12px 0; }
+.figure svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.figure-narrow svg { min-width: 0; max-width: 640px; margin: 0 auto; }
+.figure-caption { font-size: 13px; color: var(--secondary); margin-top: 8px; }
+svg text { font: 12px ui-monospace, "SF Mono", Menlo, monospace; fill: var(--foreground); }
+svg .group-label { font-size: 13px; font-weight: 700; }
+svg .caption { font-size: 10.5px; fill: var(--secondary); }
+svg .strike { text-decoration: line-through; }
+svg .group { fill: none; stroke: var(--separator); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .box-added { fill: var(--added-fill); stroke: var(--added); stroke-width: 1.5; }
+svg .box-changed { fill: var(--changed-fill); stroke: var(--changed); stroke-width: 1.5; }
+svg .box-removed { fill: var(--removed-fill); stroke: var(--removed); stroke-width: 1.5; stroke-dasharray: 4 3; }
+svg .box-moved { fill: var(--moved-fill); stroke: var(--moved); stroke-width: 1.5; }
+svg .box-kept { fill: var(--kept-fill); stroke: var(--kept); stroke-width: 1.2; }
+svg .arrow { fill: none; stroke: var(--secondary); stroke-width: 1.4; marker-end: url(#arrowhead); }
+svg .arrow-weak { stroke-dasharray: 4 3; }
+svg .arrow-removed { stroke: var(--removed); stroke-dasharray: 4 3; }
+svg .arrowhead { fill: var(--secondary); }
+
+/* Hierarchy trees: nested ul/li drawn with connector lines; never a text tree in a pre */
+.tree { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--separator); border-radius: 12px; padding: 10px 14px; margin: 12px 0;
+  font: 12.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+.tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { position: relative; margin: 0; padding: 3px 0; }
+.tree li li { padding-left: 24px; }
+.tree li li::before { content: ""; position: absolute; left: 8px; top: 0; bottom: 0; border-left: 1px solid var(--kept); }
+.tree li li:last-child::before { bottom: auto; height: 15px; }
+.tree li li::after { content: ""; position: absolute; left: 8px; top: 15px; width: 12px; border-top: 1px solid var(--kept); }
+.tree .node { display: inline-block; white-space: nowrap; padding: 1px 8px; border-radius: 6px; border: 1.2px solid var(--kept); background: var(--kept-fill); }
+.tree .node-added { border: 1.5px solid var(--added); background: var(--added-fill); }
+.tree .node-changed { border: 1.5px solid var(--changed); background: var(--changed-fill); }
+.tree .node-removed { border: 1.5px dashed var(--removed); background: var(--removed-fill); text-decoration: line-through; }
+.tree .node-moved { border: 1.5px solid var(--moved); background: var(--moved-fill); }
+.tree .type { color: var(--secondary); }
+.tree .note { margin-left: 10px; font-size: 11.5px; color: var(--secondary); overflow-wrap: anywhere; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { border: 1px solid var(--separator); padding: 7px 9px; text-align: left; vertical-align: top; }
+th { background: var(--panel); font-weight: 600; }
+.numeric { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; white-space: nowrap; padding: 0 7px; border-radius: 5px; font-size: 12px; font-weight: 600; color: var(--kept); background: var(--kept-fill); }
+.tag-added { color: var(--added); background: var(--added-fill); }
+.tag-changed { color: var(--changed); background: var(--changed-fill); }
+.tag-removed { color: var(--removed); background: var(--removed-fill); }
+.tag-moved { color: var(--moved); background: var(--moved-fill); }
+
+/* Collapsible sections */
+details { border: 1px solid var(--separator); border-radius: 12px; margin: 12px 0; overflow: hidden; }
+summary { cursor: pointer; list-style: none; padding: 11px 16px; font-weight: 600; background: var(--panel); }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "›"; display: inline-block; width: 1em; color: var(--secondary); -webkit-transition: -webkit-transform 0.15s; transition: transform 0.15s; }
+details[open] > summary::before { -webkit-transform: rotate(90deg); transform: rotate(90deg); }
+details[open] > summary { border-bottom: 1px solid var(--separator); }
+.details-body { padding: 4px 16px 12px; }
+
+@media (max-width: 640px) {
+  .page { padding: 20px 16px 56px; }
+  h1 { font-size: 23px; }
+}
+</style>
+</head>
+<body>
+<svg class="svg-definitions" aria-hidden="true" focusable="false">
+  <defs><marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+</svg>
+<div class="page">
+
+<header class="doc-header">
+  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">Draft</span></p>
+  <h1><span class="proposal-number">Draft</span> 拆分 <code>LyricsXFoundation</code>，包里的模块统一以 <code>Lyrics</code> 开头</h1>
+  <dl class="meta">
+    <div><dt>状态</dt><dd><span class="status status-in-progress">In Progress</span></dd></div>
+    <div><dt>最后更新</dt><dd>2026-12-20</dd></div>
+    <div><dt>项目类型</dt><dd>App（macOS）</dd></div>
+    <div><dt>实现分支</dt><dd><code>feature/split-lyricsx-foundation</code></dd></div>
+    <div><dt>原文</dt><dd><code>draft-split-lyricsx-foundation.md</code></dd></div>
+  </dl>
+</header>
+
+<nav class="toc" aria-label="目录">
+  <ol>
+    <li><a href="#summary">摘要</a></li>
+    <li><a href="#architecture">架构图</a></li>
+    <li><a href="#map">改动地图</a></li>
+    <li><a href="#proposal">提议方案</a></li>
+    <li><a href="#design">详细设计</a></li>
+    <li><a href="#research">前期调研</a></li>
+    <li><a href="#impact">影响</a></li>
+    <li><a href="#steps">落地步骤</a></li>
+    <li><a href="#results">实测结果</a></li>
+    <li><a href="#follow-ups">后续项</a></li>
+    <li><a href="#log">决策日志</a></li>
+  </ol>
+</nav>
+
+<main class="content">
+
+<section id="summary">
+  <h2>摘要</h2>
+  <p>将 <code>LyricsXFoundation</code> 按职责拆分为 <code>LyricsPolicies</code>、<code>LyricsTranslation</code>、<code>LyricsUI</code> 三个内部模块，保留总入口模块 <code>LyricsFoundation</code> 只做 <code>@_exported import</code> 转发；同时把 <code>LyricsXPackage</code> 中的四个对外产品模块及其测试目标统一改为以 <code>Lyrics</code> 开头、不带 <code>X</code>（<code>LyricsFoundation</code>、<code>LyricsAppleMusicUI</code>、<code>LyricsWidgetShared</code>、<code>LyricsSettings</code>）。拆分后，歌词面板与状态栏探针不再连带编译翻译层代码，策略层引用不到界面层由编译器直接保证。</p>
+</section>
+
+<section id="architecture">
+  <h2>架构图</h2>
+  <ul class="legend">
+    <li><i class="swatch swatch-added"></i>新增模块</li>
+    <li><i class="swatch swatch-changed"></i>改名 / 依赖收敛</li>
+    <li><i class="swatch swatch-kept"></i>不变</li>
+  </ul>
+  <div class="figure">
+  <svg viewBox="0 0 1000 410" role="img" aria-label="Module dependency graph after splitting LyricsXFoundation">
+    <!-- Consumers -->
+    <rect class="group" x="10" y="10" width="230" height="390" rx="10"/>
+    <text class="group-label" x="24" y="32">Consumers</text>
+    <rect class="box-kept" x="26" y="48" width="198" height="46" rx="6"/>
+    <text x="38" y="68">LyricsX (App)</text>
+    <text class="caption" x="38" y="84">imports facade &amp; products</text>
+    <rect class="box-kept" x="26" y="138" width="198" height="46" rx="6"/>
+    <text x="38" y="158">Main.storyboard</text>
+    <text class="caption" x="38" y="174">customModule: LyricsUI</text>
+    <rect class="box-kept" x="26" y="232" width="198" height="46" rx="6"/>
+    <text x="38" y="252">StatusItemProbe*</text>
+    <text class="caption" x="38" y="268">UI + Policies + LyricsKit</text>
+    <rect class="box-kept" x="26" y="330" width="198" height="46" rx="6"/>
+    <text x="38" y="350">LyricsXWidget</text>
+    <text class="caption" x="38" y="366">WidgetKit extension</text>
+
+    <!-- LyricsXPackage -->
+    <rect class="group" x="275" y="10" width="510" height="390" rx="10"/>
+    <text class="group-label" x="289" y="32">LyricsXPackage/</text>
+
+    <!-- Facade and sibling products -->
+    <rect class="box-changed" x="292" y="48" width="195" height="48" rx="6"/>
+    <text x="304" y="68">LyricsFoundation</text>
+    <text class="caption" x="304" y="85">1 file · @_exported facade</text>
+
+    <rect class="box-changed" x="292" y="114" width="195" height="48" rx="6"/>
+    <text x="304" y="134">LyricsAppleMusicUI</text>
+    <text class="caption" x="304" y="151">was AppleMusicLyricsPanel</text>
+
+    <rect class="box-changed" x="292" y="262" width="195" height="48" rx="6"/>
+    <text x="304" y="282">LyricsSettings</text>
+    <text class="caption" x="304" y="299">was LyricsXSettings</text>
+
+    <rect class="box-changed" x="292" y="330" width="195" height="48" rx="6"/>
+    <text x="304" y="350">LyricsWidgetShared</text>
+    <text class="caption" x="304" y="367">was LyricsXWidgetShared</text>
+
+    <!-- New split targets -->
+    <rect class="box-added" x="552" y="48" width="215" height="54" rx="6"/>
+    <text x="564" y="70">LyricsPolicies</text>
+    <text class="caption" x="564" y="88">35 files · pure policies &amp; audio</text>
+
+    <rect class="box-added" x="552" y="124" width="215" height="54" rx="6"/>
+    <text x="564" y="146">LyricsTranslation</text>
+    <text class="caption" x="564" y="164">5 files · AI &amp; System engines</text>
+
+    <rect class="box-added" x="552" y="200" width="215" height="54" rx="6"/>
+    <text x="564" y="222">LyricsUI</text>
+    <text class="caption" x="564" y="240">13 files · AppKit views &amp; cells</text>
+
+    <!-- External dependencies -->
+    <rect class="group" x="815" y="10" width="175" height="390" rx="10"/>
+    <text class="group-label" x="829" y="32">Dependencies</text>
+    <rect class="box-kept" x="830" y="48" width="145" height="40" rx="6"/>
+    <text x="842" y="73">LyricsKit</text>
+    <rect class="box-kept" x="830" y="106" width="145" height="40" rx="6"/>
+    <text x="842" y="131">MusicPlayer</text>
+    <rect class="box-kept" x="830" y="164" width="145" height="40" rx="6"/>
+    <text x="842" y="189">FrameworkToolbox</text>
+    <rect class="box-kept" x="830" y="262" width="145" height="40" rx="6"/>
+    <text x="842" y="287">UIFoundation</text>
+    <rect class="box-kept" x="830" y="320" width="145" height="40" rx="6"/>
+    <text x="842" y="345">Dependencies</text>
+
+    <!-- Consumer arrows -->
+    <path class="arrow" d="M 224 65 L 290 68"/>
+    <path class="arrow" d="M 224 76 L 290 132"/>
+    <path class="arrow arrow-weak" d="M 224 85 L 290 278"/>
+    <path class="arrow arrow-weak" d="M 224 90 L 290 344"/>
+    <path class="arrow" d="M 224 162 L 550 222"/>
+    <path class="arrow" d="M 224 252 L 550 232"/>
+    <path class="arrow arrow-weak" d="M 224 244 L 550 86"/>
+    <path class="arrow" d="M 224 354 L 290 354"/>
+
+    <!-- Internal arrows -->
+    <path class="arrow" d="M 487 68 L 550 68"/>
+    <path class="arrow" d="M 487 74 L 550 146"/>
+    <path class="arrow" d="M 487 80 L 550 218"/>
+    <path class="arrow" d="M 487 132 L 550 82"/>
+    <path class="arrow" d="M 660 200 L 660 104"/>
+
+    <!-- External dependency arrows -->
+    <path class="arrow" d="M 767 66 L 828 66"/>
+    <path class="arrow" d="M 767 78 L 828 122"/>
+    <path class="arrow arrow-weak" d="M 767 88 L 828 178"/>
+    <path class="arrow" d="M 767 148 L 828 76"/>
+    <path class="arrow" d="M 767 224 L 828 188"/>
+    <path class="arrow" d="M 487 284 L 828 282"/>
+    <path class="arrow arrow-weak" d="M 487 294 L 828 336"/>
+  </svg>
+  </div>
+  <p class="figure-caption">拆分与统一改名后的包模块依赖图：<code>LyricsAppleMusicUI</code> 与 <code>StatusItemProbe*</code> 均不再依赖 <code>LyricsTranslation</code>，<code>LyricsPolicies</code> 编译期无法引用 <code>LyricsUI</code>。</p>
+</section>
+
+<section id="map">
+  <h2>改动地图</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>文件 / 类型</th><th>动作</th><th>改什么</th><th>为什么</th><th>步骤</th></tr></thead>
+    <tbody>
+      <tr><td><code>LyricsXPackage/Package.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>新增三个内部模块，完成 4 个 product 与 4 个测试 target 改名及最小依赖收敛</td><td>建立模块边界并统一前缀</td><td class="numeric">1, 2</td></tr>
+      <tr><td><code>LyricsXPackage/Sources/LyricsXFoundation/*</code>（54 文件）</td><td><span class="tag tag-moved">移动</span></td><td>归入 <code>LyricsPolicies</code>（35）、<code>LyricsTranslation</code>（5）、<code>LyricsUI</code>（13）、<code>LyricsFoundation</code>（1）并补显式 import</td><td>拆分混合职责，编译器守卫分层</td><td class="numeric">1</td></tr>
+      <tr><td><code>LyricsXPackage/Tests/LyricsXFoundationTests/*</code></td><td><span class="tag tag-moved">移动</span></td><td>改名 <code>LyricsFoundationTests</code>，<code>@testable import</code> 指向实际子模块</td><td><code>@testable</code> 不穿透重导出</td><td class="numeric">1</td></tr>
+      <tr><td><code>AppleMusicLyricsPanel</code>、<code>StatusItemProbe*</code>、<code>MenuBarLyricsTests</code></td><td><span class="tag tag-changed">修改</span></td><td>替换 <code>import LyricsXFoundation</code> 为最小依赖</td><td>断开对翻译层的无谓依赖</td><td class="numeric">1</td></tr>
+      <tr><td><code>Sources/AppleMusicLyricsPanel/</code> 与测试</td><td><span class="tag tag-moved">移动</span></td><td>改名 <code>LyricsAppleMusicUI</code> / <code>LyricsAppleMusicUITests</code>，更新 3 处 <code>.metal</code> 测试路径</td><td>统一前缀，保证离屏渲染测试路径正确</td><td class="numeric">2</td></tr>
+      <tr><td><code>Sources/LyricsXWidgetShared/</code> 与测试</td><td><span class="tag tag-moved">移动</span></td><td>改名 <code>LyricsWidgetShared</code> / <code>LyricsWidgetSharedTests</code></td><td>统一前缀</td><td class="numeric">2</td></tr>
+      <tr><td><code>Sources/LyricsXSettings/</code> 与测试</td><td><span class="tag tag-moved">移动</span></td><td>改名 <code>LyricsSettings</code> / <code>LyricsSettingsTests</code>，更新回退名、限定名与硬编码测试路径</td><td>统一前缀，保持源码守卫绿灯</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsX.xcodeproj/project.pbxproj</code></td><td><span class="tag tag-changed">修改</span></td><td>更新 5 处本地 package product 依赖</td><td>让 App 与小组件链接改名后的产品</td><td class="numeric">3</td></tr>
+      <tr><td><code>LyricsX/Supporting Files/Base.lproj/Main.storyboard</code></td><td><span class="tag tag-changed">修改</span></td><td><code>TitleAlignedMenuItemView</code> 的 <code>customModule</code> 改为 <code>LyricsUI</code></td><td>确保运行期 ObjC 类查找命中真实模块</td><td class="numeric">3</td></tr>
+      <tr><td><code>LyricsX/**/*.swift</code>、<code>LyricsXWidget/**/*.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>替换 4 个旧模块 <code>import</code> 与 3 处 <code>LyricsXSettings.</code> 限定符</td><td>接入新模块名</td><td class="numeric">3</td></tr>
+      <tr><td><code>CLAUDE.md</code>、<code>AGENTS.md</code>、<code>Documentations/Internal/*.md</code>、<code>Documentations/README.md</code>、<code>Glossary.md</code> 等</td><td><span class="tag tag-changed">修改</span></td><td>同步模块名、路径、测试命令与 CI 注释</td><td>文档与代码同批保持准确</td><td class="numeric">4</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="proposal">
+  <h2>提议方案</h2>
+  <h3>一、按职责拆分为三层 + 总入口</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>模块</th><th>文件数</th><th>职责</th><th>直接依赖</th></tr></thead>
+    <tbody>
+      <tr><td><code>LyricsPolicies</code></td><td class="numeric">35</td><td>纯策略、数据模型、<code>AudioOutputDevice</code>、<code>MusicPlayerExtensions</code></td><td><code>LyricsKit</code>、<code>MusicPlayer</code>、<code>OSToolbox</code></td></tr>
+      <tr><td><code>LyricsTranslation</code></td><td class="numeric">5</td><td>AI 与系统翻译引擎及其设置策略</td><td><code>LyricsKit</code></td></tr>
+      <tr><td><code>LyricsUI</code></td><td class="numeric">13</td><td>菜单栏、搜索面板、窗口配置等 AppKit 视图与控件</td><td><code>LyricsPolicies</code>、<code>OSToolbox</code></td></tr>
+      <tr><td><code>LyricsFoundation</code></td><td class="numeric">1</td><td>总入口转发壳（<code>@_exported import</code>）</td><td>上述三层、<code>LyricsKit</code>、<code>FoundationToolbox</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>二、全包产品模块统一以 <code>Lyrics</code> 开头</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>现名</th><th>新名</th></tr></thead>
+    <tbody>
+      <tr><td><code>LyricsXFoundation</code> / <code>LyricsXFoundationTests</code></td><td><code>LyricsFoundation</code> / <code>LyricsFoundationTests</code></td></tr>
+      <tr><td><code>AppleMusicLyricsPanel</code> / <code>AppleMusicLyricsPanelTests</code></td><td><code>LyricsAppleMusicUI</code> / <code>LyricsAppleMusicUITests</code></td></tr>
+      <tr><td><code>LyricsXWidgetShared</code> / <code>LyricsXWidgetSharedTests</code></td><td><code>LyricsWidgetShared</code> / <code>LyricsWidgetSharedTests</code></td></tr>
+      <tr><td><code>LyricsXSettings</code> / <code>LyricsXSettingsTests</code></td><td><code>LyricsSettings</code> / <code>LyricsSettingsTests</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>三、非目标</h3>
+  <ul>
+    <li>不改包名 <code>LyricsXPackage</code>、测试专用目标名、Xcode target 名与 App 源码目录名。</li>
+    <li>不改类型名（如 <code>LyricsXSettingsWindowController</code>、<code>AppleMusicLyrics.HostEnvironment</code>）、通知名、启动参数与日志 subsystem。</li>
+    <li>不拆 <code>LyricsFoundationTests</code>，不挪动 <code>AppleMusicLyricsWindowConfiguration</code>，不回改已落地的历史提案快照。</li>
+  </ul>
+</section>
+
+<section id="design">
+  <h2>详细设计</h2>
+  <details>
+    <summary>总入口转发文件、测试目标依赖与关键运行时适配</summary>
+    <div class="details-body">
+<pre><code><span class="token-comment">// LyricsXPackage/Sources/LyricsFoundation/LyricsFoundation.swift</span>
+<span class="token-keyword">@_exported import</span> <span class="token-type">FoundationToolbox</span>
+<span class="token-keyword">@_exported import</span> <span class="token-type">LyricsKit</span>
+<span class="token-keyword">@_exported import</span> <span class="token-type">LyricsPolicies</span>
+<span class="token-keyword">@_exported import</span> <span class="token-type">LyricsTranslation</span>
+<span class="token-keyword">@_exported import</span> <span class="token-type">LyricsUI</span></code></pre>
+      <ul>
+        <li><code>StatusItemProbeHost</code> 显式依赖 <code>StatusItemProbeSupport</code>、<code>LyricsUI</code>、<code>LyricsPolicies</code>、<code>LyricsKit</code>；<code>MenuBarLyricsTests</code> 仅依赖 <code>StatusItemProbeSupport</code>、<code>StatusItemProbeHost</code>。</li>
+        <li><code>LyricsAppleMusicUITests</code> 依赖 <code>LyricsAppleMusicUI</code>、<code>LyricsUI</code>（仅 <code>PanelWindowDragTests</code> 复用 <code>AppleMusicLyricsWindowConfiguration</code>）、<code>LyricsKit</code>、<code>UIFoundation</code>；主 target <code>LyricsAppleMusicUI</code> 不依赖 <code>LyricsUI</code>。</li>
+        <li><code>Main.storyboard</code> 中 <code>TitleAlignedMenuItemView</code> 的 <code>customModule</code> 改为 <code>LyricsUI</code>。</li>
+        <li><code>LyricsAppleMusicUI</code> 的 Metal 着色器经 <code>Bundle.module</code> 自动加载 <code>LyricsXPackage_LyricsAppleMusicUI.bundle</code>。</li>
+        <li><code>LyricsSettings</code> 的无 bundle 回退目录名更新为 <code>"LyricsSettings.Unbundled"</code>。</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<section id="research">
+  <h2>前期调研</h2>
+  <details>
+    <summary>54 文件分组与非 import 运行时依赖核查</summary>
+    <div class="details-body">
+      <ul>
+        <li>全量清点 <code>LyricsXFoundation</code> 54 个文件，确认 <code>PlaybackRouteLyricsOffsets</code> 仅在注释中提及 <code>AudioOutputDevice</code>，代码零依赖；跨组仅 <code>LyricsUI</code> 引用策略层的 <code>KaraokeLineTiming</code> 与 <code>MenuItemTitleAlignmentPolicy</code>。</li>
+        <li>核查发现 <code>Main.storyboard:379</code> 将 <code>TitleAlignedMenuItemView</code> 绑定到 <code>customModule="LyricsXFoundation"</code>，拆分后必须改为真实模块 <code>LyricsUI</code>。</li>
+        <li>核查确认各模块的 <code>NSCoding</code> / <code>NSKeyedArchiver</code> 仅归档系统类 <code>NSColor</code>，不把自定义模块名写入持久化数据。</li>
+        <li>识别出 <code>LyricsSettingsTests</code> 中 3 处硬编码路径与模块限定名，以及 <code>AppleMusicLyricsPanelTests</code> 中 3 处硬编码 <code>.metal</code> 源码路径。</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<section id="impact">
+  <h2>影响</h2>
+  <ul>
+    <li><strong>用户可见变化</strong>：无。</li>
+    <li><strong>配置与数据兼容</strong>：<code>Settings.json</code>、钥匙串、小组件快照、<code>UserDefaults</code> 与 <code>.lrcx</code> 文件格式完全兼容。</li>
+    <li><strong>发布流程</strong>：资源包更名为 <code>LyricsXPackage_LyricsAppleMusicUI.bundle</code>，下次发版前需跑一次 <code>gh workflow run release.yml --ref develop</code> 确认签名与公证通过。</li>
+  </ul>
+</section>
+
+<section id="steps">
+  <h2>落地步骤（带验收）</h2>
+  <ol>
+    <li><strong>✅ 拆分 <code>LyricsXFoundation</code></strong> —— 7 个目标独立 <code>swift build --target</code> 均退出码 0；<code>LyricsFoundationTests</code> 退出码 0（375 passed，1 known issue）。</li>
+    <li><strong>✅ 重命名其余产品模块与测试目标</strong> —— 五组 <code>swift test</code> 全退出码 0（<code>LyricsFoundationTests</code> 375、<code>LyricsSettingsTests</code> 191、<code>LyricsWidgetSharedTests</code> 43、<code>LyricsAppleMusicUITests</code> 无头 36 + Metal 42），包内零旧名残留。</li>
+    <li><strong>✅ 切换 App、小组件、Storyboard 与 Xcode 工程</strong> —— workspace Debug 构建退出码 0（1m32s，<code>-DAppleInternal</code> 30 处），产物含 <code>LyricsXPackage_LyricsAppleMusicUI.bundle/.../default.metallib</code>，全仓源码与 <code>project.pbxproj</code> 零残留，<code>LyricsSettingsTests</code> 191 passed。</li>
+    <li><strong>✅ 同步项目文档与测试命令</strong> —— 全部活跃文档（含 <code>Documentations/README.md</code>）与 <code>release.yml</code> 经 <code>rg</code> 核对仅剩有意保留项，<code>LyricsSettingsTests</code> 191 passed。</li>
+    <li><strong>✅ 检查点 C1</strong> —— 4 组 <code>MenuBarLyricsTests</code> 探针全绿，<code>StatusItemTextParityProbes</code> 4 项差异经基线 <code>develop</code> 复测一致属基线既有失败；<code>otool -oV</code> 与 <code>strings</code> 确认 <code>LyricsX-Debug.debug.dylib</code> 与 <code>Main.storyboardc</code> 精确匹配 <code>_TtC8LyricsUI24TitleAlignedMenuItemView</code>，<code>default.metallib</code> 含全部 10 个着色器函数。</li>
+  </ol>
+</section>
+
+<section id="results">
+  <h2>实测结果</h2>
+  <p>在 <code>JH's Mac Studio Ultra</code>（macOS 27.2，Xcode 27.2）的功能树 <code>MxIris-LyricsX-Project-SplitLyricsXFoundation</code> 上完成全部验证：</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>验证项</th><th>结果</th></tr></thead>
+    <tbody>
+      <tr><td>Workspace Debug 构建（<code>LyricsX</code>）</td><td>退出码 0（1m32s，<code>-DAppleInternal</code> 30 处，零新增警告）</td></tr>
+      <tr><td>7 个子模块/探针目标独立编译</td><td>全部退出码 0</td></tr>
+      <tr><td><code>LyricsFoundationTests</code></td><td>退出码 0（375 tests passed，1 known issue）</td></tr>
+      <tr><td><code>LyricsSettingsTests</code></td><td>退出码 0（191 tests passed）</td></tr>
+      <tr><td><code>LyricsWidgetSharedTests</code>（<code>--no-parallel</code>）</td><td>退出码 0（43 tests passed）</td></tr>
+      <tr><td><code>LyricsAppleMusicUITests</code>（无头 + Metal）</td><td>退出码 0（36 + 42 tests passed）</td></tr>
+      <tr><td><code>MenuBarLyricsTests</code> 5 组探针</td><td>4 组全绿；<code>StatusItemTextParityProbes</code> 4 项差异与基线 <code>develop</code> 逐像素一致（基线既有失败）</td></tr>
+      <tr><td>二进制 / storyboardc / metallib 静态核验</td><td><code>_TtC8LyricsUI24TitleAlignedMenuItemView</code> 完全匹配，全部 10 个 Metal 着色器函数齐全</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="callout callout-note">
+    <p class="callout-title">要你看</p>
+    <p>因本机正运行用户从 Xcode 启动的 <code>LyricsX-Debug</code> 调试实例，未做后台重启；请重启新版 Debug 版后打开 Apple Music 风格歌词面板确认渐变背景正常渲染，并打开状态栏菜单确认「歌词偏移」行正常显示与对齐。</p>
+  </div>
+</section>
+
+<section id="follow-ups">
+  <h2>后续项</h2>
+  <ul>
+    <li>PR #201 合入后，再评估是否将 <code>AudioOutputDevice</code> 与客户端歌曲 ID 解析器一并拆为 <code>LyricsPlayback</code>。</li>
+    <li>下次发版前在 GitHub Actions 执行一次 <code>release.yml</code> 试运行验证签名与公证。</li>
+    <li>基线既有的 <code>StatusItemTextParityProbes</code> 4 项像素差异（<code>Señorita 🎵</code> 各 8 px）留待后续单独排查。</li>
+  </ul>
+</section>
+
+<section id="log">
+  <h2>决策日志</h2>
+  <details open>
+    <summary>9 条，最近一条：2026-12-20 实现完成，待用户看过后收尾</summary>
+    <div class="details-body">
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>日期</th><th>变更</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td class="numeric">2026-11-15</td><td>Created as Draft</td><td>选定按「纯策略 / 翻译 / AppKit 视图」拆成三个 target，保留原总入口做转发</td></tr>
+          <tr><td class="numeric">2026-11-15</td><td>定名三个新模块</td><td>定为 <code>LyricsPolicies</code>、<code>LyricsTranslation</code>、<code>LyricsUI</code>，统一以 <code>Lyrics</code> 开头、不带 <code>X</code></td></tr>
+          <tr><td class="numeric">2026-11-15</td><td>总入口与测试改名</td><td>总入口改名 <code>LyricsFoundation</code>，测试改名 <code>LyricsFoundationTests</code></td></tr>
+          <tr><td class="numeric">2026-11-15</td><td>面板与小组件改名</td><td><code>AppleMusicLyricsPanel</code> 改名 <code>LyricsAppleMusicUI</code>，<code>LyricsXWidgetShared</code> 改名 <code>LyricsWidgetShared</code></td></tr>
+          <tr><td class="numeric">2026-11-16</td><td>归位 0028、0029 文件</td><td><code>ArtworkFingerprint</code>、<code>PlaybackRouteLyricsOffsets</code> 归入 <code>LyricsPolicies</code>；<code>AudioOutputDevice</code> 暂留待定</td></tr>
+          <tr><td class="numeric">2026-12-20</td><td>定下增量归属</td><td><code>LyricsXSettings</code> 一并改名为 <code>LyricsSettings</code>；<code>AudioOutputDevice</code> 归入 <code>LyricsPolicies</code>；补全其后新增 22 文件归属</td></tr>
+          <tr><td class="numeric">2026-12-20</td><td>可选工序</td><td>用了带验收，没用每步交给 subagent</td></tr>
+          <tr><td class="numeric">2026-12-20</td><td>Accepted</td><td>用户批准，补齐改动地图、架构图与带验收落地步骤，开始实现</td></tr>
+          <tr><td class="numeric">2026-12-20</td><td>实现完成，待用户看过后收尾</td><td>全部 4 步与检查点 C1 验收通过；不新增独立文档，无新增术语，既有文档已同批同步</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </details>
+</section>
+
+</main>
+</div>
+</body>
+</html>

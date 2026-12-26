@@ -5,10 +5,27 @@
 
 ## 一句话
 
-歌词时间 = 播放进度 + 三层偏移之和：歌词文件自带的 `[offset:]`、「通用」页的全局偏移、当前
+歌词时间 = 播放进度 + 三层偏移之和：本曲偏移、「通用」页的全局偏移、当前
 **播放路由**（正在播放的 App × 系统默认输出设备）的偏移。第三层存在 `PlaybackRouteLyricsOffsets`
 这张表里，由 `PlaybackRouteLyricsOffsetController` 跟着播放器和输出设备切换，`Lyrics.adjustedOffset`
 每次读都把它加进去，所以菜单栏、桌面歌词、HUD、Apple Music 面板、Touch Bar、小组件都不用各自改。
+
+## 本曲偏移存在哪
+
+歌词自带 `[offset:]` 的用它；用户在菜单或用快捷键调过的，以调的为准。调的值先记进偏好 `TrackLyricsOffsets`，
+等歌词的来源真的存下它再删（`TrackLyricsOffsetCoordinator`，提案[记住每首歌的歌词偏移](../Evolutions/0039-track-lyrics-offsets.md)）：
+
+- 能原地写回的来源（歌词库里的文件，以及开着写回开关时的同目录文件、「音乐」内嵌歌词），保存成功后就删。
+- 不能写回的来源，一直留在表里。以前它只写进歌词库副本，而下次查找先读内嵌歌词和同目录文件，偏移就丢了。
+- 按「曲目 ID + 来源」存，来源由行时间、文字、自带的偏移和所在位置认出：歌词换了就不再套用，同一首歌的几份来源各记各的。
+  位置必须算进去：内嵌歌词和它的歌词库副本内容一模一样。文件只取文件名和文件夹名，搬动音乐资料库后偏移还在。
+- 文件每次被写过（`LyricsSaveEvents`），指向新内容的旧记录就删掉，不管屏幕上是哪份歌词：搜索面板会替别的歌保存。
+  超过 2000 条删到最近调过的 1800 条。
+- 歌曲中途也会保存（译文到达、打开编辑器），这时文件的行时间已含偏移，屏幕上的歌词却还是旧时间。所以保存后来源按文件的
+  新内容重新认，另记下「已进行时间的那部分」（`Source.offsetInLineTimes`）。沿用旧指纹的话，之后再调的偏移重新载入就找不到。
+
+写进别的播放器也会读的地方时，本曲偏移移进每行时间，因为很多播放器不认 `[offset:]`；LyricsX 自己的歌词库仍写标签，
+已存的翻译按行时间对应来源歌词。屏幕上的歌词始终保持原来的行时间。后两层只对这台 Mac 成立，从不写进歌词。
 
 ## 为什么要按「播放器 × 设备」，而不是按设备
 
@@ -68,13 +85,13 @@ transport 与 data source。要看 AirPlay，就在 HomePod 当输出时跑；�
 `Lyrics.adjustedOffset` 在歌词显示队列、主线程和 Apple Music 面板的每一帧上都会被读，所以当前组合的偏移放在锁里，
 任何线程都能读。其余状态（当前播放器、当前设备、整张表）只在主队列上改，设置表单在主队列上订阅它们。
 
-偏移变了要让显示立刻跟上，不能等下一行：`AppController`、桌面歌词、菜单栏原来只在全局偏移或本曲偏移变化时
+偏移变了要让显示立刻跟上，不能等下一行：`LyricsPlaybackCoordinator`、桌面歌词、菜单栏原来只在全局偏移或本曲偏移变化时
 重排当前行，现在把 `currentRouteOffsetDidChange` 并进同一个信号。切歌、换播放器、换输出设备、改表，
 只要当前组合的偏移变了，它就发一次。
 
 ## 设置入口为什么是按钮而不是一行
 
-「通用」页是不滚动的页里最高的（窗口 870 pt），13 寸 MacBook Air 最多放得下约 876 pt（见
-[设置窗口的尺寸](PreferenceWindowSizing.md)），再加一行就会超出屏幕。所以按钮和全局偏移输入框放在同一个 grid
-单元格里：`PreferenceGeneralViewController` 在 `viewDidLoad` 里把那个单元格的内容换成一个横向 stack。
-storyboard 只多了一个指向输入框的 outlet。
+当初旧设置窗口不滚动，「通用」页已是最高的一页（窗口 870 pt），13 寸 MacBook Air 最多放得下约 876 pt，再加一行就会超出屏幕，
+所以「Per Player & Output…」按钮放在全局偏移输入框的右边。[0006](../Evolutions/0006-swiftui-settings.md) 换成可滚动的
+SwiftUI 设置窗口后高度不再是限制，按钮仍留在同一行（`GeneralSettingsPage` 的「Global offset (ms):」那一行）：两者改的是同一种偏移，
+放在一起最好找。表本身是 `PlaybackRouteLyricsOffsetsSheet`，见[设置窗口](SettingsWindow.md)。

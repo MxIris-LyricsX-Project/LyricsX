@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>0038 - 拆出 LyricsUtilities 与 LyricsAppCore，分解 AppController 并收口核心依赖</title>
+<style id="proposal-page-style">
+/* Evolution proposal page, shared style (style A, "Apple documentation").
+   The source is ProposalPage.css next to the proposals. Pages do not link it: Quick Look
+   previews run sandboxed and read only the previewed file, so each page carries a copy in
+   <style id="proposal-page-style">, written by sync_proposal_styles.py (evolution skill).
+   Edit ProposalPage.css, then run the script; never edit the copy inside a page.
+   Page-specific rules go in a separate <style> block in the page, never here. */
+:root {
+  --background: #ffffff; --foreground: #1d1d1f; --secondary: #6e6e73; --separator: #d2d2d7;
+  --panel: #f5f5f7; --code-background: #f2f2f4; --accent: #0071e3;
+  --added: #1f8a4c; --added-fill: #e3f5ea;
+  --changed: #b26a00; --changed-fill: #fdf0db;
+  --removed: #c62828; --removed-fill: #fbe4e4;
+  --moved: #0066cc; --moved-fill: #e5f0fc;
+  --kept: #6e6e73; --kept-fill: #ececef;
+  --token-keyword: #ad3da4; --token-type: #3900a0; --token-string: #c41a16; --token-number: #1c00cf;
+  --token-comment: #707f8c; --token-macro: #643820;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1c1c1e; --foreground: #f2f2f7; --secondary: #a1a1a6; --separator: #3a3a3c;
+    --panel: #2c2c2e; --code-background: #2a2a2d; --accent: #4ea1ff;
+    --added: #4cd281; --added-fill: #183826;
+    --changed: #ffb340; --changed-fill: #3d2c10;
+    --removed: #ff6b6b; --removed-fill: #3d1a1a;
+    --moved: #5aa9ff; --moved-fill: #142b45;
+    --kept: #b0b0b5; --kept-fill: #333336;
+    --token-keyword: #fc5fa3; --token-type: #d0a8ff; --token-string: #fc6a5d; --token-number: #d0bf69;
+    --token-comment: #7f8c98; --token-macro: #fd8f3f;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--background); color: var(--foreground);
+  font: 15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased; }
+.page { max-width: 1080px; margin: 0 auto; padding: 28px 24px 72px; }
+.svg-definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Header */
+.eyebrow { margin: 0 0 6px; font-size: 13px; color: var(--secondary); }
+.crumb + .crumb::before { content: " / "; }
+h1 { font-size: 28px; line-height: 1.3; letter-spacing: -0.01em; margin: 0 0 12px; }
+h1 code { font-size: 0.8em; }
+.proposal-number { color: var(--secondary); margin-right: 4px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; font-size: 13px; color: var(--secondary); }
+.meta div { display: flex; gap: 6px; align-items: baseline; }
+.meta dd { margin: 0; color: var(--foreground); }
+.meta dd code { font-size: 12px; }
+.status { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--kept); background: var(--kept-fill); }
+.status-accepted { color: var(--moved); background: var(--moved-fill); }
+.status-in-progress { color: var(--changed); background: var(--changed-fill); }
+.status-implemented { color: var(--added); background: var(--added-fill); }
+.status-rejected, .status-withdrawn { color: var(--removed); background: var(--removed-fill); }
+
+/* Table of contents */
+.toc { margin: 22px 0 8px; padding: 8px 10px; background: var(--panel); border-radius: 12px; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 4px; }
+.toc li { margin: 0; }
+.toc a { display: inline-block; padding: 3px 11px; border-radius: 999px; color: var(--accent); text-decoration: none; font-size: 14px; }
+.toc a:hover { background: var(--background); }
+
+/* Text */
+section { scroll-margin-top: 16px; }
+h2 { font-size: 21px; margin: 40px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--separator); }
+h3 { font-size: 16px; margin: 22px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 22px; }
+li { margin: 4px 0; }
+blockquote { margin: 12px 0; padding: 2px 14px; border-left: 3px solid var(--separator); color: var(--secondary); }
+hr { border: none; border-top: 1px solid var(--separator); margin: 24px 0; }
+
+/* Code */
+code { font: 0.86em/1.4 ui-monospace, "SF Mono", Menlo, monospace; background: var(--code-background); padding: 1px 5px; border-radius: 5px; }
+pre { background: var(--code-background); border-radius: 10px; padding: 14px 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
+pre code { font: inherit; background: none; padding: 0; border-radius: 0; }
+.token-keyword { color: var(--token-keyword); font-weight: 600; }
+.token-type { color: var(--token-type); }
+.token-string { color: var(--token-string); }
+.token-number { color: var(--token-number); }
+.token-comment { color: var(--token-comment); }
+.token-macro { color: var(--token-macro); }
+
+/* Callouts */
+.callout { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 10px; padding: 12px 16px; margin: 14px 0; }
+.callout-note { border-left-color: var(--secondary); }
+.callout-warning { border-left-color: var(--changed); }
+.callout-title { margin: 0 0 6px; font-weight: 600; }
+.callout > :last-child { margin-bottom: 0; }
+.callout ol, .callout ul { margin: 6px 0 0; }
+
+/* Diagrams */
+.legend { list-style: none; padding: 0; margin: 8px 0 12px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--secondary); }
+.legend li { margin: 0; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid; vertical-align: -2px; margin-right: 6px; }
+.swatch-added { background: var(--added-fill); border-color: var(--added); }
+.swatch-changed { background: var(--changed-fill); border-color: var(--changed); }
+.swatch-removed { background: var(--removed-fill); border-color: var(--removed); border-style: dashed; }
+.swatch-moved { background: var(--moved-fill); border-color: var(--moved); }
+.swatch-kept { background: var(--kept-fill); border-color: var(--kept); }
+.figure { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--separator); border-radius: 12px; padding: 12px; margin: 12px 0; }
+.figure svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.figure-narrow svg { min-width: 0; max-width: 640px; margin: 0 auto; }
+.figure-caption { font-size: 13px; color: var(--secondary); margin-top: 8px; }
+svg text { font: 12px ui-monospace, "SF Mono", Menlo, monospace; fill: var(--foreground); }
+svg .group-label { font-size: 13px; font-weight: 700; }
+svg .caption { font-size: 10.5px; fill: var(--secondary); }
+svg .strike { text-decoration: line-through; }
+svg .group { fill: none; stroke: var(--separator); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .box-added { fill: var(--added-fill); stroke: var(--added); stroke-width: 1.5; }
+svg .box-changed { fill: var(--changed-fill); stroke: var(--changed); stroke-width: 1.5; }
+svg .box-removed { fill: var(--removed-fill); stroke: var(--removed); stroke-width: 1.5; stroke-dasharray: 4 3; }
+svg .box-moved { fill: var(--moved-fill); stroke: var(--moved); stroke-width: 1.5; }
+svg .box-kept { fill: var(--kept-fill); stroke: var(--kept); stroke-width: 1.2; }
+svg .arrow { fill: none; stroke: var(--secondary); stroke-width: 1.4; marker-end: url(#arrowhead); }
+svg .arrow-weak { stroke-dasharray: 4 3; }
+svg .arrow-removed { stroke: var(--removed); stroke-dasharray: 4 3; }
+svg .arrowhead { fill: var(--secondary); }
+
+/* Hierarchy trees: nested ul/li drawn with connector lines; never a text tree in a pre */
+.tree { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--separator); border-radius: 12px; padding: 10px 14px; margin: 12px 0;
+  font: 12.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+.tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { position: relative; margin: 0; padding: 3px 0; }
+.tree li li { padding-left: 24px; }
+.tree li li::before { content: ""; position: absolute; left: 8px; top: 0; bottom: 0; border-left: 1px solid var(--kept); }
+.tree li li:last-child::before { bottom: auto; height: 15px; }
+.tree li li::after { content: ""; position: absolute; left: 8px; top: 15px; width: 12px; border-top: 1px solid var(--kept); }
+.tree .node { display: inline-block; white-space: nowrap; padding: 1px 8px; border-radius: 6px; border: 1.2px solid var(--kept); background: var(--kept-fill); }
+.tree .node-added { border: 1.5px solid var(--added); background: var(--added-fill); }
+.tree .node-changed { border: 1.5px solid var(--changed); background: var(--changed-fill); }
+.tree .node-removed { border: 1.5px dashed var(--removed); background: var(--removed-fill); text-decoration: line-through; }
+.tree .node-moved { border: 1.5px solid var(--moved); background: var(--moved-fill); }
+.tree .type { color: var(--secondary); }
+.tree .note { margin-left: 10px; font-size: 11.5px; color: var(--secondary); overflow-wrap: anywhere; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { border: 1px solid var(--separator); padding: 7px 9px; text-align: left; vertical-align: top; }
+th { background: var(--panel); font-weight: 600; }
+.numeric { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; white-space: nowrap; padding: 0 7px; border-radius: 5px; font-size: 12px; font-weight: 600; color: var(--kept); background: var(--kept-fill); }
+.tag-added { color: var(--added); background: var(--added-fill); }
+.tag-changed { color: var(--changed); background: var(--changed-fill); }
+.tag-removed { color: var(--removed); background: var(--removed-fill); }
+.tag-moved { color: var(--moved); background: var(--moved-fill); }
+
+/* Collapsible sections */
+details { border: 1px solid var(--separator); border-radius: 12px; margin: 12px 0; overflow: hidden; }
+summary { cursor: pointer; list-style: none; padding: 11px 16px; font-weight: 600; background: var(--panel); }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "›"; display: inline-block; width: 1em; color: var(--secondary); -webkit-transition: -webkit-transform 0.15s; transition: transform 0.15s; }
+details[open] > summary::before { -webkit-transform: rotate(90deg); transform: rotate(90deg); }
+details[open] > summary { border-bottom: 1px solid var(--separator); }
+.details-body { padding: 4px 16px 12px; }
+
+@media (max-width: 640px) {
+  .page { padding: 20px 16px 56px; }
+  h1 { font-size: 23px; }
+}
+</style>
+</head>
+<body>
+<svg class="svg-definitions" aria-hidden="true" focusable="false">
+  <defs><marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+</svg>
+<div class="page">
+
+<header class="doc-header">
+  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">0038</span></p>
+  <h1><span class="proposal-number">0038</span> 拆出 <code>LyricsUtilities</code> 与 <code>LyricsAppCore</code>，分解 <code>AppController</code> 并收口核心依赖</h1>
+  <dl class="meta">
+    <div><dt>状态</dt><dd><span class="status status-implemented">Implemented</span></dd></div>
+    <div><dt>最后更新</dt><dd>2026-12-23</dd></div>
+    <div><dt>项目类型</dt><dd>App（macOS）</dd></div>
+    <div><dt>实现分支</dt><dd><code>feature/modularize-lyrics-app-core</code></dd></div>
+    <div><dt>所属愿景</dt><dd><code>Visions/AppModularization.md</code></dd></div>
+    <div><dt>原文</dt><dd><code>0038-modularize-lyrics-app-core.md</code></dd></div>
+  </dl>
+</header>
+
+<nav class="toc" aria-label="目录">
+  <ol>
+    <li><a href="#summary">摘要</a></li>
+    <li><a href="#architecture">架构图</a></li>
+    <li><a href="#map">改动地图</a></li>
+    <li><a href="#proposal">提议方案</a></li>
+    <li><a href="#design">详细设计</a></li>
+    <li><a href="#research">前期调研</a></li>
+    <li><a href="#impact">影响</a></li>
+    <li><a href="#steps">落地步骤</a></li>
+    <li><a href="#results">实测结果</a></li>
+    <li><a href="#follow-ups">后续项</a></li>
+    <li><a href="#log">决策日志</a></li>
+  </ol>
+</nav>
+
+<main class="content">
+
+<section id="summary">
+  <h2>摘要</h2>
+  <p>在 <code>LyricsXPackage</code> 中新建 <code>LyricsUtilities</code> 与 <code>LyricsAppCore</code> 两个模块，将主应用里的纯工具扩展、核心运行时服务以及拆责重构后的 <code>AppController</code> 迁入本地包，并通过 <code>swift-dependencies</code> 向各界面层暴露；同时将核心层依赖的 <code>GenericID</code> 与 <code>SwiftCF</code> 收口进 <code>Package.swift</code>，清理主工程中的重复依赖与两处旧 <code>Regex</code> 引用。用户看到的所有功能与配置行为保持完全不变，开发者获得编译期单向依赖边界与可直接 <code>swift test</code> 的核心逻辑。</p>
+</section>
+
+<section id="architecture">
+  <h2>架构图</h2>
+  <ul class="legend">
+    <li><i class="swatch swatch-added"></i>新增</li>
+    <li><i class="swatch swatch-changed"></i>修改</li>
+    <li><i class="swatch swatch-removed"></i>删除</li>
+    <li><i class="swatch swatch-kept"></i>不变</li>
+  </ul>
+
+  <h3>1. 模块依赖前后变化</h3>
+  <div class="figure">
+  <svg viewBox="0 0 1020 400" role="img" aria-label="Module dependency graph before and after Phase 1">
+    <!-- Before -->
+    <rect class="group" x="12" y="12" width="380" height="376" rx="10"/>
+    <text class="group-label" x="26" y="34">Before (LyricsX App Target, 102 files)</text>
+
+    <rect class="box-changed" x="30" y="52" width="160" height="58" rx="6"/>
+    <text x="42" y="74">Component/</text>
+    <text class="caption" x="42" y="92">AppController (2,134L)</text>
+
+    <rect class="box-changed" x="216" y="52" width="158" height="58" rx="6"/>
+    <text x="228" y="74">Utility/</text>
+    <text class="caption" x="228" y="92">Global &amp; Extension</text>
+
+    <path class="arrow arrow-removed" d="M 190 73 L 214 73"/>
+    <path class="arrow arrow-removed" d="M 216 92 L 192 92"/>
+    <text class="caption" x="148" y="128">cyclic dependency</text>
+
+    <rect class="box-kept" x="30" y="152" width="344" height="146" rx="6"/>
+    <text x="42" y="176">LyricsXPackage (7 targets)</text>
+    <text class="caption" x="42" y="200">LyricsFoundation (Policies, Translation, UI)</text>
+    <text class="caption" x="42" y="222">LyricsSettings (Swift 6)</text>
+    <text class="caption" x="42" y="244">LyricsAppleMusicUI (Swift 5 + Metal)</text>
+    <text class="caption" x="42" y="266">LyricsWidgetShared</text>
+
+    <rect class="box-removed" x="30" y="316" width="344" height="52" rx="6"/>
+    <text class="strike" x="42" y="338">Duplicate pbxproj deps</text>
+    <text class="caption" x="42" y="356">GenericID · SwiftCF · MarqueeLabel x2 · Regex</text>
+
+    <path class="arrow" d="M 110 110 L 110 150"/>
+
+    <!-- After -->
+    <rect class="group" x="416" y="12" width="592" height="376" rx="10"/>
+    <text class="group-label" x="430" y="34">After Phase 1 (Unidirectional Dependency Graph)</text>
+
+    <rect class="box-changed" x="436" y="50" width="552" height="58" rx="6"/>
+    <text x="448" y="72">LyricsX App Target (-26 files: UI controllers + thin shell)</text>
+    <text class="caption" x="448" y="91">Injects LyricsAppConfiguration (#if DEBUG), OpenCC closure &amp; quit hook</text>
+
+    <rect class="box-added" x="436" y="138" width="290" height="72" rx="6"/>
+    <text x="448" y="160">LyricsAppCore (Swift 5)</text>
+    <text class="caption" x="448" y="178">PlaybackCoordinator + 7 collaborators</text>
+    <text class="caption" x="448" y="195">Runtime services · @_exported GenericID</text>
+
+    <rect class="box-added" x="752" y="138" width="236" height="72" rx="6"/>
+    <text x="764" y="160">LyricsUtilities (Swift 5)</text>
+    <text class="caption" x="764" y="178">CXExtensions, queues, CFExtension</text>
+    <text class="caption" x="764" y="195">Zero app state · @_exported SwiftCF</text>
+
+    <rect class="box-kept" x="436" y="246" width="174" height="54" rx="6"/>
+    <text x="448" y="268">LyricsSettings</text>
+    <text class="caption" x="448" y="286">Swift 6 · Dependencies</text>
+
+    <rect class="box-kept" x="626" y="246" width="170" height="54" rx="6"/>
+    <text x="638" y="268">LyricsFoundation</text>
+    <text class="caption" x="638" y="286">Policies · Translation · UI</text>
+
+    <rect class="box-kept" x="812" y="246" width="176" height="54" rx="6"/>
+    <text x="824" y="268">LyricsWidgetShared</text>
+    <text class="caption" x="824" y="286">Snapshot &amp; reload policy</text>
+
+    <rect class="box-kept" x="436" y="318" width="268" height="50" rx="6"/>
+    <text x="448" y="340">LyricsAppleMusicUI</text>
+    <text class="caption" x="448" y="357">Unchanged (Swift 5 + Metal)</text>
+
+    <rect class="box-kept" x="720" y="318" width="268" height="50" rx="6"/>
+    <text x="732" y="340">Package.swift Deps</text>
+    <text class="caption" x="732" y="357">MusicPlayer · LyricsKit · GenericID · SwiftCF</text>
+
+    <path class="arrow" d="M 580 108 L 580 136"/>
+    <path class="arrow arrow-weak" d="M 870 108 L 870 136"/>
+    <path class="arrow" d="M 726 174 L 750 174"/>
+    <path class="arrow" d="M 510 210 L 510 244"/>
+    <path class="arrow" d="M 620 210 L 680 244"/>
+    <path class="arrow" d="M 700 210 L 850 244"/>
+    <path class="arrow arrow-weak" d="M 860 210 L 740 244"/>
+  </svg>
+  </div>
+  <p class="figure-caption">第 1 期后主工程与本地包形成严格单向依赖，彻底消除 <code>Utility ↔ Component</code> 循环依赖与主工程重复包条目。</p>
+
+  <h3>2. <code>LyricsAppCore</code> 内部协作者与队列流转</h3>
+  <div class="figure">
+  <svg viewBox="0 0 1020 400" role="img" aria-label="LyricsAppCore internal collaborators and queue ownership">
+    <rect class="box-changed" x="20" y="16" width="270" height="54" rx="6"/>
+    <text x="32" y="38">AppDelegate (Shell Bootstrap)</text>
+    <text class="caption" x="32" y="56">LyricsAppRuntime.configure(...)</text>
+
+    <rect class="box-added" x="330" y="16" width="670" height="54" rx="6"/>
+    <text x="344" y="38">LyricsPlaybackCoordinator (@Dependency(\.lyricsPlayback), NSObject)</text>
+    <text class="caption" x="344" y="56">Single source of truth: currentLyrics, currentLineIndex, @objc dynamic lyricsOffset</text>
+
+    <path class="arrow" d="M 290 43 L 328 43"/>
+
+    <rect class="group" x="20" y="96" width="980" height="290" rx="10"/>
+    <text class="group-label" x="34" y="118">LyricsAppCore Collaborators &amp; Queue Boundaries</text>
+
+    <rect class="box-added" x="38" y="134" width="224" height="66" rx="6"/>
+    <text x="50" y="156">LyricsProviderCoordinator</text>
+    <text class="caption" x="50" y="174">reloadProviders() @MainActor</text>
+    <text class="caption" x="50" y="190">@Published appleMusicTokenCheck</text>
+
+    <rect class="box-added" x="278" y="134" width="224" height="66" rx="6"/>
+    <text x="290" y="156">LyricsLineSynchronizer</text>
+    <text class="caption" x="290" y="174">DispatchQueue.lyricsDisplay</text>
+    <text class="caption" x="290" y="190">Pause preserve &amp; repeat-one wrap</text>
+
+    <rect class="box-added" x="518" y="134" width="224" height="66" rx="6"/>
+    <text x="530" y="156">LyricsSearchCoordinator</text>
+    <text class="caption" x="530" y="174">MainActor + lyricsDisplay</text>
+    <text class="caption" x="530" y="190">Candidate pool · window · scorer</text>
+
+    <rect class="box-added" x="758" y="134" width="224" height="66" rx="6"/>
+    <text x="770" y="156">LyricsTranslationCoordinator</text>
+    <text class="caption" x="770" y="174">lyricsDisplay + async Task</text>
+    <text class="caption" x="770" y="190">AI &amp; System · download pair</text>
+
+    <rect class="box-added" x="38" y="220" width="298" height="66" rx="6"/>
+    <text x="50" y="242">LyricsLibraryRepository</text>
+    <text class="caption" x="50" y="260">lyricsDisplay + musicScriptingQueue</text>
+    <text class="caption" x="50" y="276">Override table · local lookup · import</text>
+
+    <rect class="box-added" x="358" y="220" width="298" height="66" rx="6"/>
+    <text x="370" y="242">MusicLyricsWriter</text>
+    <text class="caption" x="370" y="260">Serial musicScriptingQueue</text>
+    <text class="caption" x="370" y="276">ScriptingBridge write/remove · OpenCC</text>
+
+    <rect class="box-added" x="678" y="220" width="304" height="66" rx="6"/>
+    <text x="690" y="242">LyricsWidgetBridge</text>
+    <text class="caption" x="690" y="260">DispatchQueue.lyricsDisplay</text>
+    <text class="caption" x="690" y="276">WidgetDataStore · cover cache · intents</text>
+
+    <rect class="box-moved" x="38" y="304" width="944" height="66" rx="6"/>
+    <text x="50" y="324">Moved Runtime Core &amp; Services (LyricsAppCore/ &amp; Services/)</text>
+    <text class="caption" x="50" y="343">SelectedPlayer · PlaybackRouteLyricsOffsetController · LyricsSourceTokenStore · AITranslationService · WidgetReloadCoordinator</text>
+    <text class="caption" x="50" y="360">HighResolutionArtworkService · ArtworkSimilarityScorer · UserDefaultsMigrator · StaleWidgetExtensionTerminator</text>
+
+    <path class="arrow" d="M 440 70 L 150 132"/>
+    <path class="arrow" d="M 520 70 L 390 132"/>
+    <path class="arrow" d="M 640 70 L 630 132"/>
+    <path class="arrow" d="M 760 70 L 870 132"/>
+  </svg>
+  </div>
+  <p class="figure-caption">原 2,134 行 <code>AppController</code> 拆为 7 个高内聚协作者，全部保留原有队列隔离与主线程 KVO 契约。</p>
+</section>
+
+<section id="map">
+  <h2>改动地图</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>文件 / 类型</th><th>动作</th><th>改什么</th><th>为什么</th><th>步骤</th></tr></thead>
+    <tbody>
+      <tr><td><code>LyricsXPackage/Package.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>新增 <code>GenericID</code>、<code>SwiftCF</code> 依赖，新增 <code>LyricsUtilities</code>、<code>LyricsAppCore</code>（Swift 5）与 <code>LyricsAppCoreTests</code></td><td>建立底层工具与核心运行时模块边界并收口核心依赖</td><td class="numeric">1, 2, 4</td></tr>
+      <tr><td><code>LyricsX/Utility/{CXExtensions/*,CombineExtension,StdExtension,Then,Observation,CFExtension}.swift</code> → <code>LyricsUtilities/</code></td><td><span class="tag tag-moved">移动</span></td><td>迁入 <code>LyricsUtilities</code>，开放 <code>public</code> 接口与完整泛型参数名，新增队列与 <code>@_exported import SwiftCF</code></td><td>沉淀纯工具底座，消除对业务层的反向依赖</td><td class="numeric">1</td></tr>
+      <tr><td><code>LyricsX/Utility/Global.swift</code>、<code>Extension.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>拆出纯队列至 <code>LyricsUtilities</code>、业务键与扩展至 <code>LyricsAppCore</code>（<code>Regex</code> 换 <code>NSRegularExpression</code>）；保留 UI/图片扩展</td><td>彻底切断 <code>Utility ↔ Component</code> 循环依赖与旧 <code>Regex</code></td><td class="numeric">1, 2</td></tr>
+      <tr><td><code>LyricsAppCore/Runtime/*</code></td><td><span class="tag tag-added">新增</span></td><td>新增 <code>LyricsAppConfiguration</code>、<code>LyricsAppEnvironment</code>、<code>LyricsAppRuntime</code> 与 <code>DependencyValues</code> 键</td><td>替代 <code>#if DEBUG</code> 宏硬编码并解耦 <code>OpenCC</code> 与退出动作</td><td class="numeric">2, 5</td></tr>
+      <tr><td><code>SelectedPlayer</code>、<code>LyricsMetadata+Extension</code>、<code>Lyrics+Language</code>、<code>LyricsTranslationPreferences</code>、<code>SystemLyricsTranslationStatus</code></td><td><span class="tag tag-moved">移动</span></td><td>迁入 <code>LyricsAppCore</code> 并补齐 <code>public</code> 接口</td><td>播放器代理与领域扩展归入核心层</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsAppCore/Services/*</code>（8 个独立服务）</td><td><span class="tag tag-moved">移动</span></td><td>迁入路由偏移、Token 存储、AI 翻译、高清封面、相似度评分、迁移器、小组件清理与刷新协调</td><td>脱离 App target 并支持配置/依赖注入单测</td><td class="numeric">3</td></tr>
+      <tr><td><code>LyricsAppCore/Coordinators/*</code>（7 协作者 + <code>LyricsPlaybackCoordinator</code>）</td><td><span class="tag tag-added">新增</span></td><td>按职责拆解原 <code>AppController.swift</code> 并统一由 <code>LyricsPlaybackCoordinator</code> 暴露</td><td>消除 2,134 行单体并保留全部队列与 KVO 契约</td><td class="numeric">4, 5</td></tr>
+      <tr><td><code>LyricsX/Component/AppController.swift</code></td><td><span class="tag tag-removed">删除</span></td><td>全部拆入 <code>LyricsAppCore/Coordinators/</code> 后删除</td><td>避免新旧两套协调中心并存</td><td class="numeric">5</td></tr>
+      <tr><td><code>AppDelegate</code>、4 个 <code>Controller/</code>、<code>LyricsHUD</code>、<code>Search/</code>、<code>Settings/</code>、<code>TouchBar/</code>、<code>AppleMusicLyrics</code>、<code>Intents/</code>、<code>ScrollLyricsView</code></td><td><span class="tag tag-changed">修改</span></td><td>启动最早期调用 <code>LyricsAppRuntime.configure(...)</code>；全部调用点改用 <code>@Dependency(\.lyricsPlayback)</code> 等新入口</td><td>完成主 App 与核心层的单向解耦</td><td class="numeric">5</td></tr>
+      <tr><td><code>LyricsX.xcodeproj/project.pbxproj</code></td><td><span class="tag tag-changed">修改</span></td><td>链接 <code>LyricsUtilities</code> 与 <code>LyricsAppCore</code>；移除重复 <code>GenericID</code>、<code>SwiftCF</code> 与孤立 <code>MarqueeLabel</code></td><td>收口重复依赖并清理历史冗余条目</td><td class="numeric">1, 2</td></tr>
+      <tr><td><code>LyricsXPackage/Tests/LyricsAppCoreTests/*</code></td><td><span class="tag tag-added">新增</span></td><td>覆盖 7 个协作者与迁移器的无头单元测试</td><td>兑现核心层模块化后的真实自动化测试覆盖</td><td class="numeric">4</td></tr>
+      <tr><td><code>LyricsXPackage/Tests/LyricsSettingsTests/*</code>（6 个守卫文件）</td><td><span class="tag tag-changed">修改</span></td><td><code>MovedKeyLiteralTests</code> 扩至全仓扫描；<code>LyricsSourceSwitchChangesTests</code> 升级面向 <code>LyricsProviderCoordinator</code>；更新其余路径</td><td>保持全仓防回归并适配新目录结构</td><td class="numeric">6</td></tr>
+      <tr><td><code>CLAUDE.md</code>、<code>AGENTS.md</code>、<code>Documentations/*</code></td><td><span class="tag tag-changed">修改</span></td><td>同步新模块边界、源码路径、测试命令与术语</td><td>保持文档与代码同批一致</td><td class="numeric">6</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="proposal">
+  <h2>提议方案</h2>
+  <ul>
+    <li><strong><code>LyricsUtilities</code>（Swift 5）</strong>：沉淀零业务状态的通用扩展（<code>CXExtensions</code>、<code>CombineExtension</code>、<code>StdExtension</code>、<code>Then</code>、<code>Observation</code>、<code>CFExtension</code>）与 <code>DispatchQueue.lyricsDisplay</code>，收口 <code>SwiftCF</code>。</li>
+    <li><strong><code>LyricsAppCore</code>（Swift 5）</strong>：由 <code>LyricsAppConfiguration</code> / <code>LyricsAppEnvironment</code> 接收主 App 壳注入的环境标识符、繁简转换闭包（<code>OpenCC</code> 留壳）与退出回调；收口 <code>GenericID</code> 与全部无 UI 运行时服务；把 <code>AppController</code> 拆为 7 个高内聚协作者和 <code>LyricsPlaybackCoordinator</code>，通过 <code>swift-dependencies</code> 暴露；替换两处遗留第三方 <code>Regex</code> 为 <code>NSRegularExpression</code>。</li>
+    <li><strong>非目标</strong>：本期不搬运任何界面控制器/视图与 Storyboard；不动图片与 <code>Localizable.xcstrings</code>；不迁 <code>SwiftyOpenCC</code> / <code>Sparkle</code> / <code>HelperLoginItem</code> / <code>WidgetPlaybackIntents.swift</code>；新模块暂不升 Swift 6；不改变任何持久化键名、路径或日志 subsystem。</li>
+  </ul>
+</section>
+
+<section id="design">
+  <h2>详细设计</h2>
+  <details>
+    <summary>壳配置、环境注入与 <code>DependencyValues</code> 注册签名</summary>
+    <div class="details-body">
+<pre><code><span class="token-keyword">public struct</span> <span class="token-type">LyricsAppConfiguration</span>: <span class="token-type">Sendable</span>, <span class="token-type">Equatable</span> {
+    <span class="token-keyword">public let</span> bundleIdentifier: <span class="token-type">String</span>
+    <span class="token-keyword">public let</span> groupIdentifier: <span class="token-type">String</span>
+    <span class="token-keyword">public let</span> sharedSuiteName: <span class="token-type">String</span>
+    <span class="token-keyword">public let</span> helperIdentifier: <span class="token-type">String</span>
+    <span class="token-keyword">public let</span> errorDomain: <span class="token-type">String</span>
+    <span class="token-keyword">public static let</span> development: <span class="token-type">LyricsAppConfiguration</span>
+    <span class="token-keyword">public static let</span> production: <span class="token-type">LyricsAppConfiguration</span>
+}
+
+<span class="token-keyword">public struct</span> <span class="token-type">LyricsAppEnvironment</span>: <span class="token-type">Sendable</span> {
+    <span class="token-keyword">public var</span> convertChineseText: <span class="token-macro">@Sendable</span> (<span class="token-type">String</span>) -&gt; <span class="token-type">String</span>
+    <span class="token-keyword">public var</span> terminateApplication: <span class="token-macro">@Sendable</span> () -&gt; <span class="token-type">Void</span>
+}
+
+<span class="token-keyword">extension</span> <span class="token-type">DependencyValues</span> {
+    <span class="token-keyword">public var</span> lyricsPlayback: <span class="token-type">LyricsPlaybackCoordinator</span> { <span class="token-keyword">get set</span> }
+    <span class="token-keyword">public var</span> lyricsProviders: <span class="token-type">LyricsProviderCoordinator</span> { <span class="token-keyword">get set</span> }
+    <span class="token-keyword">public var</span> playbackRouteOffsets: <span class="token-type">PlaybackRouteLyricsOffsetController</span> { <span class="token-keyword">get set</span> }
+    <span class="token-keyword">public var</span> artworkSimilarityScorer: <span class="token-type">ArtworkSimilarityScorer</span> { <span class="token-keyword">get set</span> }
+    <span class="token-keyword">public var</span> highResolutionArtwork: <span class="token-type">HighResolutionArtworkService</span> { <span class="token-keyword">get set</span> }
+}</code></pre>
+    </div>
+  </details>
+  <details>
+    <summary><code>LyricsPlaybackCoordinator</code> 与队列不变量</summary>
+    <div class="details-body">
+      <ul>
+        <li><code>LyricsPlaybackCoordinator : NSObject</code> 保留 <code>@Published currentLyrics</code>、<code>@Published currentLineIndex</code> 与 <code>@objc dynamic lyricsOffset</code>（主线程 KVO 通知以兼容状态栏偏移绑定）。</li>
+        <li><code>Lyrics.persist()</code>、行同步、翻译应用与小组件缓存维持 <code>DispatchQueue.lyricsDisplay</code> 串行独占。</li>
+        <li><code>MusicLyricsWriter</code> 与 <code>LyricsLibraryRepository.rememberSelection</code> 共用串行 <code>LyricsX.MusicScripting</code> 队列。</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<section id="research">
+  <h2>前期调研与小实验证据</h2>
+  <details>
+    <summary>2 项小实验实测均通过（本地分支 <code>spike/modularize-lyrics-app-core-deps</code>）</summary>
+    <div class="details-body">
+      <ul>
+        <li><strong>小实验 1（命令行 SwiftPM 6.2 兼容性）</strong>：将全部 7 个待收口第三方包及 <code>MediaRemoteAdapter</code>、<code>UIFoundationSettingsUI</code> 接入探针 target <code>SpikeDependencyProbe</code>，执行 <code>swift build --target SpikeDependencyProbe</code> 退出码 0（35.28s）。</li>
+        <li><strong>小实验 2（Xcode 去重与 trait 保留）</strong>：从 <code>project.pbxproj</code> 移除重复的 <code>GenericID</code>、<code>SwiftCF</code> 与孤立 <code>MarqueeLabel</code> 后经 umbrella workspace 执行 Debug 构建，退出码 0（1m39s），<code>-DAppleInternal</code> 精准保留 30 处，零重复符号。</li>
+        <li><strong>本地化与守卫核查</strong>：核实 <code>MacOSX27.2.sdk</code> 中 <code>String(localized:)</code> 与 <code>NSLocalizedString</code> 默认查 <code>Bundle.main</code>；核实 <code>MovedKeyLiteralTests</code> 存在 <code>scannedFileCount &gt; 50</code> 断言需扩至全仓扫描。</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<section id="impact">
+  <h2>影响</h2>
+  <ul>
+    <li><strong>用户可见变化</strong>：无任何功能、界面、菜单或快捷键变化。</li>
+    <li><strong>数据与配置兼容</strong>：<code>Settings.json</code>、全部 <code>UserDefaults</code> 键名、App Group 容器、Keychain service 与缓存路径完全不变；Debug/Release 配置由主 App 壳显式注入。</li>
+    <li><strong>发布</strong>：<code>Package.swift</code> 仅新增稳定语义版本依赖（无 <code>branch:</code>），合并后发版前跑一次 <code>gh workflow run release.yml --ref develop</code> 复核。</li>
+  </ul>
+</section>
+
+<section id="steps">
+  <h2>落地步骤（带验收）</h2>
+  <ol>
+    <li><strong>✅ 新建 <code>LyricsUtilities</code> 模块并清理主工程孤立依赖</strong> —— 独立编译 <code>LyricsUtilities</code>（27.29s）与 workspace Debug 构建均退出码 0，零新增警告。</li>
+    <li><strong>✅ 新建 <code>LyricsAppCore</code> 底座与领域扩展，切断 <code>Utility ↔ Component</code> 环</strong> —— 独立编译 <code>LyricsAppCore</code>（17.24s）、<code>LyricsX/Utility</code> 零反向引用、workspace 构建（36.0s）退出码 0。</li>
+    <li><strong>✅ 迁入 8 个独立无界面运行时服务</strong> —— 独立编译 <code>LyricsAppCore</code>（4.54s）与 workspace 构建（22.6s）均退出码 0。</li>
+    <li><strong>✅ 检查点 C1</strong>（依赖 1–3）—— workspace Debug 构建退出码 0（<code>-DAppleInternal</code> 30 处）；<code>LyricsFoundationTests</code>（375/375）与 <code>LyricsWidgetSharedTests</code>（43/43）全绿。</li>
+    <li><strong>✅ 拆解 <code>AppController</code> 为 7 个协作者并补 <code>LyricsAppCoreTests</code></strong> —— <code>swift test --filter LyricsAppCoreTests</code> 退出码 0（7 套件 30 条测试，0.025s，含三轮自审回归测试）。</li>
+    <li><strong>✅ 装配 <code>LyricsPlaybackCoordinator</code>、切换主 App 调用点并删除 <code>AppController.swift</code></strong> —— 确认 <code>LyricsX/</code> 零 <code>AppController</code> 与 <code>import Regex</code>，构建与核心测试全绿。</li>
+    <li><strong>✅ 升级 <code>LyricsSettingsTests</code> 守卫测试并同步项目文档</strong> —— <code>LyricsSettingsTests</code>（191/191）全绿，文档无旧路径残留。</li>
+    <li><strong>✅ 检查点 C2</strong>（依赖 4–6）—— 端到端 Debug 构建、全量 SwiftPM 套件与 <code>.app</code> 产物（Helper/Widget/metallib/Main.storyboardc）核验全部通过。</li>
+  </ol>
+</section>
+
+<section id="results">
+  <h2>实测结果</h2>
+  <ul>
+    <li><strong>构建</strong>：umbrella workspace Debug 构建退出码 0（最终 29.6s），零新增告警，同 DerivedData 全量日志 <code>-DAppleInternal</code> 为 30 处。</li>
+    <li><strong>测试</strong>：<code>LyricsAppCoreTests</code>（30/30）、<code>LyricsSettingsTests</code>（191/191）、<code>LyricsFoundationTests</code>（375/375，含 macOS 27 既有 1 条 known issue）、<code>LyricsWidgetSharedTests --no-parallel</code>（43/43）、<code>LyricsAppleMusicUITests</code> 无头 + Metal（78/78）、<code>MenuBarLyricsTests</code> 核心探针（5/5）全部通过。</li>
+    <li><strong>产物核验</strong>：编出 <code>.app</code> 内 <code>LyricsXHelper.app</code>、<code>LyricsXWidget.appex</code>、<code>LyricsXPackage_LyricsAppleMusicUI.bundle/Contents/Resources/default.metallib</code> 与 <code>_TtC8LyricsUI24TitleAlignedMenuItemView</code> 均存在。</li>
+  </ul>
+</section>
+
+<section id="follow-ups">
+  <h2>后续项</h2>
+  <ul>
+    <li>第 2–5 期界面与门面拆分按愿景 <code>Documentations/Visions/AppModularization.md</code> 逐期起草独立提案。</li>
+    <li>核心模块升级 Swift 6 严格并发留待结构稳定后单独推进。</li>
+  </ul>
+</section>
+
+<section id="log">
+  <h2>决策日志</h2>
+  <details>
+    <summary>12 条，最近一条：2026-12-23 Implemented</summary>
+    <div class="details-body">
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>日期</th><th>变更</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td class="numeric">2026-12-20</td><td>Created as Draft</td><td>启动全应用模块化第 1 期提案，归属愿景《LyricsX 应用模块化》</td></tr>
+          <tr><td class="numeric">2026-12-20</td><td>可选工序</td><td>用了带验收、独立方案对比、技术未知先做小实验</td></tr>
+          <tr><td class="numeric">2026-12-20</td><td>独立方案对比</td><td>差异 6 处：查证吸收 2 处，转澄清提问 3 处，转小实验 2 项并验证通过</td></tr>
+          <tr><td class="numeric">2026-12-20</td><td>否决单提案一次性薄壳化与界面留壳折中</td><td>走「愿景 + 5 期提案」终态彻底薄壳化，每期独立交付</td></tr>
+          <tr><td class="numeric">2026-12-20</td><td>否决 <code>AppController</code> 先平移再拆</td><td>迁入 <code>LyricsAppCore</code> 时同步拆为 7 个协作者并经 <code>swift-dependencies</code> 暴露</td></tr>
+          <tr><td class="numeric">2026-12-20</td><td>否决迁入 <code>SwiftyOpenCC</code> / <code>Sparkle</code> / <code>WidgetPlaybackIntents</code></td><td>避开分支依赖、更新器二进制与 AppIntents 静态库元数据提取风险</td></tr>
+          <tr><td class="numeric">2026-12-20</td><td>否决第 1 期同步升 Swift 6</td><td>新建模块沿用 Swift 5，聚焦结构解耦与拆责</td></tr>
+          <tr><td class="numeric">2026-12-20</td><td>开工可选工序</td><td>启用带验收，未启用每步交给 subagent</td></tr>
+          <tr><td class="numeric">2026-12-20</td><td>Accepted</td><td>用户批准愿景与第 1 期提案，开始建功能树实现</td></tr>
+          <tr><td class="numeric">2026-12-21</td><td>细化运行时默认值与页面模型依赖读取</td><td><code>LyricsAppConfiguration</code> 补充 <code>bundleIdentifier</code> 与按进程 bundle ID 推断默认配置；<code>LyricsAppRuntime.liveEnvironment</code> 改动态转发；设置页模型改方法内惰性读取 <code>@Dependency</code></td></tr>
+          <tr><td class="numeric">2026-12-21</td><td>实现完成，待用户看过后收尾</td><td>完成三轮独立自审并补齐回归测试（<code>LyricsAppCoreTests</code> 30/30 通过）；已同步 <code>CLAUDE.md</code>、<code>AGENTS.md</code>、<code>Glossary.md</code> 与 11 篇 <code>Internal/</code> 实现说明；无用户可见变化故无需新增使用指南，无新增术语需登记术语表</td></tr>
+          <tr><td class="numeric">2026-12-23</td><td>Implemented</td><td>用户确认与《记住每首歌的歌词偏移》一起落地，后者建在本次拆分之上；不另配使用指南，没有新术语</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </details>
+</section>
+
+</main>
+</div>
+</body>
+</html>

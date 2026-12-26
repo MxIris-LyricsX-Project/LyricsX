@@ -1,3 +1,5 @@
+import Combine
+import LyricsSettings
 import OpenCC
 
 extension ChineseConverter {
@@ -8,8 +10,15 @@ extension ChineseConverter {
 
     private static var _shared: ChineseConverter?
 
-    private static let observer = defaults.observe(.chineseConversionIndex, options: [.new, .initial]) { _, change in
-        switch change.newValue {
+    private static let observer: AnyCancellable = {
+        @Dependency(\.settingsSnapshot) var settingsSnapshot
+        return settingsSnapshot.publisher(for: \.general.chineseConversionIndex).sink { chineseConversionIndex in
+            updateShared(chineseConversionIndex: chineseConversionIndex)
+        }
+    }()
+
+    private static func updateShared(chineseConversionIndex: Int) {
+        switch chineseConversionIndex {
         case 1: ChineseConverter._shared = try? ChineseConverter(options: [.simplify])
         case 2: ChineseConverter._shared = try? ChineseConverter(options: [.traditionalize])
         case 3: ChineseConverter._shared = try? ChineseConverter(options: [.traditionalize, .twStandard])

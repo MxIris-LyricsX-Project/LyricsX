@@ -20,7 +20,8 @@ release_build_number_source=semantic-version-encoding
 
 # Release signs every target by hand with Developer ID and a provisioning profile of its own
 # (Config/*/*-Release.xcconfig), so the export names the same profiles. On CI AppRelease installs them
-# from APP_RELEASE_PROVISIONING_PROFILE_*_BASE64.
+# from APP_RELEASE_PROVISIONING_PROFILE_*_BASE64. LyricsXQuickLook has none: its entitlements need no
+# profile.
 release_export_options_path=ExportOptions.plist
 release_archive_arguments=(
     # A fresh CI runner has never been asked to trust the macros and plugins in the package graph.
@@ -116,6 +117,9 @@ release_deploy_appcast() {
 # lyricsx_deploy_feed <generated feed> <clone directory> <repository> <branch, or '' for the default> <token>
 # Clones the repository, splices this release's item into its appcast.xml, commits and pushes. On CI it
 # pushes with the token; on a Mac, with the user's own git credentials.
+#
+# The token goes to git in the environment, as a header for github.com. In the repository's URL, git
+# would write it into the clone's .git/config, and a self-hosted machine keeps the clone.
 lyricsx_deploy_feed() {
     local generated_feed_path=$1 clone_directory=$2 repository=$3 branch=$4 token=$5
     local tag_version=${app_release_tag#v}
@@ -123,7 +127,11 @@ lyricsx_deploy_feed() {
     local -a branch_arguments=() identity_arguments=()
     if [[ ${GITHUB_ACTIONS:-} == true ]]; then
         [[ -n $token ]] || app_release_fail "no token to push to $repository from CI"
-        repository_url=https://x-access-token:$token@github.com/$repository.git
+        # After the settings the workflow passes the same way.
+        local -i configuration_index=${GIT_CONFIG_COUNT:-0}
+        local -x "GIT_CONFIG_KEY_$configuration_index=http.https://github.com/.extraheader"
+        local -x "GIT_CONFIG_VALUE_$configuration_index=AUTHORIZATION: basic $(print -rn -- "x-access-token:$token" | base64)"
+        local -x GIT_CONFIG_COUNT=$((configuration_index + 1))
         identity_arguments=(-c 'user.name=github-actions[bot]' -c 'user.email=github-actions[bot]@users.noreply.github.com')
     fi
     if [[ -n $branch ]]; then

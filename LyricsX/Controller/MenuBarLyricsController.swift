@@ -1,15 +1,14 @@
 import AppKit
-import SnapKit
 import Combine
-import GenericID
-import LyricsXFoundation
+import LyricsAppCore
+import LyricsFoundation
+import LyricsSettings
+import LyricsUtilities
 import MusicPlayer
 import OpenCC
-import SwiftCF
 import AccessibilityExt
 import OSLog
 import MarqueeLabel
-import UIFoundation
 
 final class MenuBarLyricsController {
     static let shared = MenuBarLyricsController()
@@ -38,33 +37,11 @@ final class MenuBarLyricsController {
     private let playPauseButton = MenuBarControlButton()
     private let nextButton = MenuBarControlButton()
 
-    private static let controlButtonSize: CGFloat = 24
-    private static let lyricsToControlsGap: CGFloat = 6
-    private static let lyricsWidth: CGFloat = 183
-    private static let lyricsHeight: CGFloat = 24
-
-    private lazy var contentStackView = HStackView(
-        distribution: .fill,
-        alignment: .center,
-        spacing: 4
-    ) {
-        // `.box` is generic over the view's own type, so it needs the view,
-        // not the protocol it is reached through.
-        (marqueeLabel as NSView)
-            .box
-            .size(width: MenuBarLyricsController.lyricsWidth, height: MenuBarLyricsController.lyricsHeight)
-            .stackView
-            .customSpacing(MenuBarLyricsController.lyricsToControlsGap)
-        previousButton
-            .box
-            .size(MenuBarLyricsController.controlButtonSize)
-        playPauseButton
-            .box
-            .size(MenuBarLyricsController.controlButtonSize)
-        nextButton
-            .box
-            .size(MenuBarLyricsController.controlButtonSize)
-    }
+    private lazy var contentView = MenuBarLyricsContentView(
+        marqueeLabel: marqueeLabel,
+        controlButtons: [previousButton, playPauseButton, nextButton],
+        showsControls: controlsVisible
+    )
 
     private static let previousImage = NSImage(
         systemSymbolName: "backward.end.fill",
@@ -84,9 +61,10 @@ final class MenuBarLyricsController {
     )
 
     private var controlsVisible: Bool {
-        !defaults[.hideMenuBarItems]
-            && defaults[.menuBarLyricsEnabled]
-            && defaults[.menuBarPlaybackControlsEnabled]
+        let currentSettings = settingsSnapshot.current
+        return !currentSettings.general.hideMenuBarItems
+            && currentSettings.menuBar.menuBarLyricsEnabled
+            && currentSettings.menuBar.menuBarPlaybackControlsEnabled
     }
 
     private var lastDisplayMode: DisplayMode?
@@ -135,15 +113,22 @@ final class MenuBarLyricsController {
 
     private var cancelBag = Set<AnyCancellable>()
 
+    /// What `showLyricsLine` reads on `DispatchQueue.lyricsDisplay`, and the
+    /// main-thread code reads too: this type is not isolated to the main
+    /// actor, so the settings model is out of its reach.
+    @Dependency(\.settingsSnapshot) private var settingsSnapshot
+    @Dependency(\.lyricsPlayback) private var lyricsPlayback
+    @Dependency(\.playbackRouteOffsets) private var playbackRouteOffsets
+
     private init() {
         setupControlButtons()
         updatePlayPauseIcon()
         updateButtonsEnabledState()
-        if !defaults[.hideMenuBarItems] {
+        if !settingsSnapshot.current.general.hideMenuBarItems {
             updateStatusItems()
         }
-        AppController.shared.$currentLyrics
-            .combineLatest(AppController.shared.$currentLineIndex)
+        lyricsPlayback.currentLyricsPublisher
+            .combineLatest(lyricsPlayback.currentLineIndexPublisher)
             .receive(on: DispatchQueue.lyricsDisplay)
             .invoke(MenuBarLyricsController.handleLyricsDisplay, weaklyOn: self)
             .store(in: &cancelBag)
@@ -152,12 +137,12 @@ final class MenuBarLyricsController {
             .signal()
             .invoke(MenuBarLyricsController.updateStatusItems, weaklyOn: self)
             .store(in: &cancelBag)
-        defaults.publisher(for: [
-            .menuBarLyricsEnabled,
-            .combinedMenubarLyrics,
-            .hideMenuBarItems,
-            .menuBarPlaybackControlsEnabled,
-        ])
+        settingsSnapshot.changes(
+            of: \.menuBar.menuBarLyricsEnabled,
+            \.menuBar.combinedMenubarLyrics,
+            \.general.hideMenuBarItems,
+            \.menuBar.menuBarPlaybackControlsEnabled
+        )
             .prepend()
             .invoke(MenuBarLyricsController.updateStatusItems, weaklyOn: self)
             .store(in: &cancelBag)
@@ -171,7 +156,7 @@ final class MenuBarLyricsController {
             .receive(on: DispatchQueue.main)
             .invoke(MenuBarLyricsController.updateScrollFrameRate, weaklyOn: self)
             .store(in: &cancelBag)
-        defaults.publisher(for: [.menuBarKaraokeProgressColor])
+        settingsSnapshot.changes(of: \.menuBar.menuBarKaraokeProgressColor)
             .prepend()
             .receive(on: DispatchQueue.main)
             .invoke(MenuBarLyricsController.updateKaraokeProgressColor, weaklyOn: self)
@@ -194,7 +179,11 @@ final class MenuBarLyricsController {
                 self?.showLyricsLine(isPlaying: playbackState.isPlaying)
             }
             .store(in: &cancelBag)
-        defaults.publisher(for: [.menuBarHidesLyricsWhenPaused, .menuBarKaraokeProgressEnabled, .globalLyricsOffset])
+        settingsSnapshot.changes(
+            of: \.menuBar.menuBarHidesLyricsWhenPaused,
+            \.menuBar.menuBarKaraokeProgressEnabled,
+            \.general.globalLyricsOffset
+        )
             .receive(on: DispatchQueue.lyricsDisplay)
             .sink { [weak self] _ in
                 self?.showLyricsLine(isPlaying: selectedPlayer.playbackState.isPlaying)
@@ -202,9 +191,9 @@ final class MenuBarLyricsController {
             .store(in: &cancelBag)
         // A new offset moves where the karaoke progress is, not which line
         // is on screen.
-        AppController.shared.publisher(for: \.lyricsOffset)
+        lyricsPlayback.publisher(for: \.lyricsOffset)
             .signal()
-            .merge(with: PlaybackRouteLyricsOffsetController.shared.currentRouteOffsetDidChange)
+            .merge(with: playbackRouteOffsets.currentRouteOffsetDidChange)
             .receive(on: DispatchQueue.lyricsDisplay)
             .sink { [weak self] in
                 self?.showLyricsLine(isPlaying: selectedPlayer.playbackState.isPlaying)
@@ -264,27 +253,31 @@ final class MenuBarLyricsController {
     // MARK: - Layout
 
     private func layoutLyricStatusItemContents() {
-        guard let button = lyricStatusItem?.button else { return }
+        guard let statusItem = lyricStatusItem, let button = statusItem.button else { return }
 
-        if contentStackView.superview !== button {
-            button.addSubview(contentStackView)
-            contentStackView.snp.makeConstraints { make in
-                make.edges.equalToSuperview()
-            }
+        let showsControls = controlsVisible
+        let targetWidth = MenuBarLyricsContentView.requiredWidth(showsControls: showsControls)
+        let lengthChanged = abs(statusItem.length - targetWidth) > 0.01
+        if lengthChanged {
+            statusItem.length = targetWidth
         }
 
-        let hidden = !controlsVisible
-        previousButton.isHidden = hidden
-        playPauseButton.isHidden = hidden
-        nextButton.isHidden = hidden
+        let controlsChanged = contentView.showsControls != showsControls
+        if controlsChanged {
+            contentView.showsControls = showsControls
+        }
 
-        contentStackView.layoutSubtreeIfNeeded()
-        button.frame = CGRect(
-            x: 0,
-            y: 0,
-            width: contentStackView.fittingSize.width,
-            height: NSStatusBar.system.thickness
-        )
+        let wasAttached = contentView.superview === button
+        if !wasAttached {
+            contentView.frame = button.bounds
+            button.addSubview(contentView)
+        } else if contentView.frame != button.bounds {
+            contentView.frame = button.bounds
+        }
+
+        if !wasAttached || controlsChanged || lengthChanged {
+            contentView.layoutSubtreeIfNeeded()
+        }
     }
 
     // MARK: - State Update Helpers
@@ -314,7 +307,7 @@ final class MenuBarLyricsController {
             lineCount: lyrics?.lines.count,
             currentLineIndex: index,
             isPlaying: isPlaying,
-            hidesLyricsWhenPaused: defaults[.menuBarHidesLyricsWhenPaused]
+            hidesLyricsWhenPaused: settingsSnapshot.current.menuBar.menuBarHidesLyricsWhenPaused
         )
         switch display {
         case .unchanged:
@@ -336,7 +329,7 @@ final class MenuBarLyricsController {
         if let converter = ChineseConverter.shared, lyrics.metadata.language?.hasPrefix("zh") == true {
             newScreenLyrics = converter.convert(newScreenLyrics)
         }
-        let karaokeProgress = defaults[.menuBarKaraokeProgressEnabled]
+        let karaokeProgress = settingsSnapshot.current.menuBar.menuBarKaraokeProgressEnabled
             ? KaraokeLineTiming(line: currentLine).map { KaraokeProgress(timing: $0, timeDelay: lyrics.adjustedTimeDelay) }
             : nil
         // The same text again is the same line on screen, unless it is sung
@@ -356,16 +349,17 @@ final class MenuBarLyricsController {
     }
 
     @objc private func updateStatusItems() {
-        guard !defaults[.hideMenuBarItems] else {
-            contentStackView.removeFromSuperview()
+        let currentSettings = settingsSnapshot.current
+        guard !currentSettings.general.hideMenuBarItems else {
+            contentView.removeFromSuperview()
             iconStatusItem = nil
             lyricStatusItem = nil
             lastDisplayMode = nil
             return
         }
 
-        guard defaults[.menuBarLyricsEnabled] else {
-            contentStackView.removeFromSuperview()
+        guard currentSettings.menuBar.menuBarLyricsEnabled else {
+            contentView.removeFromSuperview()
             if iconStatusItem == nil {
                 setupIconStatusItem()
             }
@@ -374,7 +368,7 @@ final class MenuBarLyricsController {
             return
         }
 
-        if defaults[.combinedMenubarLyrics] {
+        if currentSettings.menuBar.combinedMenubarLyrics {
             updateCombinedStatusLyrics()
             lastDisplayMode = .combine
         } else {
@@ -402,7 +396,7 @@ final class MenuBarLyricsController {
     }
 
     private func updateKaraokeProgressColor() {
-        marqueeLabel.sungTextColor = defaults[.menuBarKaraokeProgressColor]
+        marqueeLabel.sungTextColor = settingsSnapshot.current.menuBar.menuBarKaraokeProgressColor?.color
     }
 
     private func updateScrollFrameRate() {
@@ -423,11 +417,11 @@ final class MenuBarLyricsController {
     }
 
     private func setupLyricStatusItem() {
-        contentStackView.removeFromSuperview()
-        lyricStatusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        contentView.removeFromSuperview()
+        let targetWidth = MenuBarLyricsContentView.requiredWidth(showsControls: controlsVisible)
+        lyricStatusItem = NSStatusBar.system.statusItem(withLength: targetWidth)
         lyricStatusItem?.button?.title = ""
         lyricStatusItem?.button?.image = nil
-        lyricStatusItem?.length = NSStatusItem.variableLength
         layoutLyricStatusItemContents()
         setupStatusItemMenu()
     }
@@ -443,8 +437,9 @@ final class MenuBarLyricsController {
     }
 
     private func setupStatusItemMenu() {
-        if defaults[.combinedMenubarLyrics] {
-            if defaults[.menuBarLyricsEnabled] {
+        let menuBarSettings = settingsSnapshot.current.menuBar
+        if menuBarSettings.combinedMenubarLyrics {
+            if menuBarSettings.menuBarLyricsEnabled {
                 lyricStatusItem?.menu = statusBarMenu
             } else {
                 iconStatusItem?.menu = statusBarMenu

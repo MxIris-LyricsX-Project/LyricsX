@@ -27,7 +27,7 @@ To use **Musixmatch** as lyrics source, you need to follow the steps provided [h
 
 ### Requirements
 
-- macOS 12+
+- macOS 14+
 - Desktop widgets require macOS 15+
 
 ## Features
@@ -35,10 +35,12 @@ To use **Musixmatch** as lyrics source, you need to follow the steps provided [h
 - Work perfectly with your favorite music players. [List of supported players](https://github.com/ddddxxx/MusicPlayer#supported-players)
 - Automatically search & download live lyrics from various lyrics sources. [List of supported sources](https://github.com/ddddxxx/LyricsKit#supported-sources)
 - Display lyrics on desktop and menubar. you can customize font, color and position.
-- Optionally translate lyric lines that lack a translation, from Preferences > Lab: on this Mac with the system's Translation framework (macOS 26 or later), or through an OpenAI-compatible endpoint. See [Lyrics translation](Documentations/LyricsTranslation.md) for setup, privacy, and retry behavior.
+- Optionally translate lyric lines that lack a translation, from Settings > Translation (Settings > Lab in the classic toolbar style): on this Mac with the system's Translation framework (macOS 26 or later), or through an OpenAI-compatible endpoint. See [Lyrics translation](Documentations/LyricsTranslation.md) for setup, privacy, and retry behavior.
 - Adjust lyrics offset on status menu.
+- Settings in a sidebar window, or in the classic toolbar window of earlier versions: switch with Settings window style on the General page.
 - Navigate the song with lyrics - Double click a line to jump to specific position.
 - Drag & Drop to import/export lyrics file.
+- Preview LRCX files in the Finder: select one and press Space to read the lyrics, with times and translations.
 - Auto launch & quit with music player.
 - Automatic conversion between Traditional Chinese and Simplified Chinese.
 
@@ -73,7 +75,7 @@ LyricsX use custom lyrics file format "LRCX" which support word time tag, multi-
 - [TouchBarHelper](https://github.com/ddddxxx/TouchBarHelper)
 - [CombineX](https://github.com/cx-org/CombineX)
 - [SnapKit](https://github.com/SnapKit/SnapKit)
-- [MASShortcut](https://github.com/shpakovski/MASShortcut)
+- [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts)
 - [Sparkle](https://github.com/sparkle-project/Sparkle)
 - [Then](https://github.com/devxoul/Then)
 

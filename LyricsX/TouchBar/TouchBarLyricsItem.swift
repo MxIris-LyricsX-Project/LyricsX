@@ -1,6 +1,8 @@
 import AppKit
 import Combine
-import LyricsXFoundation
+import LyricsAppCore
+import LyricsFoundation
+import LyricsUtilities
 import OpenCC
 
 class TouchBarLyricsItem: NSCustomTouchBarItem {
@@ -23,8 +25,9 @@ class TouchBarLyricsItem: NSCustomTouchBarItem {
     func commonInit() {
         view = lyricsTextField
         customizationLabel = "Lyrics"
-        AppController.shared.$currentLyrics
-            .combineLatest(AppController.shared.$currentLineIndex)
+        @Dependency(\.lyricsPlayback) var lyricsPlayback
+        lyricsPlayback.currentLyricsPublisher
+            .combineLatest(lyricsPlayback.currentLineIndexPublisher)
             .receive(on: DispatchQueue.lyricsDisplay)
             .invoke(TouchBarLyricsItem.handleLyricsDisplay, weaklyOn: self)
             .store(in: &cancelBag)
@@ -37,6 +40,12 @@ class TouchBarLyricsItem: NSCustomTouchBarItem {
                 self.lyricsTextField.stringValue = ""
                 self.lyricsTextField.removeProgressAnimation()
             }
+            return
+        }
+        // The two publishers fire from different threads, so a pair can
+        // match new lyrics with the previous lyrics' line index for a moment.
+        // The pair that matches follows at once.
+        guard lyrics.lines.indices.contains(index) else {
             return
         }
         let line = lyrics.lines[index]

@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>0034 - LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14</title>
+<style>
+/* Evolution proposal page, shared style (style A, "Apple documentation").
+   Copy this whole <style> block verbatim. Page-specific rules, if any, go only
+   in the marked block at the end. Must render in WebKit (Safari, Xcode preview,
+   Quick Look): no JavaScript, no external resources. */
+:root {
+  --background: #ffffff; --foreground: #1d1d1f; --secondary: #6e6e73; --separator: #d2d2d7;
+  --panel: #f5f5f7; --code-background: #f2f2f4; --accent: #0071e3;
+  --added: #1f8a4c; --added-fill: #e3f5ea;
+  --changed: #b26a00; --changed-fill: #fdf0db;
+  --removed: #c62828; --removed-fill: #fbe4e4;
+  --moved: #0066cc; --moved-fill: #e5f0fc;
+  --kept: #6e6e73; --kept-fill: #ececef;
+  --token-keyword: #ad3da4; --token-type: #3900a0; --token-string: #c41a16; --token-number: #1c00cf;
+  --token-comment: #707f8c; --token-macro: #643820;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1c1c1e; --foreground: #f2f2f7; --secondary: #a1a1a6; --separator: #3a3a3c;
+    --panel: #2c2c2e; --code-background: #2a2a2d; --accent: #4ea1ff;
+    --added: #4cd281; --added-fill: #183826;
+    --changed: #ffb340; --changed-fill: #3d2c10;
+    --removed: #ff6b6b; --removed-fill: #3d1a1a;
+    --moved: #5aa9ff; --moved-fill: #142b45;
+    --kept: #b0b0b5; --kept-fill: #333336;
+    --token-keyword: #fc5fa3; --token-type: #d0a8ff; --token-string: #fc6a5d; --token-number: #d0bf69;
+    --token-comment: #7f8c98; --token-macro: #fd8f3f;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--background); color: var(--foreground);
+  font: 15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased; }
+.page { max-width: 1080px; margin: 0 auto; padding: 28px 24px 72px; }
+.svg-definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Header */
+.eyebrow { margin: 0 0 6px; font-size: 13px; color: var(--secondary); }
+.crumb + .crumb::before { content: " / "; }
+h1 { font-size: 28px; line-height: 1.3; letter-spacing: -0.01em; margin: 0 0 12px; }
+h1 code { font-size: 0.8em; }
+.proposal-number { color: var(--secondary); margin-right: 4px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; font-size: 13px; color: var(--secondary); }
+.meta div { display: flex; gap: 6px; align-items: baseline; }
+.meta dd { margin: 0; color: var(--foreground); }
+.meta dd code { font-size: 12px; }
+.status { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--kept); background: var(--kept-fill); }
+.status-accepted { color: var(--moved); background: var(--moved-fill); }
+.status-in-progress { color: var(--changed); background: var(--changed-fill); }
+.status-implemented { color: var(--added); background: var(--added-fill); }
+.status-rejected, .status-withdrawn { color: var(--removed); background: var(--removed-fill); }
+
+/* Table of contents */
+.toc { margin: 22px 0 8px; padding: 8px 10px; background: var(--panel); border-radius: 12px; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 4px; }
+.toc li { margin: 0; }
+.toc a { display: inline-block; padding: 3px 11px; border-radius: 999px; color: var(--accent); text-decoration: none; font-size: 14px; }
+.toc a:hover { background: var(--background); }
+
+/* Text */
+section { scroll-margin-top: 16px; }
+h2 { font-size: 21px; margin: 40px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--separator); }
+h3 { font-size: 16px; margin: 22px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 22px; }
+li { margin: 4px 0; }
+blockquote { margin: 12px 0; padding: 2px 14px; border-left: 3px solid var(--separator); color: var(--secondary); }
+hr { border: none; border-top: 1px solid var(--separator); margin: 24px 0; }
+
+/* Code */
+code { font: 0.86em/1.4 ui-monospace, "SF Mono", Menlo, monospace; background: var(--code-background); padding: 1px 5px; border-radius: 5px; }
+pre { background: var(--code-background); border-radius: 10px; padding: 14px 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
+pre code { font: inherit; background: none; padding: 0; border-radius: 0; }
+.token-keyword { color: var(--token-keyword); font-weight: 600; }
+.token-type { color: var(--token-type); }
+.token-string { color: var(--token-string); }
+.token-number { color: var(--token-number); }
+.token-comment { color: var(--token-comment); }
+.token-macro { color: var(--token-macro); }
+
+/* Callouts */
+.callout { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 10px; padding: 12px 16px; margin: 14px 0; }
+.callout-note { border-left-color: var(--secondary); }
+.callout-warning { border-left-color: var(--changed); }
+.callout-title { margin: 0 0 6px; font-weight: 600; }
+.callout > :last-child { margin-bottom: 0; }
+.callout ol, .callout ul { margin: 6px 0 0; }
+
+/* Diagrams */
+.legend { list-style: none; padding: 0; margin: 8px 0 12px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--secondary); }
+.legend li { margin: 0; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid; vertical-align: -2px; margin-right: 6px; }
+.swatch-added { background: var(--added-fill); border-color: var(--added); }
+.swatch-changed { background: var(--changed-fill); border-color: var(--changed); }
+.swatch-removed { background: var(--removed-fill); border-color: var(--removed); border-style: dashed; }
+.swatch-moved { background: var(--moved-fill); border-color: var(--moved); }
+.swatch-kept { background: var(--kept-fill); border-color: var(--kept); }
+.figure { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--separator); border-radius: 12px; padding: 12px; margin: 12px 0; }
+.figure svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.figure-narrow svg { min-width: 0; max-width: 640px; margin: 0 auto; }
+.figure-caption { font-size: 13px; color: var(--secondary); margin-top: 8px; }
+svg text { font: 12px ui-monospace, "SF Mono", Menlo, monospace; fill: var(--foreground); }
+svg .group-label { font-size: 13px; font-weight: 700; }
+svg .caption { font-size: 10.5px; fill: var(--secondary); }
+svg .strike { text-decoration: line-through; }
+svg .group { fill: none; stroke: var(--separator); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .box-added { fill: var(--added-fill); stroke: var(--added); stroke-width: 1.5; }
+svg .box-changed { fill: var(--changed-fill); stroke: var(--changed); stroke-width: 1.5; }
+svg .box-removed { fill: var(--removed-fill); stroke: var(--removed); stroke-width: 1.5; stroke-dasharray: 4 3; }
+svg .box-moved { fill: var(--moved-fill); stroke: var(--moved); stroke-width: 1.5; }
+svg .box-kept { fill: var(--kept-fill); stroke: var(--kept); stroke-width: 1.2; }
+svg .arrow { fill: none; stroke: var(--secondary); stroke-width: 1.4; marker-end: url(#arrowhead); }
+svg .arrow-weak { stroke-dasharray: 4 3; }
+svg .arrow-removed { stroke: var(--removed); stroke-dasharray: 4 3; }
+svg .arrowhead { fill: var(--secondary); }
+
+/* Tables */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { border: 1px solid var(--separator); padding: 7px 9px; text-align: left; vertical-align: top; }
+th { background: var(--panel); font-weight: 600; }
+.numeric { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; white-space: nowrap; padding: 0 7px; border-radius: 5px; font-size: 12px; font-weight: 600; color: var(--kept); background: var(--kept-fill); }
+.tag-added { color: var(--added); background: var(--added-fill); }
+.tag-changed { color: var(--changed); background: var(--changed-fill); }
+.tag-removed { color: var(--removed); background: var(--removed-fill); }
+.tag-moved { color: var(--moved); background: var(--moved-fill); }
+
+/* Collapsible sections */
+details { border: 1px solid var(--separator); border-radius: 12px; margin: 12px 0; overflow: hidden; }
+summary { cursor: pointer; list-style: none; padding: 11px 16px; font-weight: 600; background: var(--panel); }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "›"; display: inline-block; width: 1em; color: var(--secondary); -webkit-transition: -webkit-transform 0.15s; transition: transform 0.15s; }
+details[open] > summary::before { -webkit-transform: rotate(90deg); transform: rotate(90deg); }
+details[open] > summary { border-bottom: 1px solid var(--separator); }
+.details-body { padding: 4px 16px 12px; }
+
+@media (max-width: 640px) {
+  .page { padding: 20px 16px 56px; }
+  h1 { font-size: 23px; }
+}
+
+/* ===== Page-specific styles (only for elements the shared style lacks, e.g. UI mockups) ===== */
+</style>
+</head>
+<body>
+<svg class="svg-definitions" aria-hidden="true" focusable="false">
+  <defs><marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+</svg>
+<div class="page">
+
+<header class="doc-header">
+  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">0034</span></p>
+  <h1><span class="proposal-number">0034</span> LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14</h1>
+  <dl class="meta">
+    <div><dt>状态</dt><dd><span class="status status-implemented">Implemented</span></dd></div>
+    <div><dt>最后更新</dt><dd>2026-12-08</dd></div>
+    <div><dt>项目类型</dt><dd>App</dd></div>
+    <div><dt>原文</dt><dd><code>0034-regex-builder-lyrics-patterns.md</code></dd></div>
+    <div><dt>分支</dt><dd><code>feature/regex-builder-lyrics-patterns</code></dd></div>
+    <div><dt>配套文档</dt><dd><a href="../Internal/LyricsTextPatterns.md">读歌词文本的正则</a></dd></div>
+  </dl>
+</header>
+
+<nav class="toc" aria-label="目录">
+  <ol>
+    <li><a href="#summary">摘要</a></li>
+    <li><a href="#architecture">架构图</a></li>
+    <li><a href="#map">改动地图</a></li>
+    <li><a href="#design">详细设计</a></li>
+    <li><a href="#research">调研</a></li>
+    <li><a href="#alternatives">替代方案</a></li>
+    <li><a href="#impact">影响</a></li>
+    <li><a href="#steps">落地步骤</a></li>
+    <li><a href="#log">决策日志</a></li>
+  </ol>
+</nav>
+
+<main class="content">
+
+<section id="summary">
+  <h2>摘要</h2>
+  <p>LyricsKit 的 <code>LyricsCore</code> 模块用 8 个正则解析 LRC 歌词、ID 标签、歌曲长度和行内附件，现在经第三方库 <code>ddddxxx/Regex</code> 包一层 <code>NSRegularExpression</code>，模式写成一行字符串。本提案把这 8 个正则改写成 Swift 的 RegexBuilder，调用处改读带类型的捕获组；行为与改写前逐位一致。</p>
+  <p><strong>第一个带上改写的版本保留原实现</strong>：新正则是默认，原来的 <code>NSRegularExpression</code> 模式原样留在 <code>LyricsCore</code> 里，一个隐藏的 user defaults 键能切回去；这个版本没有问题，下一版就删掉原实现，<code>LyricsCore</code> 随之不再依赖 <code>Regex</code> 库。</p>
+  <p>一致性由测试保证：先在旧代码上写一组特征测试并跑通；再写差分测试，把改写前的 8 个模式原样冻结在测试里当参照，逐个比对每次匹配的范围和每个捕获组；两套实现解析同一批语料的结果也逐字比对。RegexBuilder 要求 macOS 13，用户定为 LyricsKit 与 LyricsX 一起把最低系统提到 macOS 14。</p>
+  <div class="callout callout-note">
+    <p class="callout-title">小实验结论</p>
+    <ul>
+      <li>内置字符类加 Unicode 标量语义：505,936 次比对，8 个正则全部 0 差异。</li>
+      <li>按 Swift 默认的整字符语义：边界例子上就有差异，所以必须用标量语义。</li>
+      <li>解析慢约 3.5 倍：3162 个歌词文件，每个平均约 0.8 ms → 2.8 ms（M3 Ultra）；用户已接受。</li>
+    </ul>
+  </div>
+  <div class="callout callout-warning">
+    <p class="callout-title">切回原实现（只在带上改写的那一版有效）</p>
+    <p><code>defaults write com.JH.LyricsX LyricsKitPatternEngine legacy</code>，然后重启 app。</p>
+  </div>
+</section>
+
+<section id="architecture">
+  <h2>架构图</h2>
+  <ul class="legend">
+    <li><i class="swatch swatch-added"></i>新增</li>
+    <li><i class="swatch swatch-changed"></i>修改</li>
+    <li><i class="swatch swatch-kept"></i>不变</li>
+  </ul>
+  <div class="figure">
+  <svg viewBox="0 0 1000 400" role="img" aria-label="What changes in LyricsKit and LyricsX">
+    <rect class="group" x="10" y="10" width="645" height="380" rx="10"/>
+    <text class="group-label" x="22" y="30">LyricsKit  (platforms .macOS(.v10_15) → .v14)</text>
+    <rect class="group" x="25" y="42" width="615" height="245" rx="8"/>
+    <text class="group-label" x="37" y="60">LyricsCore</text>
+    <rect class="box-changed" x="40" y="70" width="280" height="46" rx="6"/><text x="50" y="89">Lyrics / LyricsLineAttachment</text><text class="caption" x="50" y="106">call sites → LyricsPatternMatching</text>
+    <rect class="box-added" x="340" y="70" width="285" height="46" rx="6"/><text x="350" y="89">LyricsPatternEngine</text><text class="caption" x="350" y="106">defaults key, read once; $override</text>
+    <rect class="box-added" x="40" y="140" width="585" height="46" rx="6"/><text x="50" y="159">LyricsPatternMatching</text><text class="caption" x="50" y="176">8 functions, each a switch on LyricsPatternEngine.current</text>
+    <rect class="box-changed" x="40" y="225" width="280" height="46" rx="6"/><text x="50" y="244">RegexPattern.swift</text><text class="caption" x="50" y="261">.regexBuilder: RegexBuilder patterns</text>
+    <rect class="box-added" x="340" y="225" width="285" height="46" rx="6"/><text x="350" y="244">LegacyRegexPattern.swift</text><text class="caption" x="350" y="261">.legacy: original, deleted next release</text>
+    <rect class="box-added" x="40" y="310" width="280" height="46" rx="6"/><text x="50" y="329">RegexBuilder</text><text class="caption" x="50" y="346">_StringProcessing, ships with the OS</text>
+    <rect class="box-kept" x="340" y="310" width="285" height="46" rx="6"/><text x="350" y="329">ddddxxx/Regex</text><text class="caption" x="350" y="346">also used by LyricsService</text>
+    <path class="arrow" d="M 180 116 L 180 138"/>
+    <path class="arrow arrow-weak" d="M 482 116 L 482 138"/>
+    <path class="arrow" d="M 180 186 L 180 223"/>
+    <path class="arrow" d="M 482 186 L 482 223"/>
+    <path class="arrow" d="M 180 271 L 180 308"/>
+    <path class="arrow" d="M 482 271 L 482 308"/>
+    <rect class="group" x="670" y="10" width="320" height="380" rx="10"/>
+    <text class="group-label" x="682" y="30">LyricsX  (12.0 → 14.0)</text>
+    <rect class="box-changed" x="685" y="48" width="290" height="46" rx="6"/><text x="695" y="67">app + helper xcconfigs</text><text class="caption" x="695" y="84">MACOSX_DEPLOYMENT_TARGET = 14.0</text>
+    <rect class="box-changed" x="685" y="108" width="290" height="46" rx="6"/><text x="695" y="127">LyricsXPackage</text><text class="caption" x="695" y="144">platforms: [.macOS(.v14)]</text>
+    <rect class="box-kept" x="685" y="168" width="290" height="46" rx="6"/><text x="695" y="187">LyricsXWidget</text><text class="caption" x="695" y="204">stays 15.0</text>
+    <rect class="box-changed" x="685" y="228" width="290" height="46" rx="6"/><text x="695" y="247">README, CLAUDE.md, AGENTS.md</text><text class="caption" x="695" y="264">requirements text</text>
+    <rect class="box-added" x="685" y="288" width="290" height="46" rx="6"/><text x="695" y="307">Internal/LyricsTextPatterns.md</text><text class="caption" x="695" y="324">why, the switch, what goes next release</text>
+    <path class="arrow" d="M 685 131 L 658 131"/>
+    <text class="caption" x="685" y="370">← LyricsXPackage depends on LyricsKit</text>
+  </svg>
+  </div>
+  <p class="figure-caption">两套实现只在「找片段」这一层分开：<code>LyricsPatternMatching</code> 按当前引擎走新正则或原正则，去空白、转数字、排序、挂附件仍在原来的调用处共用。LyricsX 不为开关改代码。</p>
+
+  <div class="figure">
+  <svg viewBox="0 0 1000 300" role="img" aria-label="How the tests compare the patterns and the engines">
+    <rect class="group" x="10" y="10" width="300" height="230" rx="10"/>
+    <text class="group-label" x="22" y="30">corpus</text>
+    <rect class="box-added" x="25" y="40" width="270" height="36" rx="6"/><text x="35" y="63">edge cases</text>
+    <rect class="box-added" x="25" y="85" width="270" height="36" rx="6"/><text x="35" y="108">Fixtures/** (files + JSON strings)</text>
+    <rect class="box-added" x="25" y="130" width="270" height="36" rx="6"/><text x="35" y="153">20k seeded random strings</text>
+    <rect class="box-added" x="25" y="175" width="270" height="50" rx="6"/><text x="35" y="196">~/Music/LyricsX</text><text class="caption" x="35" y="213">skipped when absent</text>
+    <rect class="box-added" x="380" y="40" width="300" height="46" rx="6"/><text x="390" y="59">LegacyLyricsPatterns (tests)</text><text class="caption" x="390" y="76">NSRegularExpression, frozen, never deleted</text>
+    <rect class="box-changed" x="380" y="130" width="300" height="46" rx="6"/><text x="390" y="149">LyricsCore RegexBuilder patterns</text><text class="caption" x="390" y="166">Regex&lt;AnyRegexOutput&gt;</text>
+    <rect class="box-added" x="740" y="80" width="250" height="50" rx="6"/><text x="750" y="100">[PatternMatchRecord] ==</text><text class="caption" x="750" y="117">whole match + each group, UTF-16</text>
+    <rect class="box-added" x="380" y="230" width="610" height="50" rx="6"/><text x="390" y="250">LyricsPatternEngineTests</text><text class="caption" x="390" y="267">Lyrics(_:) under .legacy and .regexBuilder → same canonical text (deleted with the legacy engine)</text>
+    <path class="arrow" d="M 310 125 C 345 125, 345 63, 378 63"/>
+    <path class="arrow" d="M 310 125 C 345 125, 345 153, 378 153"/>
+    <path class="arrow" d="M 310 200 C 345 200, 345 255, 378 255"/>
+    <path class="arrow" d="M 680 63 C 710 63, 710 97, 738 97"/>
+    <path class="arrow" d="M 680 153 C 710 153, 710 113, 738 113"/>
+  </svg>
+  </div>
+  <p class="figure-caption">差分测试比对每个正则的每次匹配；引擎对照测试比对两套实现的整个解析结果。特征测试另外对两种引擎各跑一遍。</p>
+</section>
+
+<section id="map">
+  <h2>改动地图</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>文件 / 类型</th><th>动作</th><th>改什么</th><th>为什么</th><th>步骤</th></tr></thead>
+    <tbody>
+      <tr><td><code>LyricsKit/Tests/LyricsKitTests/LyricsParsingCharacterizationTests.swift</code></td><td><span class="tag tag-added">新增</span></td><td>解析 API 的特征测试，含全角数字崩溃的退出测试</td><td>改写前先把现有行为钉住</td><td class="numeric">1</td></tr>
+      <tr><td><code>LyricsKit/Package.swift</code></td><td><span class="tag tag-changed">修改</span></td><td><code>.macOS(.v14)</code>；<code>LyricsCore</code> 这一版保留 <code>Regex</code> 依赖</td><td>RegexBuilder 要 13，用户定为 14；原实现还要用旧库</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsKit/Sources/LyricsCore/RegexPattern.swift</code></td><td><span class="tag tag-changed">修改</span></td><td>8 个正则改写成 RegexBuilder，私有组件 <code>timeTag</code>，标注输出类型，<code>timeTagRegex</code> 改 <code>internal</code></td><td>本提案的主体</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsKit/Sources/LyricsCore/LegacyRegexPattern.swift</code></td><td><span class="tag tag-added">新增</span></td><td>原来的 8 个模式原样搬来，加 <code>legacy</code> 前缀</td><td>第一版保留原实现，下一版整个删</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsKit/Sources/LyricsCore/LyricsPatternEngine.swift</code></td><td><span class="tag tag-added">新增</span></td><td>内部枚举 <code>regexBuilder</code> / <code>legacy</code>，读开关、task-local 覆盖</td><td>隐藏开关；测试按引擎跑</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsKit/Sources/LyricsCore/LyricsPatternMatching.swift</code></td><td><span class="tag tag-added">新增</span></td><td>8 个静态函数，按当前引擎找片段，返回 <code>Substring</code> 元组；<code>resolveTimeTag</code> 放旁边</td><td>两套只在这一层分开</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsKit/Sources/LyricsCore/Lyrics.swift</code></td><td><span class="tag tag-changed">修改</span></td><td><code>init?(_:)</code>、<code>length</code> 的 4 处调用改走找片段层</td><td>跟随上一行</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsKit/Sources/LyricsCore/LyricsLineAttachment.swift</code></td><td><span class="tag tag-changed">修改</span></td><td><code>InlineTimeTag</code>、<code>RangeAttribute</code> 的 3 处调用同上</td><td>同上</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsKit/Tests/LyricsKitTests/LyricsPatternEngineTests.swift</code></td><td><span class="tag tag-added">新增</span></td><td>两种引擎解析结果逐字相同；开关读得对</td><td>原实现这条路还是原样；下一版随原实现删</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsKit/Tests/LyricsKitTests/Support/LegacyLyricsPatterns.swift</code></td><td><span class="tag tag-added">新增</span></td><td>冻结的旧模式与 <code>PatternMatchRecord</code></td><td>差分测试的参照，永久保留</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsKit/Tests/LyricsKitTests/Support/SeededRandomNumberGenerator.swift</code></td><td><span class="tag tag-added">新增</span></td><td>SplitMix64，固定种子</td><td>随机语料可复现</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsKit/Tests/LyricsKitTests/LyricsPatternDifferentialTests.swift</code></td><td><span class="tag tag-added">新增</span></td><td>按正则参数化的差分测试与本机歌词库探针</td><td>证明改写前后逐位一致</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsKit/Tests/LyricsKitTests/Support/LyricsTextCorpus.swift</code></td><td><span class="tag tag-added">新增</span></td><td>语料：边界例子、夹具、固定种子的随机串与随机文档、本机歌词库（默认抽样 200 个，环境变量放大或换目录）</td><td>差分测试与引擎对照测试共用</td><td class="numeric">2</td></tr>
+      <tr><td><code>LyricsX/Config/*.xcconfig</code>（4 个）</td><td><span class="tag tag-changed">修改</span></td><td><code>MACOSX_DEPLOYMENT_TARGET</code> 12.0 → 14.0</td><td>要能依赖 macOS 14 的 LyricsKit</td><td class="numeric">3</td></tr>
+      <tr><td><code>LyricsX/Config/LyricsXWidget/LyricsXWidget.xcconfig</code></td><td><span class="tag tag-changed">修改</span></td><td>注释里的 12.0 改 14.0</td><td>注释跟随事实</td><td class="numeric">3</td></tr>
+      <tr><td><code>LyricsX/LyricsXPackage/Package.swift</code></td><td><span class="tag tag-changed">修改</span></td><td><code>.macOS(.v12)</code> → <code>.v14</code></td><td><code>LyricsXFoundation</code> 依赖 LyricsKit</td><td class="numeric">3</td></tr>
+      <tr><td><code>LyricsX/README.md</code></td><td><span class="tag tag-changed">修改</span></td><td>Requirements 改 macOS 14+</td><td>用户看得到的要求</td><td class="numeric">3</td></tr>
+      <tr><td><code>LyricsX/CLAUDE.md</code>、<code>AGENTS.md</code></td><td><span class="tag tag-changed">修改</span></td><td>平台与 xcconfig 树里的版本改 14</td><td>agent 指令跟随事实</td><td class="numeric">3</td></tr>
+      <tr><td><code>LyricsX/Scripts/insert-appcast-item.py</code></td><td><span class="tag tag-changed">修改</span></td><td>注释改成 macOS 14</td><td>逻辑不变</td><td class="numeric">3</td></tr>
+      <tr><td><code>LyricsX/Documentations/ReviewDecisions.md</code></td><td><span class="tag tag-changed">修改</span></td><td>一条裁决补一行：待验证范围只剩 macOS 14</td><td>裁决的前提变了</td><td class="numeric">3</td></tr>
+      <tr><td><code>LyricsX/Documentations/Internal/LyricsTextPatterns.md</code></td><td><span class="tag tag-added">新增</span></td><td>实现说明：标量语义、切换命令、下一版删什么、各层测试</td><td>开关的命令要有地方查</td><td class="numeric">4</td></tr>
+      <tr><td><code>LyricsX/Documentations/README.md</code></td><td><span class="tag tag-changed">修改</span></td><td>登记实现说明</td><td>文档索引</td><td class="numeric">4</td></tr>
+      <tr><td>本提案、网页版与两处索引</td><td><span class="tag tag-added">新增</span></td><td>—</td><td>提案制</td><td class="numeric">0</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="design">
+  <h2>详细设计</h2>
+  <p>8 个正则名字不变，全部 <code>.matchingSemantics(.unicodeScalar)</code>；时间标签写成不带捕获的私有组件 <code>timeTag</code>，三处复用；行首行尾用 <code>Anchor.startOfLine</code> / <code>Anchor.endOfLine</code> 显式写出；字符类用内置的 <code>.digit</code>、<code>.whitespace</code>、<code>.anyNonNewline</code>。完整代码见提案原文「详细设计」。</p>
+  <details>
+    <summary>引擎开关 LyricsPatternEngine</summary>
+    <div class="details-body">
+<pre><code>enum LyricsPatternEngine: String, CaseIterable, Sendable {
+    case regexBuilder   // the default
+    case legacy         // the NSRegularExpression patterns, kept for one release
+
+    static let userDefaultsKey = "LyricsKitPatternEngine"
+    static let `default`: LyricsPatternEngine = .regexBuilder
+    static let preferred = resolve(from: .standard)          // read once; relaunch to change
+    @TaskLocal static var override: LyricsPatternEngine?     // tests
+    static var current: LyricsPatternEngine { override ?? preferred }
+
+    static func resolve(from userDefaults: UserDefaults) -&gt; LyricsPatternEngine {
+        userDefaults.string(forKey: userDefaultsKey).flatMap(LyricsPatternEngine.init(rawValue:)) ?? .default
+    }
+}</code></pre>
+    </div>
+  </details>
+  <details>
+    <summary>找片段这一层 LyricsPatternMatching</summary>
+    <div class="details-body">
+<pre><code>enum LyricsPatternMatching {
+    static func identifierTags(in text: String) -&gt; [(key: Substring, value: Substring)]
+    static func lyricsLines(in text: String) -&gt; [(timeTags: Substring, content: Substring, translation: Substring?)]
+    static func attachmentLines(in text: String) -&gt; [(lastTimeTag: Substring, tag: Substring, content: Substring)]
+    static func timeTags(in text: String) -&gt; [(minutes: Substring, seconds: Substring)]
+    static func base60Time(in text: String) -&gt; (minutes: Substring?, seconds: Substring)?
+    static func inlineTimeTags(in text: String) -&gt; [Substring]
+    static func inlineTimeTagDuration(in text: String) -&gt; Substring?
+    static func rangeAttributes(in text: String) -&gt; [Substring]
+}
+
+static func lyricsLines(in text: String) -&gt; [(timeTags: Substring, content: Substring, translation: Substring?)] {
+    switch LyricsPatternEngine.current {
+    case .regexBuilder:
+        return text.matches(of: lyricsLineRegex).map { match in
+            let (_, timeTags, content, translation) = match.output
+            return (timeTags, content, translation)
+        }
+    case .legacy:
+        return legacyLyricsLineRegex.matches(in: text).map { match in
+            (match[1]!.content, match[2]!.content, match[3]?.content)
+        }
+    }
+}</code></pre>
+    <p>原实现一侧取组的写法照搬旧调用处。去空白、转数字（含强制解包）、排序、挂附件在原调用处共用，求值顺序与旧代码一致。</p>
+    </div>
+  </details>
+  <details>
+    <summary>RegexBuilder 模式（节选：歌词行）</summary>
+    <div class="details-body">
+<pre><code>let lyricsLineRegex: Regex&lt;(Substring, Substring, Substring, Substring?)&gt; = Regex {
+    Anchor.startOfLine
+    Capture { OneOrMore { timeTag } }
+    NegativeLookahead { "[" }
+    Capture { ZeroOrMore(CharacterClass.anyOf(["【", "\n", "\r"] as [Character]).inverted) }
+    Optionally {
+        "【"
+        Capture { ZeroOrMore(.anyNonNewline) }
+        "】"
+    }
+}
+.matchingSemantics(.unicodeScalar)</code></pre>
+    </div>
+  </details>
+  <details>
+    <summary>测试</summary>
+    <div class="details-body">
+      <ul>
+        <li><strong>特征测试</strong>：在旧代码上写好并跑通，覆盖每条分支和三处怪癖；改写后对两种引擎各跑一遍。全角数字崩溃用 Swift Testing 的退出测试。</li>
+        <li><strong>差分测试</strong>：冻结在测试里的旧模式（<code>NSRegularExpression</code>）对新正则，比对每次匹配的整体与各组 UTF-16 范围。语料：边界例子、<code>Fixtures/**</code>、2 万条固定种子随机串、本机歌词库（不在就跳过）。永久保留。</li>
+        <li><strong>引擎对照测试</strong>：同一批语料用两种引擎跑 <code>Lyrics(_:)</code>，规范化结果逐字相同；再测开关的读取。下一版随原实现删。</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<section id="research">
+  <h2>调研</h2>
+  <details>
+    <summary>现状代码、怪癖、平台与基线</summary>
+    <div class="details-body">
+      <ul>
+        <li>8 个正则都在 <code>LyricsKit/Sources/LyricsCore/RegexPattern.swift:5-28</code>；三个带 <code>.anchorsMatchLines</code>。调用处 7 处：<code>Lyrics.swift:20</code>、<code>:28</code>、<code>:53</code>、<code>:147</code>，<code>LyricsLineAttachment.swift:204</code>、<code>:209</code>、<code>:258</code>。</li>
+        <li>旧库按 UTF-16 偏移匹配，捕获组经 <code>Range(NSRange, in:)</code> 转成 <code>Substring</code>，没参与匹配的组是 <code>nil</code>。</li>
+        <li><code>LyricsService</code> 有自己的一份 <code>timeTagRegex</code> / <code>resolveTimeTag</code> / <code>id3TagRegex</code> 和另外几个正则，本提案不动。</li>
+        <li>怪癖（原样保留）：<code>base60TimeRegex</code> 的小数点没转义；附件行只挂到最后一个时间标签；全角数字时间标签能被正则认出，随后 <code>Double("１")!</code> 崩溃。</li>
+        <li>LyricsKit 在 <code>HEAD</code> 是 macOS 10.15，工作区有一处未提交的 14；LyricsX 的 app、helper 与 <code>LyricsXPackage</code> 是 12，现在主检出经 workspace 编不过。</li>
+        <li>正则引擎 <code>_StringProcessing</code> 是系统自带的动态库；不同系统跑不同版本的引擎，这里只能在 macOS 27.2 上测。</li>
+        <li>Sparkle 的 <code>minimumSystemVersion</code> 来自 <code>LSMinimumSystemVersion</code>，提高部署目标后 macOS 12、13 自动收不到更新。</li>
+        <li>基线：LyricsKit 现有测试 100 个、17 组全部通过。</li>
+      </ul>
+    </div>
+  </details>
+  <details>
+    <summary>小实验（代码在 /tmp/spikes/regex-builder/，不进仓库）</summary>
+    <div class="details-body">
+      <ul>
+        <li><strong>能否逐位复现</strong>：80 条边界例子、6 万条随机串、3162 个 <code>.lrcx</code>，505,936 次比对，0 差异。</li>
+        <li><strong>比对灵不灵</strong>：改按整字符语义，边界例子分别报出 3 条与 2 条差异。</li>
+        <li><strong>慢多少</strong>：旧实现中位数 2534 ms，新实现 8839 ms，约 3.5 倍；逐个正则慢 2.5–6 倍，只有 <code>base60TimeRegex</code> 反而快。</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<section id="alternatives">
+  <h2>替代方案</h2>
+  <details>
+    <summary>11 条，都已否决</summary>
+    <div class="details-body">
+      <ul>
+        <li><strong>不改，保留 NSRegularExpression</strong>：快约 3.5 倍；但用户要的正是改写。</li>
+        <li><strong>Swift 正则字面量</strong>：用户点名要 RegexBuilder。</li>
+        <li><strong>整字符语义</strong>：边界例子上就有差异。</li>
+        <li><strong>所有字符类写成显式集合</strong>：内置类在 27.2 上与 ICU 逐位一致、更好读；手抄清单抄错的风险不比引擎差异小。</li>
+        <li><strong><code>TryCapture</code> 直接转 <code>Double</code></strong>：全角数字会从崩溃变成跳过，是行为改变。</li>
+        <li><strong>用 <code>Reference</code> 按名字取组</strong>：要另外声明一组全局变量。</li>
+        <li><strong>顺带统一 <code>LyricsService</code> 的副本</strong>：不在点名范围里。</li>
+        <li><strong>开关做成公开 API、由 LyricsX 设置</strong>：多一个下一版就删的公开类型；LyricsKit 自己读 defaults，LyricsX 不用改代码。</li>
+        <li><strong>影子模式（两套都跑、写日志）</strong>：多花时间，日志没人看得到。</li>
+        <li><strong>默认走原实现</strong>：新正则就没人在真实环境里用，无从判断它有没有问题。</li>
+        <li><strong>两套各自一份完整调用处</strong>：挂附件依赖 <code>fileprivate</code> 的 <code>lineIndex(of:)</code>，而真正不同的只有找片段这一步。</li>
+      </ul>
+    </div>
+  </details>
+  <h3>非目标</h3>
+  <ul>
+    <li>这一版不删原实现；下一版删 <code>LegacyRegexPattern.swift</code>、<code>LyricsPatternEngine</code>、引擎对照测试与 <code>Regex</code> 依赖。</li>
+    <li>开关不做界面、不进发布说明。</li>
+    <li><code>LyricsService</code> 的正则与 <code>Regex</code> 包依赖不动。</li>
+    <li>不修三处怪癖。</li>
+    <li>不清理恒为真的 22 处版本判断（LyricsX 7 个文件、LyricsKit 6 个文件），也不删注释仍写着 macOS 12 的兼容代码（自带的 <code>flask</code> 符号、<code>Polyfill.swift</code>）。</li>
+    <li>不打 tag、不改版本锁定；不为抵消耗时改解析结构。</li>
+  </ul>
+</section>
+
+<section id="impact">
+  <h2>影响</h2>
+  <ul>
+    <li><strong>用户可见</strong>：解析结果不变；macOS 12、13 的用户不再收到更新。</li>
+    <li><strong>可发现性</strong>：下一版发布说明写明最低系统要求提高到 macOS 14；README 同步。开关不对外宣传。</li>
+    <li><strong>数据与配置</strong>：不受影响。</li>
+    <li><strong>平台</strong>：app 与 helper 12 → 14，小组件维持 15，LyricsKit 10.15 → 14。macOS 14–26 上的引擎版本较旧，差异测不到。解析耗时约 3.5 倍。</li>
+    <li><strong>发布</strong>：无新权限；Sparkle 的 <code>minimumSystemVersion</code> 自动变 14.0。LyricsKit 下次打 tag 按 2.0.0。有用户报告解析出错时，先让对方用上面的命令切回原实现；那一版之后没有这类报告，下一版删原实现。</li>
+  </ul>
+</section>
+
+<section id="steps">
+  <h2>落地步骤</h2>
+  <ol>
+    <li><strong>特征测试，在旧代码上跑通</strong>（已完成；第 1 行）：ID 标签、多时间标签、排序、带符号与小数的时间标签、翻译、附件行、行内时间标签、换行方式、空文档、长度、行内标签与范围属性的解析，以及全角数字崩溃的退出测试。</li>
+    <li><strong>RegexBuilder 改写、保留原实现、差分与引擎对照测试</strong>（已完成；第 2–13 行）：每个正则在边界例子、夹具、随机串、本机歌词库上与旧模式逐位一致；两种引擎解析结果逐字相同；默认是新正则，<code>legacy</code> 切回原实现，未知值回到默认；特征测试对两种引擎都通过，原有 100 个测试照旧通过。</li>
+    <li><strong>LyricsX 最低系统提到 macOS 14</strong>（已完成；第 14–20 行）：workspace Debug 构建通过；<code>LyricsXFoundationTests</code> 与 <code>Scripts/Tests</code> 照旧通过。</li>
+    <li><strong>实现说明与收尾</strong>（实现说明已完成；第 21–22 行）：写 <code>LyricsTextPatterns.md</code>；判断术语；推送后父仓库更新指针。</li>
+  </ol>
+</section>
+
+<section id="log">
+  <h2>决策日志</h2>
+  <details>
+    <summary>21 条，最近一条：落地为 0034，状态改 Implemented</summary>
+    <div class="details-body">
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>日期</th><th>变更</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td class="numeric">2026-12-07</td><td>Created as Draft</td><td>用户要求把 <code>LyricsCore/RegexPattern.swift</code> 的正则改写成 RegexBuilder，并用完整的测试保证行为不变</td></tr>
+          <tr><td class="numeric">2026-12-07</td><td>可选工序</td><td>用了做小实验；没用带验收、独立方案对比</td></tr>
+          <tr><td class="numeric">2026-12-07</td><td>最低系统定为 macOS 14</td><td>RegexBuilder 要 macOS 13，而 LyricsX 支持 macOS 12；用户在「两边提到 13」「两边提到 14」「保持 12、两套并存」中选了 14</td></tr>
+          <tr><td class="numeric">2026-12-07</td><td>小实验结论</td><td>内置字符类加 Unicode 标量语义与旧正则 0 差异；整字符语义有差异；解析慢约 3.5 倍</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>用户批准，开始实现</td><td>接受约 3.5 倍的解析耗时；追加要求：第一个带上改写的版本同时保留原实现，没有问题下一版再删</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>原实现的保留方式</td><td>默认走新正则（否则无从判断它有没有问题）；隐藏的 user defaults 键 <code>LyricsKitPatternEngine</code> = <code>legacy</code> 切回原实现，由 LyricsKit 自己读、第一次用到时读一次；两套只在找片段这一层分开；测试用 task-local 指定引擎。替代做法见「替代方案考量」</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>改动范围随之调整</td><td><code>LyricsCore</code> 这一版保留 <code>Regex</code> 依赖；原计划的一次性核对改成提交的引擎对照测试；增加实现说明 <code>LyricsTextPatterns.md</code></td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>可选工序（开工时）</td><td>在当前会话里实现，不交给 subagent；不带验收（沿用写提案时的选择）</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>步骤 1 完成</td><td>26 个特征测试在旧代码上全部通过；逐字时间不合字数被丢弃一条已有 <code>SynchronizedTextTimingTests</code> 覆盖，特征测试改测 <code>tt</code>、<code>fu</code> 附件的解析</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>步骤 2 完成</td><td>LyricsKit 136 个测试全部通过（原有 100、特征 26、差分 4、引擎 6）；本机全部 3162 个歌词文件上差分与引擎对照也都相同。临时改坏两处（去掉 <code>lyricsLineRegex</code> 的标量语义、新引擎读 ID 标签时键值对调），差分、引擎对照与特征测试共 8 个变红，恢复后全绿</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>原实现保留三处 <code>try!</code></td><td>带 <code>options:</code> 的三个模式在原代码里走会抛错的 <code>String</code> 重载，<code>try!</code> 不可少；其余五处原来就走不抛错的 <code>StaticString</code> 重载、编译器报 <code>try!</code> 多余，去掉，选中的重载不变。模式与选项和原文件逐字相同</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>语料单独成文件</td><td><code>Support/LyricsTextCorpus.swift</code>，差分与引擎对照测试共用；本机歌词库默认抽样 200 个文件，照 LyricsX 歌词库探针的做法用环境变量放大或换目录，平时整套测试 4 秒内跑完</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>引擎对照测试跳过会崩溃的文档</td><td>含非 ASCII 数字时间标签的文档两种引擎都会崩溃（已知问题），对照时跳过；崩溃本身由特征测试的退出测试对两种引擎分别钉住</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>步骤 3 完成</td><td>LyricsX 经 workspace（本地 LyricsKit）Debug 构建通过，11 条警告都是原有的（macOS 10.14 起废弃的 API、第三方包），没有因提高最低系统而新增的；<code>LyricsXFoundationTests</code> 292 个通过（1 个是原有的已知问题），<code>Scripts/Tests</code> 6 个通过</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>步骤 4：配套文档</td><td>写实现说明 <code>Internal/LyricsTextPatterns.md</code>：标量语义、内置字符类、两套实现的分界、开关怎么读、参照为什么冻结在测试里，以及切回原实现的命令与下一版要删的清单；登记进文档索引</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>步骤 4：术语</td><td>新增「正则引擎（pattern engine）」一条，把 <code>LyricsPatternEngine</code> 与「翻译引擎」、系统的 <code>_StringProcessing</code> 分开；下一版删 <code>legacy</code> 时一起删</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>自审第 1 轮</td><td>2 条发现，都已修：新写的标识符用了缩写 <code>id</code>，改成 <code>identifierTags(in:)</code> 等（<code>id3</code> 作为 ID3 格式名保留，记入已裁决清单）；网页版没跟上 Markdown，重新同步</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>自审第 2 轮</td><td>结论 clean，第 1 轮两条确认修好。两条建议：注释里仍写着 macOS 12 的兼容代码不改，归入非目标里的兼容清理；语料缺 Prepend 字符（U+0600 会和下一个字符合成一个字符，只有逐标量试起点才找得到那里的匹配），补进边界例子与随机记号。另行验证过：按字符匹配时 <code>"\u{600}[00:01]a"</code> 里找不到时间标签，按标量匹配找得到；补完后测试全过</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>自审第 3 轮</td><td>结论 clean，第 2 轮两条确认处理妥当。一条建议：「下一版删原实现」的清单漏了术语表的「正则引擎」一条与文档索引里的这个词，已补进实现说明与 <code>LegacyRegexPattern.swift</code> 的注释；这是最后一轮，这条修复没有再复审</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>实现完成，待用户看过后收尾</td><td>自审三轮：第 1 轮 2 条、第 2 轮 2 条、第 3 轮 1 条，修了 4 条，1 条（注释里仍写着 macOS 12 的兼容代码）归入非目标；文档判断：实现说明与术语已同批落地，提案网页版已同步</td></tr>
+          <tr><td class="numeric">2026-12-08</td><td>落地为 0034，状态改 Implemented</td><td>用户看过后收尾，两个仓库的功能分支都已合进 <code>develop</code>。后续项：带上改写的版本没有解析出错的报告后，下一版删原实现（清单在实现说明「后续工作」）；兼容代码清理与三处怪癖另开改动；<code>LyricsService</code> 的正则留在旧库。配套文档与术语已同批落地，不需要使用指南</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </details>
+</section>
+
+</main>
+</div>
+</body>
+</html>

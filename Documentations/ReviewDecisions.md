@@ -78,6 +78,11 @@
 
 **若理由失效**：1.9.0 正式版发布之后，这条就该修了，不能再以「发版前」为由跳过。
 
+**2026-12-04 已修复**：1.9.0 发布后理由失效，代码库体检（报告第 1 条）重新报告后修掉。自动写入只写空字段、或覆盖写入记录
+（`MusicLyricsWriteRecord`）里 LyricsX 自己写过且没人改过的那份，判断由 `MusicLyricsWriteRecordTests` 覆盖（照旧行为
+「一律放行」时修复前失败）；写入前还核对「音乐」此刻播放的仍是歌词所属的那首。说明与手工复查步骤见
+[把歌词写进「音乐」](Internal/MusicLyricsWriting.md)。
+
 ---
 
 ## 2026-10-28 · 发 RC2 前的取舍
@@ -104,6 +109,13 @@
 
 **裁决：暂缓。** 搬进钥匙串还要迁移已有用户的值，发版前不动。AI 翻译的 API key 已经存在钥匙串里（`AITranslationService`），
 照它的做法改。
+
+**2026-12-04 已修复**：1.9.0 发布后理由失效，代码库体检（报告第 8 条）重新报告后修掉，连同同样明文存放的 Musixmatch token。
+两个 token 改由 `LyricsSourceTokenStore` 存在钥匙串里；偏好里还有旧值的，第一次读取时搬进钥匙串，搬成功才从偏好删掉，
+钥匙串写不进时 token 暂留在偏好里照常可用。降级到这之前的版本会读不到 token，要重新填。代码在 app target 里，没有
+自动化测试；手工复查：在旧版填好两个 token → 换新版启动、打开实验室页，两个输入框仍显示 token，
+`defaults read com.JH.LyricsX AppleMusicMediaUserToken` 报不存在，Apple Music 歌词照常搜得到；清空输入框后钥匙串访问
+里对应的条目消失。
 
 ### Intel 双显卡的 Mac 会切到独立显卡 —— 疑似，暂缓
 
@@ -156,6 +168,14 @@ macOS 26.7 上会翻。
 
 **若理由失效**：1.9.0 发布后，在 macOS 12–14 的虚拟机里用上面的 `defaults write` 打开窗口实测；没有问题就删掉这个
 版本判断，并在那一版的发布说明里写明支持范围。
+
+**2026-12-08 补记**：应用的最低系统提到了 macOS 14（提案《LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到
+macOS 14》），12、13 不再需要验证，待实测的只剩 macOS 14。
+
+**2026-12-14 补记**：设置存储迁到 `Settings.json`（提案《设置存储迁到 UIFoundation 的 PersistentSettings》）之后，
+上面的 `defaults write` 不再起作用：app 只在升级后第一次启动时从 `UserDefaults` 读一次这个值。macOS 14 上要打开这个窗口，
+改为退出 app 后编辑 `~/Library/Application Support/com.JH.LyricsX/Settings.json`，把 `lyricsWindow.useAppleMusicLyricsWindow`
+改成 `true`（Debug 版的目录是 `dev.JH.LyricsX`）。「若理由失效」一段的实测也照这个办法打开窗口。
 
 ---
 
@@ -477,3 +497,544 @@ actor 的方案，还在等回复。这次只堵已确认会崩的「读分数�
 已给这两次访问排了先后）。没有证据就不改。
 
 **若理由失效**：TSan 或崩溃报告指到 `lyricsOffset` 的 setter，就把它的写入放进 `performOnLyricsDisplayQueue`。
+
+**2026-12-22 不再适用**：setter 的写入已移进 `performOnLyricsDisplayQueue`。不是因为发现了竞争，而是它现在还要更新
+只在歌词队列上读写的偏移记录（提案《记住每首歌的歌词偏移》）。
+
+## 2026-12-04 · 首次代码库体检
+
+体检报告是 [CodebaseAudit20261204](Reviews/CodebaseAudits/CodebaseAudit20261204.md)，其中确认和待确认的严重 bug 都定为要修。
+另外两条结构类发现用户同意不修，记在下面。
+
+### 项目级构建配置里写着 `DEVELOPMENT_TEAM` —— 违反「设置不写回 pbxproj」，不修
+
+**发现内容**：`project.pbxproj` 里项目级 Debug 和 Release 两个配置的 `buildSettings` 都写着 `DEVELOPMENT_TEAM = D5Q73692VW`，
+违反 `CLAUDE.md`「Build System」里设置只放 `Config/*.xcconfig` 的规定。它们是 `bc47dc95`（2026-06-28，给小组件开 iCloud）
+时由 Xcode 的签名界面写进去的。
+
+**裁决：不修。** 值与 `Config/Shared.xcconfig` 里的相同，现在没有效果上的差别。删掉之后，下次在 Xcode 里改签名或
+capability，它又会写回来。
+
+**若理由失效**：要换开发团队，或者两处的值不再一致时，删掉 pbxproj 里的这两行，只改 xcconfig。
+
+### 「哪些设置变了要重建歌词源组」分在 `AppController` 和视图控制器两处 —— 不修
+
+**发现内容**：`AppController` 自己订阅了一部分会影响歌词源组的偏好键。另一部分（`disabledLyricsSources`、Musixmatch 与
+Apple Music 的 token、店面、语言）靠歌词源页和实验室页写完设置后手动调 `updateLyricsManager()`。从别的路径写这些
+设置时，歌词源组不会重建。
+
+**裁决：不修。** 这些键目前都只有设置页这一个写入方，没有实际漏掉的路径。
+
+**若理由失效**：出现第二个写这些设置的入口时（导入导出设置、偏好迁移），改由 `AppController` 统一订阅全部相关键，
+视图控制器只写设置。
+
+### 主线程同步等歌词队列，而队列上换曲时的本地查找可能正在等「音乐」—— 这批不修
+
+**发现内容**：体检第 3 条（手选入口在主线程等 Apple Event）的同类。`currentTrackChanged` 跑在 `DispatchQueue.lyricsDisplay`
+上，开着「读取音轨旁边的歌词」时，它的本地查找会经 Apple Event 读这首歌的内嵌歌词；主线程又在许多地方经
+`performOnLyricsDisplayQueue` 同步等这个队列（「本地歌词」子菜单 `LocalLyricsMenuController.swift:79`、主线程给
+`currentLyrics` 赋值时的 didSet、搜索面板「使用」等）。「音乐」无响应时，换曲撞上这些操作，主线程会等到 Apple Event 返回。
+
+**裁决：这批不修。** 只在「音乐」无响应、又开着「读取音轨旁边的歌词」（默认关）时出现，复核也只判为疑似。要修得把换曲流程里的
+查找挪出歌词队列，再核对换曲各步的先后，属于线程模型的改动，和「`currentLyrics` 与候选池在两个线程上都被改」是同一件事，
+留给统一线程模型的方案（PR #183）。
+
+**若理由失效**：有人报告换歌时 LyricsX 的菜单或面板卡住，或统一线程模型开工时，一并处理。
+
+### 自定义目录下的歌词库可能读不到（体检第 13 条）—— 误报
+
+**发现内容**：`AppController` 读歌词库时（`:1198`、`:1524`、`:1720` 附近）把「书签目录 + 文件名」拼出的子文件 URL 当作
+security-scoped URL 传给 `loadLyrics`，而它在 `startAccessingSecurityScopedResource()` 失败时直接返回 `nil`。若子 URL
+开始不了访问，选了自定义目录的用户就永远读不到库里的歌词。
+
+**裁决：误报。** LyricsX 没开沙盒。`SecurityScopedBookmarkProbes` 在同样不开沙盒的测试进程里实测（macOS 27.2），对书签
+目录下拼出的子文件 URL 调这个方法返回 `true`，文件照常读得到。
+
+**若理由失效**：这个探针失败（某个 macOS 改了行为），或 LyricsX 开了沙盒，就改成从目录 URL 开始访问，三处一起改。
+
+## 2026-12-06 · 合并 PR #230（Apple Music token 检查通过后，重搜还没有歌词的歌）
+
+PR #230（`7458ea93`）补的是提案 [0030](Evolutions/0030-apple-music-token-status.md) 留下的空档：token 检查要联网，检查期间
+开始的自动搜索——启动后的第一首、换播放器后的第一首——只有不需要 token 的歌词源。合并后检查一通过，当前这首歌的自动搜索
+还没把歌词放上屏幕、用户也没手动选过的，就整首重搜一次；在实验室页、歌词源页改完设置、检查通过时也一样。0030 写的
+「Apple Music 的结果在检查通过后的下一次搜索里出现」对这类歌不再成立，提案作为决策记录保持原样。重试写在 app target 里，
+app 没有测试 target，所以没有回归测试。这个 PR 修的不是 #229：#229 是 Apple Music 逐行歌词的时间戳解析失败，修复在
+LyricsKit 的 PR #8。
+
+### 检查期间开始的搜索，别的源先出了词，这首歌仍没有 Apple Music 的歌词 —— 确认为真，暂缓
+
+**发现内容**：`retryAutomaticSearchIfNeeded()` 只在 `currentLyrics == nil` 时重搜。token 检查返回之前，网易云、QQ 音乐这类
+源已经把歌词放上屏幕的，这首歌不再搜，Apple Music 的结果要等它的下一次搜索。
+
+**裁决：暂缓。** 合并之前就是这样，0030 当初有意接受，PR #230 没让它变坏。只影响设了 token 的用户启动后、换播放器后的
+第一首，切一首歌就恢复。补齐有两条路：自动搜索等检查结果再开始（0030 正是为了不等，才先装上不需要 token 的源）；或者
+Apple Music 加入时只对它补搜一次，结果照优先级窗口进候选池。两条都要改搜索流程，为第一首歌不值得。
+
+**若理由失效**：有人报告「设了 token 却常常看不到 Apple Music 的歌词」，或者 `updateLyricsManager()` 因别的原因要重写时，
+按第二条路一并处理。
+
+## 2026-12-06 · 封面指纹的优先级反转
+
+Xcode 的 Thread Performance Checker 报 `ArtworkFingerprint` 在「用户发起」优先级的线程上画图时，等一个优先级更低的线程：
+把大 JPEG 画进指纹的小位图时，ImageIO 用硬件解码器，要等解码器自己的低优先级线程。已修：指纹改经
+`ArtworkFingerprint.computed(from:)` 在 utility 优先级上算，`ArtworkFingerprintPriorityInversionProbes` 守着（原因与做法见
+[实现说明](Internal/HighResolutionPanelArtwork.md)「指纹在 utility 优先级上算」）。横向排查找到下面这一处同类，暂缓。
+
+### 准备小组件封面也会等硬件解码器 —— 确认为真，暂缓
+
+**发现内容**：`AppController.writeWidgetSnapshot` 在 `DispatchQueue.lyricsDisplay` 上同步调 `WidgetCoverArtwork(artwork:)`，把播放器给
+的封面画进 400 像素的位图。这个队列没设 QoS，跟着提交方走，常是「用户发起」。用同一套检查器实测：别的 JPEG 封面在 utility
+优先级上解码、占着硬件解码器时，在「用户发起」优先级上准备小组件封面，两次分别报了 1 次和 3 次同类反转。
+
+**裁决：暂缓。** 小组件封面每首歌只准备一次，要碰上别的封面正在解码才会等得久到被报出来；播放器给的封面通常也比曲库的小。
+要修得把封面挪到后台、晚到时再写一次快照，这会多出一次小组件刷新，而 WidgetKit 每 5 秒只放行一次 App 发起的刷新
+（`WidgetReloadPolicy`），换歌时的刷新时机要重新核对。
+
+**若理由失效**：有人报告换歌时卡顿、或检查器在真实使用中报到 `WidgetCoverArtwork`，就把封面准备挪到 utility 优先级，并让
+`WidgetReloadCoordinator` 把晚到的封面并进换歌那一次刷新。
+
+## 2026-12-07 · 搜索面板改版（`feature/search-panel-redesign`）
+
+### 代码里搭的 TextKit 1 文本栈没人持有 —— 误报
+
+**发现内容**：`ScrollLyricsView.init(frame:)` 手工搭 `NSTextStorage` → `NSLayoutManager` → `NSTextContainer`，再用
+`init(frame:textContainer:)` 建文本视图，`NSTextStorage` 只是局部变量；`NSLayoutManager.textStorage`、`NSTextContainer.layoutManager`
+在头文件里都不持有，于是推断 `init` 一返回整套栈就被释放。
+
+**裁决：误报。** `NSTextView.h` 的「Ownership policy」一节写明，macOS 10.12 起文本视图强持有它的文本存储
+（`NSTextView.stronglyReferencesTextStorage`，默认 YES）；文本存储持有布局管理器（`NSTextStorage.h` 的 `layoutManagers`），
+布局管理器持有容器（`NSLayoutManager.h` 的 `textContainers`）。部署目标当时是 macOS 12（0034 之后是 14），都在 10.12 之上，这条链从文本视图一路持有下去，栈不会被释放。用弱引用观察的探针
+在 macOS 27.2 上也看到栈一直活着，不建文本视图的对照组则被释放。
+
+**曾经的错改，别再照做**：一度改成 `init(usingTextLayoutManager: false)`，理由是「让文本视图自建并持有栈」。这个初始化方法
+macOS 13 才有（12.0.1、12.7 的系统缓存里没有这个选择子，13.0 起才有），头文件又没标可用版本，编译器不报，在 macOS 12 上一用就崩；
+`NSTextView(frame:)` 从 macOS 13 起建的是 TextKit 2，也不能代替。所以代码保持手工搭 TextKit 1 栈。0034 把最低系统提到 14 之后，
+`init(usingTextLayoutManager: false)` 已经可用，但手工搭栈照样成立，没有改。
+
+**若理由失效**：部署目标降到 10.12 以前，或者 Apple 改了文本视图的所有权约定（`stronglyReferencesTextStorage` 不再是 YES）。
+
+### App 被隐藏时，开着的搜索面板会被当成关着 —— 推测，不修
+
+**发现内容**：`LyricsSearchPanelOpening` 只看窗口是否可见、是否最小化。App 被 ⌘H 隐藏时窗口不可见，这时若改了
+`LyricsSearchPanelLayout` 开关再按搜索快捷键，开着的面板会换成新布局，当前结果丢失、按正在播放的歌重搜。
+
+**裁决：不修。** 没有实测「隐藏 App 后 `NSWindow.isVisible` 为 false」，按 AppKit 惯常行为推断为真。LyricsX 是菜单栏 App，
+很少被隐藏；触发还要先用 `defaults write` 改这个隐藏开关；代价只是重搜一次。实现说明已写明这一点。
+
+**若理由失效**：开关进了设置界面、改起来不再罕见，或者有人报告面板「自己换了样子」，就给 `LyricsSearchPanelOpening` 加一个
+「App 被隐藏」的输入，隐藏时按开着处理。
+
+**2026-12-08 重新裁决：仍不修，原因变了。** 开关进了实验室页，上面的条件成立。但同一批改动让面板在设置一变时就换布局、
+按正在播放的歌重搜，不再看面板开着与否；打开面板时布局与设置不符也照样换。换不换布局从此与「开着还是关着」无关，这条只剩
+一个后果：App 被隐藏时按快捷键，面板会被当成刚打开，光标放回歌名框。代价太小，不为它加输入。
+
+**若理由失效**：有人报告隐藏 App 后再调出面板，光标从正在输入的框里跑掉了。
+
+---
+
+## 2026-12-08 · LyricsKit 的歌词格式正则改写成 RegexBuilder（自审）
+
+提案《LyricsKit 的歌词格式正则改用 RegexBuilder，最低系统提到 macOS 14》实现完成后的整体自审。
+
+### 新写的 `idTags`、`idTag` 用了缩写 —— 已修
+
+**发现内容**：`LyricsPatternMatching` 与原实现里新加的 `idTags(in:)`、`Lyrics.init?(_:)` 里新的闭包参数 `idTag`，
+以及三个特征测试名，都用了 `id`，违反全局编码规则「`ID` 照旧拼全（`identifier`）」。
+
+**裁决：已修。** 改成 `identifierTags(in:)`、`identifierTag`，测试名改成 `identifierTagsAreTrimmedAndEmptyValuesDropped`、
+`aTimeTagIsNeverAnIdentifierTag`、`anIdentifierTagValueRunsToTheLastBracketOfItsLine`。改名不涉及行为，没有对应的
+复现测试。早就存在的公开 API `Lyrics.idTags`、`IDTagKey` 不在这次范围内。
+
+### `id3TagRegex`、`LyricsPattern.id3Tag` 里的 `id3` —— 不改
+
+**理由**：ID3 是标签格式的专有名称，按行业通用缩写对待（与 `URL`、`JSON` 同类），`id3TagRegex` 也是改写前就有的名字。
+以后的审查不必再报。
+
+### 提案网页版没跟上 Markdown —— 已修
+
+**发现内容**：开工后网页版只改了状态，Markdown 后来补的步骤完成标记、决策日志与改动地图的新行都没同步。
+
+**裁决：已修**，按当时的提案重新同步；落地取号时照常由收尾流程再生成一次。
+
+### 注释里还写着 macOS 12 的兼容代码 —— 这次不改
+
+**发现内容**：`LyricsX/Preferences/PreferenceViewController.swift` 的注释说为了「this project's macOS 12 floor」在 asset catalog
+里自带 `flask` 符号（它是 macOS 14 才有的系统符号），`AppleMusicLyricsPanel/Polyfill.swift` 的注释写「works on macOS 11/12」。
+最低系统提到 14 之后，这些注释与它们说明的兼容代码都过时了，运行行为不受影响。
+
+**裁决：这次不改。** 该做的是删掉多余的兼容代码，与提高最低系统后恒为真的 22 处 `#available` 一起清理；提案把这类清理
+定为非目标，留给单独的改动。
+
+### 差分测试的语料缺 Prepend 字符 —— 已补
+
+**发现内容**：U+0600 这类 Prepend 字符会和后面的字符合成一个字符，只有逐个标量尝试匹配起点，才找得到从那里开始的匹配；
+语料里原本没有这种输入。
+
+**裁决：已补。** 边界例子加了 `"\u{600}[00:01]a"`、`"x\u{6DD}<100,1>"` 等 12 条，随机记号加了 U+0600、U+06DD；差分与
+引擎对照测试全部通过。另行确认这些例子是有效的：按字符匹配时 `"\u{600}[00:01]a"` 里找不到时间标签，按标量匹配找得到。
+
+### 「下一版删原实现」的清单漏了文档 —— 已修（未复审）
+
+**发现内容**：`LegacyRegexPattern.swift` 开头与实现说明的删除清单只列了代码，没列术语表的「正则引擎」一条和文档索引里的这个词；
+照清单删，术语表会留下指向已删类型的条目。
+
+**裁决：已修。** 实现说明的清单补上这两处，`LegacyRegexPattern.swift` 的注释指向实现说明。这是自审的最后一轮，没有再复审。
+
+## 2026-12-11 · 系统正在播放按白名单跟住 App（自审，mediaremote-adapter 与 MusicPlayer）
+
+修 #219（浏览器盖过 foobar2000 时跟丢）的整体自审。改动在 mediaremote-adapter（有白名单时按播放器读取白名单 App，不再只读系统选出的那个）
+和 MusicPlayer（`SystemMedia` 每条报告都同步播放状态，监听进程退出后重启）。
+
+### 两个 adapter 进程的报告先后不定，播放状态可能短暂回跳 —— 推测，不修
+
+**发现内容**：`SystemMedia` 现在每条报告都按其中的 `isPlaying` 改播放状态。`serve` 进程的每秒查询若在暂停前一刻读到「在播放」，
+而这一行又比 `loop` 进程的「已暂停」晚送到，状态会回到播放，直到下一次查询。
+
+**裁决：不修。** 要触发，`serve` 从读取到送达得比 `loop` 收到通知后的 0.1 s 合并延迟还慢，而读取只是几次本机 XPC 往返；
+即使发生，下一次查询（1 s 内）就纠正回来。查询带回播放状态，正是暂停通知丢了时能自愈的原因，不能为这个推测去掉。
+
+**若理由失效**：有人报告暂停后歌词又走了一下才停，就让 `SystemMedia` 区分报告来源：播放状态只信 `loop` 的变化，查询只在
+`loop` 一段时间没报告时补漏。
+
+### 白名单 App 在监听启动后才出现、或停止后再播放，监听接不上 —— 误报
+
+**发现内容**：跟踪模式只靠按播放器的通知，而 daemon 要本进程读过某个播放器才推它的内容更新，所以监听启动后才注册的白名单 App、
+或停止清空之后再播放的白名单 App，可能收不到。
+
+**裁决：误报。** 按播放器的播放状态通知对每个注册过的播放器都会发（逆向 mediaremoted 确认），收到后读一次就订阅上了内容更新。
+探针 `allowedApplicationStartingAfterTheLoopArrives`、`allowedApplicationPlayingAgainAfterStopArrives` 照这两种情况搭起来都通过，
+留作回归测试。
+
+### `MediaController` 旧监听进程的退出回调会清掉新进程的引用 —— 不修，当前调用路径触发不到
+
+**发现内容**：`MediaController` 在 `bundleIdentifiers`、`debugDumpEnabled` 的 `didSet` 里先停后启监听；旧进程的 `terminationHandler`
+稍后把已经指向新进程的 `listeningProcess` 清成 nil，再调 `onListenerTerminated`。`SystemMedia` 接了这个回调来重启，于是会多起一个
+没人持有、`stopListening()` 关不掉的 `loop`。
+
+**裁决：不修。** 清引用这一半基线就有。`SystemMedia` 换白名单时整个换一个新的 `MediaController`，`debugDumpEnabled` 只在启动前
+设成同值（`didSet` 有 guard），两条 `didSet` 路径都走不到。
+
+**若理由失效**：宿主改成就地改 `bundleIdentifiers`，或运行中切换 `debugDumpEnabled` 时，先让 `terminationHandler` 只在
+`listeningProcess === process` 时清引用、发回调，并配一条探针。
+
+### 多个白名单 App 时，当前那个停止后切到另一个暂停着的旧曲目 —— 有意如此
+
+**发现内容**：白名单里有 Music 和 Spotify，Spotify 早先暂停、还留着曲目。Music 停止时宿主收不到清空，而是显示 Spotify 那首暂停的歌。
+
+**裁决：保留。** 控制中心也是这样：Music 停止后系统会把暂停着的 Spotify 选为正在播放，基线跟着系统所选时同样显示它。
+只有白名单里没有任何 App 还留着曲目时才清空。
+
+### 监听进程一启动就崩时会一直重启 —— 有意如此
+
+**发现内容**：`loop` 若在某个系统上一启动就崩，`SystemMedia` 会不停重启它（间隔加倍，最长 60 s），一直留下崩溃报告；基线是死一次就不再起来。
+
+**裁决：保留。** 不重启的代价是宿主只剩每秒轮询，白名单模式下跟不上任何变化；60 s 一次的重启开销可以忽略。
+
+### 跟踪模式退回读系统所选 App 后，去重记录没清 —— 已修，没有复现测试
+
+**发现内容**：跟踪模式列不出客户端时退回读系统选出的 App，那一行不记进去重用的「上一行」。若退回时打印了清空，之后照常读到的行
+又与退回前那一行逐字相同，就会被当成重复跳过，宿主一直是空的。
+
+**裁决：已修**，退回时清掉去重记录。能触发的时机是 mediaremoted 重启：连接断开时列不出客户端、退回路径打印清空，恢复后读到的
+暂停曲目时间戳不变，与之前那行相同。探针不该为此重启系统守护进程，所以没有复现测试。
+
+### 发版顺序：MusicPlayer 仍钉着旧的 adapter —— 发版时处理
+
+**发现内容**：MusicPlayer 的 `Package.swift` 仍是 `exact: "0.1.7"`，README 写的跟踪行为要等 adapter 打新 tag、改了这个版本号才生效。
+
+**裁决：不算缺陷。** 照 `LyricsX/CLAUDE.md` 的依赖发版顺序，先给 mediaremote-adapter 打 tag，再改 MusicPlayer 的钉版本并打 tag，
+最后改 LyricsX 的钉版本。
+
+### 重启监听时进程起不来，重启链就断了 —— 不修
+
+**发现内容**：监听进程退出后，`SystemMedia` 延迟调 `startListening()`；若这时 `Process.run()` 抛错（进程数或文件描述符耗尽、
+`/usr/bin/perl` 不可用），`MediaController` 只把 `listeningProcess` 置 nil、不回调 `onListenerTerminated`，之后不会再试。
+
+**裁决：不修。** 触发要求系统连进程都起不来，那时宿主别的功能也一样失灵；基线连第一次重启都没有，这不是回退。宿主仍有每秒轮询。
+
+**若理由失效**：有人报告监听停了再没恢复，就让 `MediaController.startListening()` 在 `run()` 抛错时也异步回调 `onListenerTerminated`，
+由 `SystemMedia` 的加倍等待接着重试。
+
+## 2026-12-13 · 1.10.0 发版前审查（v1.9.2 以来的 LyricsX 与三个依赖库）
+
+三路独立审查：搜索面板、LyricsX 其余部分、三个依赖库。修了两处：工程文件里 Xcode 27 写进的目标级部署目标，和搜索结果拖到
+Finder 的文件名（`LyricsStoragePolicyTests` 里有回归测试）。下面是没修的。
+
+### 按播放器读取的私有函数在 macOS 15.4–26 上原型可能不同 —— 误报
+
+**发现内容**：`mediaremote-adapter` 的 `MediaRemote.h` 里 `MRMediaRemoteGetNowPlayingInfoForPlayer`、
+`MRMediaRemoteGetPlaybackStateForPlayer`、`MRNowPlayingPlayerPathCreate` 的原型只在 27.2 上用探针验证过，
+`MRMediaRemoteCanReadPlayers()` 只查符号在不在。
+
+**裁决：误报。** 对照 15.5（24F74）与 27.2 两个 dyld shared cache 里这三个函数的汇编，参数的取用完全一致：
+`GetNowPlayingInfoForPlayer` 用 x0（player path）、w1（是否带封面）、x2（queue）、x3（block），
+`GetPlaybackStateForPlayer` 用 x0、x1（queue）、x2（block），`PlayerPathCreate` 把 x0–x2 原样转给三参数的 objc 方法。
+26.6 在修 #219 时核对过。上游 ungive 的 `get --bundle-id` 用的也是同一组原型。这次只有 `ipsw dyld disass` 的汇编，
+没有经 IDA（idalib 打开 26.4 的 MediaRemote.i64 失败）。
+
+**若理由失效**：有人在 15.x 上报告白名单模式的 adapter 进程反复崩溃，先让对方设 `MEDIAREMOTEADAPTER_elected_application_only=1`。
+
+### 新的正则引擎在 macOS 14–26 上可能与旧引擎不一致 —— 不修（已接受的风险）
+
+**发现内容**：`LyricsKit` 的 RegexBuilder 正则跑在系统自带的 `_StringProcessing` 上，新旧两套逐位一致只在 27.2 上证明过。
+
+**裁决：不修。** 提案 0034 已接受这项风险并保留了旧实现。这次在 macOS 26.6.2 的虚拟机里另跑了一遍差分测试与引擎对照测试，
+全部通过；14、15 的虚拟机只有 Swift 6.1，编不了要求 6.2 的 LyricsKit，测不到。有人报告歌词解析出错，先让对方
+`defaults write com.JH.LyricsX LyricsKitPatternEngine legacy` 并重启。
+
+### 自动写入「音乐」时，读不到歌词被当成字段为空 —— 暂缓
+
+**发现内容**：`AppController.writeLyricsToMusic` 把 `value(forKey: "lyrics") as? String` 的 nil 交给
+`MusicLyricsWriteRecord.allowsAutomaticWrite(over:)`，后者把 nil 当空字段放行；「音乐」对空字段返回的是 `""`。
+
+**裁决：暂缓。** 推测：要 Apple Event 超时或失败时 ScriptingBridge 返回 nil 而不是抛错，没有实测。1.9.2 无条件覆盖，这一版只是
+没把这个缺口堵上，不是回退。**若理由失效**：实测到 nil 只出现在读取失败时，就把 nil 当成「不能写」。
+
+### 拒绝专辑后，#230 的重搜仍会让旁边的歌词文件上屏 —— 暂缓
+
+**发现内容**：`AppController` 的注释说重搜会放过被拒的专辑，但拒绝专辑不清 `automaticSearchTrackID`，`currentTrackChanged()`
+里的本地查找排在专辑守卫之前。
+
+**裁决：暂缓。** 要在同一首歌上先拒绝专辑、随后 token 检查又通过才会发生，概率很低，后果是旁边的 `.lrc` 或「音乐」里还没清掉的
+歌词重新显示，不丢数据。下次动 #230 的重搜时一起改。
+
+### 钥匙串里的 token：交互禁止对文件型钥匙串无效、写入失败后读回旧值 —— 不修
+
+**发现内容**：`LyricsSourceTokenStore` 用 `kSecUseAuthenticationContext` 禁止交互，但没设 `kSecUseDataProtectionKeychain`，
+文件型 login keychain 可能照样弹授权框；`store` 写钥匙串失败时退回偏好设置，而 `token()` 先读钥匙串，会一直读到旧值。
+
+**裁决：不修。** 两条都是推测：前者要在自签与官方构建之间切换，后者要「能读不能改」的钥匙串状态，都没构造出来。AI 翻译 key 的存储
+用的是同一写法，1.9.0 发布以来没有这类报告。
+
+### 自定义歌词目录被移到废纸篓后，书签沿用废纸篓里的位置 —— 暂缓
+
+**发现内容**：`Extension.swift` 里书签失效后改为沿用解析出的新位置；用户把目录拖进废纸篓时，之后的歌词会写进废纸篓。
+
+**裁决：暂缓。** 推测，没实测书签对废纸篓里的目录是否解析成功；歌词都能重新下载。有人报告再按废纸篓路径排除。
+
+### 其余建议级发现 —— 不修
+
+- `project.pbxproj` 里 MSDisplayLink 的 `minimumVersion` 仍是 2.0.0，`Package.swift` 是 `from: "2.2.1"`：两边取交集后照常解析。
+- 「播放器自家歌词源」开关在一次搜索中途切换，候选池前后两部分排序依据不同：封面加分开关同样如此，提案 0033 的非目标。
+- 再按一次「搜索歌词」会把开着的面板里改过的框换回正在播放的歌并重搜：1.9.2 就这样；只是 `SearchLyricsWindowController.showWindow`
+  的注释说得不对。
+- 换布局时 `view.window` 可能为 nil，遮挡通知会订阅到所有窗口：推测，后果只是预览多滚动几次。
+- `SearchLyricsViewController` 的 `req`、`lrc` 缩写与 `updateImage()` 里的 `NSLog`：旧代码搬过来的，下次改到这几处时顺手换。
+- adapter 监听进程退出后旧管道的 `readabilityHandler` 没清、认不出 bundle ID 的客户端在两条路径上处理相反：推测，基线就有或没有
+  真实客户端能触发。
+- 全角数字的时间标签（`[１:00]`）在 `LyricsPatternMatching` 的强制解包处崩溃：两套引擎都有，提案 0034 列为非目标。
+
+## 2026-12-14 · 快捷键库从 MASShortcut 换成 KeyboardShortcuts（提案 0005，自审）
+
+### 同一个组合录给两项时两个动作都执行 —— 不修，留给 0006
+
+**发现内容**：`PreferenceShortcutViewController` 没给 `RecorderCocoa` 设 `validateShortcut`。用户把同一个组合录给两项（比如「显示歌词窗口」和「搜索歌词」）时，录制不提示冲突，之后按一次两个动作都会执行。
+
+**裁决：不修。** 很少有人把一个组合录给两项，录了结果也看得见、改得回来。MASShortcut 时同样不提示（推测当时第二项注册热键失败、只触发一项，没核实）。要拦截就得在录制时弹一条新的本地化提示，属于新增的界面行为，放到 0006 的 SwiftUI 快捷键页一起做，已记入提案 0005 的后续项。
+
+**若理由失效**：有用户报告「按一次做了两件事」，或 0006 推迟很久，就在这里用 `validateShortcut` 对照其余 9 个名字拦截。
+
+### 「升级后快捷键清空」只写在提案后续项里，容易漏进发布说明 —— 不修
+
+**发现内容**：这个破坏性变化没有出现在任何提交说明里，也没有占位的发布说明；按提交列表写发布说明的人可能漏掉。
+
+**裁决：不修。** 下一版的版本号还没定，发布说明文件随发版创建；提醒放在提案 0005 的后续项和项目记忆里，写发布说明时会读到。
+
+---
+
+## 2026-12-14 · 设置存储迁到 PersistentSettings（提案自审）
+
+### `Settings.json` 读不出、改名又失败时，保存会盖掉原文件 —— 不修
+
+**发现内容**：`SettingsAccess.load` 遇到读不出的 `Settings.json` 时先把它改名留存，再从 `UserDefaults` 重新迁移并保存。
+改名失败（例如目录没有写权限）只记日志，随后的 `save()` 会把那份读不出的文件盖掉。
+
+**裁决：不修。** 提案定的就是「改名失败只记日志，照样迁移保存」：文件既然读不出，留着它也救不回设置，
+而不保存会让用户之后改的每一项都在下次启动时丢掉。改名本身只是给排查留个样本。
+
+**若理由失效**：UIFoundation 发版带上「读不出就暂停保存」与 `resumeSaving()` 之后，可以改成改名失败时不恢复保存，
+并在界面上告诉用户（见提案后续项）。
+
+**2026-12-16 复审（提案 0006 第 14 步升到 UIFoundation 0.54.0）**：上面的条件已经满足，重新裁决，**仍不修**。0.54.0 读不出存储时
+会暂停保存，`SettingsAccess.load` 挪开旧文件后调 `store.resumeSaving()`，改名失败也照样调：改名与写盘要的都是同一个目录的写权限，
+改名失败时保存多半也写不进去；而不恢复保存会让这次启动里改的每一项设置都静默丢掉。界面提示要另起一份提案，0036 的那条后续项
+（读不出时调 `resumeSaving()`）由 0006 第 14 步做完。
+
+### 降级后在旧版里改的设置，再升级回来会丢 —— 不修
+
+**发现内容**：升级迁移出 `Settings.json` 之后，若用户降级回旧版、在旧版里改了设置（写进 `UserDefaults`），再升级回来，
+`SettingsAccess.load` 读到已有的 `Settings.json`（`.loaded`），不再看 `UserDefaults`，旧版期间的改动被静默丢掉。
+
+**裁决：不修。** 要手动装回旧版才会遇到；Sparkle 不会自动降级，beta 通道也只会往更新的版本走。要接住这种情况，得比较
+`UserDefaults` 与文件各自的修改时间并逐键合并，为极少数人引入一条很难测全的路径，不值得。实现说明「已知降级」里写明了。
+
+**若理由失效**：有用户报告来回切版本丢了设置，再考虑在旧域的修改时间晚于 `Settings.json` 时重新迁移一次。
+
+---
+
+## 2026-12-15 · 设置界面迁移到 SwiftUI（提案 0006，自审）
+
+### `carriedOverTranslationsStayInTheCatalog` 只核对数量，不逐键锁译文 —— 已修（第二轮审查改判）
+
+**发现内容**：`SettingsLocalizationTests` 里的 `carriedOverTranslationsStayInTheCatalog` 只要求至少 81 个设置文案带有简繁中文以外的译文，
+外加三个改名键各自仍有译文；哪一个键的哪一种语言丢了，它看不出来（当时实际有 104 个键带这类译文，丢掉二十几个都不会变红）。
+
+**裁决：已修。** 第一轮判「不修」的两条理由都不成立：一是「之后译者（Crowdin）的正常修改会让逐键检查变红」——Crowdin 的配置在
+2026-06 已经删掉，译文没有自动同步进来的途径；二是「逐键锁死会把译文冻在搬过来那一刻」——只核对每个键有哪些语言、不比译文内容，
+就不冻结任何一条译文，改译文照样自由。旧目录删了也不妨碍：从当前目录生成一份冻结清单
+（`LyricsXSettingsTests/Fixtures/SettingsTranslationLocales.json`，键 → 有译文的语言），测试逐键核对这些语言都还在；
+有意增删文案时用 `LYRICSX_RECORD_SETTINGS_TRANSLATION_LOCALES=1` 重录并看 diff。删掉「Add Current Playing」的德语译文时，
+它报出 `Add Current Playing: de` 并变红。
+
+### 冻结译文清单的重录会整份重写 fixture —— 不修（第三轮审查）
+
+**发现内容**：`SettingsLocalizationTests` 的重录模式（`LYRICSX_RECORD_SETTINGS_TRANSLATION_LOCALES=1`）按当前目录重新生成整份
+`SettingsTranslationLocales.json`，而不是只更新有意增删的那几个键；重录前已经丢了的译文会跟着从清单里消失，测试从此不再替它报警。
+
+**裁决：不修。** 重录是有意的一步，不会在普通测试里发生；它丢掉的东西在 fixture 的 diff 里就是被删掉的行，和改动一起审。
+只重录指定的键要多一条只为这个用途的代码路径（指定哪些键、怎么合并），收益很小。测试里的录制说明、`Issue.record` 的提示、
+`SettingsWindow.md` 与 `CLAUDE.md` 都写明提交前要读 fixture 的 diff。
+
+**若理由失效**：有人重录后丢了译文却没在 diff 里发现，就改成只重录命令行指定的键，其余键原样保留。
+
+## 2026-12-16 · 设置窗口的经典工具栏样式（提案 0006，自审）
+
+### 样式切换后，旧窗口的页仍会收到新窗口的关窗通知 —— 已修（第二轮审查改判）
+
+**发现内容**：页面经 `onSettingsWindowClose` / `onSettingsWindowReopen` 订阅的通知按 `object: nil` 收，任何设置窗口控制器发的都会收到。
+样式切换会建第二个控制器；旧窗口的页若没及时释放，新窗口关闭时它们也会执行存储，把旧窗口里过时的翻译语言或过滤词写回去。
+
+**第一轮裁决：疑似误报。** 理由是订阅随页面 `onDisappear` 取消、随页面释放而取消，且样式切换的测量里旧页跑了 `onDisappear`。
+
+**第二轮改判：修。** 两位审查者都不认可：那次测量没写进提案证据，`SettingsWindow.md` 又写明关窗时 `onDisappear` 不跑，
+旧页能否退订全靠旧控制器被释放，没有测试锁住。改为页面只响应自己所在窗口发的通知，由读源码的守卫锁住。
+
+### Debug 启动参数与存着的样式不一致时，选回已存的样式不重建窗口 —— 不修
+
+**发现内容**：存的是侧栏样式、用 `-LyricsXSettingsWindowStyle toolbar` 启动时，窗口是经典样式，菜单却显示「Sidebar」；这时选「Sidebar」
+不改变存着的值，`settingsWindowStyleChanges` 不发事件，窗口不重建，要先选另一种再选回来。
+
+**裁决：不修。** 只影响给后台截图用的 Debug 启动参数，Release 不认这个参数；`SettingsWindow.md` 讲这个参数的地方已写明。
+
+### `bothStylesShowTheSameSettings` 有两个看不到的地方 —— 不修，写进注释
+
+**发现内容**：守卫只认 `$x.field` 形式的绑定，不认 `Binding(get:set:)` 与只读展示的字段；共用控件按名字和第一个参数区分，
+同一控件的两种外观里漏掉一项设置看不出来。
+
+**裁决：不修。** 现有页面没有前一种写法；后一种由各 `Classic*SettingsPaneTests` 锁住两种外观共用同一份列表与规则。
+两处盲区写在守卫的注释里，构造不出现存的漏报。
+
+**若理由失效**：页面里出现 `Binding(get:set:)` 绑定的设置，或某个共用控件的经典外观单独显示设置字段时，扩守卫的识别规则。
+
+### 经典页滚动容器的守卫不管链在后面的 modifier —— 不修（第三轮审查）
+
+**发现内容**：`everyClassicPaneScrollsWhenTheScreenIsTooShort` 只查每个经典页的 `body` 返回 `ClassicSettingsPaneScrollView`，
+链在它后面的 `.fixedSize(horizontal: false, vertical: true)` 或固定的 `.frame(height:)` 照样放行；那样小屏幕上内容又会被裁掉。
+
+**裁决：不修。** 现有 6 页都没有这类写法，构造不出现存的漏报；给守卫加 modifier 白名单要随每个新 modifier 改测试，收益很小。
+
+**若理由失效**：某个经典页需要在滚动容器外加限制高度的 modifier 时，把守卫改成只放行已知的 modifier。
+
+## 2026-12-19 · 菜单栏歌词纯 CALayer 渲染（提案 0037，自审）
+
+### `swift test --filter "KaraokeLineTimingTests|MenuBarLyricsLinePolicyTests"` 未运行顶层自由 `@Test` 函数 —— 误报
+
+**发现内容**：第 1 轮审查指出 `KaraokeLineTimingTests.swift` 与 `MenuBarLyricsLinePolicyTests.swift` 只有顶层自由 `@Test` 函数、没有包裹 `struct`/`@Suite`，推断 `--filter` 中的这两个名字实际匹配 0 条测试。
+
+**裁决：误报。** Swift Testing 为顶层自由 `@Test` 生成的测试标识符包含源文件名（如 `LyricsXFoundationTests/KaraokeLineTimingTests.swift:22:1/...`），`--filter` 直接匹配文件名。实测执行 `swift test --package-path LyricsXPackage --filter "KaraokeLineTimingTests|MenuBarLyricsLinePolicyTests"` 实际运行并通过了全部 19 条测试（`Test run with 19 tests in 0 suites passed`）。
+
+**复核方式**：直接运行 `queued-build swift test --package-path LyricsXPackage --filter "KaraokeLineTimingTests|MenuBarLyricsLinePolicyTests"` 观察运行条数。
+
+## 2026-12-22 · 记住每首歌的歌词偏移（自审）
+
+### 手动写入「音乐」之后，同一首歌里再调的偏移不写回 —— 不修
+
+**发现内容**：屏幕上是「音乐」内嵌歌词、开着「转换为普通LRC」时，点「写入歌词到 iTunes」会把「音乐」里的歌词换成平移过的
+文本。偏移协调器手里仍是载入时的原文，同一首歌里再调偏移，切歌时原文对不上、不写回，后调的那部分下次播放也找不到。
+
+**裁决：不修。** 要在同一首歌里手动写入之后又调一次偏移才会遇到，结果只是少了后调的那一点，歌词不会坏；再点一次「写入歌词
+到 iTunes」就好。要修得让写入器在写完后通知协调器换掉原文，多一条跨队列的回路，不划算。
+
+**若理由失效**：有用户反馈，或写入器因为别的原因已经会通知写入结果时，顺手接上。
+
+## 2026-12-24 · 在 Finder 里预览 LRCX 歌词（提案 0040，自审）
+
+### 预览里看不到整行方括号的歌词，以及 `】` 之后的文字 —— 不修
+
+**发现内容**：`[00:07.648][本作品已获得正版授权……]` 整行不显示；`[00:41.593]【双笙】诗人：` 只剩「双笙」，还被当成译文。
+
+**裁决：不修。** 这是 LyricsKit 的解析规则：时间标签后面紧跟方括号的是附件行，`【】` 里的是译文。App 里显示的也是这样，预览跟着 App，
+不另立一套规则。
+
+**若理由失效**：LyricsKit 改了这两条规则，预览会自动跟上。
+
+### 恶意构造的文本让解析时间按长度平方增长 —— 不修
+
+**发现内容**：一行 `[` 后面跟十几万个 `:` 而没有 `]`，正则要从每个冒号扫到行尾；`[fu]` 附件里的一长串 `<` 同理。
+
+**裁决：不修。** 只有专门构造的文件才会这样，后果只是预览出不来：扩展是独立的进程，不影响 Finder 和 App。文件大小已限制在 1 MB。
+
+**若理由失效**：真实的歌词文件触发了它，就去 LyricsKit 里改正则。
+
+### 不带 BOM 的 UTF-16 英文歌词会按 UTF-8 读 —— 不修
+
+**发现内容**：全是 ASCII 字符的 UTF-16 文件，夹着空字符也是合法的 UTF-8，时间标签因此认不出。
+
+**裁决：不修。** Windows 记事本存的 UTF-16 都带 BOM，能认出来；构造不出常见来源。
+
+### 分钟写成负零的时间（`[-0:30.000]`）显示成 `00:30` —— 不修
+
+**发现内容**：LyricsKit 把它读成正的 30 秒，预览看不出它原本是负数，照常显示时间。
+
+**裁决：不修。** App 读到的也是 30 秒，两边一致；歌词库里没有负数时间的文件。
+
+**若理由失效**：LyricsKit 修正了负零，预览会自动跟上。
+
+### 全角数字的时间标签让 LyricsKit 崩溃 —— 只在预览这条入口挡住
+
+**发现内容**：`[１:00]` 在 `resolveTimeTag(_:)` 的强制解包处崩溃（2026-12 已裁决不修，见上文「其余建议级发现」）。
+
+**裁决：扩展里挡住，LyricsKit 仍不改。** 预览会读到任何来历的 `.lrc`，所以 `LyricsPreviewDocument` 解析前先把行首时间标签的数字换成
+ASCII，由 `readsTimesInOtherDigits` 等测试守着。App 打开同样的文件仍会崩溃，留给 LyricsKit 下一次发版时一起修。
+
+## 2026-12-26 · 第二次代码库体检
+
+体检报告是 [CodebaseAudit20261225](Reviews/CodebaseAudits/CodebaseAudit20261225.md)。严重 bug 第 1–8 条定为要修；第 9 条（编辑偏移时换了
+播放路由）先实测再定。下面三条成立但影响轻，用户同意不修。
+
+### 过滤词逐字保存并立即生效，敲到一半的规则可能隐藏整首歌 —— 不修
+
+**发现内容**：过滤页改完即存（`FilterKeywordListEditor` 的 `onChange(of: keywordList)`），`filtrate()` 在歌词载入时用当时的规则。用户正在输入
+`/.*feat`，敲到 `/.` 时恰好载入一首歌，所有行都被隐藏；补完规则后这首歌也不恢复，因为过滤只会隐藏行，设置变化也不会重新过滤。
+
+**裁决：不修。** 要在两次按键之间载入歌词才会遇到，重新载入这首歌就恢复，隐藏状态不写进文件。编辑器注释里「屏幕上的歌词会跟着变」的说法
+与实际不符，下次改到这个文件时更正。
+
+**若理由失效**：过滤改动要做成立即作用于当前歌词时，一并处理。
+
+### 全局偏移没有上下限，接近 `Int.max` 时加法溢出崩溃 —— 不修
+
+**发现内容**：全局偏移的输入框接受任何 `Int`。存入 `9223372036854775807` 之后，播放自带正偏移的歌时 `adjustedOffset` 三数相加溢出，
+重启后仍会崩；步进器在离上限很近时也会溢出（`LyricsOffsetStepPolicy.offset(steppedFrom:direction:)`）。
+
+**裁决：不修。** 数值要离上限很近才会溢出，几乎只有故意输入才碰得到，随手敲十九个 9 会解析失败并还原。相加那一处在旧设置窗口时就是这样。
+
+**若理由失效**：有用户报告，或偏移能从外部导入时，给输入框和相加都加上范围。
+
+### 同一版本「推 tag」与「手动填 tag」两次发版不互斥 —— 不修
+
+**发现内容**：`release.yml` 的并发组是 `release-${{ inputs.tag || github.ref }}`，推 tag 得到 `release-refs/tags/vX`，手动填同一个 tag 得到
+`release-vX`，两次运行可能同时进行，zip 与更新信息里的签名可能来自不同的运行。
+
+**裁决：不修。** `CLAUDE.md`「How a release runs」已写明手动发版之前不要先推 tag，违反它才会遇到。
+
+**若理由失效**：又出现两次发版并行，或有第二个人参与发版时，把两边统一成 tag 名（`inputs.tag || github.ref_name`）。
+
+### 在文件里手改了 `[offset:]` 之后按步进器，手改的偏移丢失 —— 不修
+
+**发现内容**：修复自审时发现。原偏移 0，用户在 TextEdit 里改成 `[offset:500]` 并保存，同一首歌里再按一次「+」：读到的仍是旧的 0，算出 100，
+换上新文件后写入 100，而不是 600。
+
+**裁决：不修。** 要在同一首歌里既手改偏移标签、又马上用步进器才会遇到，看到的是偏移跳了一下，再调回来就好，歌词内容不受影响。
+
+**若理由失效**：LyricsX 改成发现文件变化就重新载入时，这条自然消失。

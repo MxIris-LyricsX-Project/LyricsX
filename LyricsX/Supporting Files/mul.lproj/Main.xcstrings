@@ -45,7 +45,7 @@
     },
     "1xI-G4-Fsc.headerCell.title" : {
       "comment" : "Class = \"NSTableColumn\"; headerCell.title = \"Source\"; ObjectID = \"1xI-G4-Fsc\";",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -362,7 +362,7 @@
       }
     },
     "CWo-Qx-2Ut.title" : {
-      "comment" : "Class = \"NSMenuItem\"; title = \"Preferences...\"; ObjectID = \"CWo-Qx-2Ut\";",
+      "comment" : "Class = \"NSMenuItem\"; title = \"Settings…\"; ObjectID = \"CWo-Qx-2Ut\";",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ar" : {
@@ -374,7 +374,7 @@
         "base" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preferences..."
+            "value" : "Settings…"
           }
         },
         "de" : {
@@ -386,7 +386,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Preferences..."
+            "value" : "Settings…"
           }
         },
         "es" : {
@@ -464,13 +464,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "偏好设置..."
+            "value" : "设置…"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "偏好設定⋯"
+            "value" : "設定⋯"
           }
         }
       }
@@ -699,7 +699,7 @@
     },
     "FMI-7E-tCo.title" : {
       "comment" : "Class = \"NSTextFieldCell\"; title = \"Title:\"; ObjectID = \"FMI-7E-tCo\";",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -1041,7 +1041,7 @@
     },
     "HMU-fa-17B.headerCell.title" : {
       "comment" : "Class = \"NSTableColumn\"; headerCell.title = \"Artist\"; ObjectID = \"HMU-fa-17B\";",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -1677,7 +1677,7 @@
     },
     "Qs1-Vk-9Pd.headerCell.title" : {
       "comment" : "Class = \"NSTableColumn\"; headerCell.title = \"Score\"; ObjectID = \"Qs1-Vk-9Pd\";",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -1791,7 +1791,7 @@
     },
     "RGl-MT-MQb.title" : {
       "comment" : "Class = \"NSButtonCell\"; title = \"Apply\"; ObjectID = \"RGl-MT-MQb\";",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -2685,7 +2685,7 @@
     },
     "eb9-fE-Lgq.title" : {
       "comment" : "Class = \"NSButtonCell\"; title = \"Search\"; ObjectID = \"eb9-fE-Lgq\";",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -3345,7 +3345,7 @@
     },
     "jWT-S5-YXM.headerCell.title" : {
       "comment" : "Class = \"NSTableColumn\"; headerCell.title = \"Title\"; ObjectID = \"jWT-S5-YXM\";",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -3687,7 +3687,7 @@
     },
     "l8J-1r-dIZ.title" : {
       "comment" : "Class = \"NSTextFieldCell\"; title = \"Artist:\"; ObjectID = \"l8J-1r-dIZ\";",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {

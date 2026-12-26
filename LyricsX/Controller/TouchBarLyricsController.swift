@@ -1,5 +1,8 @@
 import AppKit
-import LyricsXFoundation
+import Combine
+import LyricsFoundation
+import LyricsSettings
+import LyricsUtilities
 import TouchBarHelper
 import OpenCC
 
@@ -7,6 +10,8 @@ class TouchBarLyricsController: TouchBarSystemModalController {
     static var shared: TouchBarLyricsController?
 
     private var lyricsItem = TouchBarLyricsItem(identifier: .lyrics)
+
+    private var cancelBag = Set<AnyCancellable>()
 
     override func touchBarDidLoad() {
         touchBar?.defaultItemIdentifiers = [.currentArtwork, .fixedSpaceSmall, .playbackControl, .fixedSpaceSmall, .lyrics, .flexibleSpace, .otherItemsProxy]
@@ -16,7 +21,10 @@ class TouchBarLyricsController: TouchBarSystemModalController {
         systemTrayItem = NSCustomTouchBarItem(identifier: .systemTrayItem)
         systemTrayItem?.view = NSButton(image: #imageLiteral(resourceName: "status_bar_icon"), target: self, action: #selector(present))
 
-        lyricsItem.bind(\.progressColor, withUnmatchedDefaultName: .desktopLyricsProgressColor)
+        @Dependency(\.settingsSnapshot) var settingsSnapshot
+        settingsSnapshot.colorPublisher(for: \.desktopLyrics.desktopLyricsProgressColor)
+            .assign(to: \.progressColor, on: lyricsItem)
+            .store(in: &cancelBag)
 
         observeNotification(name: NSApplication.willBecomeActiveNotification) { [weak self] _ in
             guard let self = self else { return }

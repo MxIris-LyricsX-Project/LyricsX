@@ -86,8 +86,8 @@ def read_generated_item(generated_feed_path: Path, build: str) -> GeneratedItem:
     return GeneratedItem(
         publication_date=required_text("pubDate", "<pubDate>"),
         channel=channel,
-        # The main app's LSMinimumSystemVersion, not the widget's higher floor: macOS 12 to 14 still
-        # get updates, they only go without the widget.
+        # The main app's LSMinimumSystemVersion, not the widget's higher floor: macOS 14 still
+        # gets updates, it only goes without the widget.
         minimum_system_version=required_text(sparkle("minimumSystemVersion"), "<sparkle:minimumSystemVersion>"),
         enclosure_url=enclosure_values["url"],
         enclosure_length=enclosure_values["length"],

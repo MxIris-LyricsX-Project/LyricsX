@@ -1,0 +1,56 @@
+import LyricsSettings
+import SwiftUI
+import UIFoundationSettingsUI
+
+/// The Desktop Lyrics page: how the desktop lyrics are laid out, their font
+/// and fallback font, their four colours, and when they hide.
+///
+/// It holds what the old Display pane's Karaoke tab held. Changing the font
+/// makes the old one the fallback (`DesktopLyricsFontPicker`), which
+/// `DesktopLyricsFontFallbackRow` shows and removes, and the colours go
+/// through `Binding<ArchivedColor>.color`, which reads and writes them without
+/// loss; both are tested in `LyricsSettingsTests`.
+struct DesktopLyricsSettingsPage: View {
+    static var settingsPage: SettingsPage {
+        SettingsPage(
+            String(localized: "Desktop Lyrics", comment: "Title of the settings page for the desktop lyrics."),
+            id: SettingsPageIdentifier.desktopLyrics.rawValue,
+            plainSymbol: "text.word.spacing"
+        ) {
+            DesktopLyricsSettingsPage()
+        }
+    }
+
+    @Setting(\.desktopLyrics)
+    private var desktopLyrics
+
+    var body: some View {
+        SettingsForm {
+            Section {
+                Toggle("One line mode", isOn: $desktopLyrics.desktopLyricsOneLineMode)
+                Toggle("Vertical mode", isOn: $desktopLyrics.desktopLyricsVerticalMode)
+                Toggle("Draggable", isOn: $desktopLyrics.desktopLyricsDraggable)
+            }
+
+            Section {
+                LabeledContent("Font:") {
+                    DesktopLyricsFontPicker()
+                }
+                DesktopLyricsFontFallbackRow()
+            }
+
+            Section {
+                ColorPicker("Lyrics", selection: $desktopLyrics.desktopLyricsColor.color, supportsOpacity: false)
+                ColorPicker("Progress", selection: $desktopLyrics.desktopLyricsProgressColor.color, supportsOpacity: false)
+                ColorPicker("Shadow", selection: $desktopLyrics.desktopLyricsShadowColor.color, supportsOpacity: true)
+                ColorPicker("Background", selection: $desktopLyrics.desktopLyricsBackgroundColor.color, supportsOpacity: true)
+            }
+
+            Section("Hide Lyrics When") {
+                Toggle("Music is not playing", isOn: $desktopLyrics.disableLyricsWhenPaused)
+                Toggle("Taking a screenshot", isOn: $desktopLyrics.disableLyricsWhenSreenShot)
+                Toggle("Mouse passing by", isOn: $desktopLyrics.hideLyricsWhenMousePassingBy)
+            }
+        }
+    }
+}
