@@ -165,14 +165,17 @@ struct ArtworkBackdropImageProcessorTests {
         #expect(converted.image.colorSpace?.name == CGColorSpace.sRGB)
     }
 
-    @Test func greyscaleArtworkIsStillTurnedIntoColour() throws {
+    /// Whether or not it also has to be made smaller: a greyscale texture would
+    /// reach the shader with a red channel only.
+    @Test(arguments: [64, 300])
+    func greyscaleArtworkIsStillTurnedIntoColour(dimension: Int) throws {
         let gray = try #require(CGColorSpace(name: CGColorSpace.genericGrayGamma2_2))
         let context = try #require(CGContext(
-            data: nil, width: 300, height: 300, bitsPerComponent: 8, bytesPerRow: 0,
+            data: nil, width: dimension, height: dimension, bitsPerComponent: 8, bytesPerRow: 0,
             space: gray, bitmapInfo: CGImageAlphaInfo.none.rawValue
         ))
         context.setFillColor(gray: 0.5, alpha: 1)
-        context.fill(CGRect(x: 0, y: 0, width: 300, height: 300))
+        context.fill(CGRect(x: 0, y: 0, width: dimension, height: dimension))
 
         let prepared = try #require(AppleMusicLyrics.ArtworkBackdropImageProcessor.prepare(
             #require(context.makeImage()),
@@ -181,6 +184,20 @@ struct ArtworkBackdropImageProcessorTests {
         ))
 
         #expect(prepared.image.colorSpace?.model == .rgb)
+    }
+
+    /// An 8-bit bitmap cannot be made in every colour space a cover may come in.
+    @Test(arguments: [CGColorSpace.extendedSRGB, CGColorSpace.displayP3_PQ, CGColorSpace.itur_2100_HLG] as [CFString])
+    func artworkInAnExtendedColourSpaceIsStillPrepared(colorSpaceName: CFString) throws {
+        let cover = try #require(Self.makeSplitColorArtworkImage(colorSpaceName: colorSpaceName))
+
+        let prepared = AppleMusicLyrics.ArtworkBackdropImageProcessor.prepare(
+            cover,
+            maximumDimension: 128,
+            keepsSourceColorValues: true
+        )
+
+        #expect(prepared?.image.width == 128)
     }
 
     @Test func onlyTheNowPlayingBackdropKeepsTheCoversOwnComponents() {

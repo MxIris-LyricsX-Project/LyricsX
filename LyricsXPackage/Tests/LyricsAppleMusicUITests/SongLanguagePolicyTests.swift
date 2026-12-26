@@ -47,6 +47,13 @@ struct SongLanguagePolicyTests {
         #expect(try !Self.allowsSwelling("[00:01.000]ヒラヒラとヒラヒラと"))
     }
 
+    /// The long vowel mark and the repetition marks are letters of their own
+    /// script to Unicode, but part of the kana and characters around them here.
+    @Test(arguments: ["[00:01.000]あーあーあー", "[00:01.000]ラーラーラー la la", "[00:01.000]人々 時々 yeah"])
+    func japaneseMarksCountAsJapanese(source: String) throws {
+        #expect(try !Self.allowsSwelling(source))
+    }
+
     @Test(arguments: ["[00:01.000]حبيبي يا نور العين", "[00:01.000]ירושלים של זהב"])
     func untaggedRightToLeftSongsAreNotSwelled(source: String) throws {
         #expect(try !Self.allowsSwelling(source))
