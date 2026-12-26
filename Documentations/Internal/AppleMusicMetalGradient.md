@@ -2,7 +2,8 @@
 
 > 对应提案：[0008 自绘 Metal 歌词渐变背景](../Evolutions/0008-apple-music-metal-gradient.md)（`MTKView` 架构、生命周期暂停、
 > MiniPlayer 管线）与 [0010 歌词面板背景改按 MediaCoreUI 管线重做](../Evolutions/0010-apple-music-now-playing-backdrop.md)
-> （对照目标更正、`MediaCoreUI` 管线的逆向结果与移植决策）。
+> （对照目标更正、`MediaCoreUI` 管线的逆向结果与移植决策）、
+> [歌词面板对齐 macOS 27.2 的 Music](../Evolutions/draft-panel-parity-music-27.md)（压暗、广色域封面与色表取样）。
 >
 > 面向维护者。这里记录两条背景管线各自的边界、共用的调度层，以及为什么看起来更简单的做法行不通。
 
@@ -47,10 +48,9 @@ GradientBackgroundView            ArtworkGradientMetalView (MTKView)        Artw
 - `ArtworkBackdropFramePipeline` 把一帧拆成「取 drawable 之前的离屏工作」和「落到 drawable 的最终 pass」，驱动器先编码前者、
   再取 `currentRenderPassDescriptor`，保持 0008 量出来的「离屏编码后再取 drawable」顺序。`prepareResources(for:)` 返回
   `.ready / .rebuilt / .failed`，驱动器只在 `.rebuilt` 时记日志。
-- 帧上下文里除了两张封面贴图、线性过渡进度和已扣除暂停的 wall-clock 动画时间，还带 `backingScaleFactor` 与
-  `isDarkAppearance`：`MediaCoreUI` 的模糊半径以 pt 计、压暗系数随 `effectiveAppearance` 变，两者都由 `MTKView` 在
-  `viewDidChangeBackingProperties` / `viewDidChangeEffectiveAppearance` 时推给驱动器。
-- 变体决定三件与管线配套的事：封面最长边（128 / 300）、`MTKTextureLoader` 选项（`SRGB: false` 无 mipmap / `SRGB: true`
+- 帧上下文里除了两张封面贴图、线性过渡进度和已扣除暂停的 wall-clock 动画时间，还带 `backingScaleFactor`：`MediaCoreUI`
+  的模糊半径以 pt 计，由 `MTKView` 在 `viewDidChangeBackingProperties` 时推给驱动器。
+- 变体决定四件与管线配套的事：封面最长边（128 / 300）、缩小封面时是否保留原来的色值（保留 / 转 sRGB）、`MTKTextureLoader` 选项（`SRGB: false` 无 mipmap / `SRGB: true`
   带 mipmap）、无封面回退延迟。`ArtworkBackdropVariant` 把这些和 `makePipeline(device:)` 放在一起，`GradientBackgroundView`
   不再持有具体配置。
 - drawable 像素格式、`CAMetalLayer` 色彩空间和 clear color 都由管线声明：`mediaCoreUI26` 用 extended sRGB（与 Music 的
@@ -61,12 +61,12 @@ GradientBackgroundView            ArtworkGradientMetalView (MTKView)        Artw
 ### 数据流
 
 ```text
-封面 NSImage → CGImage → 最长边 ≤ 128（sRGB context）→ MTKTextureLoader(SRGB: false)  …… 全程 gamma 空间
+封面 NSImage → CGImage → 最长边 ≤ 128（封面自己的 RGB 空间）→ MTKTextureLoader(SRGB: false)  …… 全程 gamma 空间
     ↓ generation gate
 blend pass   128 × 128 rgba16Float      mix(上一张, 当前, bezier(0, 0, 0.3, 1)(进度))，0.8 s wall-clock
 rotation pass  drawable >> 2 rgba16Float  clear 透明；三个实例：压暗 → 对比 → 饱和
 MPSImageGaussianBlur                     sigma = 模糊半径 pt × backingScale / 4，edge mode zero
-pinch pass   drawable                    细分网格形变 → rgb / alpha → mix(白, 0.1) → clamp → LUT 近似
+pinch pass   drawable                    细分网格形变 → rgb / alpha → mix(白, 0.1) → clamp → (32c − 0.5) / 31 → LUT 近似
 ```
 
 ### 封面与混合
@@ -74,6 +74,11 @@ pinch pass   drawable                    细分网格形变 → rgb / alpha → 
 `ArtworkBackdropImageProcessor` 仍按原 aspect ratio 缩到最长边 128 pixel；blend pass 用 [0, 1] 纹理坐标把它拉进 128 × 128
 的方形纹理，非方形封面会被拉伸，这与 Music 直接把纹理映射到 quad 一致，封面几乎总是方形。贴图用 `SRGB: false`：
 后续所有运算都在 gamma 编码值上进行，这是 Music 的做法，也是它「亮部不刺眼、暗部不发黑」的一半原因。
+
+封面的色值原样进着色器，不管它是不是 sRGB。Music 只在三种情况下重绘封面（27.2.1 的 `0x22adf51d8`）：灰度图，或 alpha
+是 `premultipliedFirst` / `noneSkipFirst`；其余 RGB 图连色彩空间都不看。面板要缩小封面，就用封面自己的色彩空间建
+context，色值不变；非 RGB 的才转 sRGB。2026-12-26 之前一律转 sRGB，Display P3 封面的背景因此偏艳，蓝色区域最多差 26 个
+色阶（满分 255）。
 
 切歌过渡沿用驱动器的过渡队列（0008 的单项 pending 机制），只是时长改成 0.8 s，并在管线里套 `CubicBezierTimingFunction`
 (0, 0, 0.3, 1)。求解用牛顿迭代加二分兜底，`NowPlayingBackdropConfigurationTests` 用手算的 `value(at: 0.5) ≈ 0.806` 钉住。
@@ -93,9 +98,13 @@ R(a) 的第一列是 (cos a, −sin a)，即 y 向上的裁剪空间里顺时针
 - 三个实例：`scale(1.4)`、timeScale 120；`T(−0.25, 0.15)·S(0.7)`、70；`T(0.7, 0.7)·S(0.7)`、90 且 reference 0，
   即第三份封面还随第一份的角速度绕画面中心公转。矩阵、周期与引用在 `NowPlayingBackdropConfiguration.musicRotationInstances`。
 - `Sk = 1 + 0.33 × mix(spectrum.x, spectrum.y, 0.1)²`；面板不接音频分析，频谱固定为 0，`Sk = 1`。
-- 片元顺序固定：`mix(c, 黑, darken + 0.0075 × 实例序号)`（深色外观 0.5，浅色 0.35）→ `(c − 0.5)(1 + spectrum.x × 0.076) + 0.5`
+- 片元顺序固定：`mix(c, 黑, darken + 0.0075 × 实例序号)`（`darken` 恒为 0.5，见下）→ `(c − 0.5)(1 + spectrum.x × 0.076) + 0.5`
   → SVG saturate 矩阵，`s = 饱和度 + spectrum.z × 0.166`。横屏歌词态饱和度 2.4，竖屏 2.0。输出可以越出 0–1，
   半精度画布原样保留，直到最终 pass 前才 clamp；这也是中间纹理必须是 `rgba16Float` 的原因。
+
+渲染器按 `effectiveAppearance` 在 0.5（深色）与 0.35（浅色）之间选压暗系数，但 Music 的
+`ArtworkCentricPresentationController`（27.2.1 的 `0x100f3e3ac`）在显示背景时把窗口外观设成 `darkAqua`，0.35 从不出现，
+所以面板恒用 0.5。频谱输入同理：macOS 的 Music 没有给渲染器接音频分析器，频谱恒为 0，面板固定为 0 与它一致。
 
 `NowPlayingBackdropRenderingTests.rotationPassDarkensAndSaturatesEachCopyInGammaSpace` 用 (0.8, 0.4, 0.2) 的纯色封面，
 在只被第一份封面覆盖的像素和被第三份覆盖的像素上各核对一组手算值（含负的蓝通道）。
@@ -125,12 +134,14 @@ R(a) 的第一列是 (cos a, −sin a)，即 y 向上的裁剪空间里顺时针
 ### LUT 近似
 
 Music 最后采样资源 `BackdropLUT`（32³ 色立方，不能随包分发）。实测它对灰阶、绿、黄、青、品红恒等，只压纯红
-(1, 0, 0) → (0.694, 0.055, 0.059) 与纯蓝 (0, 0, 1) → (0.035, 0.035, 0.710)，且效果随输入线性缩放。着色器里的
+(1, 0, 0) → (0.694, 0.055, 0.059) 与纯蓝 (0, 0, 1) → (0.035, 0.035, 0.710)，且效果随输入线性缩放。Music 的着色器直接拿颜色当归一化坐标去采
+色立方，第 i 格的中心在 (i + 0.5) / 32，所以颜色 c 读到的是色立方里 (32c − 0.5) / 31 那一格：暗部更暗（0.1 → 0.087）、
+亮部更亮，0.5 不变。近似函数因此先做这个换算（2026-12-26 补上，此前暗部整体亮 2–3 个色阶）。着色器里的
 `nowPlayingGradeColor` 用七个参数复现：主通道按 `strength × chroma × hueWeight` 减少（红 0.306、蓝 0.29），
 其中 `chroma = 主通道 − 最小通道`，`hueWeight` 在色相离纯红/纯蓝 0.26 以内为 1、到 0.77 线性降到 0；减少量的一部分
 溢到另外两个通道（红 0.18、蓝 0.12）；次通道在色相中段按 `0.3 × chroma × 4h(1 − h)` 额外压暗。对整个 32³ 立方体的
 最大误差 0.040、平均 0.0036（恒等映射的最大误差是 0.306）。`ColorGrading.mix = 0` 可整体关掉。测试用八个直接取自
-LUT 的样本值做断言，不是回放实现公式。
+LUT 的样本值做断言，不是回放实现公式；另有一条断言灰阶按上面的换算变化。
 
 ### 节奏与时间
 
@@ -149,13 +160,24 @@ Music 以 30 FPS 绘制，但每帧只给 `time` 加 1/60，所以旋转周期�
 | 项目 | Music | 面板 | 原因 |
 |---|---|---|---|
 | LUT | 资源 `BackdropLUT` | 参数化近似 | 不能分发 Apple 资源 |
-| 频谱驱动的形变、对比、饱和 | 来自音频分析 | 固定 0 | 面板没有音频分析 |
 | 强度档 | exciting / subdued 随内容切换 | 固定 exciting | 面板只有歌词态 |
 | 模糊目标 | 每帧 ±1 pt 逼近 | 直接取值 | 不切档就没有过渡 |
 | 帧率与时间 | 30 FPS，`time += 1/60` | ≤ 30 FPS，`time = 0.5 × wall-clock` | 帧率对齐 Music，时间用 wall-clock 所以速度不随帧率变 |
 | Reduce Motion | `time += 1/600` | 停止连续绘制 | 沿用 0008 |
 | 暂停 / 停止 / 无封面 | 照常绘制 | 停止连续绘制，状态改变时画单帧 | issue #191：可见但闲着的面板每秒重跑 30 次整条管线 |
 | 无封面 | `systemGray` 占位 | 同色 2 × 2 贴图 | — |
+
+### 与 Music 自己的渲染器逐像素比较
+
+`MediaCoreUI` 有一个离线入口 `Backdrop.CompositeRenderer.snapshot(configuration:)`，能指定封面、尺寸、时刻与外观。维护者的
+私有仓库里有一个工具用它和本管线在同样条件下各渲染一帧、逐像素比较（调用私有框架，所以不放在这里）。比较时要注意：
+
+- 离线入口只推进一帧，模糊半径停在 81 pt（初始 80，每帧向目标走 1）；它还把传入的点尺寸当像素建画布，相对模糊是上屏时的
+  两倍。两边都要按这个条件渲染，否则会误以为原版更模糊。
+- 五套网格预设由原版随机选，只能靠误差最小认出来。
+
+2026-12-26 在 macOS 27.2.1 上的结论：形状、旋转、模糊与形变一致，差异只来自上面写的三处颜色处理。`default.metallib`
+在 26.6.2 与 27.2.1 上反编译结果相同，渲染器代码里的常量也相同，所以本篇的 26.6 参数对 27.2.1 仍然有效。
 
 ### 参数来源
 

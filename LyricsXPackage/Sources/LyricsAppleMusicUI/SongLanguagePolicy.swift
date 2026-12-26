@@ -56,7 +56,8 @@ extension AppleMusicLyrics {
             let eastAsianCount = hanCount + kanaCount
             let largestCount = max(eastAsianCount, arabicWordCount, hebrewWordCount, otherWordCount)
             switch largestCount {
-            case 0, otherWordCount: return nil
+            case 0,
+                 otherWordCount: return nil
             case eastAsianCount: return kanaCount > 0 ? "ja" : "zh"
             case arabicWordCount: return "ar"
             default: return "he"
@@ -74,13 +75,24 @@ extension AppleMusicLyrics {
             /// `nil` for anything that is not a letter.
             init?(_ scalar: Unicode.Scalar) {
                 switch scalar.value {
-                case 0x3400 ... 0x4DBF, 0x4E00 ... 0x9FFF, 0xF900 ... 0xFAFF, 0x20000 ... 0x323AF:
+                case 0x3400 ... 0x4DBF,
+                     0x4E00 ... 0x9FFF,
+                     0xF900 ... 0xFAFF,
+                     0x20000 ... 0x323AF:
                     self = .han
-                case 0x3041 ... 0x3096, 0x30A1 ... 0x30FA, 0x31F0 ... 0x31FF, 0xFF66 ... 0xFF9D:
+                case 0x3041 ... 0x3096,
+                     0x30A1 ... 0x30FA,
+                     0x31F0 ... 0x31FF,
+                     0xFF66 ... 0xFF9D:
                     self = .kana
-                case 0x0600 ... 0x06FF, 0x0750 ... 0x077F, 0x08A0 ... 0x08FF, 0xFB50 ... 0xFDFF, 0xFE70 ... 0xFEFC:
+                case 0x0600 ... 0x06FF,
+                     0x0750 ... 0x077F,
+                     0x08A0 ... 0x08FF,
+                     0xFB50 ... 0xFDFF,
+                     0xFE70 ... 0xFEFC:
                     self = .arabic
-                case 0x0591 ... 0x05F4, 0xFB1D ... 0xFB4F:
+                case 0x0591 ... 0x05F4,
+                     0xFB1D ... 0xFB4F:
                     self = .hebrew
                 default:
                     // An apostrophe keeps "don't" one word.

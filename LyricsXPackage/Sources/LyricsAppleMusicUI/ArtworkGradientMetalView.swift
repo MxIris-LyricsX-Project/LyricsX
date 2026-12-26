@@ -36,7 +36,7 @@ extension AppleMusicLyrics {
             clearColor = pipeline.clearColor
             colorspace = pipeline.drawableColorSpace
             isPaused = true
-            refreshDisplayEnvironment()
+            refreshBackingScaleFactor()
             updateDrawableSize()
         }
 
@@ -56,19 +56,13 @@ extension AppleMusicLyrics {
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            refreshDisplayEnvironment()
+            refreshBackingScaleFactor()
         }
 
         override func viewDidChangeBackingProperties() {
             super.viewDidChangeBackingProperties()
-            refreshDisplayEnvironment()
+            refreshBackingScaleFactor()
             updateDrawableSize()
-        }
-
-        override func viewDidChangeEffectiveAppearance() {
-            super.viewDidChangeEffectiveAppearance()
-            refreshDisplayEnvironment()
-            requestSingleFrame()
         }
 
         func setRenderingState(
@@ -140,13 +134,8 @@ extension AppleMusicLyrics {
             renderer.drawableSizeWillChange(size)
         }
 
-        private func refreshDisplayEnvironment() {
-            let backingScaleFactor = convertToBacking(NSSize(width: 1, height: 1)).width
-            let isDarkAppearance = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            renderer.setDisplayEnvironment(
-                backingScaleFactor: backingScaleFactor,
-                isDarkAppearance: isDarkAppearance
-            )
+        private func refreshBackingScaleFactor() {
+            renderer.setBackingScaleFactor(convertToBacking(NSSize(width: 1, height: 1)).width)
         }
 
         private func updateDrawableSize() {

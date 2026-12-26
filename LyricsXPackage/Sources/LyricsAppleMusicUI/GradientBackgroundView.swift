@@ -204,6 +204,7 @@ extension AppleMusicLyrics.GradientBackgroundView {
         textureLoader: MTKTextureLoader
     ) {
         let maximumArtworkDimension = variant.maximumArtworkDimension
+        let keepsSourceColorValues = variant.keepsSourceColorValues
         let textureLoadingOptions = variant.artworkTextureLoadingOptions
         let preparationInterval = #signpost(
             .begin,
@@ -213,7 +214,8 @@ extension AppleMusicLyrics.GradientBackgroundView {
         artworkPreparationQueue.async { [weak self] in
             let preparedArtwork = AppleMusicLyrics.ArtworkBackdropImageProcessor.prepare(
                 sourceImage,
-                maximumDimension: maximumArtworkDimension
+                maximumDimension: maximumArtworkDimension,
+                keepsSourceColorValues: keepsSourceColorValues
             )
             let preparedTexture = preparedArtwork.flatMap { preparedArtwork in
                 try? textureLoader.newTexture(

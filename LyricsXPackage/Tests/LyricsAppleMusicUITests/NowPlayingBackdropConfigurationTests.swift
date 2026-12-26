@@ -107,6 +107,7 @@ struct NowPlayingBackdropConfigurationTests {
         #expect(MemoryLayout<AppleMusicLyrics.NowPlayingBackdropUniforms>.offset(of: \.rotationInstances) == 64)
         #expect(MemoryLayout<AppleMusicLyrics.NowPlayingBackdropUniforms>.offset(of: \.time) == 304)
         #expect(MemoryLayout<AppleMusicLyrics.NowPlayingBackdropUniforms>.offset(of: \.darken) == 328)
+        #expect(MemoryLayout<AppleMusicLyrics.NowPlayingBackdropUniforms>.offset(of: \.lookupTableDimension) == 332)
         #expect(MemoryLayout<AppleMusicLyrics.NowPlayingBackdropUniforms>.offset(of: \.spectrum) == 336)
         #expect(MemoryLayout<AppleMusicLyrics.NowPlayingBackdropUniforms>.offset(of: \.colorGrading) == 352)
     }

@@ -10,9 +10,17 @@ extension AppleMusicLyrics {
     enum ArtworkBackdropImageProcessor {
         private static let luminositySampleDimension = 32
 
+        /// Shrinks a cover for a backdrop pipeline.
+        ///
+        /// With `keepsSourceColorValues` an RGB cover keeps its own colour space
+        /// and components, whatever its gamut, as Music's renderer does: it
+        /// redraws only greyscale images and two alpha layouts, and hands
+        /// everything else to its shaders as it is (`0x22adf51d8`). Otherwise the
+        /// cover is converted to sRGB.
         static func prepare(
             _ sourceImage: CGImage,
-            maximumDimension: Int
+            maximumDimension: Int,
+            keepsSourceColorValues: Bool
         ) -> PreparedArtworkBackdrop? {
             guard maximumDimension > 0,
                   sourceImage.width > 0,
@@ -37,7 +45,8 @@ extension AppleMusicLyrics {
                 guard let downsampledImage = draw(
                     sourceImage,
                     width: destinationWidth,
-                    height: destinationHeight
+                    height: destinationHeight,
+                    keepsSourceColorValues: keepsSourceColorValues
                 ) else {
                     return nil
                 }
@@ -55,9 +64,14 @@ extension AppleMusicLyrics {
         private static func draw(
             _ sourceImage: CGImage,
             width: Int,
-            height: Int
+            height: Int,
+            keepsSourceColorValues: Bool
         ) -> CGImage? {
-            guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+            // A colour space that cannot be drawn into falls back to sRGB.
+            let sourceColorSpace = keepsSourceColorValues
+                ? sourceImage.colorSpace.flatMap { $0.model == .rgb && $0.supportsOutput ? $0 : nil }
+                : nil
+            guard let colorSpace = sourceColorSpace ?? CGColorSpace(name: CGColorSpace.sRGB),
                   let context = CGContext(
                       data: nil,
                       width: width,

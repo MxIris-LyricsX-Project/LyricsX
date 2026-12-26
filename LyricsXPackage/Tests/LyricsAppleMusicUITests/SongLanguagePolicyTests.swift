@@ -104,7 +104,9 @@ struct SongLanguagePolicyTests {
 
     @MainActor
     private static func firstRow(in view: NSView) -> AppleMusicLyrics.SyncedLyricsLineView? {
-        if let rowView = view as? AppleMusicLyrics.SyncedLyricsLineView { return rowView }
+        if let rowView = view as? AppleMusicLyrics.SyncedLyricsLineView {
+            return rowView
+        }
         return view.subviews.lazy.compactMap(firstRow(in:)).first
     }
 

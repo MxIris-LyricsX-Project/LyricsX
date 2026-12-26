@@ -119,14 +119,15 @@ extension AppleMusicLyrics {
                 averageLuminosity: fallbackLuminosity
             )
 
-            // What the placeholder grey becomes after darkening and the white
-            // lift, so the first frame and any uncovered drawable match it.
-            let processedGray = Double(
+            // What the placeholder grey becomes after darkening, the white lift
+            // and the grading, so the first frame and any uncovered drawable
+            // match it.
+            let processedGray = Double(configuration.colorGrading.gradedGray(
                 fallbackLuminosity
-                    * (1 - configuration.darkAppearanceDarken)
+                    * (1 - configuration.darken)
                     * (1 - configuration.whiteMix)
                     + configuration.whiteMix
-            )
+            ))
             self.clearColor = MTLClearColor(
                 red: processedGray,
                 green: processedGray,
@@ -271,7 +272,8 @@ extension AppleMusicLyrics {
                 pinchMix: configuration.pinchMix,
                 saturation: environment.saturation,
                 whiteMix: configuration.whiteMix,
-                darken: configuration.darken(isDarkAppearance: context.isDarkAppearance),
+                darken: configuration.darken,
+                lookupTableDimension: configuration.colorGrading.lookupTableDimension,
                 spectrum: .zero,
                 colorGrading: NowPlayingColorGradingUniforms(configuration.colorGrading)
             )
