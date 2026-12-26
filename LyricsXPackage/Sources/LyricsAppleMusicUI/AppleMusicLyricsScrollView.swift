@@ -59,6 +59,9 @@ extension AppleMusicLyrics {
         /// main-queue turn so a burst of changes renders once.
         private var isSingleFrameScheduled = false
         private let lineTransitionCoordinator = LineTransitionCoordinator()
+        /// Shared by every row, so a line sliding under a resting pointer is not
+        /// taken for the pointer moving onto it.
+        private let pointerTracker = LinePointerTracker()
         private var pendingInteractiveTargetOriginalIndex: Int?
         private var lastLineTransitionTime: CFTimeInterval?
         private var lineTransitionTimeProvider: () -> CFTimeInterval = CACurrentMediaTime
@@ -243,6 +246,8 @@ extension AppleMusicLyrics {
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            // A panel that opens under the pointer has not been pointed at yet.
+            pointerTracker.pointerMoved(to: NSEvent.mouseLocation)
             replaceWindowObservations()
             refreshDisplayLinkActivity()
         }
@@ -407,6 +412,7 @@ extension AppleMusicLyrics {
             var enabledPosition = 0
             for (originalIndex, line) in lyrics.lines.enumerated() where line.enabled && !line.content.isEmpty {
                 let view = SyncedLyricsLineView()
+                view.pointerTracker = pointerTracker
                 view.configure(
                     line: line,
                     translation: AppleMusicLyrics.hostEnvironment.displayTranslation(lyrics, line),

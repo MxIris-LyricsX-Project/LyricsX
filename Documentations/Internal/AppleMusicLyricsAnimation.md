@@ -488,9 +488,14 @@ SyncedLyricsLineView 的 backing layer   filters = [gaussianBlur, colorBrightnes
 - 只对非当前行：**立即**（调用时传的是 `animated: false`）把 blur 半径设 0，并把
   `filters.colorBrightness.inputAmount` 设 +1。−1 只在 `focusStyle`（+0x2F4）为 `.dark` 时出现，pretty 闭包设的是
   `.bright`。亮度滤镜第一次悬停时才装上，顺序与 Music 一致 `[blur, brightness]`。移出时立即恢复。
-- 悬停中的行变成当前行时，亮度沿 0.12 秒的 blur 曲线撤回——这是 `sub_10019E6C4` 唯一要求动画的一条路径。反过来
-  （当前行退成非当前行时指针还停在上面）本项目按同一曲线把亮度加回；Music 这一侧没核对。
-- tracking area 用 `.activeAlways`：面板经常浮在别的 app 上，只在前台生效就很少看得到。Music 用的选项没核对。
+- 悬停中的行变成当前行时，亮度沿 0.12 秒的 blur 曲线撤回——这是 `sub_10019E6C4` 唯一要求动画的一条路径。
+- 指针真的动过才算悬停。换行会让歌词一行行滚到静止的指针下面，AppKit 照样发 `mouseEntered:`，带的却是指针原来的位置；
+  `LinePointerTracker` 比较前后两次位置，没动就不提亮，等 `mouseMoved:` 再补。同一容器的所有行共用一个 tracker。移出时
+  不记位置：指针一次移动跨过两行时，移出与移入带的是同一个位置，记了就会把真的移动当成静止。当前行退成非当前行时也要
+  指针再动一下才提亮。2026-12-26 之前没有这层判断，指针停在歌词上，每次换行都有一行闪白，全屏时最明显。Music 会不会同样
+  闪白没能验证（它的 `mouseEntered:` 里没有查到相应的判断）。
+- tracking area 用 `.activeAlways`：面板经常浮在别的 app 上，只在前台生效就很少看得到。Music 的选项是 `0x221`
+  （`mouseEnteredAndExited`、`activeInKeyWindow`、`inVisibleRect`），即只在窗口是 key 时响应，这一点有意不照抄。
 - 亮度 +1 落在白字上是什么观感取决于 render server 的 `colorBrightness` 实现，没有做像素级验证，留给用户目测。
 
 ### 按下（`setHighlighted:` → `sub_10019D630`）

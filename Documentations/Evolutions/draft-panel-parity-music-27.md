@@ -81,7 +81,8 @@
 | `LinePointerTracker.swift` · `LinePointerTracker` | 新增 | 记住指针上次的位置，判断进入事件是不是指针移动引起的 | 分清"指针移到歌词上"与"歌词滚到指针下" | 3 |
 | `LyricsLineRowView.swift` | 修改 | tracking area 加 `.mouseMoved`；进入时先问 tracker，`mouseMoved` 时补提亮 | 同上 | 3 |
 | `AppleMusicLyricsScrollView.swift` | 修改 | 容器持有一个 tracker，交给每一行 | 各行共用同一个指针位置 | 3 |
-| `LineInteractionProbes.swift` | 修改 | 新增指针静止、移动两种进入的探针 | 回归 | 3 |
+| `LinePointerTrackerTests.swift` | 新增 | 静止、移动与坐标换算误差的判定 | 回归 | 3 |
+| `LineInteractionProbes.swift` | 修改 | 新增指针静止、移动、跨行、取消选中四种情形的探针 | 回归 | 3 |
 | `NowPlayingBackdropConfiguration.swift` | 修改 | `darken` 变成常量 0.5，删 `lightAppearanceDarken` 与 `darken(isDarkAppearance:)`；新增 `lookupTableDimension = 32` | Music 强制深色；色表取样 | 4 |
 | `ArtworkBackdropFramePipeline.swift`、`ArtworkBackdropRenderer.swift`、`ArtworkGradientMetalView.swift` | 修改 | 删去 `isDarkAppearance` 的传递 | 没有使用者了 | 4 |
 | `NowPlayingBackdropPipeline.swift`、`NowPlayingBackdropUniforms.swift` | 修改 | 传色表边长，去掉外观分支 | 同上 | 4 |
@@ -170,7 +171,8 @@ extension AppleMusicLyrics {
 ```
 
 - 容器进入窗口时用 `NSEvent.mouseLocation` 填初值，所以面板在静止的指针下打开也不提亮。
-- 行只有在"指针在行内"且"指针在行内动过"时才算 focused；移出时两者都清掉。
+- 行只有在"指针在行内"且"指针在行内动过"时才算 focused；移出时两者都清掉，当前行退成非当前行时清掉后者。
+- 移出时不更新 tracker：指针一次移动跨过两行时，移出与移入带的是同一个位置，更新了会把真的移动当成静止。
 - 已经提亮的行随换行移走时，照常由 `mouseExited` 收回。
 
 色表取样换算（`nowPlayingPinchFragment`，在 `clamp` 之后、`nowPlayingGradeColor` 之前）：
