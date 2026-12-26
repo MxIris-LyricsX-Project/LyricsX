@@ -49,6 +49,9 @@ extension AppleMusicLyrics {
 
         var onTap: ((LyricsLine) -> Void)?
 
+        /// The song's language, which decides whether its words may swell; see
+        /// `SongLanguagePolicy`.
+        private var languageIdentifier: String?
         private var mainFontSize: CGFloat = 32
         private var translationFontSize: CGFloat = 18
 
@@ -236,6 +239,7 @@ extension AppleMusicLyrics {
         func configure(
             line: LyricsLine,
             translation: String?,
+            languageIdentifier: String?,
             originalIndex: Int,
             enabledPosition: Int,
             mainFontSize: CGFloat,
@@ -243,6 +247,7 @@ extension AppleMusicLyrics {
         ) {
             self.line = line
             displayTranslation = translation
+            self.languageIdentifier = languageIdentifier
             self.originalIndex = originalIndex
             self.enabledPosition = enabledPosition
             self.mainFontSize = mainFontSize
@@ -449,7 +454,7 @@ extension AppleMusicLyrics {
                 content: line.content,
                 wordTimings: line.wordTimingEntries ?? [],
                 synchronizedTextTiming: line.synchronizedTextTiming,
-                languageIdentifier: line.lyrics?.idTags[.init("lang")],
+                languageIdentifier: languageIdentifier,
                 lineDuration: line.timetagDuration ?? 0,
                 textWidth: textWidth
             )

@@ -49,7 +49,7 @@
 ## 提议方案
 
 - **字号与行距**：去掉 72 pt 档，`≥ 672` 一律 50 pt；行距固定 50 pt，不再随字号放大。推翻 0013 里"行距按字号缩放"的决定：当时 Music 全屏是 72 pt 字配 50 pt 行距，确实挤；现在字缩到 50 pt，原来的理由不在了。
-- **语言**：面板不再只看 `lang` 标签，改由宿主告诉它这首歌的语言；app 给出标签，没有标签时给出它已经识别好的 `metadata.language`。仍然未知时维持现状（允许放大）。判断以整首歌为单位，和 Music 一致，中文歌里的英文词也不放大。
+- **语言**：有 `lang` 标签时照旧用它；没有时，数整首歌原文里中日文字与其他文字的词数，哪种多算哪种，阿拉伯文与希伯来文同理。没有文字可数时维持现状（允许放大）。判断以整首歌为单位，和 Music 一致，中文歌里的英文词也不放大。
 - **悬停**：指针真的动过才提亮。一行歌词滚到静止的指针下面不算悬停；指针一动，它下面那行立刻提亮。面板不在前台时照旧响应悬停。
 - **背景**：
   - 压暗恒为 0.5，不再看外观。
@@ -73,11 +73,10 @@
 | `NowPlayingLyricsLayoutPolicy.swift` | 修改 | 删 `(760, 72)` 档；`lineSpacing(forMainFontSize:)`、`musicConstantLineSpacing`、`lineSpacingReferenceFontSize` 换成常量 `lineSpacing = 50`；注释改写到 27.2.1 | 对齐新版 Music | 1 |
 | `LyricsLineRowView.swift` · `verticalPadding` | 修改 | 取 `lineSpacing / 2` | 行距不再依赖字号 | 1 |
 | `NowPlayingLyricsLayoutPolicyTests.swift` | 修改 | 760 / 1200 / 1728 的期望改成 50；行距测试改成各档恒为 50 | 旧断言固定了过时的值 | 1 |
-| `AppleMusicLyrics.swift` · `HostEnvironment` | 修改 | 新增 `lyricsLanguage` 闭包，默认读 `lang` 标签 | 面板不依赖 `LyricsAppCore`，拿不到识别结果 | 2 |
-| `LyricsLineRowView.swift` | 修改 | `languageIdentifier` 改问宿主 | 同上 | 2 |
-| `AppleMusicLyricsScrollView.swift` · `LayoutSignature` | 修改 | 哈希里的 `lang` 标签换成宿主给的语言 | 语言变了要重建行 | 2 |
-| `LyricsX/AppleMusicLyrics/AppleMusicLyricsWindowController.swift` | 修改 | 注入 `lyricsLanguage`：标签优先，其次 `metadata.language` | app 已经识别过语言 | 2 |
-| `LyricsLanguageResolutionTests.swift` | 新增 | 标签、识别结果、两者都没有时的放大判定 | 回归 | 2 |
+| `SongLanguagePolicy.swift` · `SongLanguagePolicy` | 新增 | 标签优先，没有标签按整首歌的文字判断语言 | 大多数来源没有标签 | 2 |
+| `LyricsLineRowView.swift` · `configure` | 修改 | 接收 `languageIdentifier`，不再自己读标签 | 每首歌只判断一次 | 2 |
+| `AppleMusicLyricsScrollView.swift` · `rebuildLineViews` | 修改 | 建行前判断一次，交给每一行 | 同上 | 2 |
+| `SongLanguagePolicyTests.swift` | 新增 | 各种文字、标签、署名行与译文的判定，以及面板里拖长音的字是否发光 | 回归 | 2 |
 | `LyricsLibraryFixtureProbes.swift` | 修改 | 真实歌词库里中日文歌不产生任何放大计划 | 验收 | 2 |
 | `LinePointerTracker.swift` · `LinePointerTracker` | 新增 | 记住指针上次的位置，判断进入事件是不是指针移动引起的 | 分清"指针移到歌词上"与"歌词滚到指针下" | 3 |
 | `LyricsLineRowView.swift` | 修改 | tracking area 加 `.mouseMoved`；进入时先问 tracker，`mouseMoved` 时补提亮 | 同上 | 3 |
@@ -98,18 +97,14 @@
 What changes
 ============
 LyricsX (app)
-  AppleMusicLyricsWindowController
-+   HostEnvironment.lyricsLanguage = lang tag ?? metadata.language
-        |
-        v
+  no change
 LyricsAppleMusicUI
-  HostEnvironment
-+   lyricsLanguage: (Lyrics) -> String?
++ SongLanguagePolicy         lang tag, else what most of the song is written in
   SyncedLyricsContainerView
-+   LinePointerTracker ---------------------------+
-    LayoutSignature        ~ hashes lyricsLanguage |
+~   rebuildLineViews  ------- asks it once a song
++   LinePointerTracker ----------------------------+
     SyncedLyricsLineView                           |
-~     languageIdentifier <- lyricsLanguage         |
+~     configure(languageIdentifier:)               |
 ~     mouseEntered / mouseMoved -> asks <----------+
 ~     verticalPadding = 50 / 2
   NowPlayingLyricsLayoutPolicy
@@ -143,21 +138,19 @@ the user moves the mouse
 
 ## 详细设计
 
-宿主接口：
+语言判断：
 
 ```swift
 extension AppleMusicLyrics {
-    public struct HostEnvironment {
-        /// The language a song's lyrics are in, as an identifier such as
-        /// "zh-Hans", or `nil` when it is unknown. Music never swells the words
-        /// of Arabic, Hebrew, Chinese or Japanese songs. The default is the
-        /// `lang` tag, which only Apple Music's lyrics carry.
-        public var lyricsLanguage: (Lyrics) -> String?
+    enum SongLanguagePolicy {
+        /// The `lang` tag, or the writing most of the song uses.
+        static func languageIdentifier(for lyrics: Lyrics) -> String?
+        static func languageIdentifier(writtenIn contents: some Sequence<String>) -> String?
     }
 }
 ```
 
-`init` 里加在 `lyricsTimeDelay` 之后，默认值 `{ $0.idTags[.init("lang")] }`，已有调用点不用改。
+中日文按字数、其他文字按词数计，大致都对应一个唱的单位。
 
 指针判断：
 
@@ -216,7 +209,7 @@ float3 graded = nowPlayingGradeColor(tableColor, uniforms.colorGrading);
    - 证据：（实现时填）
 2. **语言判断** —— 改动地图里步骤 2 的行
    - 依赖：无
-   - 行为：没有标签、识别为中文或日文的歌不放大；有标签时以标签为准；识别为英文的照旧放大；语言未知时照旧放大；识别结果改变后重建歌词行
+   - 行为：没有标签的中文、日文歌不放大；有标签时以标签为准；英文、韩文歌照旧放大；第一行是英文歌名的中文歌仍算中文；中文署名行不影响英文歌；译文不参与判断
    - 验收：对本机歌词库跑 `LyricsLibraryFixtureProbes` → 中日文歌产生的放大计划为 0
    - 证据：（实现时填）
 3. **悬停** —— 改动地图里步骤 3 的行
@@ -251,6 +244,6 @@ C1. **检查点：全屏实测** —— 依赖：步骤 1–4
 | 2026-12-26 | 基线从 26.6 换到 27.2.1 | 用户对照的就是 27.2.1；两版差异只有字号上限 |
 | 2026-12-26 | 字号与行距完全照新版，否掉"只改字号"和"留开关" | 字缩到 50 pt 后，0013 里放大行距的理由不在了 |
 | 2026-12-26 | 悬停改成指针动过才提亮，否掉只在前台窗口响应 | 全屏时窗口就在前台，后者去不掉闪白 |
-| 2026-12-26 | 语言由宿主提供，不在面板里识别 | app 已经识别过，再做一遍会得出两份结果 |
 | 2026-12-26 | 可选工序：用了带验收，没用独立方案对比 | 用户选定 |
 | 2026-12-26 | 用户批准，开始实现 | 提案随功能分支提交；实现在当前会话里逐步做，不分给 subagent、不并行 |
+| 2026-12-26 | 语言改在面板里按文字判断，否掉用 app 识别好的 `metadata.language` | 抽样 866 首，后者把约 5% 的中文歌判成英文；也不用新增对外接口 |
