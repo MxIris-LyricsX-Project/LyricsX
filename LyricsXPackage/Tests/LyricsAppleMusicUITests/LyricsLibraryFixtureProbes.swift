@@ -201,7 +201,8 @@ struct LyricsLibraryFixtureProbes {
                 }
             }
         }
-        // A library without such songs has nothing to check.
+        // A library without such songs has nothing to check, so say how much was.
+        print("checked \(heldSegmentCount) held segments in \(songCount) Chinese and Japanese songs")
         #expect(
             violations.isEmpty,
             "\(violations.count) of \(heldSegmentCount) held segments in \(songCount) songs swell; first five: \(violations.prefix(5).joined(separator: " ⏐ "))"
