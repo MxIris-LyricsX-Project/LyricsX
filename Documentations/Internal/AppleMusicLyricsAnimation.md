@@ -492,8 +492,9 @@ SyncedLyricsLineView 的 backing layer   filters = [gaussianBlur, colorBrightnes
 - 指针真的动过才算悬停。换行会让歌词一行行滚到静止的指针下面，AppKit 照样发 `mouseEntered:`。容器在每次行移动时
   （换行、滚动、重新布局，即 clip bounds 变化或 `relayout()`）让 `LinePointerTracker` 记下指针位置；之后指针还在原处，就不
   算移到歌词上，等它真的动了，由 `mouseMoved:` 补上提亮。记「行移动时指针在哪」而不是「指针上次出现在哪」：指针可以停在
-  第一行上方的空白、间奏圆点或按着键拖动过，那些地方没有行能看见它移动。当前行退成非当前行时也要指针再动一下才提亮。2026-12-26 之前没有这层判断，指针停在歌词上，每次换行都有一行闪白，全屏时最明显。Music 会不会同样
-  闪白没能验证（它的 `mouseEntered:` 里没有查到相应的判断）。
+  第一行上方的空白、间奏圆点或按着键拖动过，那些地方没有行能看见它移动。当前行退成非当前行时也要指针再动一下才提亮。
+  2026-12-26 之前没有这层判断，指针停在歌词上，每次换行都有一行闪白，全屏时最明显。Music 会不会同样闪白没能验证（它的
+  `mouseEntered:` 里没有查到相应的判断）。
 - tracking area 用 `.activeAlways`：面板经常浮在别的 app 上，只在前台生效就很少看得到。Music 的选项是 `0x221`
   （`mouseEnteredAndExited`、`activeInKeyWindow`、`inVisibleRect`），即只在窗口是 key 时响应，这一点有意不照抄。
 - 亮度 +1 落在白字上是什么观感取决于 render server 的 `colorBrightness` 实现，没有做像素级验证，留给用户目测。
@@ -554,7 +555,9 @@ defaults delete dev.JH.LyricsX AppleMusicLyricsDeselectedLineOpacityVariant     
 
 验证：`LineInteractionPlanTests` 断言上面的数值、翻译查重规则、明暗变体的读取，并在真实的 content layer 上断言选中 /
 取消选中的弹簧、扫光原地淡出与从零开始；`LayerPresentationCopyTests` 覆盖新的 `LineTranslationLayer`；
-`LineInteractionProbes` 把一行挂进窗口模拟悬停、按下、拖出、松开与切换当前行，并在容器里检查明暗变体的传递。
+`LineInteractionProbes` 把一行挂进窗口模拟悬停、按下、拖出、松开与切换当前行，并在容器里检查明暗变体的传递；
+悬停的指针判断也在这里：滚到静止的指针下不提亮、动一下才提亮、跨行、取消选中，以及容器在换行、滚动、重新布局和进入窗口时
+都记下指针位置。`LinePointerTrackerTests` 单独测 tracker 本身。
 `WrappedRowOrderProbes`、`LineEmphasisStructureProbes`、`TranslatedLineEmphasisProbes` 改为通过行 view 的
 `contentLayer` 取主歌词层。
 
