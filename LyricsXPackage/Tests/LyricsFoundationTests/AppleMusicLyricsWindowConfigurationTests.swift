@@ -25,9 +25,9 @@ func panelWindowAsksForFullScreenBecauseAnAgentAppNeverGetsItImplicitly() {
     #expect(window.titlebarAppearsTransparent)
 }
 
-/// Until the panel has been closed once there is no saved frame to open at, and
-/// a window made around a view controller is only as large as its content
-/// insists on: the panel used to open 24 points wide.
+/// The first time there is no saved frame to open at, and a window made around
+/// a view controller is only as large as its content insists on: the panel used
+/// to open 24 points wide.
 @Test @MainActor
 func panelWindowOpensAtItsMinimumSizeWhenItsContentAsksForLess() {
     let content = NSView()
@@ -44,10 +44,30 @@ func panelWindowOpensAtItsMinimumSizeWhenItsContentAsksForLess() {
 @Test @MainActor
 func panelWindowThatIsAlreadyLargerKeepsItsSize() {
     let window = makePanelWindow()
+    let widthBefore = window.contentRect(forFrameRect: window.frame).width
 
     AppleMusicLyricsWindowConfiguration.apply(to: window)
 
-    #expect(window.contentRect(forFrameRect: window.frame).width == 1200)
+    #expect(window.contentRect(forFrameRect: window.frame).width == widthBefore)
+}
+
+/// What the panel saved while it opened that narrow. AppKit holds a restored
+/// frame to `contentMinSize`, so the window has to have it by then.
+@Test @MainActor
+func panelWindowIsNotRestoredToTheNarrowFrameItOnceSaved() {
+    let frameName = NSWindow.FrameAutosaveName("AppleMusicLyricsWindowConfigurationTests-\(UUID().uuidString)")
+    defer { NSWindow.removeFrame(usingName: frameName) }
+    let narrowWindow = makePanelWindow()
+    narrowWindow.setFrame(NSRect(x: 200, y: 200, width: 24, height: 600), display: false)
+    narrowWindow.saveFrame(usingName: frameName)
+    let window = makePanelWindow()
+    AppleMusicLyricsWindowConfiguration.apply(to: window)
+
+    #expect(window.setFrameUsingName(frameName, force: true))
+
+    #expect(
+        window.contentRect(forFrameRect: window.frame).width == AppleMusicLyricsWindowConfiguration.minimumSize.width
+    )
 }
 
 @Test @MainActor
