@@ -258,6 +258,110 @@ struct LineInteractionProbes {
         #expect(rowLayer.shouldRasterize)
     }
 
+    /// Every line change moves the rows, so one after another slides under a
+    /// pointer that rests on the lyrics. Each used to flash white.
+    @Test func aLineThatSlidesUnderAPointerAtRestIsNotFocused() throws {
+        let mountedRow = try Self.mountRow()
+        let rowView = mountedRow.rowView
+        let tracker = AppleMusicLyrics.LinePointerTracker()
+        rowView.pointerTracker = tracker
+        rowView.setLineBlurRadius(LyricsSpecs.deselectedLineBlurRadius, animated: false)
+        let restingRadius = Double(LyricsSpecs.deselectedLineBlurRadius * LyricsSpecs.renderedBlurRadiusScale)
+        let entered = try Self.pointerEvent(.mouseEntered, of: mountedRow)
+        _ = tracker.pointerMoved(to: mountedRow.window.convertPoint(toScreen: entered.locationInWindow))
+
+        rowView.mouseEntered(with: entered)
+
+        #expect((Self.filterValue(Self.brightnessKeyPath, on: mountedRow.rowLayer) ?? 0) == 0)
+        #expect(Self.filterValue(Self.blurKeyPath, on: mountedRow.rowLayer) == restingRadius)
+    }
+
+    @Test func movingThePointerOverALineThatSlidUnderItFocusesIt() throws {
+        let mountedRow = try Self.mountRow()
+        let rowView = mountedRow.rowView
+        let tracker = AppleMusicLyrics.LinePointerTracker()
+        rowView.pointerTracker = tracker
+        let entered = try Self.pointerEvent(.mouseEntered, of: mountedRow)
+        _ = tracker.pointerMoved(to: mountedRow.window.convertPoint(toScreen: entered.locationInWindow))
+        rowView.mouseEntered(with: entered)
+
+        // The same spot again is still a pointer at rest.
+        try rowView.mouseMoved(with: Self.mouseEvent(.mouseMoved, at: mountedRow.rowCenter, of: mountedRow))
+        #expect((Self.filterValue(Self.brightnessKeyPath, on: mountedRow.rowLayer) ?? 0) == 0)
+
+        let nearby = NSPoint(x: mountedRow.rowCenter.x + 4, y: mountedRow.rowCenter.y)
+        try rowView.mouseMoved(with: Self.mouseEvent(.mouseMoved, at: nearby, of: mountedRow))
+        #expect(Self.filterValue(Self.brightnessKeyPath, on: mountedRow.rowLayer) == 1)
+
+        try rowView.mouseExited(with: Self.pointerEvent(.mouseExited, of: mountedRow))
+        #expect(Self.filterValue(Self.brightnessKeyPath, on: mountedRow.rowLayer) == 0)
+    }
+
+    /// Crossing from one line to the next in one mouse move sends the exit and
+    /// the entry with the same location.
+    @Test func thePointerCrossingFromOneLineToTheNextFocusesTheNext() throws {
+        let firstRow = try Self.mountRow()
+        let secondRow = try Self.mountRow()
+        let tracker = AppleMusicLyrics.LinePointerTracker()
+        firstRow.rowView.pointerTracker = tracker
+        secondRow.rowView.pointerTracker = tracker
+        secondRow.window.setFrameOrigin(firstRow.window.frame.origin)
+        try firstRow.rowView.mouseEntered(with: Self.mouseLikeEntry(at: NSPoint(x: 60, y: 10), of: firstRow))
+
+        let crossing = NSPoint(x: 60, y: 24)
+        try firstRow.rowView.mouseExited(with: Self.mouseLikeEntry(at: crossing, of: firstRow))
+        try secondRow.rowView.mouseEntered(with: Self.mouseLikeEntry(at: crossing, of: secondRow))
+
+        #expect(Self.filterValue(Self.brightnessKeyPath, on: secondRow.rowLayer) == 1)
+    }
+
+    /// The selected line is moving off the pointer as it is deselected; it must
+    /// not light up on its way.
+    @Test func aLineDeselectedUnderAPointerAtRestDoesNotLightUp() throws {
+        let mountedRow = try Self.mountRow()
+        let rowView = mountedRow.rowView
+        rowView.setHighlighted(true)
+        try rowView.mouseEntered(with: Self.pointerEvent(.mouseEntered, of: mountedRow))
+
+        rowView.setHighlighted(false, animated: true)
+        #expect((Self.filterValue(Self.brightnessKeyPath, on: mountedRow.rowLayer) ?? 0) == 0)
+
+        let nearby = NSPoint(x: mountedRow.rowCenter.x + 4, y: mountedRow.rowCenter.y)
+        try rowView.mouseMoved(with: Self.mouseEvent(.mouseMoved, at: nearby, of: mountedRow))
+        #expect(Self.filterValue(Self.brightnessKeyPath, on: mountedRow.rowLayer) == 1)
+    }
+
+    @Test func theContainersRowsShareOnePointerTracker() throws {
+        let container = AppleMusicLyrics.SyncedLyricsContainerView(frame: NSRect(x: 0, y: 0, width: 640, height: 800))
+        try container.update(
+            lyrics: #require(Lyrics(Self.lyricsSource)),
+            highlightedLineIndex: nil,
+            mainFontSize: 28,
+            translationFontSize: 16
+        )
+        let rowViews = Self.rows(in: container)
+        #expect(rowViews.count == 2)
+        #expect(Set(rowViews.map { ObjectIdentifier($0.pointerTracker) }).count == 1)
+    }
+
+    private static func rows(in view: NSView) -> [AppleMusicLyrics.SyncedLyricsLineView] {
+        [view as? AppleMusicLyrics.SyncedLyricsLineView].compactMap(\.self) + view.subviews.flatMap(rows(in:))
+    }
+
+    private static func mouseLikeEntry(at pointInRow: NSPoint, of mountedRow: MountedRow) throws -> NSEvent {
+        try #require(NSEvent.enterExitEvent(
+            with: .mouseEntered,
+            location: mountedRow.rowView.convert(pointInRow, to: nil),
+            modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: mountedRow.window.windowNumber,
+            context: nil,
+            eventNumber: 0,
+            trackingNumber: 0,
+            userData: nil
+        ))
+    }
+
     // MARK: Press
 
     @Test func pressShrinksAndDimsTheLineOnMusicsTimings() throws {
