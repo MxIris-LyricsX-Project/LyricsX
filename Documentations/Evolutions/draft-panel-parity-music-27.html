@@ -317,7 +317,7 @@ float3 graded = nowPlayingGradeColor(tableColor, uniforms.colorGrading);</code><
 
 <section id="follow-ups">
 <h2>后续项</h2>
-<ul><li>背景还有没有渲染公式之外的差异：等同一首歌、相近窗口大小的两张截图再查。逐像素结果说明公式不是原因。</li><li>没有保存过窗口位置时，面板第一次打开只有 24 pt 宽（<code>NSWindow(contentViewController:)</code> 按内容的最小尺寸定宽，<code>contentMinSize</code> 不会撑大已有的窗口）。2026-12-26 验收时发现，<code>develop</code> 上同样如此，与本提案无关，另行修复。</li><li>近似色表本身的误差（最大约 0.04）：步骤 4 之后平均差约 1 个色阶，肉眼看不出，不再拟合。</li></ul>
+<ul><li>背景还有没有渲染公式之外的差异：等同一首歌、相近窗口大小的两张截图再查。逐像素结果说明公式不是原因。</li><li>没有保存过窗口位置时，面板第一次打开只有 24 pt 宽（<code>NSWindow(contentViewController:)</code> 按内容的最小尺寸定宽，<code>contentMinSize</code> 不会撑大已有的窗口）。2026-12-26 验收时发现，与本提案无关，已在 <code>fix/panel-first-open-size</code> 分支单独修复：打开时至少 980 × 600。</li><li>近似色表本身的误差（最大约 0.04）：步骤 4 之后平均差约 1 个色阶，肉眼看不出，不再拟合。</li></ul>
 </section>
 
 <section id="log">
