@@ -5,6 +5,11 @@
 > **项目类型：App（macOS）**。提案的「影响」一节关注用户可见变化、可发现性、
 > 数据与配置兼容、平台与最低版本、发布流程，不涉及 ABI。
 
+## 项目概览
+
+- [演进地图](EvolutionMap.html) —— 一页图：这个项目怎么走过来、现在到哪了、接下来往哪走、哪些决定不做。内容只改
+  [EvolutionMap.json](EvolutionMap.json)，页面由 `write-project-docs` skill 的脚本生成。
+
 ## 愿景
 
 - [LyricsX 应用模块化](Visions/AppModularization.md) —— 统辖主应用向 `LyricsXPackage` 分期迁包的终态架构、按功能域拆分 `Lyrics*UI` 与 `LyricsApp` 门面的边界、第三方依赖收口及资源/语言/测试演进原则。
