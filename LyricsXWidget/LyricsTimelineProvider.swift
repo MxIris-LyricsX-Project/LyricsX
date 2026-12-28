@@ -18,34 +18,30 @@ struct LyricsTimelineProvider: TimelineProvider {
     private static let groupIdentifier = "D5Q73692VW.group.com.JH.LyricsX"
     #endif
 
-    /// Empirical compensation for the latency between WidgetKit's
-    /// `entry.date` firing and the desktop actually picking up the new
-    /// rendered snapshot. We pull every future entry forward by this
-    /// much so the visible line transition lands close to the actual
-    /// lyric timing instead of trailing it.
+    /// How long after the whole second its entry comes on a line change shows:
+    /// NotificationCenter's own lag, and the part of the animation it takes
+    /// for the change to be seen. `WidgetTimelinePolicy` puts each line on its
+    /// time from this.
     ///
-    /// On macOS 27.2 (2026-10-18) NotificationCenter switched to each entry
-    /// a median 0.78 s after its date: 36 line changes per widget size, nine
-    /// in ten between 0.22 s and 1.24 s. 0.8 s centres the line change on
-    /// the lyric. The spread is beyond any compensation: the host fires on
-    /// timers the system coalesces, often onto the next whole second.
+    /// Measured on macOS 27.2 (2026-12-28) by capturing the large widget
+    /// about six times a second: with 250 ms, eight lines changed a median
+    /// 0.11 s early, all between 0.15 s early and 0.05 s late.
     ///
     /// Override at runtime without recompiling, in the app group's
     /// preferences inside its container, the file the widget reads its
     /// snapshot from (a plain `defaults write <group>` writes to
     /// ~/Library/Preferences, which the sandboxed widget never reads):
     ///   defaults write ~/Library/Group\ Containers/D5Q73692VW.group.com.JH.LyricsX/Library/Preferences/D5Q73692VW.group.com.JH.LyricsX \
-    ///       WidgetSchedulingCompensationMs -int 900
+    ///       WidgetHostLagMs -int 200
     /// (use the `dev.JH.LyricsX` group for Debug builds)
-    /// then nudge the widget (re-add it, or toggle Apple Music) so
-    /// WidgetKit pulls a fresh timeline.
-    private static let defaultWidgetSchedulingCompensationMs = 800
-    private static let compensationOverrideKey = "WidgetSchedulingCompensationMs"
+    /// then pause and resume, so WidgetKit pulls a fresh timeline.
+    private static let defaultHostLagMs = 150
+    private static let hostLagOverrideKey = "WidgetHostLagMs"
 
-    private static var widgetSchedulingCompensation: TimeInterval {
+    private static var hostLag: TimeInterval {
         let overrideMs = UserDefaults(suiteName: groupIdentifier)?
-            .object(forKey: compensationOverrideKey) as? Int
-        return TimeInterval(overrideMs ?? defaultWidgetSchedulingCompensationMs) / 1000
+            .object(forKey: hostLagOverrideKey) as? Int
+        return TimeInterval(overrideMs ?? defaultHostLagMs) / 1000
     }
 
     private let dataStore: WidgetDataStore
@@ -95,7 +91,7 @@ struct LyricsTimelineProvider: TimelineProvider {
 
         // Build time-driven entries from lyrics lines
         let coverImage = loadCoverImage()
-        let schedulingCompensation = Self.widgetSchedulingCompensation
+        let hostLag = Self.hostLag
 
         // Every timeline is laid out afresh from the latest snapshot, so the
         // error between WidgetKit's clock and playback cannot build up past
@@ -105,7 +101,7 @@ struct LyricsTimelineProvider: TimelineProvider {
         let entries = WidgetTimelinePolicy.lineChanges(
             in: widgetData,
             now: now,
-            schedulingCompensation: schedulingCompensation
+            hostLag: hostLag
         ).map { lineChange in
             LyricsTimelineEntry(
                 date: lineChange.date,
@@ -116,6 +112,7 @@ struct LyricsTimelineProvider: TimelineProvider {
                 coverImage: coverImage,
                 lyricsLines: widgetData.lyricsLines,
                 highlightedLineIndex: lineChange.lineIndex,
+                highlightDelay: lineChange.revealDelay,
                 isPlaying: widgetData.isPlaying,
                 showsTranslation: widgetData.showsTranslation,
                 isEmpty: false
@@ -131,9 +128,9 @@ struct LyricsTimelineProvider: TimelineProvider {
         let firstDate = entries.first?.date.timeIntervalSince(now) ?? 0
         let lastDate = entries.last?.date.timeIntervalSince(now) ?? 0
         let preview = entries.prefix(8).map { entry in
-            String(format: "@+%.2fs#%d", entry.date.timeIntervalSince(now), entry.highlightedLineIndex)
+            String(format: "@+%.2fs#%d~%.2f", entry.date.timeIntervalSince(now), entry.highlightedLineIndex, entry.highlightDelay)
         }.joined(separator: " ")
-        #log(.info, "[LXWG][Provider] dynamic branch → \(entries.count, privacy: .public) entries (window=\(WidgetTimelinePolicy.window, privacy: .public)s), first=+\(firstDate, privacy: .public)s last=+\(lastDate, privacy: .public)s, compensation=\(schedulingCompensation, privacy: .public)s, preview=\(preview, privacy: .public)")
+        #log(.info, "[LXWG][Provider] dynamic branch → \(entries.count, privacy: .public) entries (window=\(WidgetTimelinePolicy.window, privacy: .public)s), first=+\(firstDate, privacy: .public)s last=+\(lastDate, privacy: .public)s, hostLag=\(hostLag, privacy: .public)s, preview=\(preview, privacy: .public)")
         return Timeline(entries: entries, policy: .after(refreshDate))
     }
 

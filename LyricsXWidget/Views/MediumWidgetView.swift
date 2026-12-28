@@ -70,6 +70,7 @@ struct MediumWidgetView: View {
                                     .lineLimit(1)
                             }
                         }
+                        .animation(.lineChange(delay: entry.highlightDelay), value: entry.highlightedLineIndex)
                     }
                 }
 

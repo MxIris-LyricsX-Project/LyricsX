@@ -13,6 +13,7 @@ struct LyricsWindowView: View {
 
     let lines: [LyricsLineEntry]
     let highlightedLineIndex: Int
+    let highlightDelay: TimeInterval
     let lineSpacing: CGFloat
     let showsTranslation: Bool
     let translationScope: TranslationScope
@@ -45,8 +46,18 @@ struct LyricsWindowView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(.lineChange(delay: highlightDelay), value: highlightedLineIndex)
             .clipped()
         }
+    }
+}
+
+extension Animation {
+    /// The change to the next lyric line, after a wait for the fraction of a
+    /// second its entry's date cannot express. WidgetKit allows an animation
+    /// two seconds in all; the wait is below one.
+    static func lineChange(delay: TimeInterval) -> Animation {
+        .smooth(duration: 0.35).delay(delay)
     }
 }
 

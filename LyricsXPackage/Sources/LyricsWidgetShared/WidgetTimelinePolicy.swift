@@ -7,14 +7,30 @@ import Foundation
 /// last one a timeline holds waits for the next timeline to show at all.
 public enum WidgetTimelinePolicy {
     /// A line becoming the highlighted one.
+    ///
+    /// NotificationCenter switches entries on whole seconds, whatever their
+    /// dates: 758 of 890 line changes on macOS 27.2 (2026-12-28) came within
+    /// 0.3 s after one. Dates alone therefore leave each line up to half a
+    /// second early or late. So `date` picks the second, and the change waits
+    /// out the rest in its animation.
     public struct LineChange: Equatable, Sendable {
         /// The line's position in the snapshot's `lyricsLines`.
         public let lineIndex: Int
+        /// The date of the line's timeline entry.
         public let date: Date
+        /// How long the change waits once the entry is on: the fraction of a
+        /// second `date` cannot express. Below one second, which leaves the
+        /// animation room in the two seconds WidgetKit allows it.
+        public let revealDelay: TimeInterval
 
-        public init(lineIndex: Int, date: Date) {
+        public init(lineIndex: Int, date: Date, revealDelay: TimeInterval = 0) {
             self.lineIndex = lineIndex
             self.date = date
+            self.revealDelay = revealDelay
+        }
+
+        fileprivate var revealDate: Date {
+            date.addingTimeInterval(revealDelay)
         }
     }
 
@@ -42,40 +58,68 @@ public enum WidgetTimelinePolicy {
     /// apart, and WidgetKit cannot show a change that short.
     public static let minimumDisplayDuration: TimeInterval = 0.4
 
+    /// How long before its whole second an entry is dated. The host switches
+    /// on the first whole second after the date, so a date right on one could
+    /// go either way.
+    private static let wholeSecondMargin: TimeInterval = 0.25
+
     public static func refreshDate(forTimelineMadeAt now: Date) -> Date {
         now.addingTimeInterval(refreshInterval)
     }
 
     /// The line on now, dated `now`, and the lines that start within the
-    /// window, each `schedulingCompensation` before it is sung. Empty when no
-    /// line falls in the window.
+    /// window. Empty when no line falls in the window.
+    ///
+    /// `hostLag` is how long after a whole second a change with no
+    /// `revealDelay` shows.
     public static func lineChanges(
         in widgetData: LyricsWidgetData,
         now: Date,
-        schedulingCompensation: TimeInterval
+        hostLag: TimeInterval
     ) -> [LineChange] {
         let windowEnd = now.addingTimeInterval(window)
-        let changeDates = widgetData.lyricsLines.map { line in
-            widgetData.trackStartDate.addingTimeInterval(line.startTime - schedulingCompensation)
+        let scheduledChanges = widgetData.lyricsLines.enumerated().map { lineIndex, line in
+            lineChange(
+                toLine: lineIndex,
+                shownAt: widgetData.trackStartDate.addingTimeInterval(line.startTime),
+                hostLag: hostLag
+            )
         }
 
         var lineChanges: [LineChange] = []
-        for (lineIndex, changeDate) in changeDates.enumerated() {
-            if changeDate > windowEnd {
+        for (lineIndex, scheduledChange) in scheduledChanges.enumerated() {
+            if scheduledChange.date > windowEnd {
                 break
             }
-            // Past lines are over, except the last of them, which is on now.
-            if changeDate < now, lineIndex + 1 < changeDates.count, changeDates[lineIndex + 1] < now {
+            guard scheduledChange.date < now else {
+                lineChanges.append(scheduledChange)
                 continue
             }
-            lineChanges.append(LineChange(lineIndex: lineIndex, date: max(changeDate, now)))
+            // Past lines are over, except the last of them, which is on now.
+            if lineIndex + 1 < scheduledChanges.count, scheduledChanges[lineIndex + 1].date < now {
+                continue
+            }
+            lineChanges.append(LineChange(lineIndex: lineIndex, date: now))
         }
 
         // Of two lines too close together, the later one has time to show.
         return lineChanges.enumerated().compactMap { position, lineChange in
             guard position + 1 < lineChanges.count else { return lineChange }
-            let displayDuration = lineChanges[position + 1].date.timeIntervalSince(lineChange.date)
+            let nextLineChange = lineChanges[position + 1]
+            // Two entries for the same whole second would come on together.
+            guard nextLineChange.date > lineChange.date else { return nil }
+            let displayDuration = nextLineChange.revealDate.timeIntervalSince(lineChange.revealDate)
             return displayDuration < minimumDisplayDuration ? nil : lineChange
         }
+    }
+
+    private static func lineChange(toLine lineIndex: Int, shownAt showDate: Date, hostLag: TimeInterval) -> LineChange {
+        let revealTime = showDate.timeIntervalSinceReferenceDate - hostLag
+        let wholeSecond = revealTime.rounded(.down)
+        return LineChange(
+            lineIndex: lineIndex,
+            date: Date(timeIntervalSinceReferenceDate: wholeSecond - wholeSecondMargin),
+            revealDelay: revealTime - wholeSecond
+        )
     }
 }

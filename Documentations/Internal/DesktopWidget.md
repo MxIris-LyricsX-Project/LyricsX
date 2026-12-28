@@ -209,22 +209,37 @@ Apple 文档（*Adding interactivity to widgets and Live Activities*）写明：
   开头按「上一首」通常只是从头播放，不会换歌，这时等满 4 秒再返回。
 - 两种情况都顺带调一次 `reloadAllTimelines()`。Apple 没说按钮之后那次刷新会不会顾及桌面上其他尺寸的小组件。
 
-### 每行提前 0.8 秒排进 timeline
+### 每行换上的整秒由 entry 决定，零头由动画延迟补足
 
 小组件不跑代码推进歌词，每一行是一条 timeline entry，`entry.date` 一到，桌面上的宿主进程 `NotificationCenter`
-换上这一条。实际换上的时刻比 `entry.date` 晚，而且每次晚得不一样，所以 `LyricsTimelineProvider` 把每一行的
-`entry.date` 提前一段（`WidgetSchedulingCompensationMs`）。
+换上这一条。但宿主**只在整秒换**，和 `entry.date` 的小数部分无关：2026-12-28 在 macOS 27.2 上，正式版大号三小时里的
+890 次换行，有 758 次（85%）落在整秒之后 0.3 秒以内。所以只靠 `entry.date`，每一行都会早或晚最多约半秒。
 
-2026-10-18 在 macOS 27.2 上量了一次：
+现在把一行的时刻拆成两半，由 `WidgetTimelinePolicy.lineChanges` 算出：
 
-- 宿主换上每一条的时刻，比 `entry.date` 晚的中位数是 0.78 秒；大号、超大号各 36 次换行，九成落在 0.22～1.24 秒之间。
-- 原来提前 0.6 秒，相对歌词平均晚约 0.18 秒。改成 0.8 秒，中位数正好对上歌词。
-- 抖动消除不了：212 次换上的时刻里有 69 次落在整秒之后 0.1 秒以内（均匀分布应约 21 次）。宿主的计时器允许较大误差，
-  系统把它和别的计时器合并，常常凑到整秒才触发。
+- **整秒的部分**写进 `entry.date`，再往前挪 0.25 秒：宿主换在 `entry.date` 之后的第一个整秒，正好写在整秒上就说不准是哪一个。
+- **不足一秒的零头**写进 `revealDelay`，经 entry 的 `highlightDelay` 传给视图，作为换行动画的延迟
+  （`Animation.lineChange(delay:)`）。Apple 文档 *Animating data updates in widgets and Live Activities* 写明小组件的
+  动画可以加 `delay`，总时长不超过 2 秒；这里零头不到 1 秒，动画 0.35 秒。
+- `WidgetHostLagMs`（默认 150 毫秒）是整秒到「看得出换了行」之间固有的滞后，算零头时先扣掉。
 
-量法：录下面这条日志，几分钟就够。小组件每次生成 timeline 都记一条 `preview=`，列出前 8 条 entry 相对这条日志的时刻
-（`@+秒数#行号`）；`NotificationCenter` 每换上一条，就给对应尺寸记一条 `Evaluated inner view`。把每条 entry 的时刻
-和它之后的第一次换上配对，相减就是延迟。刷新后 0.5 秒内的那次换上是新 timeline 本身，不算。
+同一天用截图比较两种做法，同一首歌、同时开着、换歌稳定之后的 8 行，和歌词的差（负数是早）：
+
+| | 最早 | 最晚 |
+|---|---|---|
+| 只靠 `entry.date`（正式版 1.12.0） | −0.55 秒 | +0.74 秒 |
+| 整秒加动画延迟（当时滞后设为 250 毫秒） | −0.15 秒 | +0.05 秒 |
+
+中位数早 0.11 秒，所以默认值定为 150 毫秒；这个值没有再截图核对过。
+
+原来的做法是把每一行提前 0.8 秒（更早是 0.6 秒），只能让中位数对上歌词，前后半秒的误差还在。2026-10-18 量到过
+「212 次里有 69 次落在整秒之后 0.1 秒以内」，当时当成了系统合并计时器造成的随机抖动，没有认出是按整秒换。
+
+量法：`screencapture -x -o -l <窗口编号>` 能单独截一个小组件的窗口，被别的窗口挡住也行，每秒约六张；窗口编号从
+`CGWindowListCopyWindowInfo` 里找属主是 `Notification Center` 的。每张记下时刻，找出歌词区由旧变新的那一刻，和快照里
+这一行开始的时刻（`timestamp + startTime − playbackPosition`）相减。**日志只能看到宿主换 entry 的时刻，看不到动画延迟
+之后的效果**：`NotificationCenter` 每换上一条，给对应尺寸记一条 `Evaluated inner view`；小组件每次生成 timeline 记一条
+`preview=`，列出前 8 条 entry 相对这条日志的时刻和延迟（`@+秒数#行号~延迟`）。
 
 ```bash
 /usr/bin/log stream --level info --style compact --predicate '(subsystem == "com.JH.LyricsX.diagnostics" AND eventMessage CONTAINS "preview=")
@@ -232,8 +247,8 @@ Apple 文档（*Adding interactivity to widgets and Live Activities*）写明：
   AND eventMessage CONTAINS "Evaluated inner view")'
 ```
 
-想不重新编译就试别的提前量，见 `LyricsTimelineProvider` 里 `defaultWidgetSchedulingCompensationMs` 的注释：
-要写进 App Group 容器里的那份偏好，也就是小组件读快照的同一个文件。
+想不重新编译就试别的滞后，见 `LyricsTimelineProvider` 里 `defaultHostLagMs` 的注释：要写进 App Group 容器里的那份偏好，
+也就是小组件读快照的同一个文件。
 
 ### timeline 排 75 秒，60 秒时要下一份
 
@@ -324,7 +339,7 @@ macOS 26 起，桌面不在前台时，小组件改用 accented 渲染模式：�
 |---|---|
 | `LyricsXPackage/Sources/LyricsWidgetShared/LyricsWidgetData.swift` | app 写给小组件的快照，包括显示设置（`showsTranslation`）；旧版本写的快照照样能解码 |
 | `LyricsXWidget/LyricsTimelineProvider.swift` | 静态配置的 timeline provider：从快照给每行生成一条 entry |
-| `LyricsXPackage/Sources/LyricsWidgetShared/WidgetTimelinePolicy.swift` | 纯规则：一份 timeline 排哪些行、每行什么时候换上、什么时候要下一份 |
+| `LyricsXPackage/Sources/LyricsWidgetShared/WidgetTimelinePolicy.swift` | 纯规则：一份 timeline 排哪些行、每行在哪个整秒换上并延迟多久、什么时候要下一份 |
 | `LyricsXPackage/Sources/LyricsWidgetShared/WidgetLyricsLayoutPolicy.swift` | 纯函数：给定每行高度，决定显示哪些行、每行的上边缘在哪 |
 | `LyricsXPackage/Sources/LyricsWidgetShared/WidgetReloadPolicy.swift` | 纯规则：一串变化之后什么时候刷新，新快照值不值得刷新 |
 | `LyricsXPackage/Sources/LyricsAppCore/Services/WidgetReloadCoordinator.swift` | 在 `lyricsDisplay` 队列上执行上面的规则：记下变化、到点写快照、该刷新才刷新 |
@@ -348,7 +363,7 @@ cd LyricsXPackage && swift test --filter WidgetLyricsLayoutPolicyTests
 # 「播放状态一律等 1 秒」的行为上是红的
 cd LyricsXPackage && swift test --filter WidgetReloadPolicyTests
 
-# timeline 排哪些行，5 个用例（<1 秒）。「下一份 timeline 换上之前开始的行都在这一份里」在原来
+# timeline 排哪些行、每行何时换上，7 个用例（其中两个参数化，<1 秒）。「下一份 timeline 换上之前开始的行都在这一份里」在原来
 # 「窗口 60 秒、45 秒时要下一份」的行为上是红的
 cd LyricsXPackage && swift test --filter WidgetTimelinePolicyTests
 
@@ -439,7 +454,9 @@ descriptors are up to date"，一直用旧描述；重启 `chronod` 也只是从
 - 5 秒的节流写死在 `chronod` 里，app 用公开接口、私有接口都绕不开（macOS 27.2 逆向确认，见「5 秒节流绕不开，私有接口
   也一样」）。Apple 没有写进文档，系统版本变了可能跟着变。
 - 按钮写好状态再返回这一段没有自动化测试：intent 由系统在 app 进程里调用，只能看日志、在桌面上点按钮来确认。
-- 每行换上的时刻前后有约半秒的抖动，来自系统合并计时器，app 这边消除不了；提前量只能让它的中位数对上歌词。
+- 宿主偶尔晚于整秒 0.3 秒以上才换（890 次里有 132 次），那一行跟着晚，app 这边消除不了。
+- 间隔不到一秒的两行落在同一个整秒里时，只显示后一行。原来也是这样，因为宿主到整秒才换，只会换上最后那条。
+- 换歌、跳转之后的头几秒，歌词要等刷新渲染完才跟上，动画延迟管不到这一段。
 - 小组件不能各自设置：所有小组件显示不显示译文都跟着 app 的「Prefer bilingual lyrics」，显示哪种跟着 app 的显示语言，
   不能一个显示、一个不显示，也不能各显示一种。这是为了统一配置有意做的取舍，见「小组件没有自己的设置项」。
 - 小组件不做简繁转换：桌面歌词会按 app 的简繁设置转换中文歌词和译文，歌词面板会转换译文，小组件显示的都是原文。
