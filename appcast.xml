@@ -5,6 +5,40 @@
         <description>Most recent changes with links to updates.</description>
         <language>en</language>
         <item>
+            <title>1.13.0</title>
+            <pubDate>Tue, 29 Dec 2026 00:04:02 +0800</pubDate>
+            <sparkle:version>11300999</sparkle:version>
+            <sparkle:shortVersionString>1.13.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<h2>What's New</h2>
+<h3>New</h3>
+<ul>
+<li>Press Space on an `.lrcx` file in the Finder to preview its lyrics, with times and translations.</li>
+</ul>
+<h3>Improvements</h3>
+<ul>
+<li>The Apple Music-style lyrics window now matches Music on macOS 27.2 in full-screen text size, line spacing and background colors.</li>
+<li>Long-held words in Chinese and Japanese songs no longer swell and glow in that window.</li>
+<li>Desktop widgets now change lines in time with the song, instead of up to half a second early or late.</li>
+<li>Following the system-wide now playing application uses less CPU.</li>
+</ul>
+<h3>Fixes</h3>
+<ul>
+<li>Fixed lyrics staying on the previous song when songs with the same title and album play in a row in players such as QQ Music.</li>
+<li>Lyrics files you edit in another app, such as TextEdit, are no longer overwritten with the old lyrics.</li>
+<li>Fixed the song already playing at launch getting no lyrics.</li>
+<li>Fixed NetEase's word-by-word lyrics missing their translations.</li>
+<li>Fixed desktop widgets falling a few seconds behind once a minute.</li>
+<li>Lyric lines no longer light up when they scroll under a resting pointer.</li>
+<li>Fixed the lyrics window opening as a narrow strip the first time.</li>
+<li>Fixed lyrics being written into the wrong song in Music when the song changes at that moment.</li>
+<li>Fixed lyrics you picked not coming back after <strong>Wrong Lyrics</strong> was used twice on the same song.</li>
+<li>Opening the <strong>Filter</strong> settings no longer strips spaces from your filter keywords.</li>
+<li>Fixed a rare crash in the lyrics window after a song's lyrics are replaced.</li>
+</ul>]]></description>
+            <enclosure url="https://github.com/MxIris-LyricsX-Project/LyricsX/releases/download/v1.13.0/LyricsX_1.13.0+11300999.zip" length="17231385" type="application/octet-stream" sparkle:edSignature="7OoK4fcprGr9Fpwr4jy8s1PUOM/LJhXht9ylFCEt6nRx9m4jyT7VUHha3svEhjoieAJevsaOZO2/tSeqCW5QBA==" />
+        </item>
+        <item>
             <title>1.12.0</title>
             <pubDate>Thu, 24 Dec 2026 15:53:27 +0800</pubDate>
             <sparkle:version>11200999</sparkle:version>
