@@ -3973,6 +3973,66 @@
         }
       }
     },
+    "write-to-lrc-menu-item.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"Export as .lrc Beside Track\"; ObjectID = \"write-to-lrc-menu-item\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "base" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export as .lrc Beside Track"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Export as .lrc Beside Track"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出 .lrc 到歌曲旁"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出 .lrc 到歌曲旁"
+          }
+        }
+      }
+    },
+    "write-to-lrcx-menu-item.title" : {
+      "comment" : "Class = \"NSMenuItem\"; title = \"Export as .lrcx Beside Track\"; ObjectID = \"write-to-lrcx-menu-item\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "base" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export as .lrcx Beside Track"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Export as .lrcx Beside Track"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出 .lrcx 到歌曲旁"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出 .lrcx 到歌曲旁"
+          }
+        }
+      }
+    },
     "wvJ-8O-0Hq.title" : {
       "comment" : "Class = \"NSTextFieldCell\"; title = \"0\"; ObjectID = \"wvJ-8O-0Hq\"; Note = \"#bc-ignore!\";",
       "extractionState" : "extracted_with_value",
