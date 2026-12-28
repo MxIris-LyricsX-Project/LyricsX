@@ -127,6 +127,21 @@ public struct TrackLyricsOffsets: Equatable, Sendable {
         return forgetAdjustment(for: trackIdentifier, source: source)
     }
 
+    /// Moves the offset remembered for `source` from an identifier the track no
+    /// longer goes by to the one it has now, whose own offset stays when it has
+    /// one. Returns whether the table changed.
+    public mutating func moveAdjustment(
+        from formerTrackIdentifier: String,
+        to trackIdentifier: String,
+        source: Source
+    ) -> Bool {
+        let formerKey = Self.key(for: formerTrackIdentifier, fingerprint: source.fingerprint)
+        guard let entry = table.removeValue(forKey: formerKey) else { return false }
+        let key = Self.key(for: trackIdentifier, fingerprint: source.fingerprint)
+        table[key] = table[key] ?? entry
+        return true
+    }
+
     /// Returns whether there was one.
     public mutating func forgetAdjustment(for trackIdentifier: String, source: Source) -> Bool {
         table.removeValue(forKey: Self.key(for: trackIdentifier, fingerprint: source.fingerprint)) != nil

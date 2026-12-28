@@ -497,7 +497,10 @@ app target — `LyricsProviderCoordinator`, `LyricsLineSynchronizer`,
 `Lyrics.persist()` — without launching the app (<1s). The offset suites save and
 reload real files in a temporary folder and stand a fake song in for Music, as do
 `LyricsEditedElsewhereTests` (a save never overwrites what the user changed in
-the file, in TextEdit say) and `MusicLyricsWriterTrackChangeTests` (Music moving
+the file, in TextEdit say), `TrackRecordsWithoutArtistTests` (hand picks,
+offsets and rejections stored up to 1.12.0, when the identifier of a QQ Music
+track did not name its artist, last without reaching another artist's song of
+the same title and album) and `MusicLyricsWriterTrackChangeTests` (Music moving
 on between the check and the write); what they cannot cover, a
 real song in Music, is the manual list in
 `Documentations/Internal/MusicLyricsWriting.md`:
