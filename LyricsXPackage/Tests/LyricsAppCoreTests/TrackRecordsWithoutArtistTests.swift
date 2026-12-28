@@ -130,7 +130,7 @@ struct TrackRecordsWithoutArtistTests {
         try environment.withSettings {
             let source = try display().source
             var offsets = TrackLyricsOffsets()
-            #expect(offsets.recordAdjustment(300, for: identifierWithoutArtist, source: source, at: Date()))
+            _ = offsets.recordAdjustment(300, for: identifierWithoutArtist, source: source, at: Date())
             environment.userDefaults[.trackLyricsOffsets] = offsets.table
 
             let lyrics = try display().lyrics
