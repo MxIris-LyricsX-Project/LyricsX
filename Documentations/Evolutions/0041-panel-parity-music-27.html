@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Draft - 歌词面板对齐 macOS 27.2 的 Music</title>
+<title>0041 - 歌词面板对齐 macOS 27.2 的 Music</title>
 <style id="proposal-page-style">
 /* Evolution proposal page, shared style (style A, "Apple documentation").
    The source is ProposalPage.css next to the proposals. Pages do not link it: Quick Look
@@ -178,13 +178,13 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <div class="page">
 
 <header class="doc-header">
-  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">Draft</span></p>
-  <h1><span class="proposal-number">Draft</span> 歌词面板对齐 macOS 27.2 的 Music：全屏字号、逐字放大、悬停与背景色调</h1>
+  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">0041</span></p>
+  <h1><span class="proposal-number">0041</span> 歌词面板对齐 macOS 27.2 的 Music：全屏字号、逐字放大、悬停与背景色调</h1>
   <dl class="meta">
-    <div><dt>状态</dt><dd><span class="status status-in-progress">In Progress</span></dd></div>
-    <div><dt>最后更新</dt><dd>2026-12-26</dd></div>
+    <div><dt>状态</dt><dd><span class="status status-implemented">Implemented</span></dd></div>
+    <div><dt>最后更新</dt><dd>2026-12-28</dd></div>
     <div><dt>项目类型</dt><dd>App</dd></div>
-    <div><dt>原文</dt><dd><code>draft-panel-parity-music-27.md</code></dd></div>
+    <div><dt>原文</dt><dd><code>0041-panel-parity-music-27.md</code></dd></div>
   </dl>
 </header>
 
@@ -317,13 +317,13 @@ float3 graded = nowPlayingGradeColor(tableColor, uniforms.colorGrading);</code><
 
 <section id="follow-ups">
 <h2>后续项</h2>
-<ul><li>背景还有没有渲染公式之外的差异：等同一首歌、相近窗口大小的两张截图再查。逐像素结果说明公式不是原因。</li><li>没有保存过窗口位置时，面板第一次打开只有 24 pt 宽（<code>NSWindow(contentViewController:)</code> 按内容的最小尺寸定宽，<code>contentMinSize</code> 不会撑大已有的窗口）。2026-12-26 验收时发现，与本提案无关，已在 <code>fix/panel-first-open-size</code> 分支单独修复：打开时至少 980 × 600。</li><li>近似色表本身的误差（最大约 0.04）：步骤 4 之后平均差约 1 个色阶，肉眼看不出，不再拟合。</li></ul>
+<ul><li>背景还有没有渲染公式之外的差异：等同一首歌、相近窗口大小的两张截图再查。逐像素结果说明公式不是原因。</li><li>没有保存过窗口位置时，面板第一次打开只有 24 pt 宽（<code>NSWindow(contentViewController:)</code> 按内容的最小尺寸定宽，<code>contentMinSize</code> 不会撑大已有的窗口）。2026-12-26 验收时发现，与本提案无关，已单独修复，与本提案一起进 1.13.0：打开时至少 980 × 600。</li><li>近似色表本身的误差（最大约 0.04）：步骤 4 之后平均差约 1 个色阶，肉眼看不出，不再拟合。</li></ul>
 </section>
 
 <section id="log">
 <h2>决策日志</h2>
 <details><summary>11 条</summary><div class="details-body">
-<div class="table-wrap"><table><thead><tr><th>日期</th><th>变更</th><th>说明</th></tr></thead><tbody><tr><td>2026-12-26</td><td>Created as Draft</td><td>用户指出全屏时动画奇怪、背景仍与 Music 不同，要求继续对齐</td></tr><tr><td>2026-12-26</td><td>基线从 26.6 换到 27.2.1</td><td>用户对照的就是 27.2.1；两版差异只有字号上限</td></tr><tr><td>2026-12-26</td><td>字号与行距完全照新版，否掉"只改字号"和"留开关"</td><td>字缩到 50 pt 后，0013 里放大行距的理由不在了</td></tr><tr><td>2026-12-26</td><td>悬停改成指针动过才提亮，否掉只在前台窗口响应</td><td>全屏时窗口就在前台，后者去不掉闪白</td></tr><tr><td>2026-12-26</td><td>可选工序：用了带验收，没用独立方案对比</td><td>用户选定</td></tr><tr><td>2026-12-26</td><td>用户批准，开始实现</td><td>提案随功能分支提交；实现在当前会话里逐步做，不分给 subagent、不并行</td></tr><tr><td>2026-12-26</td><td>语言改在面板里按文字判断，否掉用 app 识别好的 <code>metadata.language</code></td><td>抽样 866 首，后者把约 5% 的中文歌判成英文；也不用新增对外接口</td></tr><tr><td>2026-12-26</td><td>悬停改记"行移动时指针在哪"，否掉"指针上次出现在哪"</td><td>审查指出后者看不到指针在行外的移动，仍会错亮一行</td></tr><tr><td>2026-12-26</td><td>小于 128 像素的灰度封面也转 RGB</td><td>旧代码漏掉，正好在这次改的函数里</td></tr><tr><td>2026-12-26</td><td>行离开指针时由容器收回提亮，不等 <code>mouseExited</code></td><td>全屏录屏发现指针移到过的行换行后仍亮着，直到被唱</td></tr><tr><td>2026-12-26</td><td>实现完成，待用户看过后收尾</td><td>四步与 C1 都已验收</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>日期</th><th>变更</th><th>说明</th></tr></thead><tbody><tr><td>2026-12-26</td><td>Created as Draft</td><td>用户指出全屏时动画奇怪、背景仍与 Music 不同，要求继续对齐</td></tr><tr><td>2026-12-26</td><td>基线从 26.6 换到 27.2.1</td><td>用户对照的就是 27.2.1；两版差异只有字号上限</td></tr><tr><td>2026-12-26</td><td>字号与行距完全照新版，否掉"只改字号"和"留开关"</td><td>字缩到 50 pt 后，0013 里放大行距的理由不在了</td></tr><tr><td>2026-12-26</td><td>悬停改成指针动过才提亮，否掉只在前台窗口响应</td><td>全屏时窗口就在前台，后者去不掉闪白</td></tr><tr><td>2026-12-26</td><td>可选工序：用了带验收，没用独立方案对比</td><td>用户选定</td></tr><tr><td>2026-12-26</td><td>用户批准，开始实现</td><td>提案随功能分支提交；实现在当前会话里逐步做，不分给 subagent、不并行</td></tr><tr><td>2026-12-26</td><td>语言改在面板里按文字判断，否掉用 app 识别好的 <code>metadata.language</code></td><td>抽样 866 首，后者把约 5% 的中文歌判成英文；也不用新增对外接口</td></tr><tr><td>2026-12-26</td><td>悬停改记"行移动时指针在哪"，否掉"指针上次出现在哪"</td><td>审查指出后者看不到指针在行外的移动，仍会错亮一行</td></tr><tr><td>2026-12-26</td><td>小于 128 像素的灰度封面也转 RGB</td><td>旧代码漏掉，正好在这次改的函数里</td></tr><tr><td>2026-12-26</td><td>行离开指针时由容器收回提亮，不等 <code>mouseExited</code></td><td>全屏录屏发现指针移到过的行换行后仍亮着，直到被唱</td></tr><tr><td>2026-12-26</td><td>实现完成，待用户看过后收尾</td><td>四步与 C1 都已验收</td></tr><tr><td>2026-12-28</td><td>Implemented</td><td>编号 0041，随 1.13.0 发布。不另配使用指南（没有新设置），没有新术语；实现说明已随实现改好</td></tr></tbody></table></div>
 </div></details>
 </section>
 

@@ -3,7 +3,7 @@
 > 对应提案：[0008 自绘 Metal 歌词渐变背景](../Evolutions/0008-apple-music-metal-gradient.md)（`MTKView` 架构、生命周期暂停、
 > MiniPlayer 管线）与 [0010 歌词面板背景改按 MediaCoreUI 管线重做](../Evolutions/0010-apple-music-now-playing-backdrop.md)
 > （对照目标更正、`MediaCoreUI` 管线的逆向结果与移植决策）、
-> [歌词面板对齐 macOS 27.2 的 Music](../Evolutions/draft-panel-parity-music-27.md)（压暗、广色域封面与色表取样）。
+> [歌词面板对齐 macOS 27.2 的 Music](../Evolutions/0041-panel-parity-music-27.md)（压暗、广色域封面与色表取样）。
 >
 > 面向维护者。这里记录两条背景管线各自的边界、共用的调度层，以及为什么看起来更简单的做法行不通。
 

@@ -1,14 +1,14 @@
-# Draft - 歌词面板对齐 macOS 27.2 的 Music：全屏字号、逐字放大、悬停与背景色调
+# 0041 - 歌词面板对齐 macOS 27.2 的 Music：全屏字号、逐字放大、悬停与背景色调
 
-- **状态**: In Progress
+- **状态**: Implemented
 - **作者**: JH
 - **创建日期**: 2026-12-26
-- **最后更新**: 2026-12-26
+- **最后更新**: 2026-12-28
 - **所属愿景**: 无
 - **关联提案**: [0013 字号、行距、锚点与边缘渐隐](0013-now-playing-lyrics-sizing-parity.md)、[0012 行内标签歌词的逐音节抬高](0012-inline-tag-syllable-lift.md)、[0024 悬停与按下反馈](0024-apple-music-line-interaction-parity.md)、[0010 MediaCoreUI 背景管线](0010-apple-music-now-playing-backdrop.md)
 - **实现分支 / PR**: `feature/panel-parity-music-27`
-- **配套文档**: [Apple Music 歌词动画](../Internal/AppleMusicLyricsAnimation.md)、[Metal 渐变背景](../Internal/AppleMusicMetalGradient.md)（落地时同批更新）
-- **网页版**: 同目录同名的 `.html`
+- **配套文档**: [Apple Music 歌词动画](../Internal/AppleMusicLyricsAnimation.md)、[Metal 渐变背景](../Internal/AppleMusicMetalGradient.md)
+- **网页版**: [0041-panel-parity-music-27.html](0041-panel-parity-music-27.html)
 
 ## 摘要
 
@@ -252,7 +252,7 @@ C1. **检查点：全屏实测** —— 依赖：步骤 1–4
 ## 后续项
 
 - 背景还有没有渲染公式之外的差异：等同一首歌、相近窗口大小的两张截图再查。逐像素结果说明公式不是原因。
-- 没有保存过窗口位置时，面板第一次打开只有 24 pt 宽（`NSWindow(contentViewController:)` 按内容的最小尺寸定宽，`contentMinSize` 不会撑大已有的窗口）。2026-12-26 验收时发现，与本提案无关，已在 `fix/panel-first-open-size` 分支单独修复：打开时至少 980 × 600。
+- 没有保存过窗口位置时，面板第一次打开只有 24 pt 宽（`NSWindow(contentViewController:)` 按内容的最小尺寸定宽，`contentMinSize` 不会撑大已有的窗口）。2026-12-26 验收时发现，与本提案无关，已单独修复，与本提案一起进 1.13.0：打开时至少 980 × 600。
 - 近似色表本身的误差（最大约 0.04）：步骤 4 之后平均差约 1 个色阶，肉眼看不出，不再拟合。
 
 ## 决策日志
@@ -270,3 +270,4 @@ C1. **检查点：全屏实测** —— 依赖：步骤 1–4
 | 2026-12-26 | 小于 128 像素的灰度封面也转 RGB | 旧代码漏掉，正好在这次改的函数里 |
 | 2026-12-26 | 行离开指针时由容器收回提亮，不等 `mouseExited` | 全屏录屏发现指针移到过的行换行后仍亮着，直到被唱 |
 | 2026-12-26 | 实现完成，待用户看过后收尾 | 四步与 C1 都已验收 |
+| 2026-12-28 | Implemented | 编号 0041，随 1.13.0 发布。不另配使用指南（没有新设置），没有新术语；实现说明已随实现改好 |
