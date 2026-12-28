@@ -1,4 +1,5 @@
 import Foundation
+import MusicPlayer
 
 /// Remembers, per track, which local lyrics the user picked by hand: a file,
 /// or the lyrics embedded in the track.
@@ -40,6 +41,26 @@ public enum LyricsSelectionOverrideTable {
         return value.isEmpty ? nil : .file(URL(fileURLWithPath: value))
     }
 
+    /// The pick recorded for `track`, if any, under its identifier or the one
+    /// it had up to 1.12.0.
+    public static func selection(for track: MusicTrack, in table: [String: String]) -> LocalLyricsSource? {
+        selection(forTrackId: track.id, in: table) ?? selectionWithoutArtist(for: track, in: table)
+    }
+
+    /// The pick recorded under the identifier `track` shared with other
+    /// artists' songs, when it was made for `track`. A track without an
+    /// identifier of its own has no lyrics but those in the library, whose
+    /// files are named after the track they were picked for.
+    private static func selectionWithoutArtist(for track: MusicTrack, in table: [String: String]) -> LocalLyricsSource? {
+        let ownFileNames = LyricsStoragePolicy.libraryFileBaseNameCandidates(title: track.title, artist: track.artist)
+        guard let identifierWithoutArtist = track.identifierWithoutArtist,
+              case .file(let fileURL) = selection(forTrackId: identifierWithoutArtist, in: table),
+              ownFileNames.contains(fileURL.deletingPathExtension().lastPathComponent) else {
+            return nil
+        }
+        return .file(fileURL)
+    }
+
     /// The path recorded for `trackId`; `nil` when the pick is the embedded
     /// lyrics rather than a file.
     public static func filePath(forTrackId trackId: String, in table: [String: String]) -> String? {
@@ -71,6 +92,29 @@ public enum LyricsSelectionOverrideTable {
             return removing(trackId: trackId, from: table)
         }
         return recording(pick, forTrackId: trackId, in: table, at: date)
+    }
+
+    /// As above, and drops the pick recorded for `track` under the identifier
+    /// it had up to 1.12.0, which would otherwise come back once this pick
+    /// needs no entry.
+    public static func remembering(
+        _ pick: LocalLyricsSource,
+        for track: MusicTrack,
+        automaticLookupResult: LocalLyricsSource?,
+        in table: [String: String],
+        at date: Date
+    ) -> [String: String] {
+        var table = table
+        if let identifierWithoutArtist = track.identifierWithoutArtist, selectionWithoutArtist(for: track, in: table) != nil {
+            table = removing(trackId: identifierWithoutArtist, from: table)
+        }
+        return remembering(
+            pick,
+            forTrackId: track.id,
+            automaticLookupResult: automaticLookupResult,
+            in: table,
+            at: date
+        )
     }
 
     public static func recording(

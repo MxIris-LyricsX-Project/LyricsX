@@ -76,7 +76,12 @@ public final class TrackLyricsOffsetCoordinator {
             loaded: loaded,
             pinnedTrack: pinnedTrack
         )
-        guard let restoration = storedOffsets.restoration(
+        var offsets = storedOffsets
+        if let identifierWithoutArtist = track.identifierWithoutArtist,
+           offsets.moveAdjustment(from: identifierWithoutArtist, to: track.id, source: loaded.source) {
+            storedOffsets = offsets
+        }
+        guard let restoration = offsets.restoration(
             for: track.id,
             source: loaded.source,
             writesBackInPlace: loaded.source.fileURL.map { settingsSnapshot.lyricsPersistRewritesFileInPlace($0) } ?? false

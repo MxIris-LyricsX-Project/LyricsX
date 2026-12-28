@@ -18,7 +18,7 @@ public struct LyricsSearchRejections {
     }
 
     public func containsTrack(_ track: MusicTrack) -> Bool {
-        userDefaults[.noSearchingTrackIds].contains(track.id)
+        userDefaults[.noSearchingTrackIds].contains(where: identifiers(of: track).contains)
     }
 
     public func containsAlbum(of track: MusicTrack) -> Bool {
@@ -38,11 +38,18 @@ public struct LyricsSearchRejections {
 
     public func liftTrack(_ track: MusicTrack) {
         guard containsTrack(track) else { return }
-        userDefaults[.noSearchingTrackIds].removeAll { $0 == track.id }
+        userDefaults[.noSearchingTrackIds].removeAll(where: identifiers(of: track).contains)
     }
 
     public func liftAlbum(of track: MusicTrack) {
         guard let album = track.album, containsAlbum(of: track) else { return }
         userDefaults[.noSearchingAlbumNames].removeAll { $0 == album }
+    }
+
+    /// What `track` may be listed under. An entry made up to 1.12.0 doesn't say
+    /// which artist's song it is for, so it goes on rejecting every song it
+    /// did, until one of them is lifted.
+    private func identifiers(of track: MusicTrack) -> [String] {
+        [track.id, track.identifierWithoutArtist].compactMap { $0 }
     }
 }

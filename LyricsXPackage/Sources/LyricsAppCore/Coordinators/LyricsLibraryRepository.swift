@@ -117,7 +117,7 @@ public final class LyricsLibraryRepository {
         title: String,
         artist: String
     ) -> LoadedLocalLyrics? {
-        switch LyricsSelectionOverrideTable.selection(forTrackId: track.id, in: userDefaults[.lyricsSelectionOverrides]) {
+        switch LyricsSelectionOverrideTable.selection(for: track, in: userDefaults[.lyricsSelectionOverrides]) {
         case .file(let fileURL):
             return loadLyrics(
                 at: fileURL,
@@ -222,7 +222,7 @@ public final class LyricsLibraryRepository {
             }
             userDefaults[.lyricsSelectionOverrides] = LyricsSelectionOverrideTable.remembering(
                 pick,
-                forTrackId: track.id,
+                for: track,
                 automaticLookupResult: automaticLookupResult,
                 in: userDefaults[.lyricsSelectionOverrides],
                 at: Date()
