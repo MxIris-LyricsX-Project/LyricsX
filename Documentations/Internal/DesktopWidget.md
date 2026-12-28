@@ -53,7 +53,7 @@
 
 候选行只取当前行前后各 8 行：按最小的行高，大号每侧大约露出 4 行、超大号大约 3 行，再各多一行藏在区外等着滚进来。
 最初取的是前后各 16 行，结果每次刷新都慢，原因见下文「刷新的渲染开销」。行的身份用它在 `lyricsLines` 里的位置：同一个
-timeline 里这个数组不会变；每 60 秒重新生成 timeline 时窗口起点会移动，位置对不上，那一次换行退化成淡入淡出，
+timeline 里这个数组不会变；每次重新生成 timeline（约每 64 秒）时窗口起点会移动，位置对不上，那一次换行退化成淡入淡出，
 和改之前一样。
 
 ### 刷新要攒着发：WidgetKit 每 5 秒只执行一次 app 发起的刷新
@@ -235,15 +235,23 @@ Apple 文档（*Adding interactivity to widgets and Live Activities*）写明：
 想不重新编译就试别的提前量，见 `LyricsTimelineProvider` 里 `defaultWidgetSchedulingCompensationMs` 的注释：
 要写进 App Group 容器里的那份偏好，也就是小组件读快照的同一个文件。
 
-### timeline 只排 60 秒，提前 15 秒要下一份
+### timeline 排 75 秒，60 秒时要下一份
 
-播放中的 timeline 只排接下来 60 秒的行，用 `.after` 让 WidgetKit 到点再要一份新的，每次都从最新的快照重新对时，
-WidgetKit 计时和实际播放之间的误差就攒不起来。
+播放中的 timeline 只排接下来 75 秒的行，用 `.after` 让 WidgetKit 在 60 秒时再要一份新的，每次都从最新的快照重新对时，
+WidgetKit 计时和实际播放之间的误差就攒不起来。排哪些行、什么时候要下一份，由 `WidgetTimelinePolicy` 决定。
 
-原来 `.after` 的时刻就是窗口的末尾，交接时会断档。`chronod` 在那个时刻之后约 4 秒才来要新的 timeline，再渲染
-1～2 秒才换上，这期间旧 timeline 已经没有下一行了。2026-10-18 录到一次：大号从 19:43:10 到 19:43:17 一行没换，
-窗口末尾之后才开始的那一行晚了好几秒，而且每分钟一次。现在 `.after` 定在窗口末尾前 15 秒，交接期间旧 timeline 里
-还有行可换。每次生成的条数不变，只是后台刷新从约每 64 秒一次变成约每 49 秒一次。
+窗口必须盖过下一份 timeline 换上的时刻，否则夹在中间的行在哪一份里都没有，要等下一份换上才出现，每分钟晚一次。
+2026-12-28 在 macOS 27.2 上从 `chronod` 的日志里量到，这个时刻是生成之后约 64～67 秒：
+
+- **`chronod` 两次刷新至少隔 60 秒，timeline 要求得再早也没用。** 当时的代码要求 45 秒后刷新，88 次刷新却全部排在
+  59～60 秒之后（日志里的 `scheduled [timelineExhausted-<时刻>-budgeted-1]`）。
+- 到了那个时刻，`chronod` 还要过一会儿才动手，中位数 4.5 秒，最长 4.9 秒；再加上渲染 1～2 秒。
+
+这里改过两次。最早窗口是 60 秒、末尾才要下一份；2026-10-18 改成窗口 60 秒、提前 15 秒要，想让交接期间旧 timeline
+里还有行可换。但那 15 秒落在上面的 60 秒下限之内，没有生效，断档一直都在：2026-12-28 录到的一首歌里，生成后第 61.4 秒
+该换上的一行，等到下一份 timeline 才出现，比歌词晚 2.55 秒。现在改的是窗口的长度。
+
+窗口不宜再长：每一条 entry 都要按每个尺寸渲染完，刷新才换上，见「刷新的渲染开销」。75 秒比 60 秒多四分之一的条数。
 
 ### 更新之后，结束旧版本留下的扩展进程
 
@@ -316,6 +324,7 @@ macOS 26 起，桌面不在前台时，小组件改用 accented 渲染模式：�
 |---|---|
 | `LyricsXPackage/Sources/LyricsWidgetShared/LyricsWidgetData.swift` | app 写给小组件的快照，包括显示设置（`showsTranslation`）；旧版本写的快照照样能解码 |
 | `LyricsXWidget/LyricsTimelineProvider.swift` | 静态配置的 timeline provider：从快照给每行生成一条 entry |
+| `LyricsXPackage/Sources/LyricsWidgetShared/WidgetTimelinePolicy.swift` | 纯规则：一份 timeline 排哪些行、每行什么时候换上、什么时候要下一份 |
 | `LyricsXPackage/Sources/LyricsWidgetShared/WidgetLyricsLayoutPolicy.swift` | 纯函数：给定每行高度，决定显示哪些行、每行的上边缘在哪 |
 | `LyricsXPackage/Sources/LyricsWidgetShared/WidgetReloadPolicy.swift` | 纯规则：一串变化之后什么时候刷新，新快照值不值得刷新 |
 | `LyricsXPackage/Sources/LyricsAppCore/Services/WidgetReloadCoordinator.swift` | 在 `lyricsDisplay` 队列上执行上面的规则：记下变化、到点写快照、该刷新才刷新 |
@@ -338,6 +347,10 @@ cd LyricsXPackage && swift test --filter WidgetLyricsLayoutPolicyTests
 # 刷新 4 次，第一次在 0 秒，那时还是上一首的歌词。「单纯的暂停、恢复几乎立刻刷新」那几个在
 # 「播放状态一律等 1 秒」的行为上是红的
 cd LyricsXPackage && swift test --filter WidgetReloadPolicyTests
+
+# timeline 排哪些行，5 个用例（<1 秒）。「下一份 timeline 换上之前开始的行都在这一份里」在原来
+# 「窗口 60 秒、45 秒时要下一份」的行为上是红的
+cd LyricsXPackage && swift test --filter WidgetTimelinePolicyTests
 
 # 快照的编码，3 个用例（<1 秒）。旧版本写的快照（没有 showsTranslation）应读成不显示译文
 cd LyricsXPackage && swift test --filter LyricsWidgetDataTests
