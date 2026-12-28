@@ -18,34 +18,30 @@ struct LyricsTimelineProvider: TimelineProvider {
     private static let groupIdentifier = "D5Q73692VW.group.com.JH.LyricsX"
     #endif
 
-    /// Empirical compensation for the latency between WidgetKit's
-    /// `entry.date` firing and the desktop actually picking up the new
-    /// rendered snapshot. We pull every future entry forward by this
-    /// much so the visible line transition lands close to the actual
-    /// lyric timing instead of trailing it.
+    /// How long after the whole second its entry comes on a line change shows:
+    /// NotificationCenter's own lag, and the part of the animation it takes
+    /// for the change to be seen. `WidgetTimelinePolicy` puts each line on its
+    /// time from this.
     ///
-    /// On macOS 27.2 (2026-10-18) NotificationCenter switched to each entry
-    /// a median 0.78 s after its date: 36 line changes per widget size, nine
-    /// in ten between 0.22 s and 1.24 s. 0.8 s centres the line change on
-    /// the lyric. The spread is beyond any compensation: the host fires on
-    /// timers the system coalesces, often onto the next whole second.
+    /// Measured on macOS 27.2 (2026-12-28) by capturing the large widget
+    /// about six times a second: with 250 ms, eight lines changed a median
+    /// 0.11 s early, all between 0.15 s early and 0.05 s late.
     ///
     /// Override at runtime without recompiling, in the app group's
     /// preferences inside its container, the file the widget reads its
     /// snapshot from (a plain `defaults write <group>` writes to
     /// ~/Library/Preferences, which the sandboxed widget never reads):
     ///   defaults write ~/Library/Group\ Containers/D5Q73692VW.group.com.JH.LyricsX/Library/Preferences/D5Q73692VW.group.com.JH.LyricsX \
-    ///       WidgetSchedulingCompensationMs -int 900
+    ///       WidgetHostLagMs -int 200
     /// (use the `dev.JH.LyricsX` group for Debug builds)
-    /// then nudge the widget (re-add it, or toggle Apple Music) so
-    /// WidgetKit pulls a fresh timeline.
-    private static let defaultWidgetSchedulingCompensationMs = 800
-    private static let compensationOverrideKey = "WidgetSchedulingCompensationMs"
+    /// then pause and resume, so WidgetKit pulls a fresh timeline.
+    private static let defaultHostLagMs = 150
+    private static let hostLagOverrideKey = "WidgetHostLagMs"
 
-    private static var widgetSchedulingCompensation: TimeInterval {
+    private static var hostLag: TimeInterval {
         let overrideMs = UserDefaults(suiteName: groupIdentifier)?
-            .object(forKey: compensationOverrideKey) as? Int
-        return TimeInterval(overrideMs ?? defaultWidgetSchedulingCompensationMs) / 1000
+            .object(forKey: hostLagOverrideKey) as? Int
+        return TimeInterval(overrideMs ?? defaultHostLagMs) / 1000
     }
 
     private let dataStore: WidgetDataStore
@@ -95,70 +91,32 @@ struct LyricsTimelineProvider: TimelineProvider {
 
         // Build time-driven entries from lyrics lines
         let coverImage = loadCoverImage()
-        let schedulingCompensation = Self.widgetSchedulingCompensation
+        let hostLag = Self.hostLag
 
-        var entries: [LyricsTimelineEntry] = []
+        // Every timeline is laid out afresh from the latest snapshot, so the
+        // error between WidgetKit's clock and playback cannot build up past
+        // the length of one. `WidgetTimelinePolicy` has the lengths.
         let now = Date()
-
-        // Only generate entries that fall inside a rolling window. With
-        // `policy: .after(refreshDate)` below, WidgetKit re-asks for a
-        // fresh timeline before the window ends — that keeps the widget's
-        // displayed line continuously re-anchored to the current
-        // (timestamp, playbackPosition), so accumulated drift between
-        // WidgetKit's scheduler clock and actual playback can't grow
-        // past the window length. Empirically a 60s window keeps the
-        // visible line within a frame of the live track without
-        // spending excessive WidgetKit refresh budget.
-        //
-        // The refresh comes `refreshLeadTime` before the window ends, so the
-        // old timeline still has lines while the new one is made. chronod
-        // asks for it about 4 s after the refresh date and renders it for
-        // 1–2 s more; refreshing at the window's very end left the widget on
-        // the last line for that long, once a minute (2026-10-18: the large
-        // widget changed no line from 19:43:10 to 19:43:17).
-        let timelineWindow: TimeInterval = 60
-        let refreshLeadTime: TimeInterval = 15
-        let windowEnd = now.addingTimeInterval(timelineWindow)
-        let refreshDate = windowEnd.addingTimeInterval(-refreshLeadTime)
-
-        for (lineIndex, line) in widgetData.lyricsLines.enumerated() {
-            // Calculate when this line should be displayed.
-            // Subtract schedulingCompensation so WidgetKit fires the
-            // entry transition early enough that the actual on-screen
-            // update lands near `timestamp + lineOffset`.
-            let lineOffset = line.startTime - widgetData.playbackPosition
-            let entryDate = widgetData.timestamp.addingTimeInterval(lineOffset - schedulingCompensation)
-
-            // Stop once we leave the rolling window — anything further
-            // out will be regenerated from a more accurate baseline at
-            // the next refetch.
-            if entryDate > windowEnd {
-                break
-            }
-
-            // Skip entries in the past (except the most recent one)
-            if entryDate < now && lineIndex < widgetData.lyricsLines.count - 1 {
-                let nextLineOffset = widgetData.lyricsLines[lineIndex + 1].startTime - widgetData.playbackPosition
-                let nextEntryDate = widgetData.timestamp.addingTimeInterval(nextLineOffset - schedulingCompensation)
-                if nextEntryDate < now {
-                    continue
-                }
-            }
-
-            let entry = LyricsTimelineEntry(
-                date: max(entryDate, now),
+        let refreshDate = WidgetTimelinePolicy.refreshDate(forTimelineMadeAt: now)
+        let entries = WidgetTimelinePolicy.lineChanges(
+            in: widgetData,
+            now: now,
+            hostLag: hostLag
+        ).map { lineChange in
+            LyricsTimelineEntry(
+                date: lineChange.date,
                 trackTitle: widgetData.trackTitle,
                 artist: widgetData.artist,
                 albumName: widgetData.albumName,
                 backgroundColor: widgetData.backgroundColor,
                 coverImage: coverImage,
                 lyricsLines: widgetData.lyricsLines,
-                highlightedLineIndex: lineIndex,
+                highlightedLineIndex: lineChange.lineIndex,
+                highlightDelay: lineChange.revealDelay,
                 isPlaying: widgetData.isPlaying,
                 showsTranslation: widgetData.showsTranslation,
                 isEmpty: false
             )
-            entries.append(entry)
         }
 
         if entries.isEmpty {
@@ -167,37 +125,12 @@ struct LyricsTimelineProvider: TimelineProvider {
             return Timeline(entries: [entry], policy: .after(refreshDate))
         }
 
-        // Drop entries whose visible window would be too short to render.
-        // LRC files frequently contain adjacent lines with near-identical
-        // startTimes (chorus repeats, dual-language tracks split into two
-        // lines, or just timestamp typos) — observed gaps as small as
-        // 20ms. WidgetKit's scheduler + the SwiftUI rendering pipeline
-        // can't honor sub-frame transitions, so the line ends up
-        // appearing "skipped" to the user. We keep the later of any two
-        // entries within `minDisplayDuration` so the visible line is the
-        // one that actually has time to display.
-        let minDisplayDuration: TimeInterval = 0.4
-        let originalCount = entries.count
-        var filtered: [LyricsTimelineEntry] = []
-        filtered.reserveCapacity(entries.count)
-        for index in 0..<entries.count {
-            if index + 1 < entries.count {
-                let gap = entries[index + 1].date.timeIntervalSince(entries[index].date)
-                if gap < minDisplayDuration {
-                    continue
-                }
-            }
-            filtered.append(entries[index])
-        }
-        let droppedCount = originalCount - filtered.count
-        entries = filtered
-
         let firstDate = entries.first?.date.timeIntervalSince(now) ?? 0
         let lastDate = entries.last?.date.timeIntervalSince(now) ?? 0
         let preview = entries.prefix(8).map { entry in
-            String(format: "@+%.2fs#%d", entry.date.timeIntervalSince(now), entry.highlightedLineIndex)
+            String(format: "@+%.2fs#%d~%.2f", entry.date.timeIntervalSince(now), entry.highlightedLineIndex, entry.highlightDelay)
         }.joined(separator: " ")
-        #log(.info, "[LXWG][Provider] dynamic branch → \(entries.count, privacy: .public) entries (dropped=\(droppedCount, privacy: .public) sub-\(minDisplayDuration, privacy: .public)s, window=\(timelineWindow, privacy: .public)s), first=+\(firstDate, privacy: .public)s last=+\(lastDate, privacy: .public)s, compensation=\(schedulingCompensation, privacy: .public)s, preview=\(preview, privacy: .public)")
+        #log(.info, "[LXWG][Provider] dynamic branch → \(entries.count, privacy: .public) entries (window=\(WidgetTimelinePolicy.window, privacy: .public)s), first=+\(firstDate, privacy: .public)s last=+\(lastDate, privacy: .public)s, hostLag=\(hostLag, privacy: .public)s, preview=\(preview, privacy: .public)")
         return Timeline(entries: entries, policy: .after(refreshDate))
     }
 

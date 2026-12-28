@@ -52,6 +52,7 @@ struct LargeWidgetView: View {
                         LyricsWindowView(
                             lines: entry.lyricsLines,
                             highlightedLineIndex: entry.highlightedLineIndex,
+                            highlightDelay: entry.highlightDelay,
                             lineSpacing: 6,
                             showsTranslation: entry.showsTranslation,
                             translationScope: .highlightedLine

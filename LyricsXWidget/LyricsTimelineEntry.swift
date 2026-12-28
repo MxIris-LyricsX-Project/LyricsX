@@ -12,6 +12,9 @@ struct LyricsTimelineEntry: TimelineEntry {
     let coverImage: CGImage?
     let lyricsLines: [LyricsLineEntry]
     let highlightedLineIndex: Int
+    /// How long the change to the highlighted line waits once this entry is
+    /// on; see `WidgetTimelinePolicy.LineChange`.
+    var highlightDelay: TimeInterval = 0
     let isPlaying: Bool
     /// The app's Prefer bilingual lyrics setting, from the snapshot.
     let showsTranslation: Bool

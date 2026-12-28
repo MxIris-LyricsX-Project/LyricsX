@@ -397,6 +397,19 @@ holds the rest, so a track change — a burst of changes over about two seconds
 cd LyricsXPackage && swift test --filter WidgetReloadPolicyTests
 ```
 
+Its `WidgetTimelinePolicyTests` pin down which lines one widget timeline holds
+and when it asks for the next: `chronod` refreshes no sooner than 60 s after a
+timeline was made, whatever date it asks for, and the next one shows 64–67 s
+after, so the window has to reach past that or the lines in between come 2–3 s
+late, once a minute. They also pin down how a line lands on its time:
+NotificationCenter switches entries on whole seconds only, so the entry picks
+the second and an animation delay covers the fraction. Run them on any change
+to `WidgetTimelinePolicy` or `LyricsTimelineProvider` (<1s):
+
+```bash
+cd LyricsXPackage && swift test --filter WidgetTimelinePolicyTests
+```
+
 Its `WidgetExtensionProcessPolicyTests` pin down which running widget
 extension processes the app ends at launch. Sparkle installs an update after
 the app quits and leaves the widget extension running the old, deleted files,
