@@ -80,10 +80,22 @@ struct WidgetTimelinePolicyTests {
 
     @Test("lines a second apart all stay, whatever fraction of a second they start on")
     func linesASecondApartAllStay() {
-        let widgetData = snapshot(lineStartTimes: (0 ..< 20).map { TimeInterval($0) * 1.01 }, playbackPosition: 0)
+        let laterStartTimes = (0 ..< 20).map { 5 + TimeInterval($0) * 1.01 }
+        let widgetData = snapshot(lineStartTimes: [0] + laterStartTimes, playbackPosition: 0)
         let lineChanges = WidgetTimelinePolicy.lineChanges(in: widgetData, now: now, hostLag: 0.15)
 
-        #expect(lineChanges.map(\.lineIndex) == Array(0 ..< 20))
+        #expect(lineChanges.map(\.lineIndex) == Array(0 ... 20))
+    }
+
+    @Test("a line due before the next whole second is on now already")
+    func lineDueBeforeTheNextSecondIsOnNow() {
+        // Waiting for the next second would bring it late, and the new
+        // timeline takes about a second to show anyway.
+        let widgetData = snapshot(lineStartTimes: [0, 10.9, 20], playbackPosition: 10)
+        let lineChanges = WidgetTimelinePolicy.lineChanges(in: widgetData, now: now, hostLag: 0.15)
+
+        #expect(lineChanges.map(\.lineIndex) == [1, 2])
+        #expect(lineChanges.first == .init(lineIndex: 1, date: now))
     }
 
     /// When the line shows, in seconds after `now`: the host switches to its

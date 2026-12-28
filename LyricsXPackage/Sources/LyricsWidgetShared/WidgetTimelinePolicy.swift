@@ -96,6 +96,9 @@ public enum WidgetTimelinePolicy {
                 continue
             }
             // Past lines are over, except the last of them, which is on now.
+            // That may be a line up to a second ahead, whose whole second has
+            // begun: the host has no other to switch on before the line is
+            // due, and a new timeline takes about that long to show.
             if lineIndex + 1 < scheduledChanges.count, scheduledChanges[lineIndex + 1].date < now {
                 continue
             }

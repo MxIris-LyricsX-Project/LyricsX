@@ -363,7 +363,7 @@ cd LyricsXPackage && swift test --filter WidgetLyricsLayoutPolicyTests
 # 「播放状态一律等 1 秒」的行为上是红的
 cd LyricsXPackage && swift test --filter WidgetReloadPolicyTests
 
-# timeline 排哪些行、每行何时换上，7 个用例（其中两个参数化，<1 秒）。「下一份 timeline 换上之前开始的行都在这一份里」在原来
+# timeline 排哪些行、每行何时换上，8 个用例（其中两个参数化，<1 秒）。「下一份 timeline 换上之前开始的行都在这一份里」在原来
 # 「窗口 60 秒、45 秒时要下一份」的行为上是红的
 cd LyricsXPackage && swift test --filter WidgetTimelinePolicyTests
 
