@@ -1,5 +1,5 @@
 {
-  "originHash" : "aaed37ff89df75cb1cd5cc4e2744b11eecd0f879da4a1912292fe6dff0cec5b6",
+  "originHash" : "b8774c0453cf33483405d9d928c83b3cd34f7b4274f919d66d2144b0de7e8706",
   "pins" : [
     {
       "identity" : "associatedobject",
@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/MxIris-LyricsX-Project/LyricsKit",
       "state" : {
-        "revision" : "17627557852229053a137c2ecb70d4249dcea12f",
-        "version" : "2.0.0"
+        "revision" : "9f5f149a38d7639da21942f3e8ddba6bc998fef5",
+        "version" : "2.0.1"
       }
     },
     {
@@ -96,8 +96,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/MxIris-LyricsX-Project/mediaremote-adapter",
       "state" : {
-        "revision" : "3b3b55c2df689ff27e251cb0029d3e5c24a51275",
-        "version" : "0.1.8"
+        "revision" : "8604f0ab7d18dce5254813a1561f70f67d2626b0",
+        "version" : "0.1.9"
       }
     },
     {
@@ -123,8 +123,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/MxIris-LyricsX-Project/MusicPlayer",
       "state" : {
-        "revision" : "f00a7c2edd809daf153814faa07f34188fb13708",
-        "version" : "1.12.2"
+        "revision" : "2202d9e7e30be0f055b03ff5dc01354fede284b1",
+        "version" : "1.12.3"
       }
     },
     {

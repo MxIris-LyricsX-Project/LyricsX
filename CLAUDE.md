@@ -582,8 +582,8 @@ to it is under "How a release runs" below. `Release.zsh` sets
 packages from their **published tags**, not from local checkouts.
 
 All three are pinned to an **exact version**: `LyricsXPackage/Package.swift`
-carries `exact: "2.0.0"` for LyricsKit and `exact: "1.12.2"` for MusicPlayer,
-and MusicPlayer's own `Package.swift` carries `exact: "0.1.8"` for
+carries `exact: "2.0.1"` for LyricsKit and `exact: "1.12.3"` for MusicPlayer,
+and MusicPlayer's own `Package.swift` carries `exact: "0.1.9"` for
 mediaremote-adapter. So nothing moves underneath a release — a dependency
 changes only when someone edits one of those strings, which puts every
 dependency change in `git log`. They used to be `branch:` requirements, where
