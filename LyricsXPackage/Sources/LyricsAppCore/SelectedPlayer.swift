@@ -14,6 +14,10 @@ public extension MusicPlayers {
 
         private var manualUpdateObservation: AnyCancellable?
 
+        private let positionRecordStore = PlaybackPositionRecordStore()
+
+        private var positionRecordObservation: AnyCancellable?
+
         public var manualUpdateInterval: TimeInterval = 1.0 {
             didSet {
                 scheduleManualUpdate()
@@ -41,11 +45,19 @@ public extension MusicPlayers {
         }
 
         private func selectPlayer() {
+            positionRecordObservation = nil
             let currentSettings = settingsSnapshot.current
             let preferredPlayerIndex = currentSettings.general.preferredPlayerIndex
             if preferredPlayerIndex == -1 {
                 if currentSettings.lab.useSystemWideNowPlaying {
-                    designatedPlayer = MusicPlayers.SystemMedia(allowsApplicationBundleIdentifiers: currentSettings.lab.systemWideNowPlayingAppList)
+                    let systemMedia = MusicPlayers.SystemMedia(
+                        allowsApplicationBundleIdentifiers: currentSettings.lab.systemWideNowPlayingAppList,
+                        resuming: positionRecordStore.load()
+                    )
+                    positionRecordObservation = systemMedia?.positionRecordDidChange.sink { [positionRecordStore] in
+                        positionRecordStore.save($0)
+                    }
+                    designatedPlayer = systemMedia
                 } else {
                     let players = MusicPlayerName.scriptableCases.compactMap(MusicPlayers.Scriptable.init)
                     designatedPlayer = MusicPlayers.NowPlaying(players: players)

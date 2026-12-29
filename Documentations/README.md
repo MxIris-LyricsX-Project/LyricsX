@@ -196,6 +196,8 @@
 - [按播放器与输出设备的歌词偏移](Internal/PlaybackRouteLyricsOffset.md) —— 为什么按组合而不是按设备存（QQ 音乐对
   AirPlay 写死减 2.205 秒、网易云不补偿），播放器为什么按 bundle ID 认，AirPlay 设备为什么不能按 UID 认
   （每次连接都换一个，CoreAudio 里也没有接收端的名字）以及怎么复查，偏移为什么放在锁里，设置入口为什么不另起一行。
+- [播放位置怎么算](Internal/PlaybackPosition.md) —— QQ 音乐每秒上报、系统却只转发差一秒以上的，所以最后留下的常是偏低的那条；
+  歌放到一半时启动为什么要补 0.6 秒、重启后凭什么接着原来的位置走，哪些情况还会偏，以及怎么用系统日志算出歌词差了多少。
 - [设置窗口](Internal/SettingsWindow.md) —— SwiftUI 设置窗口怎么搭：侧栏 10 页与经典工具栏 6 页、两种样式共用的控件与页的对应、
   切换样式为什么关掉重建窗口；怎么写一页（加一项设置两种样式都要加、`@Setting`、`SettingsForm` 与经典页的 `Grid`、
   规则进 `LyricsSettings` 写测试、不在模型里的状态放哪）、三张弹出表、Debug 启动参数 `-LyricsXOpenSettingsPage`、
