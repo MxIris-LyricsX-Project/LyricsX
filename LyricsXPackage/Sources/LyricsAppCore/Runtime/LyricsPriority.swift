@@ -5,6 +5,7 @@ import LyricsSettings
 private let artworkMatchBonusKey = Lyrics.Metadata.Key("LyricsX.ArtworkMatchBonus")
 private let isFromPlayerLyricsSourceKey = Lyrics.Metadata.Key("LyricsX.IsFromPlayerLyricsSource")
 private let arrivedAfterPriorityWindowKey = Lyrics.Metadata.Key("LyricsX.ArrivedAfterPriorityWindow")
+private let timeSinceFirstResultKey = Lyrics.Metadata.Key("LyricsX.TimeSinceFirstResult")
 
 public extension Lyrics {
     var artworkMatchBonus: Double {
@@ -15,6 +16,19 @@ public extension Lyrics {
     var arrivedAfterPriorityWindow: Bool {
         get { (metadata.data[arrivedAfterPriorityWindowKey] as? Bool) ?? false }
         set { metadata.data[arrivedAfterPriorityWindowKey] = newValue }
+    }
+
+    /// How long after the first result of its search went on screen this one
+    /// arrived; infinite unless the automatic search noted it.
+    var timeSinceFirstResult: TimeInterval {
+        get { (metadata.data[timeSinceFirstResultKey] as? TimeInterval) ?? .infinity }
+        set { metadata.data[timeSinceFirstResultKey] = newValue }
+    }
+
+    /// Whether the lines carry timing of their own, inline time tags or Apple
+    /// Music's per-syllable timing.
+    var hasWordTiming: Bool {
+        LyricsSearchResultFeatures(attachmentTags: metadata.attachmentTags).contains(.wordTiming)
     }
 
     var isFromPlayerLyricsSource: Bool {

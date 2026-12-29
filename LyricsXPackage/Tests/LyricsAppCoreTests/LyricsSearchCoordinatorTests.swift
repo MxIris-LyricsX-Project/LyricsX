@@ -147,6 +147,135 @@ struct LyricsSearchCoordinatorTests {
         }
     }
 
+    /// Kugou's server took 13 s to connect, 2026-12-29, so its word-timed
+    /// lyrics came 15 s into the song. They were first in the search panel
+    /// while the screen kept QQ Music's plain lines.
+    @Test("late lyrics with word timing replace lyrics without it")
+    @MainActor
+    func lateWordTimingReplacesPlainLines() async throws {
+        let displayed = try await displayedLyrics(
+            afterReceiving: Self.plainLines,
+            thenLate: Self.wordTimedLines
+        )
+        #expect(displayed == Self.wordTimedLines)
+    }
+
+    @Test("late lyrics that bring no word timing stay off the screen, however good")
+    @MainActor
+    func lateBetterLyricsWithoutWordTimingStayInThePool() async throws {
+        let displayed = try await displayedLyrics(
+            afterReceiving: Self.plainLines,
+            thenLate: Self.translatedLines
+        )
+        #expect(displayed == Self.plainLines)
+    }
+
+    @Test("lyrics with word timing are not replaced by late ones")
+    @MainActor
+    func wordTimedLyricsAreNotReplacedLate() async throws {
+        let displayed = try await displayedLyrics(
+            afterReceiving: Self.wordTimedLines,
+            thenLate: Self.translatedWordTimedLines
+        )
+        #expect(displayed == Self.wordTimedLines)
+    }
+
+    @Test("late lyrics of another song stay off the screen, word timing or not")
+    @MainActor
+    func lateWordTimingOfAnotherSongStaysInThePool() async throws {
+        let displayed = try await displayedLyrics(
+            afterReceiving: Self.plainLines,
+            thenLate: Self.wordTimedLinesOfAnotherSong
+        )
+        #expect(displayed == Self.plainLines)
+    }
+
+    private static let plainLines = """
+    [ti:Target Song]
+    [ar:Target Artist]
+    [00:01.00]Plain line
+    """
+
+    private static let translatedLines = """
+    [ti:Target Song]
+    [ar:Target Artist]
+    [00:01.10]Plain line
+    [00:01.10][tr:zh-Hans]普通的一行
+    """
+
+    private static let wordTimedLines = """
+    [ti:Target Song]
+    [ar:Target Artist]
+    [00:01.20]Timed line
+    [00:01.20][tt]<0,0><200,6><400,10>
+    """
+
+    private static let translatedWordTimedLines = """
+    [ti:Target Song]
+    [ar:Target Artist]
+    [00:01.30]Timed line
+    [00:01.30][tr:zh-Hans]逐字的一行
+    [00:01.30][tt]<0,0><200,6><400,10>
+    """
+
+    private static let wordTimedLinesOfAnotherSong = """
+    [ti:Unrelated]
+    [ar:Nobody]
+    [00:01.40]Timed line
+    [00:01.40][tt]<0,0><200,6><400,10>
+    """
+
+    /// Runs an automatic search that finds `first` and then, once the window
+    /// for better results has closed, `late`. Returns which of the two texts
+    /// is on screen when the search has ended.
+    @MainActor
+    private func displayedLyrics(afterReceiving first: String, thenLate late: String) async throws -> String? {
+        var snapshot = SettingsSnapshot()
+        snapshot.lyricsSources.lyricsPriorityWindow = 0
+        return try await withDependencies {
+            $0.settingsSnapshot = SettingsSnapshotReader(snapshot)
+        } operation: {
+            let track = makeTrack(title: "Target Song", artist: "Target Artist")
+            let results = [try #require(Lyrics(first)), try #require(Lyrics(late))]
+            var displayed: Lyrics?
+            let coordinator = LyricsSearchCoordinator(
+                providerGroup: { SpacedLyricsProvider(results: results) },
+                currentTrack: { track },
+                currentPlayerBundleIdentifier: { nil },
+                currentLyrics: { displayed },
+                setCurrentLyrics: { displayed = $0 }
+            )
+            coordinator.resetForTrackChange(newTrackIdentifier: track.id)
+            coordinator.startAutomaticSearch(for: track, title: "Target Song", artist: "Target Artist")
+            await coordinator.searchTask?.value
+
+            #expect(coordinator.candidatePool.count == 2)
+            return zip(results, [first, late]).first { $0.0 === displayed }?.1
+        }
+    }
+
+    /// Finds its results one after the other, a moment apart.
+    private struct SpacedLyricsProvider: LyricsProvider, @unchecked Sendable {
+        let results: [Lyrics]
+
+        var isAuthorized: Bool {
+            get async { true }
+        }
+
+        func lyrics(for request: LyricsSearchRequest) -> AsyncThrowingStream<Lyrics, Error> {
+            AsyncThrowingStream { continuation in
+                Task {
+                    for lyrics in results {
+                        lyrics.metadata.request = request
+                        continuation.yield(lyrics)
+                        try? await Task.sleep(for: .milliseconds(50))
+                    }
+                    continuation.finish()
+                }
+            }
+        }
+    }
+
     @Test("advanceToNextCandidate emits unavailable when no track is playing")
     func advanceWithoutTrackEmitsUnavailable() {
         let snapshot = SettingsSnapshot()

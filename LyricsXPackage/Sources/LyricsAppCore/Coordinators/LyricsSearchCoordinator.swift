@@ -204,8 +204,9 @@ public final class LyricsSearchCoordinator {
                     }
 
                     let lyricsIsRecovered = lyrics.isFromSearchPlugin
-                    let withinWindow = collectionStart.map { Date().timeIntervalSince($0) <= window } ?? false
-                    lyrics.arrivedAfterPriorityWindow = !(withinWindow || lyricsIsRecovered)
+                    let timeSinceFirstResult = collectionStart.map { Date().timeIntervalSince($0) } ?? .infinity
+                    lyrics.arrivedAfterPriorityWindow = !(timeSinceFirstResult <= window || lyricsIsRecovered)
+                    lyrics.timeSinceFirstResult = timeSinceFirstResult
                     self.lyricsReceived(lyrics: lyrics)
                 }
 
@@ -256,7 +257,7 @@ public final class LyricsSearchCoordinator {
         let displayed = currentLyrics()
         guard LyricsDisplayEligibilityPolicy.shouldReplaceDisplayed(
             selectionIsPinned: selectionIsPinned,
-            candidateArrivedAfterPriorityWindow: lyrics.arrivedAfterPriorityWindow,
+            candidateIsTooLate: isTooLate(lyrics, toReplace: displayed),
             displayedIsRecovered: displayed?.isFromSearchPlugin,
             candidateIsRecovered: lyrics.isFromSearchPlugin,
             candidateOutranksDisplayed: displayed.map { lyricsHasHigherPriority(lyrics, over: $0) } ?? true
@@ -266,6 +267,19 @@ public final class LyricsSearchCoordinator {
 
         setCurrentLyrics(lyrics)
         candidatePool.selectCandidate(identicalTo: lyrics)
+    }
+
+    /// Whether `lyrics` came too late to take the screen from `displayed`.
+    /// Both ways onto the screen ask this: arriving, and moving up once the
+    /// cover has been compared.
+    private func isTooLate(_ lyrics: Lyrics, toReplace displayed: Lyrics?) -> Bool {
+        guard lyrics.arrivedAfterPriorityWindow else { return false }
+        guard let displayed else { return true }
+        return !LyricsDisplayEligibilityPolicy.lateResultMayReplaceDisplayed(
+            candidateHasWordTiming: lyrics.hasWordTiming,
+            displayedHasWordTiming: displayed.hasWordTiming,
+            timeSinceFirstResult: lyrics.timeSinceFirstResult
+        )
     }
 
     /// Inserts `lyrics` into the pool if it belongs to the active track and is
@@ -434,8 +448,8 @@ public final class LyricsSearchCoordinator {
         }
         candidatePool.resort()
         guard !selectionIsPinned else { return }
-        guard !scoredLyrics.arrivedAfterPriorityWindow else { return }
         if let current = currentLyrics(), current !== scoredLyrics,
+           !isTooLate(scoredLyrics, toReplace: current),
            lyricsHasHigherPriority(scoredLyrics, over: current) {
             setCurrentLyrics(scoredLyrics)
             candidatePool.selectCandidate(identicalTo: scoredLyrics)

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import LyricsPolicies
 
@@ -10,7 +11,7 @@ private func shouldReplace(
 ) -> Bool {
     LyricsDisplayEligibilityPolicy.shouldReplaceDisplayed(
         selectionIsPinned: pinned,
-        candidateArrivedAfterPriorityWindow: late,
+        candidateIsTooLate: late,
         displayedIsRecovered: displayedIsRecovered,
         candidateIsRecovered: candidateIsRecovered,
         candidateOutranksDisplayed: outranks
@@ -40,11 +41,33 @@ func aPinnedSelectionIsNeverReplacedAutomatically() {
 }
 
 @Test
-func aResultArrivingAfterThePriorityWindowNeverTakesTheScreen() {
+func aResultThatIsTooLateNeverTakesTheScreen() {
     #expect(!shouldReplace(late: true, outranks: true))
     #expect(!shouldReplace(late: true, displayedIsRecovered: nil))
     // Not even by being a recovery result, which is otherwise privileged.
     #expect(!shouldReplace(late: true, displayedIsRecovered: false, candidateIsRecovered: true))
+}
+
+@Test(arguments: [
+    // candidate has word timing, displayed has it, seconds since the first result, may replace
+    (true, false, 15, true),
+    (true, false, 30, true),
+    (true, false, 30.1, false),
+    (true, true, 15, false),
+    (false, false, 15, false),
+    (false, true, 15, false),
+])
+func onlyMissingWordTimingIsWorthALateChange(
+    candidateHasWordTiming: Bool,
+    displayedHasWordTiming: Bool,
+    timeSinceFirstResult: TimeInterval,
+    mayReplace: Bool
+) {
+    #expect(LyricsDisplayEligibilityPolicy.lateResultMayReplaceDisplayed(
+        candidateHasWordTiming: candidateHasWordTiming,
+        displayedHasWordTiming: displayedHasWordTiming,
+        timeSinceFirstResult: timeSinceFirstResult
+    ) == mayReplace)
 }
 
 @Test
