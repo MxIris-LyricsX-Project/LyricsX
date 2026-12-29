@@ -5,6 +5,19 @@
         <description>Most recent changes with links to updates.</description>
         <language>en</language>
         <item>
+            <title>1.13.2</title>
+            <pubDate>Tue, 29 Dec 2026 10:51:37 +0800</pubDate>
+            <sparkle:version>11302999</sparkle:version>
+            <sparkle:shortVersionString>1.13.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<h2>What's New</h2>
+<h3>Improvements</h3>
+<ul>
+<li>Word-by-word lyrics that arrive late from a slow source now replace plain ones, up to 30 seconds after the first lyrics appear.</li>
+</ul>]]></description>
+            <enclosure url="https://github.com/MxIris-LyricsX-Project/LyricsX/releases/download/v1.13.2/LyricsX_1.13.2+11302999.zip" length="17258688" type="application/octet-stream" sparkle:edSignature="pUTa2zezcKrt3e1L7H3DlMIMMmNbkXyk6KlzeLwYAzyX42L87CKtfJM0kphtg+YBz1UEW8250b9qwOjFYLBHAw==" />
+        </item>
+        <item>
             <title>1.13.1</title>
             <pubDate>Tue, 29 Dec 2026 10:14:40 +0800</pubDate>
             <sparkle:version>11301999</sparkle:version>
