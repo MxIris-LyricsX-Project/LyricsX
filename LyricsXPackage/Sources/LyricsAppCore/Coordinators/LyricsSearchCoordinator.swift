@@ -45,10 +45,6 @@ public final class LyricsSearchCoordinator {
 
     private var candidateReplenishTask: Task<Void, Never>?
 
-    /// When the automatic search put its first result for the current track on
-    /// screen.
-    private var firstResultShownDate: Date?
-
     public let switchOutcomesSubject = PassthroughSubject<LyricsCandidateSwitchOutcome, Never>()
     public var switchOutcomes: AnyPublisher<LyricsCandidateSwitchOutcome, Never> {
         switchOutcomesSubject.eraseToAnyPublisher()
@@ -142,7 +138,6 @@ public final class LyricsSearchCoordinator {
     public func resetForTrackChange(newTrackIdentifier: String?) {
         searchTask?.cancel()
         automaticSearchTrackIdentifier = nil
-        firstResultShownDate = nil
         candidateReplenishTask?.cancel()
         candidateReplenishTask = nil
         candidatePool.removeAll()
@@ -191,11 +186,11 @@ public final class LyricsSearchCoordinator {
 
         searchRequest = request
         automaticSearchTrackIdentifier = track.id
-        firstResultShownDate = nil
         searchTask = Task { @MainActor in
             do {
                 let window = settingsSnapshot.current.lyricsSources.lyricsPriorityWindow
                 var firstReceived = false
+                var collectionStart: Date?
 
                 let completion = try await LyricsSearchCompletion.consume(providerGroup().lyrics(for: request)) { lyrics in
                     if !firstReceived {
@@ -203,14 +198,15 @@ public final class LyricsSearchCoordinator {
                         self.lyricsReceived(lyrics: lyrics)
                         if let current = self.currentLyrics(), current === lyrics {
                             firstReceived = true
-                            self.firstResultShownDate = Date()
+                            collectionStart = Date()
                         }
                         return
                     }
 
                     let lyricsIsRecovered = lyrics.isFromSearchPlugin
-                    let withinWindow = self.firstResultShownDate.map { Date().timeIntervalSince($0) <= window } ?? false
-                    lyrics.arrivedAfterPriorityWindow = !(withinWindow || lyricsIsRecovered)
+                    let timeSinceFirstResult = collectionStart.map { Date().timeIntervalSince($0) } ?? .infinity
+                    lyrics.arrivedAfterPriorityWindow = !(timeSinceFirstResult <= window || lyricsIsRecovered)
+                    lyrics.timeSinceFirstResult = timeSinceFirstResult
                     self.lyricsReceived(lyrics: lyrics)
                 }
 
@@ -278,11 +274,11 @@ public final class LyricsSearchCoordinator {
     /// cover has been compared.
     private func isTooLate(_ lyrics: Lyrics, toReplace displayed: Lyrics?) -> Bool {
         guard lyrics.arrivedAfterPriorityWindow else { return false }
-        guard let displayed, let firstResultShownDate else { return true }
+        guard let displayed else { return true }
         return !LyricsDisplayEligibilityPolicy.lateResultMayReplaceDisplayed(
             candidateHasWordTiming: lyrics.hasWordTiming,
             displayedHasWordTiming: displayed.hasWordTiming,
-            timeSinceFirstResult: Date().timeIntervalSince(firstResultShownDate)
+            timeSinceFirstResult: lyrics.timeSinceFirstResult
         )
     }
 
