@@ -45,6 +45,9 @@ public extension UserDefaults.DefaultsKeys {
     static let desktopLyricsXPositionFactor = Key<CGFloat>("DesktopLyricsXPositionFactor")
     static let desktopLyricsYPositionFactor = Key<CGFloat>("DesktopLyricsYPositionFactor")
     static let isInMASReview = Key<Bool?>("isInMASReview")
+    /// Where the current track is, for the next launch to go on from; read and
+    /// written through `PlaybackPositionRecordStore` only.
+    static let playbackPositionRecord = Key<Data?>("PlaybackPositionRecord")
 
     // LyricsXHelper's channel, written only into `sharedDefaults`, which the
     // helper reads under these names. The two preferences live in `Settings`;

@@ -31,7 +31,7 @@
 | 类 | 键 | 为什么不搬 |
 |---|---|---|
 | 数据表 | `NoSearchingTrackIds`、`NoSearchingAlbumNames`、`LyricsSelectionOverrides`、`LyricsWrittenToMusic`、`PlaybackRouteLyricsOffsets`、`TrackLyricsOffsets` | 不是用户在设置页上改的偏好；多在后台队列写完立刻读，`UserDefaults` 任何线程写完即可读 |
-| 运行状态 | `AILyricsTranslationStatus`、`isShowLyricsHUD`、`AppleMusicLyricsWindowPinned`、`DesktopLyricsX/YPositionFactor`、`isInMASReview` | app 记给自己的状态，不是设置 |
+| 运行状态 | `AILyricsTranslationStatus`、`isShowLyricsHUD`、`AppleMusicLyricsWindowPinned`、`DesktopLyricsX/YPositionFactor`、`isInMASReview`、`PlaybackPositionRecord` | app 记给自己的状态，不是设置 |
 | Helper 的通道 | `LaunchAndQuitWithPlayer`、`PreferredPlayerIndex`、`launchHelperTime`（只写进 `sharedDefaults`） | LyricsXHelper 从共享 suite 按这些名字读；前两个偏好本身在 `Settings` 里，`AppDelegate` 订阅它们再镜像过去 |
 | 旧键 | 10 个 `Shortcut*`、`MusixmatchToken`、`AppleMusicMediaUserToken`、`LyricsSourcePriorityEnabled`、`AILyricsTranslationEnabled` | 留给降级后的旧版本读 |
 | 系统的键 | `AppleLanguages`、`SelectedLanguage` | AppKit 启动时读 `AppleLanguages` |
