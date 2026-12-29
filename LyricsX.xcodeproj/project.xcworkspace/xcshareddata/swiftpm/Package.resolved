@@ -1,5 +1,5 @@
 {
-  "originHash" : "b8774c0453cf33483405d9d928c83b3cd34f7b4274f919d66d2144b0de7e8706",
+  "originHash" : "a0b44848c72a4245ca250d0caab2ab1442b0286c288cf9082abd4b072d7004df",
   "pins" : [
     {
       "identity" : "associatedobject",
@@ -123,8 +123,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/MxIris-LyricsX-Project/MusicPlayer",
       "state" : {
-        "revision" : "2202d9e7e30be0f055b03ff5dc01354fede284b1",
-        "version" : "1.12.3"
+        "revision" : "56817aafca5d197cd2383d318ebb8db64d76f6ab",
+        "version" : "1.13.0"
       }
     },
     {

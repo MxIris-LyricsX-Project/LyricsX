@@ -113,7 +113,7 @@ let package = Package(
             ),
             remote: .package(
                 url: "https://github.com/MxIris-LyricsX-Project/MusicPlayer",
-                exact: "1.12.3"
+                exact: "1.13.0"
             )
         ),
         .package(
