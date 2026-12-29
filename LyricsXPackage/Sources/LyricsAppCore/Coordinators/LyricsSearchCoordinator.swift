@@ -45,6 +45,10 @@ public final class LyricsSearchCoordinator {
 
     private var candidateReplenishTask: Task<Void, Never>?
 
+    /// When the automatic search put its first result for the current track on
+    /// screen.
+    private var firstResultShownDate: Date?
+
     public let switchOutcomesSubject = PassthroughSubject<LyricsCandidateSwitchOutcome, Never>()
     public var switchOutcomes: AnyPublisher<LyricsCandidateSwitchOutcome, Never> {
         switchOutcomesSubject.eraseToAnyPublisher()
@@ -138,6 +142,7 @@ public final class LyricsSearchCoordinator {
     public func resetForTrackChange(newTrackIdentifier: String?) {
         searchTask?.cancel()
         automaticSearchTrackIdentifier = nil
+        firstResultShownDate = nil
         candidateReplenishTask?.cancel()
         candidateReplenishTask = nil
         candidatePool.removeAll()
@@ -186,11 +191,11 @@ public final class LyricsSearchCoordinator {
 
         searchRequest = request
         automaticSearchTrackIdentifier = track.id
+        firstResultShownDate = nil
         searchTask = Task { @MainActor in
             do {
                 let window = settingsSnapshot.current.lyricsSources.lyricsPriorityWindow
                 var firstReceived = false
-                var collectionStart: Date?
 
                 let completion = try await LyricsSearchCompletion.consume(providerGroup().lyrics(for: request)) { lyrics in
                     if !firstReceived {
@@ -198,13 +203,13 @@ public final class LyricsSearchCoordinator {
                         self.lyricsReceived(lyrics: lyrics)
                         if let current = self.currentLyrics(), current === lyrics {
                             firstReceived = true
-                            collectionStart = Date()
+                            self.firstResultShownDate = Date()
                         }
                         return
                     }
 
                     let lyricsIsRecovered = lyrics.isFromSearchPlugin
-                    let withinWindow = collectionStart.map { Date().timeIntervalSince($0) <= window } ?? false
+                    let withinWindow = self.firstResultShownDate.map { Date().timeIntervalSince($0) <= window } ?? false
                     lyrics.arrivedAfterPriorityWindow = !(withinWindow || lyricsIsRecovered)
                     self.lyricsReceived(lyrics: lyrics)
                 }
@@ -256,7 +261,7 @@ public final class LyricsSearchCoordinator {
         let displayed = currentLyrics()
         guard LyricsDisplayEligibilityPolicy.shouldReplaceDisplayed(
             selectionIsPinned: selectionIsPinned,
-            candidateArrivedAfterPriorityWindow: lyrics.arrivedAfterPriorityWindow,
+            candidateIsTooLate: isTooLate(lyrics, toReplace: displayed),
             displayedIsRecovered: displayed?.isFromSearchPlugin,
             candidateIsRecovered: lyrics.isFromSearchPlugin,
             candidateOutranksDisplayed: displayed.map { lyricsHasHigherPriority(lyrics, over: $0) } ?? true
@@ -266,6 +271,19 @@ public final class LyricsSearchCoordinator {
 
         setCurrentLyrics(lyrics)
         candidatePool.selectCandidate(identicalTo: lyrics)
+    }
+
+    /// Whether `lyrics` came too late to take the screen from `displayed`.
+    /// Both ways onto the screen ask this: arriving, and moving up once the
+    /// cover has been compared.
+    private func isTooLate(_ lyrics: Lyrics, toReplace displayed: Lyrics?) -> Bool {
+        guard lyrics.arrivedAfterPriorityWindow else { return false }
+        guard let displayed, let firstResultShownDate else { return true }
+        return !LyricsDisplayEligibilityPolicy.lateResultMayReplaceDisplayed(
+            candidateHasWordTiming: lyrics.hasWordTiming,
+            displayedHasWordTiming: displayed.hasWordTiming,
+            timeSinceFirstResult: Date().timeIntervalSince(firstResultShownDate)
+        )
     }
 
     /// Inserts `lyrics` into the pool if it belongs to the active track and is
@@ -434,8 +452,8 @@ public final class LyricsSearchCoordinator {
         }
         candidatePool.resort()
         guard !selectionIsPinned else { return }
-        guard !scoredLyrics.arrivedAfterPriorityWindow else { return }
         if let current = currentLyrics(), current !== scoredLyrics,
+           !isTooLate(scoredLyrics, toReplace: current),
            lyricsHasHigherPriority(scoredLyrics, over: current) {
             setCurrentLyrics(scoredLyrics)
             candidatePool.selectCandidate(identicalTo: scoredLyrics)

@@ -1,3 +1,5 @@
+import Foundation
+
 /// Decides whether an arriving search result may take over the screen.
 ///
 /// Entering the candidate pool and taking the screen are separate questions:
@@ -8,9 +10,10 @@ public enum LyricsDisplayEligibilityPolicy {
     /// - Parameters:
     ///   - selectionIsPinned: the user picked a candidate by hand, so nothing
     ///     may move the screen on its own.
-    ///   - candidateArrivedAfterPriorityWindow: the result reached us after the
-    ///     window for late swaps closed. It still belongs in the pool, but by
-    ///     then the user has been reading the displayed lyrics for seconds.
+    ///   - candidateIsTooLate: the result reached us after the window for
+    ///     swaps closed, and `lateResultMayReplaceDisplayed` makes no exception
+    ///     for it. It still belongs in the pool, but by then the user has been
+    ///     reading the displayed lyrics for seconds.
     ///   - displayedIsRecovered: whether the lyrics currently on screen came
     ///     from name recovery, or `nil` when nothing is displayed yet.
     ///   - candidateIsRecovered: whether the arriving result came from name
@@ -21,7 +24,7 @@ public enum LyricsDisplayEligibilityPolicy {
     ///     the two, consulted only within the same recovery tier.
     public static func shouldReplaceDisplayed(
         selectionIsPinned: Bool,
-        candidateArrivedAfterPriorityWindow: Bool,
+        candidateIsTooLate: Bool,
         displayedIsRecovered: Bool?,
         candidateIsRecovered: Bool,
         candidateOutranksDisplayed: Bool
@@ -29,7 +32,7 @@ public enum LyricsDisplayEligibilityPolicy {
         if selectionIsPinned {
             return false
         }
-        if candidateArrivedAfterPriorityWindow {
+        if candidateIsTooLate {
             return false
         }
         guard let displayedIsRecovered else {
@@ -40,5 +43,26 @@ public enum LyricsDisplayEligibilityPolicy {
             return candidateIsRecovered
         }
         return candidateOutranksDisplayed
+    }
+
+    /// How long after the first result went on screen a late one may still
+    /// bring the word timing the displayed lyrics lack.
+    public static let lateWordTimingLimit: TimeInterval = 30
+
+    /// Whether a result that missed the priority window may be considered for
+    /// the screen all the same.
+    ///
+    /// One slow server is enough to miss a window of seconds, and lyrics that
+    /// follow the voice are worth one change in the middle of a song where a
+    /// slightly better match is not. It stays at one change: once the lyrics on
+    /// screen have word timing, no late result replaces them.
+    public static func lateResultMayReplaceDisplayed(
+        candidateHasWordTiming: Bool,
+        displayedHasWordTiming: Bool,
+        timeSinceFirstResult: TimeInterval
+    ) -> Bool {
+        candidateHasWordTiming
+            && !displayedHasWordTiming
+            && timeSinceFirstResult <= lateWordTimingLimit
     }
 }

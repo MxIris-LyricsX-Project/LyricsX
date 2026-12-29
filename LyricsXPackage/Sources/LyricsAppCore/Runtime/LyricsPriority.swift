@@ -17,6 +17,12 @@ public extension Lyrics {
         set { metadata.data[arrivedAfterPriorityWindowKey] = newValue }
     }
 
+    /// Whether the lines carry timing of their own, inline time tags or Apple
+    /// Music's per-syllable timing.
+    var hasWordTiming: Bool {
+        LyricsSearchResultFeatures(attachmentTags: metadata.attachmentTags).contains(.wordTiming)
+    }
+
     var isFromPlayerLyricsSource: Bool {
         (metadata.data[isFromPlayerLyricsSourceKey] as? Bool) ?? false
     }
