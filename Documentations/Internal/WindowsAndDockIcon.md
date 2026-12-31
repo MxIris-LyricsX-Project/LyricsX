@@ -35,6 +35,8 @@ UIFoundation 的 `WindowLifecycleController` 跟踪窗口、切换图标、决�
 - **这几种窗口都要设 `isRestorable = false`。** 留着可恢复的状态，AppKit 下次启动就可能不来问，歌词面板便回不来。
   面板开没开由 `isShowLyricsHUD` 记着。
 - **登录时启动不恢复面板**，靠的是 AppKit 这时不来问，没有另外判断。
+- **`disableRelaunchOnLogin()` 不要去掉。** 有 Dock 图标的 App，用户关机时勾着「再次登录时重新打开窗口」，系统会在登录后
+  把它当普通 App 打开，没有登录启动的标记，面板就弹出来了。LyricsX 是否随登录启动只看设置里的开关。
 - **助手启动带参数 `-LyricsXLaunchedByHelper YES`。** 两边的字符串要一致，写在 `LyricsXHelper/AppDelegate.swift` 与
   `AppDelegate+WindowLifecycle.swift`。
 - **助手启动时面板晚一轮显示，并回答 `.nothing`。** 当场显示，控制器会把 LyricsX 带到最前面，挡住用户刚打开的播放器。

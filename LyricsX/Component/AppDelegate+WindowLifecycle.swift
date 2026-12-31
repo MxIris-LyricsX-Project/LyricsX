@@ -20,6 +20,10 @@ extension AppDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         windowLifecycleController.delegate = self
         windowLifecycleController.automaticallyUpdatesActivationPolicy = true
+        // The system opens the ordinary apps that were running again when the
+        // user logs in, windows and all. LyricsX, one while the panel is open,
+        // comes back at login only when the user asked for it in the settings.
+        NSApp.disableRelaunchOnLogin()
     }
 
     /// The app was opened while it is running: from the Finder, Spotlight, the
