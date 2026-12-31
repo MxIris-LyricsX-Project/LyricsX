@@ -328,7 +328,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <li><strong>谁会启动 LyricsX</strong><ul><li>用户手动打开。</li>
 <li>「登录时打开」：LaunchAtLogin 登记主程序，启动事件带 <code>lgit</code>，AppKit 不会问 App 要不要新建窗口。</li>
 <li>「随播放器启动与退出」：助手 <code>LyricsXHelper</code> 发现播放器启动，用 <code>NSWorkspace.openApplication</code> 打开主程序。App 看不出这与用户打开有什么不同，而用户这时刚打开的是播放器。</li>
-<li>系统为了执行播放动作：LyricsX 没在运行时，在快捷指令里运行它的播放动作，系统会在后台启动它。27.2 实测 AppKit 同样不来问。</li></ul></li>
+<li>系统为了执行播放动作：LyricsX 没在运行时，在快捷指令里运行它的播放动作，系统会在后台启动它。15.5 与 27.2 实测，AppKit 同样不来问。</li></ul></li>
 <li><strong>小组件</strong>：播放按钮的三个 intent 遵循 <code>AudioPlaybackIntent</code>，不会打开 App（见<a href="../Internal/DesktopWidget.md"><code>DesktopWidget.md</code></a>）。点小组件的其他地方会打开 App，对正在运行的 LyricsX 就是一次再次打开。</li>
 <li><strong>切换 activation policy 时，<code>_NXIsBackgroundOnly()</code> 跟着变</strong>（旧稿里没验证的前提）<ul><li>读代码：它每次都去 LaunchServices 读自己的 <code>ApplicationType</code>，没有缓存；<code>setActivationPolicy(_:)</code> 同步改那个值，返回时已经生效（macOS 14.0 到 27.3.1 都一样）。</li>
 <li>小实验：在 macOS 26.6.2 与 27.2 上用一个 <code>LSUIElement</code> 程序量。切成 <code>.regular</code> 之前<code>-[NSWindow _implicitlyAllowsFullScreenPrimary]</code> 为 false，之后立刻为 true，切换前就建好的窗口也一样；没有声明<code>.fullScreenPrimary</code> 的窗口能进全屏；切回 <code>.accessory</code> 后又立刻为 false。</li></ul></li>
@@ -388,7 +388,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <tr><td>关掉最后一个窗口</td><td>图标消失，前一个 App 回到最前面</td><td>—</td></tr>
 <tr><td>登录时启动，上次面板开着</td><td>没有窗口，没有图标，最前面不变</td><td>面板弹出来</td></tr>
 <tr><td>助手随「音乐」启动，上次面板开着</td><td>面板回来，「音乐」留在最前面，指针停在面板下面也一样</td><td>一样</td></tr>
-<tr><td>在快捷指令里运行播放动作（27.2）</td><td>没有窗口，没有图标，最前面不变</td><td>没测</td></tr>
+<tr><td>没在运行时，在快捷指令里运行播放动作</td><td>没有窗口，没有图标，最前面不变，上次面板开没开都一样；之后用户再打开，照常弹设置（这半句只在 15.5 上测过）</td><td>没测</td></tr>
 <tr><td>快捷键开关两种歌词面板、打开搜索与设置</td><td>开着就有图标，关掉就没有</td><td>没有图标</td></tr>
 <tr><td>换设置窗口的样式</td><td>图标一直在，没有闪</td><td>—</td></tr>
 <tr><td>⌘H</td><td>面板与设置藏起来，桌面歌词还在</td><td>—</td></tr>
@@ -404,7 +404,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <section id="log">
 <h2>决策日志</h2>
 <details>
-<summary>11 条，最近一条：三轮审查后做完，待合并</summary>
+<summary>12 条，最近一条：快捷指令启动的情形在 15.5 上补测</summary>
 <div class="details-body">
 <div class="table-wrap">
 <table>
@@ -421,6 +421,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <tr><td class="numeric">2026-12-31</td><td>助手启动时先变成普通 App、再显示面板</td><td>真的助手实测，大面板恢复在鼠标指针下面时会抢到播放器前面；模拟的启动方式没有测出来</td></tr>
 <tr><td class="numeric">2026-12-31</td><td>不让系统在登录后重新打开 LyricsX</td><td>以前是菜单栏应用，系统不会重新打开它；是否随登录启动只看设置里的开关</td></tr>
 <tr><td class="numeric">2026-12-31</td><td>三轮审查后做完，待合并</td><td>第三轮的一条一般级发现（快捷指令启动会抢前台）实测不成立，记入已裁决清单；审查后又改了两处小的：旧样式面板登记进「窗口」菜单、关掉自动标签页</td></tr>
+<tr><td class="numeric">2026-12-31</td><td>快捷指令启动的情形在 15.5 上补测</td><td>原先只在 27.2 上测过。面板开着、关着各 4 次，都留在后台；鼠标指针停在面板会出现的位置也一样</td></tr>
 </tbody>
 </table>
 </div>
