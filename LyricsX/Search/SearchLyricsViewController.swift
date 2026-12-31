@@ -774,7 +774,7 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
 
         artworkView.image = #imageLiteral(resourceName: "missing_artwork")
 
-        URLSession.shared.dataTask(with: url) { data, response, error in
+        URLSession.shared.dataTask(with: url) { [weak self] data, response, error in
             guard let data = data, error == nil else {
                 NSLog("[SearchArtwork] download FAILED: %@", error?.localizedDescription ?? "unknown")
                 return
@@ -789,9 +789,14 @@ final class SearchLyricsViewController: NSViewController, NSTableViewDelegate, N
                 return
             }
 
-            self.imageCache.setObject(image, forKey: url as NSURL)
-            DispatchQueue.main.async {
-                self.updateImage()
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.imageCache.setObject(image, forKey: url as NSURL)
+                guard self.panelResults.selectedResult?.metadata.artworkURL == url else { return }
+
+                // NSCache can evict the image immediately. Looking it up again
+                // via updateImage() would start another request on every miss.
+                self.artworkView.image = image
             }
         }.resume()
     }
