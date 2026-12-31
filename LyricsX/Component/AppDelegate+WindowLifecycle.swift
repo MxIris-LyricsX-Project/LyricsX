@@ -10,6 +10,7 @@ import UIFoundation
 /// `WindowLifecycleController` follows the windows and asks here which of them
 /// count, and what to show when there is none. See
 /// `Documentations/Internal/WindowsAndDockIcon.md`.
+@MainActor
 extension AppDelegate {
     /// Set by LyricsXHelper on the command line when it opens the app because
     /// the player was opened. Must match `launchedByHelperArgument` there.
@@ -31,6 +32,7 @@ extension AppDelegate {
     }
 }
 
+@MainActor
 extension AppDelegate: WindowLifecycleController.Delegate {
     /// Told by the window's controller, not by comparing with the windows the
     /// app delegate has: asking for those would build the ones that nobody

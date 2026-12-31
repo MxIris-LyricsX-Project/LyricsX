@@ -46,7 +46,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
 
     /// Made along with the app delegate, not lazily: it follows the windows
     /// from then on. `AppDelegate+WindowLifecycle.swift` answers what it asks.
-    let windowLifecycleController = WindowLifecycleController()
+    /// The storyboard makes the delegate on the main thread.
+    let windowLifecycleController = MainActor.assumeIsolated { WindowLifecycleController() }
 
     /// Whether launching has got as far as the windows need: the settings are
     /// read and the lyrics playback runs.
@@ -264,7 +265,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         // for before the settings were read. Nothing when the app was launched
         // at login: AppKit does not ask then.
         isReadyToShowWindows = true
-        windowLifecycleController.resumePendingPresentation()
+        MainActor.assumeIsolated { windowLifecycleController.resumePendingPresentation() }
 
         #if DEBUG
         openSettingsPageNamedAtLaunch()
