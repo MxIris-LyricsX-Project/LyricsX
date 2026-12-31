@@ -24,7 +24,7 @@
 | [0013](0013-now-playing-lyrics-sizing-parity.md) | 歌词面板的字号、行距、锚点与边缘渐隐改按 Music 26.6「正在播放」模式 | Implemented |
 | [0014](0014-panel-full-screen-titlebar.md) | 歌词面板全屏时收起标题栏，pin 按钮改挂标题栏视图 | Implemented |
 | [0015](0015-high-resolution-panel-artwork.md) | 歌词面板封面改用联网取到的高清图 | Implemented |
-| [0016](0016-lsuielement-tradeoff.md) | 有窗口时才出现 Dock 图标与菜单栏 | Accepted |
+| [0016](0016-lsuielement-tradeoff.md) | 有窗口时才出现 Dock 图标与菜单栏 | In Progress |
 | [0017](0017-menu-bar-lyrics-without-text-field.md) | 菜单栏歌词改为自绘，不再用 NSTextField | Implemented |
 | [0018](0018-lab-apple-music-group.md) | 实验室页的 Apple Music 设置归入一组并补齐翻译 | Implemented |
 | [0019](0019-widget-single-configuration.md) | 小组件统一成一种配置，显示翻译跟随「双语歌词」设置 | Implemented |

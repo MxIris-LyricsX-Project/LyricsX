@@ -181,7 +181,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
   <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">0016</span></p>
   <h1><span class="proposal-number">0016</span> 有窗口时才出现 Dock 图标与菜单栏</h1>
   <dl class="meta">
-    <div><dt>状态</dt><dd><span class="status status-accepted">Accepted</span></dd></div>
+    <div><dt>状态</dt><dd><span class="status status-in-progress">In Progress</span></dd></div>
     <div><dt>最后更新</dt><dd>2026-12-31</dd></div>
     <div><dt>项目类型</dt><dd>App</dd></div>
     <div><dt>原文</dt><dd><code>0016-lsuielement-tradeoff.md</code></dd></div>
@@ -218,7 +218,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <div class="figure"><svg viewBox="0 0 1000 330" role="img" aria-label="Architecture">
 <rect class="group" x="10" y="10" width="560" height="200" rx="10"/><text class="group-label" x="22" y="30">LyricsX · Component/</text>
 <rect class="box-changed" x="25" y="42" width="225" height="62" rx="6"/><text x="35" y="62">AppDelegate</text><text class="caption" x="35" y="80">owns the lifecycle controller</text><text class="caption" x="35" y="95">resumes it once launched</text>
-<rect class="box-added" x="275" y="42" width="280" height="152" rx="6"/><text x="285" y="62">AppDelegate+WindowLifecycle</text><text class="caption" x="285" y="82">applicationShouldHandleReopen</text><text class="caption" x="285" y="98">applicationShouldOpenUntitledFile</text><text class="caption" x="285" y="118">isPrimaryWindow: lyrics | settings | search</text><text class="caption" x="285" y="138">presentation: launch → restoration</text><text class="caption" x="285" y="154">presentation: reopen → settings</text>
+<rect class="box-added" x="275" y="42" width="280" height="152" rx="6"/><text x="285" y="62">AppDelegate+WindowLifecycle</text><text class="caption" x="285" y="82">applicationShouldHandleReopen</text><text class="caption" x="285" y="98">applicationShouldOpenUntitledFile</text><text class="caption" x="285" y="118">isPrimaryWindow: which windows count</text><text class="caption" x="285" y="138">presentation: launch → restoration</text><text class="caption" x="285" y="154">presentation: reopen → settings</text>
 <rect class="group" x="620" y="10" width="370" height="90" rx="10"/><text class="group-label" x="632" y="30">UIFoundation</text>
 <rect class="box-kept" x="635" y="42" width="340" height="44" rx="6"/><text x="645" y="60">WindowLifecycleController</text><text class="caption" x="645" y="77">Dock icon, front, menu bar</text>
 <rect class="group" x="620" y="120" width="370" height="90" rx="10"/><text class="group-label" x="632" y="140">LyricsXPackage · LyricsPolicies</text>
@@ -248,7 +248,8 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <li>用户关机时勾着「再次登录时重新打开窗口」：不跟着重新打开（<code>disableRelaunchOnLogin()</code>）。有了 Dock 图标，系统会把它当普通App 打开，没有登录启动的标记，面板就弹出来了。</li></ul></li>
 <li><strong>显示窗口的四处仍自己激活</strong>，行为不变：窗口已经开着、只是在后面时，也要靠它带到前面。</li>
 <li><strong>三种窗口都不参与系统的状态恢复</strong>（<code>isRestorable = false</code>）：它们有自己的恢复方式；留着的话，App 被强行结束后，下次启动时 AppKit 可能不再询问，歌词面板就不恢复了。</li>
-<li><strong>歌词面板的两种样式都叫「歌词窗口」</strong>：有了「窗口」菜单和 Dock 菜单，没有标题的面板会显示成「未命名」。</li>
+<li><strong>歌词面板的两种样式都叫「歌词窗口」</strong>：有了「窗口」菜单和 Dock 菜单，没有标题的面板会显示成「未命名」。旧样式是 <code>NSPanel</code>，AppKit 不把它列进「窗口」菜单，显示时自己登记。</li>
+<li><strong>关掉自动标签页</strong>：否则「窗口」菜单里会多出一组标签页的菜单项，LyricsX 没有能分标签的窗口。</li>
 <li><strong>主菜单补全</strong>：应用菜单里放关于、检查更新、设置、服务、隐藏、隐藏其他、全部显示、退出，名字用 LyricsX；「窗口」里只留最小化、缩放、关闭、前置全部窗口。用词沿用状态栏菜单已有的翻译。</li>
 <li><strong>桌面歌词与提示条不随 ⌘H 隐藏</strong>：它们不是窗口，用户隐藏的是面板和设置。</li></ul>
 <h3>没问就定的假设</h3>
@@ -326,7 +327,8 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <li>显示窗口后自己激活 App 的有四处：歌词面板、关于、搜索、设置，都是 <code>NSApp.activate(ignoringOtherApps: true)</code>。</li></ul></li>
 <li><strong>谁会启动 LyricsX</strong><ul><li>用户手动打开。</li>
 <li>「登录时打开」：LaunchAtLogin 登记主程序，启动事件带 <code>lgit</code>，AppKit 不会问 App 要不要新建窗口。</li>
-<li>「随播放器启动与退出」：助手 <code>LyricsXHelper</code> 发现播放器启动，用 <code>NSWorkspace.openApplication</code> 打开主程序。App 看不出这与用户打开有什么不同，而用户这时刚打开的是播放器。</li></ul></li>
+<li>「随播放器启动与退出」：助手 <code>LyricsXHelper</code> 发现播放器启动，用 <code>NSWorkspace.openApplication</code> 打开主程序。App 看不出这与用户打开有什么不同，而用户这时刚打开的是播放器。</li>
+<li>系统为了执行播放动作：LyricsX 没在运行时，在快捷指令里运行它的播放动作，系统会在后台启动它。27.2 实测 AppKit 同样不来问。</li></ul></li>
 <li><strong>小组件</strong>：播放按钮的三个 intent 遵循 <code>AudioPlaybackIntent</code>，不会打开 App（见<a href="../Internal/DesktopWidget.md"><code>DesktopWidget.md</code></a>）。点小组件的其他地方会打开 App，对正在运行的 LyricsX 就是一次再次打开。</li>
 <li><strong>切换 activation policy 时，<code>_NXIsBackgroundOnly()</code> 跟着变</strong>（旧稿里没验证的前提）<ul><li>读代码：它每次都去 LaunchServices 读自己的 <code>ApplicationType</code>，没有缓存；<code>setActivationPolicy(_:)</code> 同步改那个值，返回时已经生效（macOS 14.0 到 27.3.1 都一样）。</li>
 <li>小实验：在 macOS 26.6.2 与 27.2 上用一个 <code>LSUIElement</code> 程序量。切成 <code>.regular</code> 之前<code>-[NSWindow _implicitlyAllowsFullScreenPrimary]</code> 为 false，之后立刻为 true，切换前就建好的窗口也一样；没有声明<code>.fullScreenPrimary</code> 的窗口能进全屏；切回 <code>.accessory</code> 后又立刻为 false。</li></ul></li>
@@ -345,6 +347,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <ul><li>开着歌词面板、设置或搜索歌词时，Dock 里有 LyricsX、左上角是它的菜单、⌘Tab 里有它；关掉最后一个窗口就都消失。</li>
 <li>再次打开 LyricsX 时，第一次就有反应；歌词面板开着时带回面板，不再弹设置。</li>
 <li>开机自启时不再恢复上次开着的歌词面板。</li>
+<li>搜索歌词窗口的绿色按钮以前是放大，现在进全屏：普通 App 的窗口默认能进全屏。</li>
 <li>有窗口开着、LyricsX 又不在最前面时，后台查到的更新等它下次到最前面才提示：Sparkle 对普通 App 就是这样。没有窗口时照旧立刻提示。</li>
 <li>设置窗口随 UIFoundation 升级可能有外观变化，逐屏对照后单独列出。</li></ul>
 <h3>数据与配置兼容</h3>
@@ -373,13 +376,35 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 
 <section id="results">
 <h2>实测结果</h2>
-<p>实现后填写。</p>
+<p>在 macOS 15.5 与 27.2 的虚拟机里用真 App 走了一遍，看屏幕上的窗口清单、Dock 图标、最前面的 App、菜单栏归谁，并逐项截图。没有特别注明的，两个系统结果一样。</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>做什么</th><th>结果</th><th>改之前</th></tr></thead>
+<tbody>
+<tr><td>打开，上次面板关着</td><td>没有窗口，没有图标</td><td>一样</td></tr>
+<tr><td>打开，上次面板开着</td><td>面板在最前面，有图标，菜单栏是 LyricsX 的</td><td>面板在，没有图标</td></tr>
+<tr><td>一个窗口都没有时再次打开</td><td>弹设置，在最前面，第一次就有效</td><td>第一次没反应；菜单栏仍是前一个 App 的</td></tr>
+<tr><td>有窗口时再次打开</td><td>带回那个窗口，最小化的、⌘H 藏起来的都回来</td><td>一律弹设置</td></tr>
+<tr><td>关掉最后一个窗口</td><td>图标消失，前一个 App 回到最前面</td><td>—</td></tr>
+<tr><td>登录时启动，上次面板开着</td><td>没有窗口，没有图标，最前面不变</td><td>面板弹出来</td></tr>
+<tr><td>助手随「音乐」启动，上次面板开着</td><td>面板回来，「音乐」留在最前面，指针停在面板下面也一样</td><td>一样</td></tr>
+<tr><td>在快捷指令里运行播放动作（27.2）</td><td>没有窗口，没有图标，最前面不变</td><td>没测</td></tr>
+<tr><td>快捷键开关两种歌词面板、打开搜索与设置</td><td>开着就有图标，关掉就没有</td><td>没有图标</td></tr>
+<tr><td>换设置窗口的样式</td><td>图标一直在，没有闪</td><td>—</td></tr>
+<tr><td>⌘H</td><td>面板与设置藏起来，桌面歌词还在</td><td>—</td></tr>
+<tr><td>别的 App 全屏</td><td>桌面歌词照旧盖在上面，不管 LyricsX 有没有窗口</td><td>一样</td></tr>
+<tr><td>Apple Music 样式面板进出全屏</td><td>没有黑条，标题栏和菜单栏能滑下来；全屏时关掉面板，回到桌面，不留空的 Space</td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<ul><li><strong>升级 UIFoundation 没有改变设置窗口的样子</strong>：侧栏样式 10 页、工具栏样式 6 页，两个系统各截一遍，升级前后只差光标闪烁与「实验室」页 1 点的高度抖动，后者升级前也有。</li>
+<li><strong>没有测的</strong>：真的重新登录一次（用等效的启动事件代替）；从桌面小组件打开（没有正式签名，系统不让小组件用），它与再次打开是同一条路。</li></ul>
 </section>
 
 <section id="log">
 <h2>决策日志</h2>
 <details>
-<summary>10 条，最近一条：不让系统在登录后重新打开 LyricsX</summary>
+<summary>11 条，最近一条：三轮审查后做完，待合并</summary>
 <div class="details-body">
 <div class="table-wrap">
 <table>
@@ -395,6 +420,7 @@ details[open] > summary { border-bottom: 1px solid var(--separator); }
 <tr><td class="numeric">2026-12-31</td><td>实现时发现再次打开后菜单栏仍是前一个 App 的，在 <code>WindowLifecycleController</code> 里修</td><td>系统只在最前面的 App 换人时决定菜单栏归谁；这是控制器的事，别的状态栏 App 也会碰到</td></tr>
 <tr><td class="numeric">2026-12-31</td><td>助手启动时先变成普通 App、再显示面板</td><td>真的助手实测，大面板恢复在鼠标指针下面时会抢到播放器前面；模拟的启动方式没有测出来</td></tr>
 <tr><td class="numeric">2026-12-31</td><td>不让系统在登录后重新打开 LyricsX</td><td>以前是菜单栏应用，系统不会重新打开它；是否随登录启动只看设置里的开关</td></tr>
+<tr><td class="numeric">2026-12-31</td><td>三轮审查后做完，待合并</td><td>第三轮的一条一般级发现（快捷指令启动会抢前台）实测不成立，记入已裁决清单；审查后又改了两处小的：旧样式面板登记进「窗口」菜单、关掉自动标签页</td></tr>
 </tbody>
 </table>
 </div>

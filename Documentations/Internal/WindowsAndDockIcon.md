@@ -15,6 +15,7 @@ UIFoundation 的 `WindowLifecycleController` 跟踪窗口、切换图标、决�
 | 用户打开 LyricsX，上次面板关着 | 没有窗口，没有图标 |
 | 登录时启动 | 没有窗口，没有图标，不管上次面板开没开 |
 | LyricsXHelper 因为播放器打开而启动它 | 上次面板开着就回来，留在播放器后面 |
+| 系统为了执行播放动作而启动它（快捷指令、小组件上残留的按钮） | 没有窗口，没有图标，不管上次面板开没开 |
 | 再次打开，有窗口 | 带到最前面，最小化的还原 |
 | 再次打开，没有窗口 | 显示设置 |
 
@@ -34,7 +35,7 @@ UIFoundation 的 `WindowLifecycleController` 跟踪窗口、切换图标、决�
   启动做完后再让它问一次。
 - **这几种窗口都要设 `isRestorable = false`。** 留着可恢复的状态，AppKit 下次启动就可能不来问，歌词面板便回不来。
   面板开没开由 `isShowLyricsHUD` 记着。
-- **登录时启动不恢复面板**，靠的是 AppKit 这时不来问，没有另外判断。
+- **登录时启动、为执行播放动作而启动都不恢复面板**，靠的是 AppKit 这时不来问，没有另外判断。
 - **`disableRelaunchOnLogin()` 不要去掉。** 有 Dock 图标的 App，用户关机时勾着「再次登录时重新打开窗口」，系统会在登录后
   把它当普通 App 打开，没有登录启动的标记，面板就弹出来了。LyricsX 是否随登录启动只看设置里的开关。
 - **助手启动带参数 `-LyricsXLaunchedByHelper YES`。** 两边的字符串要一致，写在 `LyricsXHelper/AppDelegate.swift` 与
@@ -44,6 +45,8 @@ UIFoundation 的 `WindowLifecycleController` 跟踪窗口、切换图标、决�
   - 先显示、让控制器来加图标，它会顺带请求一次激活。**鼠标指针正好在面板上时，系统会放行**，面板又大，很容易碰上。
 - **有窗口时，后台查到的更新要等 LyricsX 下次到最前面才提示。** 这是 Sparkle 对普通 App 的做法，没有窗口时仍然立刻提示。
 - **桌面歌词与提示条设了 `canHide = false`。** 有了菜单栏就有 ⌘H，它藏起 App 的全部窗口，而这两样不是窗口。
+- **旧样式的歌词面板每次显示都要调 `addWindowsItem(_:title:filename:)`。** 它是 `NSPanel`，AppKit 不把面板列进「窗口」菜单，
+  `isExcludedFromWindowsMenu` 本来就是 false，改它没有用。
 - **主菜单在 `Main.storyboard`，译文在 `mul.lproj/Main.xcstrings`。** 菜单栏现在看得见了：加菜单项要补译文。
 
 ## 验证

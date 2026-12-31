@@ -24,6 +24,8 @@ extension AppDelegate {
         // user logs in, windows and all. LyricsX, one while the panel is open,
         // comes back at login only when the user asked for it in the settings.
         NSApp.disableRelaunchOnLogin()
+        // Nothing here opens in tabs, and the Window menu would offer them.
+        NSWindow.allowsAutomaticWindowTabbing = false
     }
 
     /// The app was opened while it is running: from the Finder, Spotlight, the
