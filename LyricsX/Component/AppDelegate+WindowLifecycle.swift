@@ -1,5 +1,6 @@
 import AppKit
 import LyricsAppCore
+import LyricsAppleMusicUI
 import LyricsFoundation
 import UIFoundation
 
