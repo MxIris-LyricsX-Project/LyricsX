@@ -1,5 +1,5 @@
 {
-  "originHash" : "a0b44848c72a4245ca250d0caab2ab1442b0286c288cf9082abd4b072d7004df",
+  "originHash" : "86bb64ece4d8efc8fac2d000b06d433b4af9b50f4193eba2ea3bedf1187cc377",
   "pins" : [
     {
       "identity" : "associatedobject",
@@ -294,8 +294,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Mx-Iris/UIFoundation",
       "state" : {
-        "revision" : "ea41a4a96310ffd7965244dfc06669e980ae0704",
-        "version" : "0.55.0"
+        "branch" : "feature/window-lifecycle-launch-activation",
+        "revision" : "0f0385ea3ae048db35604a6bf0197b40a5b9b44b"
       }
     }
   ],

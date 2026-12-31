@@ -128,7 +128,9 @@ let package = Package(
             // with the settings window's toolbar style, which the classic
             // settings window uses; 0.55.0 the first whose untinted plain
             // symbols take the sidebar's tint, which the sidebar pages use.
-            from: "0.55.0",
+            //
+            // Until the release with WindowLifecycleController is out.
+            branch: "feature/window-lifecycle-launch-activation",
             // AppleInternal: the panel's scrubber, PlaybackSlider, draws
             // Music's colours with plus-lighter blending, a private Core
             // Animation filter that UIFoundation compiles in only under this
