@@ -4,7 +4,7 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 ## Project Overview
 
-LyricsX is a macOS menu-bar application (`LSUIElement`) that automatically searches, downloads, and displays synchronized lyrics for the currently playing song. It supports multiple music players and lyrics sources, with desktop karaoke overlay and menu-bar lyrics display. This is a personally maintained fork of `ddddxxx/LyricsX`.
+LyricsX is a macOS menu-bar application (`LSUIElement`; it has a Dock icon and a menu bar only while the lyrics panel, the settings or the search panel is open, see `Documentations/Internal/WindowsAndDockIcon.md`) that automatically searches, downloads, and displays synchronized lyrics for the currently playing song. It supports multiple music players and lyrics sources, with desktop karaoke overlay and menu-bar lyrics display. This is a personally maintained fork of `ddddxxx/LyricsX`.
 
 - **Platform**: macOS 14+ only
 - **Language**: Swift 5 (project setting), Swift 6.2 toolchain (Package.swift)
@@ -71,7 +71,7 @@ Hybrid Xcode project + Swift Package Manager. The Xcode project (`LyricsX.xcodep
 
 The app uses a **Combine-driven reactive architecture** wired to `LyricsAppCore` via `swift-dependencies`:
 
-- **`Component/`** — App lifecycle and shell wiring: `AppDelegate` (configures `LyricsAppRuntime` at launch, binds status menu / shortcuts / updater, coordinates windows), `ChineseConverter+Singleton`, and `HelperLoginItem`
+- **`Component/`** — App lifecycle and shell wiring: `AppDelegate` (configures `LyricsAppRuntime` at launch, binds status menu / shortcuts / updater, coordinates windows), `ChineseConverter+Singleton`, and `HelperLoginItem`, and `AppDelegate+WindowLifecycle` (when the app has a Dock icon, and what it shows when it is launched or opened again)
 - **`Controller/`** — Display controllers: `KaraokeLyricsController` (desktop karaoke overlay), `MenuBarLyricsController` (menu bar text), `LocalLyricsMenuController`, `TouchBarLyricsController`
 - **`LyricsHUD/`** — Floating lyrics panel (`LyricsHUDViewController`)
 - **`Settings/`** — The settings window: SwiftUI pages on UIFoundation's `SettingsWindowController` (`LyricsXSettingsWindowController`), in two styles the user picks — the sidebar's ten pages (`Pages/`) or the old window's six toolbar tabs (`ClassicPanes/`) — that lay out the same shared controls (`Controls/`); a setting added to one style goes into the other too. See `Documentations/Internal/SettingsWindow.md`

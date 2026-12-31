@@ -19,9 +19,9 @@
 
 设计稿用 `openAppWhenRun = true` 做到这一点，理由是 LyricsX 是 `LSUIElement` 应用，打开它用户看不见。
 **这个前提不成立**：系统为执行 intent 去打开一个已经在运行的 app，对 app 来说就是一次 reopen，而
-`AppDelegate.applicationShouldHandleReopen` 对 reopen 的回应是弹出设置窗口。于是每按一次按钮就弹一次设置窗口
-（issue #142）。`applicationShouldHandleReopen` 本身没有错——用户在 Finder 里再次双击 LyricsX 时，就该看到设置——
-所以不改它，改的是 intent。
+`AppDelegate.applicationShouldHandleReopen` 对 reopen 的回应是把窗口带到最前面，没有窗口就弹出设置。于是每按一次按钮
+就弹一次设置窗口（issue #142）。`applicationShouldHandleReopen` 本身没有错——用户在 Finder 里再次双击 LyricsX 时，
+就该看到窗口（见 [窗口与 Dock 图标](WindowsAndDockIcon.md)）——所以不改它，改的是 intent。
 
 遵循 `AudioPlaybackIntent`（macOS 14 起）后，系统把 intent 放进 app 进程执行，**不打开 app**
 （Apple 文档 *Adding interactivity to widgets and Live Activities*：遵循 `AudioPlaybackIntent` 或

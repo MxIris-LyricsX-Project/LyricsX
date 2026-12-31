@@ -7,9 +7,10 @@ import AppKit
 ///
 /// - A background-only process never gets full screen for free.
 ///   `-[NSWindow _implicitlyAllowsFullScreenPrimary]` calls `_NXIsBackgroundOnly()`
-///   first and bails out when it answers yes, so this app -- an `LSUIElement`
-///   agent -- has to ask for `.fullScreenPrimary` explicitly or the zoom button
-///   stays a plain zoom button.
+///   first and bails out when it answers yes. This app is one until the panel is
+///   on the screen (`WindowsAndDockIcon.md`), and the panel is set up before that,
+///   so it asks for `.fullScreenPrimary` explicitly or the zoom button could stay
+///   a plain zoom button.
 /// - Full screen only auto-hides the titlebar when the window owns **neither** a
 ///   toolbar **nor** a titlebar accessory view controller;
 ///   `-[_NSFullScreenMenuBarCompanionController _originalWindowShouldAutomaticallyAutohide]`

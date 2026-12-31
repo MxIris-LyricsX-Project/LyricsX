@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-LyricsX is a macOS menu-bar application (`LSUIElement`) that automatically searches, downloads, and displays synchronized lyrics for the currently playing song. It supports multiple music players and lyrics sources, with desktop karaoke overlay and menu-bar lyrics display. This is a personally maintained fork of `ddddxxx/LyricsX`.
+LyricsX is a macOS menu-bar application (`LSUIElement`; it has a Dock icon and a menu bar only while the lyrics panel, the settings or the search panel is open, see `Documentations/Internal/WindowsAndDockIcon.md`) that automatically searches, downloads, and displays synchronized lyrics for the currently playing song. It supports multiple music players and lyrics sources, with desktop karaoke overlay and menu-bar lyrics display. This is a personally maintained fork of `ddddxxx/LyricsX`.
 
 - **Platform**: macOS 14+ only; the desktop widget needs macOS 15+
 - **Language**: Swift 5 (project setting), Swift 6.2 toolchain (Package.swift)
@@ -812,7 +812,7 @@ Setting evaluation order (high overrides low): target xcconfig → project xccon
 
 The app uses a **Combine-driven reactive architecture** wired to `LyricsAppCore` via `swift-dependencies`:
 
-- **`Component/`** — App lifecycle and shell wiring: `AppDelegate` (configures `LyricsAppRuntime` with `#if DEBUG` identifiers, OpenCC conversion, and termination callback; runs `UserDefaultsMigrator` and `SettingsAccess.load`; binds status menu, shortcuts, and Sparkle updates), `ChineseConverter+Singleton`, and `HelperLoginItem`. Runtime orchestration, lyrics search, translation coordination (`LyricsTranslationCoordinator` driving `OpenAICompatibleLyricsTranslator` / `SystemLyricsTranslator`), token storage (`LyricsSourceTokenStore`), and artwork services live in `LyricsAppCore`; the settings page's macOS 26 language download prompt (`SystemTranslationLanguageDownloader`) stays in `Settings/`.
+- **`Component/`** — App lifecycle and shell wiring: `AppDelegate` (configures `LyricsAppRuntime` with `#if DEBUG` identifiers, OpenCC conversion, and termination callback; runs `UserDefaultsMigrator` and `SettingsAccess.load`; binds status menu, shortcuts, and Sparkle updates), `ChineseConverter+Singleton`, and `HelperLoginItem`, and `AppDelegate+WindowLifecycle` (when the app has a Dock icon, and what it shows when it is launched or opened again). Runtime orchestration, lyrics search, translation coordination (`LyricsTranslationCoordinator` driving `OpenAICompatibleLyricsTranslator` / `SystemLyricsTranslator`), token storage (`LyricsSourceTokenStore`), and artwork services live in `LyricsAppCore`; the settings page's macOS 26 language download prompt (`SystemTranslationLanguageDownloader`) stays in `Settings/`.
 - **`AppleMusicLyrics/`** — App-side glue for the `LyricsAppleMusicUI` package target: just `AppleMusicLyricsWindowController`, which owns the panel window (frame autosave, pin button, HUD lifecycle), installs `AppleMusicLyrics.HostEnvironment`, and injects `@Dependency(\.lyricsPlayback)`'s lyrics publishers into the panel. The engine itself lives in `LyricsXPackage/Sources/LyricsAppleMusicUI/`.
 - **`Controller/`** — Display controllers: `KaraokeLyricsController` (desktop karaoke overlay), `MenuBarLyricsController` (menu bar text: `MenuBarMarqueeLabel` on macOS 26+, MarqueeLabel before), `TouchBarLyricsController`
 - **`LyricsHUD/`** — Floating lyrics panel (`LyricsHUDViewController`)

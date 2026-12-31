@@ -198,6 +198,8 @@
   （每次连接都换一个，CoreAudio 里也没有接收端的名字）以及怎么复查，偏移为什么放在锁里，设置入口为什么不另起一行。
 - [播放位置怎么算](Internal/PlaybackPosition.md) —— QQ 音乐每秒上报、系统却只转发差一秒以上的，所以最后留下的常是偏低的那条；
   歌放到一半时启动为什么要补 0.6 秒、重启后凭什么接着原来的位置走，哪些情况还会偏，以及怎么用系统日志算出歌词差了多少。
+- [窗口与 Dock 图标](Internal/WindowsAndDockIcon.md) —— 什么时候有 Dock 图标与菜单栏、哪些窗口算数、三种启动方式各显示什么、
+  再次打开走到哪，以及窗口为什么都要设成不可恢复。
 - [设置窗口](Internal/SettingsWindow.md) —— SwiftUI 设置窗口怎么搭：侧栏 10 页与经典工具栏 6 页、两种样式共用的控件与页的对应、
   切换样式为什么关掉重建窗口；怎么写一页（加一项设置两种样式都要加、`@Setting`、`SettingsForm` 与经典页的 `Grid`、
   规则进 `LyricsSettings` 写测试、不在模型里的状态放哪）、三张弹出表、Debug 启动参数 `-LyricsXOpenSettingsPage`、

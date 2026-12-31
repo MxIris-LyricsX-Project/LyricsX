@@ -98,8 +98,8 @@ final class TransientMessageWindowController: NSWindowController {
             context.duration = 0
             window.animator().alphaValue = 1
         }
-        // `orderFrontRegardless` rather than `orderFront`: the app is an
-        // LSUIElement and is never the active one when a global shortcut fires.
+        // `orderFrontRegardless` rather than `orderFront`: the app is hardly
+        // ever the active one when a global shortcut fires.
         window.orderFrontRegardless()
 
         dismissalTask = Task { [weak self] in
