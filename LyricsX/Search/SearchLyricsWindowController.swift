@@ -16,6 +16,9 @@ final class SearchLyricsWindowController: NSWindowController {
         // Window menu and VoiceOver.
         window.titleVisibility = .hidden
         window.toolbarStyle = .unified
+        // A state left to restore keeps AppKit from asking what to show at the
+        // next launch, and the lyrics panel would not come back.
+        window.isRestorable = false
         super.init(window: window)
         applyChrome()
         // The setting through key-value observing, so a `defaults write` made

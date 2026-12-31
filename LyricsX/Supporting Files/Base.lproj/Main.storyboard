@@ -14,17 +14,51 @@
                         <items>
                             <menuItem title="Application" id="vHn-zU-YCm">
                                 <modifierMask key="keyEquivalentModifierMask"/>
-                                <menu key="submenu" title="Application" id="L37-wq-P3U">
+                                <menu key="submenu" title="Application" systemMenu="apple" id="L37-wq-P3U">
                                     <items>
-                                        <menuItem title="Quit Application" keyEquivalent="q" id="2jf-zU-489">
-                                            <attributedString key="userComments">
-                                                <fragment content="#bc-ignore!">
-                                                    <attributes>
-                                                        <font key="NSFont" metaFont="message" size="11"/>
-                                                        <paragraphStyle key="NSParagraphStyle" alignment="natural" lineBreakMode="wordWrapping" baseWritingDirection="natural" tighteningFactorForTruncation="0.0"/>
-                                                    </attributes>
-                                                </fragment>
-                                            </attributedString>
+                                        <menuItem title="About LyricsX" id="Lxa-Ab-001">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <connections>
+                                                <action selector="aboutLyricsXAction:" target="Ady-hI-5gd" id="Lxa-Ab-002"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="Check For Update..." id="Lxu-Pd-001">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <connections>
+                                                <action selector="checkUpdateAction:" target="Ady-hI-5gd" id="Lxu-Pd-002"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem isSeparatorItem="YES" id="Lxs-Ep-001"/>
+                                        <menuItem title="Settings…" keyEquivalent="," id="Lxs-Et-001">
+                                            <connections>
+                                                <action selector="showSettings:" target="Ady-hI-5gd" id="Lxs-Et-002"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem isSeparatorItem="YES" id="Lxs-Ep-002"/>
+                                        <menuItem title="Services" id="Lxs-Rv-001">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <menu key="submenu" title="Services" systemMenu="services" id="Lxs-Rv-002"/>
+                                        </menuItem>
+                                        <menuItem isSeparatorItem="YES" id="Lxs-Ep-003"/>
+                                        <menuItem title="Hide LyricsX" keyEquivalent="h" id="csd-w7-kJw">
+                                            <connections>
+                                                <action selector="hide:" target="Ady-hI-5gd" id="Qp0-jg-1DF"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="Hide Others" keyEquivalent="h" id="XQC-Z5-ZbS">
+                                            <modifierMask key="keyEquivalentModifierMask" option="YES" command="YES"/>
+                                            <connections>
+                                                <action selector="hideOtherApplications:" target="Ady-hI-5gd" id="6iN-wp-p8A"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="Show All" id="Lxs-Al-001">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <connections>
+                                                <action selector="unhideAllApplications:" target="Ady-hI-5gd" id="Lxs-Al-002"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem isSeparatorItem="YES" id="Lxs-Ep-004"/>
+                                        <menuItem title="Quit LyricsX" keyEquivalent="q" id="2jf-zU-489">
                                             <connections>
                                                 <action selector="terminate:" target="Ady-hI-5gd" id="nBp-Ow-hy7"/>
                                             </connections>
@@ -181,31 +215,10 @@
                                                 <action selector="performMiniaturize:" target="Ady-hI-5gd" id="z4n-xu-fkg"/>
                                             </connections>
                                         </menuItem>
-                                        <menuItem title="Hide Application" keyEquivalent="h" id="csd-w7-kJw">
-                                            <attributedString key="userComments">
-                                                <fragment content="#bc-ignore!">
-                                                    <attributes>
-                                                        <font key="NSFont" metaFont="message" size="11"/>
-                                                        <paragraphStyle key="NSParagraphStyle" alignment="natural" lineBreakMode="wordWrapping" baseWritingDirection="natural" tighteningFactorForTruncation="0.0"/>
-                                                    </attributes>
-                                                </fragment>
-                                            </attributedString>
+                                        <menuItem title="Zoom" id="Lxz-Om-001">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
                                             <connections>
-                                                <action selector="hide:" target="Ady-hI-5gd" id="Qp0-jg-1DF"/>
-                                            </connections>
-                                        </menuItem>
-                                        <menuItem title="Hide Others" keyEquivalent="h" id="XQC-Z5-ZbS">
-                                            <modifierMask key="keyEquivalentModifierMask" option="YES" command="YES"/>
-                                            <attributedString key="userComments">
-                                                <fragment content="#bc-ignore!">
-                                                    <attributes>
-                                                        <font key="NSFont" metaFont="message" size="11"/>
-                                                        <paragraphStyle key="NSParagraphStyle" alignment="natural" lineBreakMode="wordWrapping" baseWritingDirection="natural" tighteningFactorForTruncation="0.0"/>
-                                                    </attributes>
-                                                </fragment>
-                                            </attributedString>
-                                            <connections>
-                                                <action selector="hideOtherApplications:" target="Ady-hI-5gd" id="6iN-wp-p8A"/>
+                                                <action selector="performZoom:" target="Ady-hI-5gd" id="Lxz-Om-002"/>
                                             </connections>
                                         </menuItem>
                                         <menuItem title="Close" keyEquivalent="w" id="1fM-ec-bJX">
@@ -219,6 +232,13 @@
                                             </attributedString>
                                             <connections>
                                                 <action selector="performClose:" target="Ady-hI-5gd" id="UKQ-7f-OTF"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem isSeparatorItem="YES" id="Lxs-Ep-005"/>
+                                        <menuItem title="Bring All to Front" id="Lxb-Fr-001">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <connections>
+                                                <action selector="arrangeInFront:" target="Ady-hI-5gd" id="Lxb-Fr-002"/>
                                             </connections>
                                         </menuItem>
                                     </items>

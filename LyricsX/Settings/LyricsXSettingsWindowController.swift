@@ -129,6 +129,9 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
 
     override func windowDidLoad() {
         super.windowDidLoad()
+        // A state left to restore keeps AppKit from asking what to show at the
+        // next launch, and the lyrics panel would not come back.
+        contentWindow.isRestorable = false
         windowCloseObservation = NotificationCenter.default.publisher(for: NSWindow.willCloseNotification, object: contentWindow)
             .sink { [weak self] _ in
                 MainActor.assumeIsolated {

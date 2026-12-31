@@ -64,6 +64,9 @@ extension AppleMusicLyrics {
                 window.center()
             }
             window.setFrameAutosaveName(Self.windowFrameName)
+            // `isShowLyricsHUD` brings the panel back. AppKit's own state would
+            // keep it from asking what to show at the next launch.
+            window.isRestorable = false
             window.delegate = self
             self.window = window
         }

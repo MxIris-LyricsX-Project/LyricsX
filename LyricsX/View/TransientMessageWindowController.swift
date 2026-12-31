@@ -49,6 +49,8 @@ final class TransientMessageWindowController: NSWindowController {
         panel.hasShadow = true
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false
+        // A shortcut answers in a hidden app too.
+        panel.canHide = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         super.init(window: panel)
 

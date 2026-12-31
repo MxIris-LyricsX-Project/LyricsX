@@ -12,6 +12,7 @@ import OpenCC
 import Sparkle
 import Semver
 import FoundationToolbox
+import UIFoundation
 
 @NSApplicationMain
 @Loggable(subsystem: "com.JH.LyricsX.diagnostics", category: "AppDelegate")
@@ -43,7 +44,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
 
     private lazy var updateController = SPUStandardUpdaterController(updaterDelegate: self, userDriverDelegate: self)
 
-    var firstLaunchForShouldHanlderReopen: Bool = true
+    /// Made along with the app delegate, not lazily: it follows the windows
+    /// from then on. `AppDelegate+WindowLifecycle.swift` answers what it asks.
+    let windowLifecycleController = WindowLifecycleController()
+
+    /// Whether launching has got as far as the windows need: the settings are
+    /// read and the lyrics playback runs.
+    private(set) var isReadyToShowWindows = false
 
     var karaokeLyricsWC: KaraokeLyricsWindowController?
 
@@ -56,7 +63,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
 
     private var lyricsCandidateSwitchCancellable: AnyCancellable?
 
-    private func openLyricsHUD() {
+    func openLyricsHUD() {
         // Create the Apple Music lyrics window lazily, only when actually
         // opened, and release it again on close (see `releaseActiveLyricsHUD`).
         // Users who never open it keep no SwiftUI hosting view or 30fps refresh
@@ -253,11 +260,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
             }
             .store(in: &settingsObservations)
 
-        DispatchQueue.main.async { [self] in
-            if defaults[.isShowLyricsHUD] {
-                openLyricsHUD()
-            }
-        }
+        // What to show at launch, the lyrics panel for one, which AppKit asked
+        // for before the settings were read. Nothing when the app was launched
+        // at login: AppKit does not ask then.
+        isReadyToShowWindows = true
+        windowLifecycleController.resumePendingPresentation()
 
         #if DEBUG
         openSettingsPageNamedAtLaunch()
@@ -315,15 +322,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenu
         if wasOnScreen {
             settingsWindowController.show(page: page)
         }
-    }
-
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        if firstLaunchForShouldHanlderReopen {
-            firstLaunchForShouldHanlderReopen = false
-            return false
-        }
-        settingsWindowController.showWindow(nil)
-        return true
     }
 
     func applicationWillTerminate(_ aNotification: Notification) {

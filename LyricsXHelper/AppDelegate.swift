@@ -63,14 +63,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         // Opening an already-running app delivers a reopen event, which the
-        // main app answers by showing its settings window. Quit instead.
+        // main app answers by showing a window. Quit instead.
         if let hostBundleIdentifier = Bundle(url: hostApplicationURL)?.bundleIdentifier,
            !NSRunningApplication.runningApplications(withBundleIdentifier: hostBundleIdentifier).isEmpty {
             NSApp.terminate(nil)
             return
         }
 
-        NSWorkspace.shared.openApplication(at: hostApplicationURL, configuration: .init()) { _, error in
+        // The user opened the player, not LyricsX, which stays behind it.
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.arguments = [launchedByHelperArgument, "YES"]
+        NSWorkspace.shared.openApplication(at: hostApplicationURL, configuration: configuration) { _, error in
             if let error {
                 NSLog("launch LyricsX failed. reason: \(error)")
             } else {
@@ -111,3 +114,7 @@ let sharedDefaults = UserDefaults(suiteName: "com.JH.LyricsX.shared")!
 let preferredPlayerIndex = "PreferredPlayerIndex"
 let launchAndQuitWithPlayer = "LaunchAndQuitWithPlayer"
 let launchHelperTime = "launchHelperTime"
+
+/// Tells the main app that the helper opened it. Must match
+/// `launchedByHelperKey` in the main app's AppDelegate+WindowLifecycle.swift.
+let launchedByHelperArgument = "-LyricsXLaunchedByHelper"

@@ -29,6 +29,8 @@ class KaraokeLyricsWindowController: NSWindowController {
         window.isOpaque = false
         window.level = .floating
         window.collectionBehavior = [.canJoinAllSpaces, .stationary]
+        // Hiding the app hides its windows; the desktop lyrics are none.
+        window.canHide = false
         window.setFrameUsingName(KaraokeLyricsWindowController.windowFrame, force: true)
         super.init(window: window)
 
