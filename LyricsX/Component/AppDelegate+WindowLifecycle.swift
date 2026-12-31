@@ -88,8 +88,12 @@ extension AppDelegate: WindowLifecycleController.Delegate {
             }
         case .restoreInBackground:
             // Once this is answered with nothing, the controller no longer
-            // brings the app to the front for the windows it shows.
+            // brings the app to the front for the windows it shows. It still
+            // asks to be active as it adds the Dock icon to a window that is on
+            // the screen, and the system grants that to a window under the
+            // pointer. So the icon comes first, and nothing is asked for.
             DispatchQueue.main.async { [weak self] in
+                NSApp.setActivationPolicy(.regular)
                 self?.openLyricsHUD()
             }
             return .nothing

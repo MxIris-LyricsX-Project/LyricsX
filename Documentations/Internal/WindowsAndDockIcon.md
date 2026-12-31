@@ -39,7 +39,10 @@ UIFoundation 的 `WindowLifecycleController` 跟踪窗口、切换图标、决�
   把它当普通 App 打开，没有登录启动的标记，面板就弹出来了。LyricsX 是否随登录启动只看设置里的开关。
 - **助手启动带参数 `-LyricsXLaunchedByHelper YES`。** 两边的字符串要一致，写在 `LyricsXHelper/AppDelegate.swift` 与
   `AppDelegate+WindowLifecycle.swift`。
-- **助手启动时面板晚一轮显示，并回答 `.nothing`。** 当场显示，控制器会把 LyricsX 带到最前面，挡住用户刚打开的播放器。
+- **助手启动时回答 `.nothing`，晚一轮先变成普通 App、再显示面板。** 三步都不能省：
+  - 当场显示，控制器会把 LyricsX 带到最前面，挡住用户刚打开的播放器。
+  - 先显示、让控制器来加图标，它会顺带请求一次激活。**鼠标指针正好在面板上时，系统会放行**，面板又大，很容易碰上。
+- **有窗口时，后台查到的更新要等 LyricsX 下次到最前面才提示。** 这是 Sparkle 对普通 App 的做法，没有窗口时仍然立刻提示。
 - **桌面歌词与提示条设了 `canHide = false`。** 有了菜单栏就有 ⌘H，它藏起 App 的全部窗口，而这两样不是窗口。
 - **主菜单在 `Main.storyboard`，译文在 `mul.lproj/Main.xcstrings`。** 菜单栏现在看得见了：加菜单项要补译文。
 

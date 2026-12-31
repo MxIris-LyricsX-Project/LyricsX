@@ -151,9 +151,9 @@ final class LyricsXSettingsWindowController: SettingsWindowController {
         isWindowClosed = true
     }
 
-    /// Brings the app forward with the window. LyricsX lives in the menu bar
-    /// and is never the active app when the window is asked for, so without
-    /// this the window opens behind whatever app the user is in.
+    /// Brings the app forward with the window. Unless another of its windows is
+    /// in front, LyricsX is not the active app when the window is asked for, so
+    /// without this the window opens behind whatever app the user is in.
     ///
     /// A window shown again after it closed comes back with its pages as
     /// they were, so the page on screen does not appear again; the pages are

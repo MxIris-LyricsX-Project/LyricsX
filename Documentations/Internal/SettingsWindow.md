@@ -315,8 +315,8 @@ open -g -n <DerivedData>/Build/Products/Debug/LyricsX-Debug.app --args -LyricsXO
   6 个 `RadioButton` 共用 `$general.preferredPlayerChoice`，点图标等于选它。
 - **经典源表的表头手画在 `List` 上方，不用 SwiftUI `Table`。** `Table` 的行拖拽只能走 `dropDestination`，会和侧栏的 `onMove` 分成两条拖拽路径；
   现在两种样式共用 `LyricsSourceListEditor` 的一条。
-- **子类多做几件事。** 一是 `showWindow` 之后 `NSApp.activate(ignoringOtherApps: true)`：LyricsX 是菜单栏 app，要设置窗口时从来不是
-  当前 app，不激活的话窗口开在别的 app 后面，UIFoundation 的控制器自己不激活。二是窗口将要关闭时结束编辑、发
+- **子类多做几件事。** 一是 `showWindow` 之后 `NSApp.activate(ignoringOtherApps: true)`：除非自己的别的窗口正在最前面，要设置窗口时 LyricsX
+  不是当前 app，不激活的话窗口开在别的 app 后面，UIFoundation 的控制器自己不激活。二是窗口将要关闭时结束编辑、发
   `LyricsXSettingsWindowController.willCloseNotification`，让页面存下正在编辑的文本框（见上文第 9 条）；UIFoundation 的控制器不是
   窗口的 delegate，所以它订阅窗口的 `NSWindow.willCloseNotification`。三是关过的窗口再显示时发 `didReopenNotification`，
   页面经 `onSettingsWindowReopen` 收到。两个 modifier 都订阅通知而不是用 `onReceive`，是为了让动作在通知发出时就做完，

@@ -242,7 +242,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sair do Lyrics%s"
+            "value" : "Sair do LyricsX"
           }
         },
         "ru" : {
@@ -2534,7 +2534,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sair do Lyrics%s"
+            "value" : "Sair do LyricsX"
           }
         },
         "ru" : {

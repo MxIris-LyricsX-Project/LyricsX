@@ -72,6 +72,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         // The user opened the player, not LyricsX, which stays behind it.
         let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = false
         configuration.arguments = [launchedByHelperArgument, "YES"]
         NSWorkspace.shared.openApplication(at: hostApplicationURL, configuration: configuration) { _, error in
             if let error {
