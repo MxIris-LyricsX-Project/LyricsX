@@ -64,6 +64,8 @@ extension AppleMusicLyrics {
                 window.center()
             }
             window.setFrameAutosaveName(Self.windowFrameName)
+            // Not drawn, but the Window menu and the Dock list the panel by it.
+            window.title = NSLocalizedString("Lyrics Window", comment: "Title of the lyrics window.")
             // `isShowLyricsHUD` brings the panel back. AppKit's own state would
             // keep it from asking what to show at the next launch.
             window.isRestorable = false

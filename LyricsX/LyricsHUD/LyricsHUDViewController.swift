@@ -31,7 +31,7 @@ class LyricsHUDViewController: NSViewController, NSWindowDelegate, ScrollLyricsV
         super.awakeFromNib()
 
         view.window?.do {
-            $0.title = "Lyrics Window"
+            $0.title = NSLocalizedString("Lyrics Window", comment: "Title of the lyrics window.")
             $0.titlebarAppearsTransparent = true
 //            $0.titleVisibility = .hidden
             $0.styleMask.insert(.borderless)

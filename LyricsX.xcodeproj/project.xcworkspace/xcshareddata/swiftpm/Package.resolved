@@ -295,7 +295,7 @@
       "location" : "https://github.com/Mx-Iris/UIFoundation",
       "state" : {
         "branch" : "feature/window-lifecycle-launch-activation",
-        "revision" : "a12a1015c5c5a0e3ebe1c7b458cc7c53944896bb"
+        "revision" : "1780c21893f6dd3d04b34a14647053f9317536a3"
       }
     }
   ],
