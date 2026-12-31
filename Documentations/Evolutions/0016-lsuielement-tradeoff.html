@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>0016 - 有窗口时才出现 Dock 图标与菜单栏</title>
+<style id="proposal-page-style">
+/* Evolution proposal page, shared style (style A, "Apple documentation").
+   The source is ProposalPage.css next to the proposals. Pages do not link it: Quick Look
+   previews run sandboxed and read only the previewed file, so each page carries a copy in
+   <style id="proposal-page-style">, written by sync_proposal_styles.py (evolution skill).
+   Edit ProposalPage.css, then run the script; never edit the copy inside a page.
+   Page-specific rules go in a separate <style> block in the page, never here. */
+:root {
+  --background: #ffffff; --foreground: #1d1d1f; --secondary: #6e6e73; --separator: #d2d2d7;
+  --panel: #f5f5f7; --code-background: #f2f2f4; --accent: #0071e3;
+  --added: #1f8a4c; --added-fill: #e3f5ea;
+  --changed: #b26a00; --changed-fill: #fdf0db;
+  --removed: #c62828; --removed-fill: #fbe4e4;
+  --moved: #0066cc; --moved-fill: #e5f0fc;
+  --kept: #6e6e73; --kept-fill: #ececef;
+  --token-keyword: #ad3da4; --token-type: #3900a0; --token-string: #c41a16; --token-number: #1c00cf;
+  --token-comment: #707f8c; --token-macro: #643820;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1c1c1e; --foreground: #f2f2f7; --secondary: #a1a1a6; --separator: #3a3a3c;
+    --panel: #2c2c2e; --code-background: #2a2a2d; --accent: #4ea1ff;
+    --added: #4cd281; --added-fill: #183826;
+    --changed: #ffb340; --changed-fill: #3d2c10;
+    --removed: #ff6b6b; --removed-fill: #3d1a1a;
+    --moved: #5aa9ff; --moved-fill: #142b45;
+    --kept: #b0b0b5; --kept-fill: #333336;
+    --token-keyword: #fc5fa3; --token-type: #d0a8ff; --token-string: #fc6a5d; --token-number: #d0bf69;
+    --token-comment: #7f8c98; --token-macro: #fd8f3f;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--background); color: var(--foreground);
+  font: 15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased; }
+.page { max-width: 1080px; margin: 0 auto; padding: 28px 24px 72px; }
+.svg-definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Header */
+.eyebrow { margin: 0 0 6px; font-size: 13px; color: var(--secondary); }
+.crumb + .crumb::before { content: " / "; }
+h1 { font-size: 28px; line-height: 1.3; letter-spacing: -0.01em; margin: 0 0 12px; }
+h1 code { font-size: 0.8em; }
+.proposal-number { color: var(--secondary); margin-right: 4px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; font-size: 13px; color: var(--secondary); }
+.meta div { display: flex; gap: 6px; align-items: baseline; }
+.meta dd { margin: 0; color: var(--foreground); }
+.meta dd code { font-size: 12px; }
+.status { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--kept); background: var(--kept-fill); }
+.status-accepted { color: var(--moved); background: var(--moved-fill); }
+.status-in-progress { color: var(--changed); background: var(--changed-fill); }
+.status-implemented { color: var(--added); background: var(--added-fill); }
+.status-rejected, .status-withdrawn { color: var(--removed); background: var(--removed-fill); }
+
+/* Table of contents */
+.toc { margin: 22px 0 8px; padding: 8px 10px; background: var(--panel); border-radius: 12px; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 4px; }
+.toc li { margin: 0; }
+.toc a { display: inline-block; padding: 3px 11px; border-radius: 999px; color: var(--accent); text-decoration: none; font-size: 14px; }
+.toc a:hover { background: var(--background); }
+
+/* Text */
+section { scroll-margin-top: 16px; }
+h2 { font-size: 21px; margin: 40px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--separator); }
+h3 { font-size: 16px; margin: 22px 0 8px; }
+h4 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 10px 0; }
+a { color: var(--accent); }
+ul, ol { padding-left: 22px; }
+li { margin: 4px 0; }
+blockquote { margin: 12px 0; padding: 2px 14px; border-left: 3px solid var(--separator); color: var(--secondary); }
+hr { border: none; border-top: 1px solid var(--separator); margin: 24px 0; }
+
+/* Code */
+code { font: 0.86em/1.4 ui-monospace, "SF Mono", Menlo, monospace; background: var(--code-background); padding: 1px 5px; border-radius: 5px; }
+pre { background: var(--code-background); border-radius: 10px; padding: 14px 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
+pre code { font: inherit; background: none; padding: 0; border-radius: 0; }
+.token-keyword { color: var(--token-keyword); font-weight: 600; }
+.token-type { color: var(--token-type); }
+.token-string { color: var(--token-string); }
+.token-number { color: var(--token-number); }
+.token-comment { color: var(--token-comment); }
+.token-macro { color: var(--token-macro); }
+
+/* Callouts */
+.callout { background: var(--panel); border-left: 4px solid var(--accent); border-radius: 10px; padding: 12px 16px; margin: 14px 0; }
+.callout-note { border-left-color: var(--secondary); }
+.callout-warning { border-left-color: var(--changed); }
+.callout-title { margin: 0 0 6px; font-weight: 600; }
+.callout > :last-child { margin-bottom: 0; }
+.callout ol, .callout ul { margin: 6px 0 0; }
+
+/* Diagrams */
+.legend { list-style: none; padding: 0; margin: 8px 0 12px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--secondary); }
+.legend li { margin: 0; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid; vertical-align: -2px; margin-right: 6px; }
+.swatch-added { background: var(--added-fill); border-color: var(--added); }
+.swatch-changed { background: var(--changed-fill); border-color: var(--changed); }
+.swatch-removed { background: var(--removed-fill); border-color: var(--removed); border-style: dashed; }
+.swatch-moved { background: var(--moved-fill); border-color: var(--moved); }
+.swatch-kept { background: var(--kept-fill); border-color: var(--kept); }
+.figure { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--separator); border-radius: 12px; padding: 12px; margin: 12px 0; }
+.figure svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.figure-narrow svg { min-width: 0; max-width: 640px; margin: 0 auto; }
+.figure-caption { font-size: 13px; color: var(--secondary); margin-top: 8px; }
+svg text { font: 12px ui-monospace, "SF Mono", Menlo, monospace; fill: var(--foreground); }
+svg .group-label { font-size: 13px; font-weight: 700; }
+svg .caption { font-size: 10.5px; fill: var(--secondary); }
+svg .strike { text-decoration: line-through; }
+svg .group { fill: none; stroke: var(--separator); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .box-added { fill: var(--added-fill); stroke: var(--added); stroke-width: 1.5; }
+svg .box-changed { fill: var(--changed-fill); stroke: var(--changed); stroke-width: 1.5; }
+svg .box-removed { fill: var(--removed-fill); stroke: var(--removed); stroke-width: 1.5; stroke-dasharray: 4 3; }
+svg .box-moved { fill: var(--moved-fill); stroke: var(--moved); stroke-width: 1.5; }
+svg .box-kept { fill: var(--kept-fill); stroke: var(--kept); stroke-width: 1.2; }
+svg .arrow { fill: none; stroke: var(--secondary); stroke-width: 1.4; marker-end: url(#arrowhead); }
+svg .arrow-weak { stroke-dasharray: 4 3; }
+svg .arrow-removed { stroke: var(--removed); stroke-dasharray: 4 3; }
+svg .arrowhead { fill: var(--secondary); }
+
+/* Hierarchy trees: nested ul/li drawn with connector lines; never a text tree in a pre */
+.tree { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--separator); border-radius: 12px; padding: 10px 14px; margin: 12px 0;
+  font: 12.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+.tree ul { list-style: none; margin: 0; padding: 0; }
+.tree li { position: relative; margin: 0; padding: 3px 0; }
+.tree li li { padding-left: 24px; }
+.tree li li::before { content: ""; position: absolute; left: 8px; top: 0; bottom: 0; border-left: 1px solid var(--kept); }
+.tree li li:last-child::before { bottom: auto; height: 15px; }
+.tree li li::after { content: ""; position: absolute; left: 8px; top: 15px; width: 12px; border-top: 1px solid var(--kept); }
+.tree .node { display: inline-block; white-space: nowrap; padding: 1px 8px; border-radius: 6px; border: 1.2px solid var(--kept); background: var(--kept-fill); }
+.tree .node-added { border: 1.5px solid var(--added); background: var(--added-fill); }
+.tree .node-changed { border: 1.5px solid var(--changed); background: var(--changed-fill); }
+.tree .node-removed { border: 1.5px dashed var(--removed); background: var(--removed-fill); text-decoration: line-through; }
+.tree .node-moved { border: 1.5px solid var(--moved); background: var(--moved-fill); }
+.tree .type { color: var(--secondary); }
+.tree .note { margin-left: 10px; font-size: 11.5px; color: var(--secondary); overflow-wrap: anywhere; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { border: 1px solid var(--separator); padding: 7px 9px; text-align: left; vertical-align: top; }
+th { background: var(--panel); font-weight: 600; }
+.numeric { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; white-space: nowrap; padding: 0 7px; border-radius: 5px; font-size: 12px; font-weight: 600; color: var(--kept); background: var(--kept-fill); }
+.tag-added { color: var(--added); background: var(--added-fill); }
+.tag-changed { color: var(--changed); background: var(--changed-fill); }
+.tag-removed { color: var(--removed); background: var(--removed-fill); }
+.tag-moved { color: var(--moved); background: var(--moved-fill); }
+
+/* Collapsible sections */
+details { border: 1px solid var(--separator); border-radius: 12px; margin: 12px 0; overflow: hidden; }
+summary { cursor: pointer; list-style: none; padding: 11px 16px; font-weight: 600; background: var(--panel); }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "›"; display: inline-block; width: 1em; color: var(--secondary); -webkit-transition: -webkit-transform 0.15s; transition: transform 0.15s; }
+details[open] > summary::before { -webkit-transform: rotate(90deg); transform: rotate(90deg); }
+details[open] > summary { border-bottom: 1px solid var(--separator); }
+.details-body { padding: 4px 16px 12px; }
+
+@media (max-width: 640px) {
+  .page { padding: 20px 16px 56px; }
+  h1 { font-size: 23px; }
+}
+</style>
+<!-- Page-specific rules (only for elements ProposalPage.css lacks, e.g. UI mockups) go in a separate <style> block here. -->
+</head>
+<body>
+<svg class="svg-definitions" aria-hidden="true" focusable="false">
+  <defs><marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+</svg>
+<div class="page">
+
+<header class="doc-header">
+  <p class="eyebrow"><span class="crumb">LyricsX</span><span class="crumb">Evolutions</span><span class="crumb">0016</span></p>
+  <h1><span class="proposal-number">0016</span> 有窗口时才出现 Dock 图标与菜单栏</h1>
+  <dl class="meta">
+    <div><dt>状态</dt><dd><span class="status status-accepted">Accepted</span></dd></div>
+    <div><dt>最后更新</dt><dd>2026-12-31</dd></div>
+    <div><dt>项目类型</dt><dd>App</dd></div>
+    <div><dt>原文</dt><dd><code>0016-lsuielement-tradeoff.md</code></dd></div>
+  </dl>
+</header>
+
+<nav class="toc" aria-label="目录">
+  <ol>
+    <li><a href="#summary">摘要</a></li>
+    <li><a href="#architecture">架构图</a></li>
+    <li><a href="#interface">界面原型图</a></li>
+    <li><a href="#proposal">提议方案</a></li>
+    <li><a href="#map">改动地图</a></li>
+    <li><a href="#design">详细设计</a></li>
+    <li><a href="#motivation">动机</a></li>
+    <li><a href="#research">调研</a></li>
+    <li><a href="#impact">影响</a></li>
+    <li><a href="#steps">落地步骤</a></li>
+    <li><a href="#results">实测结果</a></li>
+    <li><a href="#log">决策日志</a></li>
+  </ol>
+</nav>
+
+<main class="content">
+
+<section id="summary">
+<h2>摘要</h2>
+<p>LyricsX 平时仍是菜单栏应用。歌词面板、设置、搜索歌词三种窗口有一个开着，就有 Dock 图标、菜单栏，也能用 ⌘Tab切换；全关了就没有。再次打开 LyricsX 时，有窗口就带到最前面，没有才弹设置。开机自启时不弹窗口、不冒图标、不抢前台。桌面歌词、菜单栏歌词、提示条和桌面小组件都不算窗口。</p>
+</section>
+
+<section id="architecture">
+<h2>架构图</h2>
+<ul class="legend"><li><i class="swatch swatch-added"></i>新增</li><li><i class="swatch swatch-changed"></i>修改</li><li><i class="swatch swatch-kept"></i>不变</li></ul>
+<div class="figure"><svg viewBox="0 0 1000 330" role="img" aria-label="Architecture">
+<rect class="group" x="10" y="10" width="560" height="200" rx="10"/><text class="group-label" x="22" y="30">LyricsX · Component/</text>
+<rect class="box-changed" x="25" y="42" width="225" height="62" rx="6"/><text x="35" y="62">AppDelegate</text><text class="caption" x="35" y="80">owns the lifecycle controller</text><text class="caption" x="35" y="95">resumes it once launched</text>
+<rect class="box-added" x="275" y="42" width="280" height="152" rx="6"/><text x="285" y="62">AppDelegate+WindowLifecycle</text><text class="caption" x="285" y="82">applicationShouldHandleReopen</text><text class="caption" x="285" y="98">applicationShouldOpenUntitledFile</text><text class="caption" x="285" y="118">isPrimaryWindow: lyrics | settings | search</text><text class="caption" x="285" y="138">presentation: launch → restoration</text><text class="caption" x="285" y="154">presentation: reopen → settings</text>
+<rect class="group" x="620" y="10" width="370" height="90" rx="10"/><text class="group-label" x="632" y="30">UIFoundation</text>
+<rect class="box-kept" x="635" y="42" width="340" height="44" rx="6"/><text x="645" y="60">WindowLifecycleController</text><text class="caption" x="645" y="77">Dock icon, front, menu bar</text>
+<rect class="group" x="620" y="120" width="370" height="90" rx="10"/><text class="group-label" x="632" y="140">LyricsXPackage · LyricsPolicies</text>
+<rect class="box-added" x="635" y="152" width="340" height="44" rx="6"/><text x="645" y="170">LyricsPanelRestoration</text><text class="caption" x="645" y="187">restore | restoreInBackground | none</text>
+<rect class="group" x="10" y="230" width="560" height="90" rx="10"/><text class="group-label" x="22" y="250">LyricsXHelper</text>
+<rect class="box-changed" x="25" y="262" width="530" height="44" rx="6"/><text x="35" y="280">launchMainAndQuit()</text><text class="caption" x="35" y="297">opens LyricsX with -LyricsXLaunchedByHelper YES, without activating it</text>
+<path class="arrow" d="M 250 73 L 275 73"/><path class="arrow" d="M 555 64 L 635 64"/><path class="arrow" d="M 555 174 L 635 174"/><path class="arrow arrow-weak" d="M 400 262 L 400 194"/>
+</svg></div><p class="figure-caption">接入点集中在一个文件；助手只多传一个参数。</p>
+<div class="table-wrap"><table><thead><tr><th>谁打开 LyricsX</th><th>AppKit 来问吗</th><th>上次歌词面板开着</th><th>上次关着</th></tr></thead><tbody>
+<tr><td>用户</td><td>问</td><td>面板回来，在最前面</td><td>没有窗口</td></tr><tr><td>助手，随播放器</td><td>问</td><td>面板回来，不抢前台</td><td>没有窗口</td></tr><tr><td>登录时</td><td>不问</td><td>没有窗口</td><td>没有窗口</td></tr></tbody></table></div>
+</section>
+
+<section id="interface">
+<h2>界面原型图</h2>
+<ul class="legend"><li><i class="swatch swatch-added"></i>新增</li><li><i class="swatch swatch-changed"></i>改名或移过来</li><li><i class="swatch swatch-kept"></i>不变</li></ul>
+<div class="figure"><svg viewBox="0 0 680 400" role="img" aria-label="Main menu"><rect class="group" x="10" y="10" width="300" height="356" rx="10"/><text class="group-label" x="22" y="30">LyricsX</text><rect class="box-added" x="22" y="40" width="276" height="23" rx="4"/><text x="30" y="56">About LyricsX</text><text class="caption" x="290" y="56" text-anchor="end"></text><rect class="box-added" x="22" y="66" width="276" height="23" rx="4"/><text x="30" y="82">Check For Update...</text><text class="caption" x="290" y="82" text-anchor="end"></text><path class="arrow-weak" d="M 24 105 L 296 105" style="stroke:var(--separator)"/><rect class="box-added" x="22" y="118" width="276" height="23" rx="4"/><text x="30" y="134">Settings…</text><text class="caption" x="290" y="134" text-anchor="end">⌘,</text><path class="arrow-weak" d="M 24 157 L 296 157" style="stroke:var(--separator)"/><rect class="box-added" x="22" y="170" width="276" height="23" rx="4"/><text x="30" y="186">Services</text><text class="caption" x="290" y="186" text-anchor="end">▸</text><path class="arrow-weak" d="M 24 209 L 296 209" style="stroke:var(--separator)"/><rect class="box-changed" x="22" y="222" width="276" height="23" rx="4"/><text x="30" y="238">Hide LyricsX</text><text class="caption" x="290" y="238" text-anchor="end">⌘H</text><rect class="box-changed" x="22" y="248" width="276" height="23" rx="4"/><text x="30" y="264">Hide Others</text><text class="caption" x="290" y="264" text-anchor="end">⌥⌘H</text><rect class="box-added" x="22" y="274" width="276" height="23" rx="4"/><text x="30" y="290">Show All</text><text class="caption" x="290" y="290" text-anchor="end"></text><path class="arrow-weak" d="M 24 313 L 296 313" style="stroke:var(--separator)"/><rect class="box-changed" x="22" y="326" width="276" height="23" rx="4"/><text x="30" y="342">Quit LyricsX</text><text class="caption" x="290" y="342" text-anchor="end">⌘Q</text><rect class="group" x="350" y="10" width="300" height="200" rx="10"/><text class="group-label" x="362" y="30">Window</text><rect class="box-kept" x="362" y="40" width="276" height="23" rx="4"/><text x="370" y="56">Minimize</text><text class="caption" x="630" y="56" text-anchor="end">⌘M</text><rect class="box-added" x="362" y="66" width="276" height="23" rx="4"/><text x="370" y="82">Zoom</text><text class="caption" x="630" y="82" text-anchor="end"></text><rect class="box-kept" x="362" y="92" width="276" height="23" rx="4"/><text x="370" y="108">Close</text><text class="caption" x="630" y="108" text-anchor="end">⌘W</text><path class="arrow-weak" d="M 364 131 L 636 131" style="stroke:var(--separator)"/><rect class="box-added" x="362" y="144" width="276" height="23" rx="4"/><text x="370" y="160">Bring All to Front</text><text class="caption" x="630" y="160" text-anchor="end"></text><rect class="box-kept" x="362" y="170" width="276" height="23" rx="4"/><text x="370" y="186">open windows, by AppKit</text><text class="caption" x="630" y="186" text-anchor="end"></text></svg></div><p class="figure-caption">只补全主菜单，「编辑」菜单不变；没有新窗口，也不改窗口的布局。</p>
+</section>
+
+<section id="proposal">
+<h2>提议方案</h2>
+<ul><li><strong>Dock 图标跟着窗口走</strong>：接入 <code>WindowLifecycleController</code>，打开它的 <code>automaticallyUpdatesActivationPolicy</code>。<code>Info.plist</code> 里的 <code>LSUIElement</code> 保留，启动时图标不会闪一下。</li>
+<li><strong>哪些窗口算</strong>：按窗口的控制器列明，只有歌词面板（两种样式）、设置、搜索歌词。别的一律不算，以后新加窗口默认也不算，要算就加进这张单子。</li>
+<li><strong>再次打开</strong>：有上面的窗口就带到最前面，最小化的还原；没有才弹设置。去掉跳过第一次的变量。</li>
+<li><strong>启动</strong>：<ul><li>用户手动打开：上次退出时歌词面板开着，就恢复它并到最前面；否则什么都不显示。</li>
+<li>开机自启：什么都不显示。<strong>上次开着的歌词面板也不恢复</strong>。</li>
+<li>助手随播放器启动：歌词面板照旧恢复，但不抢前台。助手启动时带一个参数，主程序据此区分。主程序先把自己变成普通 App 再显示面板：反过来，控制器会在面板上屏后请求一次激活，鼠标指针正好在面板上时系统会放行。</li>
+<li>用户关机时勾着「再次登录时重新打开窗口」：不跟着重新打开（<code>disableRelaunchOnLogin()</code>）。有了 Dock 图标，系统会把它当普通App 打开，没有登录启动的标记，面板就弹出来了。</li></ul></li>
+<li><strong>显示窗口的四处仍自己激活</strong>，行为不变：窗口已经开着、只是在后面时，也要靠它带到前面。</li>
+<li><strong>三种窗口都不参与系统的状态恢复</strong>（<code>isRestorable = false</code>）：它们有自己的恢复方式；留着的话，App 被强行结束后，下次启动时 AppKit 可能不再询问，歌词面板就不恢复了。</li>
+<li><strong>歌词面板的两种样式都叫「歌词窗口」</strong>：有了「窗口」菜单和 Dock 菜单，没有标题的面板会显示成「未命名」。</li>
+<li><strong>主菜单补全</strong>：应用菜单里放关于、检查更新、设置、服务、隐藏、隐藏其他、全部显示、退出，名字用 LyricsX；「窗口」里只留最小化、缩放、关闭、前置全部窗口。用词沿用状态栏菜单已有的翻译。</li>
+<li><strong>桌面歌词与提示条不随 ⌘H 隐藏</strong>：它们不是窗口，用户隐藏的是面板和设置。</li></ul>
+<h3>没问就定的假设</h3>
+<ul><li>歌词面板的旧样式（小浮窗）也算窗口：它与新面板由同一个菜单项打开，关掉之前一直在。</li>
+<li>「关于 LyricsX」与更新提示不算：是系统或 Sparkle 的面板，看完就关，出现时没有 Dock 图标，和现在一样。</li>
+<li>点小组件（按钮以外的地方）按再次打开处理：有窗口带到最前面，没有就弹设置，后者与现在一样。</li></ul>
+<h3>非目标</h3>
+<ul><li><strong>Dock 图标常驻或设成选项</strong>：用户选的是「有窗口才出现」。</li>
+<li><strong>给 Dock 图标加右键菜单</strong>：状态栏菜单里都有。</li>
+<li><strong>重做主菜单</strong>：只把露出来以后缺的标准项补齐，不加新功能。</li></ul>
+</section>
+
+<section id="map">
+<h2>改动地图</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>文件 / 类型</th><th>动作</th><th>改什么</th><th>为什么</th><th>步骤</th></tr></thead>
+<tbody>
+<tr><td><code>LyricsXPackage/Package.swift</code>、<code>LyricsX.xcodeproj</code> · UIFoundation 依赖，两份 <code>Package.resolved</code></td><td><span class="tag tag-changed">修改</span></td><td>指向 UIFoundation 的功能分支，发版后换成版本号</td><td><code>WindowLifecycleController</code> 还没发版</td><td class="numeric">1、6</td></tr>
+<tr><td><code>LyricsX/Component/AppDelegate+WindowLifecycle.swift</code></td><td><span class="tag tag-added">新增</span></td><td><code>WindowLifecycleController.Delegate</code>：哪些窗口算、各时机显示什么；转发 AppKit 的两个询问</td><td>接入点集中在一处</td><td class="numeric">2</td></tr>
+<tr><td><code>LyricsX/Component/AppDelegate.swift</code> · <code>AppDelegate</code></td><td><span class="tag tag-changed">修改</span></td><td>建控制器；删掉旧的再次打开处理和跳过第一次的变量；启动时不再直接恢复歌词面板</td><td>同上</td><td class="numeric">2、3</td></tr>
+<tr><td><code>LyricsXPackage/Sources/LyricsPolicies/LyricsPanelRestoration.swift</code> · <code>LyricsPanelRestoration</code></td><td><span class="tag tag-added">新增</span></td><td>由「上次开着没有」「是不是助手启动的」算出启动时怎么恢复</td><td>规则放包里才有测试</td><td class="numeric">3</td></tr>
+<tr><td><code>LyricsXPackage/Tests/LyricsFoundationTests/LyricsPanelRestorationTests.swift</code></td><td><span class="tag tag-added">新增</span></td><td>每种启动方式一条</td><td>钉住规则</td><td class="numeric">3</td></tr>
+<tr><td><code>LyricsXPackage/Tests/LyricsFoundationTests/HelperLaunchArgumentTests.swift</code></td><td><span class="tag tag-added">新增</span></td><td>核对助手与主程序写的参数一致</td><td>两边没有共用的模块，写错了也能编过</td><td class="numeric">3</td></tr>
+<tr><td><code>LyricsXHelper/AppDelegate.swift</code> · <code>launchMainAndQuit()</code></td><td><span class="tag tag-changed">修改</span></td><td>打开主程序时带上启动参数、不请求激活</td><td>让主程序认得出助手启动</td><td class="numeric">3</td></tr>
+<tr><td>歌词面板、搜索歌词、设置三个窗口控制器</td><td><span class="tag tag-changed">修改</span></td><td><code>isRestorable = false</code>；歌词面板的两种样式都有标题，都进「窗口」菜单</td><td>见提议方案</td><td class="numeric">2、4</td></tr>
+<tr><td><code>LyricsX/Controller/KaraokeLyricsController.swift</code>、<code>LyricsX/View/TransientMessageWindowController.swift</code></td><td><span class="tag tag-changed">修改</span></td><td><code>canHide = false</code></td><td>⌘H 不该藏掉桌面歌词</td><td class="numeric">4</td></tr>
+<tr><td><code>Main.storyboard</code> 主菜单、<code>mul.lproj/Main.xcstrings</code></td><td><span class="tag tag-changed">修改</span></td><td>补全应用菜单与窗口菜单，补简繁中文</td><td>菜单栏露出来了</td><td class="numeric">4</td></tr>
+<tr><td><code>LyricsXPackage/Sources/LyricsUI/AppleMusicLyricsWindowConfiguration.swift</code>、<a href="0014-panel-full-screen-titlebar.md">0014</a></td><td><span class="tag tag-changed">修改</span>（视实测）</td><td>全屏相关的说明与做法</td><td>它按「没有菜单栏」写</td><td class="numeric">5</td></tr>
+<tr><td><code>Documentations/Internal/WindowsAndDockIcon.md</code></td><td><span class="tag tag-added">新增</span></td><td>实现说明：哪些窗口算、三种启动方式、不要去掉的几处</td><td>代码里看不全的约定</td><td class="numeric">6</td></tr>
+<tr><td><code>CLAUDE.md</code>、<code>AGENTS.md</code>、<code>Documentations/README.md</code>、<code>DesktopWidget.md</code>、<code>SettingsWindow.md</code></td><td><span class="tag tag-changed">修改</span></td><td>说明 LyricsX 何时是普通 App；再次打开的新行为</td><td>原文写「一律弹设置」</td><td class="numeric">6</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section id="design">
+<h2>详细设计</h2>
+<details>
+<summary>接口与实现要点</summary>
+<div class="details-body">
+<ul><li><strong>启动时怎么恢复歌词面板</strong><pre><code><span class="token-comment">/// What becomes of the lyrics panel as the app is launched. A launch at login is not asked about.</span>
+<span class="token-keyword">public</span> <span class="token-keyword">enum</span> <span class="token-type">LyricsPanelRestoration</span>: <span class="token-type">Equatable</span>, <span class="token-type">Sendable</span> {
+    <span class="token-comment">/// The panel comes back in front.</span>
+    <span class="token-keyword">case</span> restore
+    <span class="token-comment">/// The panel comes back without taking the focus from the player the user just opened.</span>
+    <span class="token-keyword">case</span> restoreInBackground
+    <span class="token-keyword">case</span> none
+
+    <span class="token-keyword">public</span> <span class="token-keyword">init</span>(wasPanelOpen: <span class="token-type">Bool</span>, isLaunchedByHelper: <span class="token-type">Bool</span>)
+}</code></pre></li>
+<li><strong><code>.restoreInBackground</code> 回答 <code>.nothing</code>，下一轮先调 <code>setActivationPolicy(.regular)</code>、再自己打开面板</strong>：回答 <code>.nothing</code> 之后，控制器不再替 App 抢前台。可它给已经上屏的窗口加 Dock 图标时，仍会请求一次协作式激活，鼠标指针正好在这个窗口上，系统就放行。图标先有了，控制器就不再请求。</li>
+<li><strong>助手的参数</strong>用 <code>NSWorkspace.OpenConfiguration.arguments</code>，主程序经 <code>UserDefaults</code> 的参数域读，不写进任何存储。</li>
+<li><strong>控制器在 <code>AppDelegate</code> 的存储属性里创建，不写成 <code>lazy</code></strong>：它从创建起才跟踪窗口。</li>
+<li><strong>认窗口用 <code>window.windowController</code> 的类型</strong>，不去碰 <code>searchLyricsWC</code>、<code>settingsWindowController</code> 这些 <code>lazy</code> 属性：问一次「算不算」不该把窗口建出来。</li></ul>
+</div>
+</details>
+</section>
+
+<section id="motivation">
+<h2>动机</h2>
+<p><code>LSUIElement = true</code> 是从上游继承来的，那时 LyricsX 确实是纯菜单栏应用。现在它有了歌词面板这样的正经大窗口，后台应用的身份开始付出代价：</p>
+<ul><li><strong>窗口找不回来</strong>。面板或设置被别的窗口盖住后，没有 Dock 图标、⌘Tab 里也没有，只能回到菜单栏里再点一次。</li>
+<li><strong>窗口拿不到系统默认的全屏</strong>，歌词面板要手动声明（见 <a href="0014-panel-full-screen-titlebar.md">0014</a>）。</li>
+<li><strong>第一次再次打开没有反应</strong>。<code>applicationShouldHandleReopen</code> 用 <code>firstLaunchForShouldHanlderReopen</code> 跳过第一次，所以启动后头一回在访达里再双击 LyricsX，什么都不发生，要再来一次才弹设置。</li></ul>
+</section>
+
+<section id="research">
+<h2>调研</h2>
+<details>
+<summary>现状、谁会启动它、系统怎么判定</summary>
+<div class="details-body">
+<ul><li><strong>现状</strong>（<code>LyricsX/Component/AppDelegate.swift</code>）<ul><li><code>applicationShouldHandleReopen</code>（320 行）除第一次外一律弹设置，不管歌词面板是不是开着。跳过第一次的写法来自2025-02 的 <code>e29d0f18</code>，提交里没有写理由。</li>
+<li>上次退出时歌词面板开着的，启动时恢复它（257 行，看 <code>isShowLyricsHUD</code>）。这一段对开机自启、由助手启动、用户手动启动一视同仁。</li>
+<li>显示窗口后自己激活 App 的有四处：歌词面板、关于、搜索、设置，都是 <code>NSApp.activate(ignoringOtherApps: true)</code>。</li></ul></li>
+<li><strong>谁会启动 LyricsX</strong><ul><li>用户手动打开。</li>
+<li>「登录时打开」：LaunchAtLogin 登记主程序，启动事件带 <code>lgit</code>，AppKit 不会问 App 要不要新建窗口。</li>
+<li>「随播放器启动与退出」：助手 <code>LyricsXHelper</code> 发现播放器启动，用 <code>NSWorkspace.openApplication</code> 打开主程序。App 看不出这与用户打开有什么不同，而用户这时刚打开的是播放器。</li></ul></li>
+<li><strong>小组件</strong>：播放按钮的三个 intent 遵循 <code>AudioPlaybackIntent</code>，不会打开 App（见<a href="../Internal/DesktopWidget.md"><code>DesktopWidget.md</code></a>）。点小组件的其他地方会打开 App，对正在运行的 LyricsX 就是一次再次打开。</li>
+<li><strong>切换 activation policy 时，<code>_NXIsBackgroundOnly()</code> 跟着变</strong>（旧稿里没验证的前提）<ul><li>读代码：它每次都去 LaunchServices 读自己的 <code>ApplicationType</code>，没有缓存；<code>setActivationPolicy(_:)</code> 同步改那个值，返回时已经生效（macOS 14.0 到 27.3.1 都一样）。</li>
+<li>小实验：在 macOS 26.6.2 与 27.2 上用一个 <code>LSUIElement</code> 程序量。切成 <code>.regular</code> 之前<code>-[NSWindow _implicitlyAllowsFullScreenPrimary]</code> 为 false，之后立刻为 true，切换前就建好的窗口也一样；没有声明<code>.fullScreenPrimary</code> 的窗口能进全屏；切回 <code>.accessory</code> 后又立刻为 false。</li></ul></li>
+<li><strong>激活</strong>（同一批实验，macOS 15.5、26.6.2、27.2）<ul><li>用户点状态栏图标或它的菜单、按全局快捷键之后，App 用 <code>activate()</code> 就能到最前面。</li>
+<li>用户手动启动没有 Dock 图标的 App 时，系统不把它带到前面，也拒绝它的 <code>activate()</code>；<code>WindowLifecycleController</code>已经处理了这种情况。</li></ul></li>
+<li><strong>主菜单并不齐</strong>。旧稿写它有 35 项，是把状态栏菜单也数了进去。storyboard 里的主菜单只有三个：应用菜单只有「Quit Application」一项，隐藏两项放在「Window」里，没有关于、设置、检查更新。以前从不显示，露出来就很显眼。</li>
+<li><strong>⌘H 会把桌面歌词一起藏掉</strong>：隐藏 App 会移走它的所有窗口，除非窗口的 <code>canHide</code> 为 false。以前几乎没有人会对 LyricsX按 ⌘H，有了菜单栏就会。</li>
+<li><strong>UIFoundation</strong>：现在用 0.55.0。<code>WindowLifecycleController</code> 在它的功能分支上，发版后换成版本号。升级同时带来0.56 到 0.57.4 的改动，其中设置窗口有背景与侧栏的变化，要逐屏对照。</li></ul>
+</div>
+</details>
+</section>
+
+<section id="impact">
+<h2>影响</h2>
+<h3>用户可见变化</h3>
+<ul><li>开着歌词面板、设置或搜索歌词时，Dock 里有 LyricsX、左上角是它的菜单、⌘Tab 里有它；关掉最后一个窗口就都消失。</li>
+<li>再次打开 LyricsX 时，第一次就有反应；歌词面板开着时带回面板，不再弹设置。</li>
+<li>开机自启时不再恢复上次开着的歌词面板。</li>
+<li>有窗口开着、LyricsX 又不在最前面时，后台查到的更新等它下次到最前面才提示：Sparkle 对普通 App 就是这样。没有窗口时照旧立刻提示。</li>
+<li>设置窗口随 UIFoundation 升级可能有外观变化，逐屏对照后单独列出。</li></ul>
+<h3>数据与配置兼容</h3>
+<p>不新增、不改动任何设置。</p>
+<h3>平台与最低版本</h3>
+<p>不变（macOS 14）。</p>
+</section>
+
+<section id="steps">
+<h2>落地步骤</h2>
+<ol><li><strong>UIFoundation 指向功能分支</strong><ul><li>行为：无代码行为；升级前后设置窗口两种样式逐屏对照，差异列出来</li></ul></li>
+<li><strong>接入窗口生命周期</strong><ul><li>行为：<ul><li>歌词面板、设置、搜索有一个开着时有 Dock 图标，全关了就没有</li>
+<li>桌面歌词、菜单栏歌词、提示条、关于面板出现时没有图标</li>
+<li>再次打开时有窗口带到最前面，最小化的还原，没有才弹设置，启动后第一次就有效</li>
+<li>换设置窗口样式（关掉旧的、建新的）时图标不闪</li></ul></li></ul></li>
+<li><strong>三种启动方式</strong><ul><li>行为：<ul><li>用户手动打开：上次开着的歌词面板回到最前面，否则没有窗口</li>
+<li>登录时打开：没有窗口、没有图标、最前面的 App 不变</li>
+<li>助手启动：歌词面板恢复，最前面的 App 不变</li></ul></li></ul></li>
+<li><strong>主菜单与 ⌘H</strong><ul><li>行为：<ul><li>应用菜单的每一项都能用，名字是 LyricsX</li>
+<li>⌘H 隐藏面板与设置，桌面歌词还在；再点 Dock 图标都回来</li></ul></li></ul></li>
+<li><strong>全屏重看</strong><ul><li>行为：<ul><li>歌词面板进出全屏后没有黑条，标题栏能唤出、pin 按钮还在，全屏时 Dock 图标与菜单栏正常</li>
+<li>全屏时关掉面板，图标消失，不留空的 Space</li></ul></li></ul></li>
+<li><strong>文档、版本号与发布前的对照</strong><ul><li>行为：无代码行为</li></ul></li></ol>
+<p>验收：每步在虚拟机里用真 App 走一遍，看窗口清单、<code>lsappinfo</code> 报的应用类型、最前面的 App 与截图；登录启动用带 <code>lgit</code> 的启动事件，助手启动用真的助手。</p>
+</section>
+
+<section id="results">
+<h2>实测结果</h2>
+<p>实现后填写。</p>
+</section>
+
+<section id="log">
+<h2>决策日志</h2>
+<details>
+<summary>10 条，最近一条：不让系统在登录后重新打开 LyricsX</summary>
+<div class="details-body">
+<div class="table-wrap">
+<table>
+<thead><tr><th>日期</th><th>变更</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td class="numeric">2026-09-12</td><td>开题记录，不与全屏黑条的修复混在一批</td><td>那是 bug 修复，这是应用性质的变更，两者的风险和回退成本不在一个量级</td></tr>
+<tr><td class="numeric">2026-09-12</td><td>切换 activation policy 的可行性待验证</td><td><code>_NXIsBackgroundOnly()</code> 查的是 LaunchServices 类型，与 activation policy 是否同步尚未坐实</td></tr>
+<tr><td class="numeric">2026-12-31</td><td>Accepted，用运行时切换 activation policy</td><td>用户选定「有窗口才出现」。否了维持现状（继续为每个原生窗口行为写补丁）与关掉 <code>LSUIElement</code>（Dock 常驻图标，开机自启时也冒出来）</td></tr>
+<tr><td class="numeric">2026-12-31</td><td>前提成立</td><td>读代码与小实验都证实 <code>_NXIsBackgroundOnly()</code> 随 <code>setActivationPolicy(_:)</code> 立刻变</td></tr>
+<tr><td class="numeric">2026-12-31</td><td>开机自启时不恢复歌词面板</td><td>要求是开机自启不弹窗口、不冒图标，恢复面板两样都会发生</td></tr>
+<tr><td class="numeric">2026-12-31</td><td>助手启动时恢复歌词面板但不抢前台</td><td>「随播放器启动」的用户多半想看歌词；但他刚打开的是播放器，焦点该留在那里</td></tr>
+<tr><td class="numeric">2026-12-31</td><td>补全主菜单</td><td>旧稿以为它是齐的，实际应用菜单只有一项</td></tr>
+<tr><td class="numeric">2026-12-31</td><td>实现时发现再次打开后菜单栏仍是前一个 App 的，在 <code>WindowLifecycleController</code> 里修</td><td>系统只在最前面的 App 换人时决定菜单栏归谁；这是控制器的事，别的状态栏 App 也会碰到</td></tr>
+<tr><td class="numeric">2026-12-31</td><td>助手启动时先变成普通 App、再显示面板</td><td>真的助手实测，大面板恢复在鼠标指针下面时会抢到播放器前面；模拟的启动方式没有测出来</td></tr>
+<tr><td class="numeric">2026-12-31</td><td>不让系统在登录后重新打开 LyricsX</td><td>以前是菜单栏应用，系统不会重新打开它；是否随登录启动只看设置里的开关</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+</section>
+
+</main>
+</div>
+</body>
+</html>

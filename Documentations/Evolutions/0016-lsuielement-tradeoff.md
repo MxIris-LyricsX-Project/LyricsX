@@ -101,8 +101,9 @@ LyricsX 平时仍是菜单栏应用。歌词面板、设置、搜索歌词三种
 | `LyricsX/Component/AppDelegate.swift` · `AppDelegate` | 修改 | 建控制器；删掉旧的再次打开处理和跳过第一次的变量；启动时不再直接恢复歌词面板 | 同上 | 2、3 |
 | `LyricsXPackage/Sources/LyricsPolicies/LyricsPanelRestoration.swift` · `LyricsPanelRestoration` | 新增 | 由「上次开着没有」「是不是助手启动的」算出启动时怎么恢复 | 规则放包里才有测试 | 3 |
 | `LyricsXPackage/Tests/LyricsFoundationTests/LyricsPanelRestorationTests.swift` | 新增 | 每种启动方式一条 | 钉住规则 | 3 |
-| `LyricsXHelper/AppDelegate.swift` · `launchMainAndQuit()` | 修改 | 打开主程序时带上启动参数 | 让主程序认得出助手启动 | 3 |
-| 歌词面板、搜索歌词、设置三个窗口控制器 | 修改 | `isRestorable = false` | 见提议方案 | 2 |
+| `LyricsXPackage/Tests/LyricsFoundationTests/HelperLaunchArgumentTests.swift` | 新增 | 核对助手与主程序写的参数一致 | 两边没有共用的模块，写错了也能编过 | 3 |
+| `LyricsXHelper/AppDelegate.swift` · `launchMainAndQuit()` | 修改 | 打开主程序时带上启动参数、不请求激活 | 让主程序认得出助手启动 | 3 |
+| 歌词面板、搜索歌词、设置三个窗口控制器 | 修改 | `isRestorable = false`；歌词面板的两种样式都有标题，都进「窗口」菜单 | 见提议方案 | 2、4 |
 | `LyricsX/Controller/KaraokeLyricsController.swift`、`LyricsX/View/TransientMessageWindowController.swift` | 修改 | `canHide = false` | ⌘H 不该藏掉桌面歌词 | 4 |
 | `Main.storyboard` 主菜单、`mul.lproj/Main.xcstrings` | 修改 | 补全应用菜单与窗口菜单，补简繁中文 | 菜单栏露出来了 | 4 |
 | `LyricsXPackage/Sources/LyricsUI/AppleMusicLyricsWindowConfiguration.swift`、[0014](0014-panel-full-screen-titlebar.md) | 修改（视实测） | 全屏相关的说明与做法 | 它按「没有菜单栏」写 | 5 |
@@ -124,7 +125,7 @@ LyricsX (app target)
         + presentationFor      .launch ──▶ LyricsPanelRestoration    (LyricsPolicies)
                                .reopen ──▶ settings window
 LyricsXHelper
-└── ~ launchMainAndQuit()  opens the app with -LyricsXLaunchedByHelper YES
+└── ~ launchMainAndQuit()  opens the app with -LyricsXLaunchedByHelper YES, without activating it
 ```
 
 ```text
@@ -171,12 +172,13 @@ LyricsXHelper
       case restoreInBackground
       case none
 
-      public init(wasOpen: Bool, isLaunchedByHelper: Bool)
+      public init(wasPanelOpen: Bool, isLaunchedByHelper: Bool)
   }
   ```
 
-- **`.restoreInBackground` 回答 `.nothing`，再自己打开面板**：回答 `.nothing` 之后，控制器不再替 App 抢前台，面板出现时只加
-  Dock 图标、按协作式激活请求，用户在播放器里，系统会拒绝。
+- **`.restoreInBackground` 回答 `.nothing`，下一轮先调 `setActivationPolicy(.regular)`、再自己打开面板**：回答 `.nothing` 之后，
+  控制器不再替 App 抢前台。可它给已经上屏的窗口加 Dock 图标时，仍会请求一次协作式激活，鼠标指针正好在这个窗口上，系统就
+  放行。图标先有了，控制器就不再请求。
 - **助手的参数**用 `NSWorkspace.OpenConfiguration.arguments`，主程序经 `UserDefaults` 的参数域读，不写进任何存储。
 - **控制器在 `AppDelegate` 的存储属性里创建，不写成 `lazy`**：它从创建起才跟踪窗口。
 - **认窗口用 `window.windowController` 的类型**，不去碰 `searchLyricsWC`、`settingsWindowController` 这些 `lazy` 属性：

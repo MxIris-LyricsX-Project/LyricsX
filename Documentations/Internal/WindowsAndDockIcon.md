@@ -48,7 +48,7 @@ UIFoundation 的 `WindowLifecycleController` 跟踪窗口、切换图标、决�
 
 ## 验证
 
-`LyricsPanelRestorationTests` 覆盖启动时面板怎么恢复。其余要用真的 App 看，系统怎么排前后，测试里看不到：
+`LyricsPanelRestorationTests` 覆盖启动时面板怎么恢复，`HelperLaunchArgumentTests` 核对助手与主程序写的参数一致。其余要用真的 App 看，系统怎么排前后，测试里看不到：
 
 ```bash
 # 应用类型（Foreground 有图标，UIElement 没有）与最前面的 App
