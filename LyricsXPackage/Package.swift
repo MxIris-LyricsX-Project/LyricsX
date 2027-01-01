@@ -127,10 +127,10 @@ let package = Package(
             // 0.42.0 is the first release with PlaybackSlider; 0.54.0 the first
             // with the settings window's toolbar style, which the classic
             // settings window uses; 0.55.0 the first whose untinted plain
-            // symbols take the sidebar's tint, which the sidebar pages use.
-            //
-            // Until the release with WindowLifecycleController is out.
-            branch: "feature/window-lifecycle-launch-activation",
+            // symbols take the sidebar's tint, which the sidebar pages use;
+            // 0.58.0 the first with WindowLifecycleController, which gives the
+            // app its Dock icon while a window is open.
+            from: "0.58.0",
             // AppleInternal: the panel's scrubber, PlaybackSlider, draws
             // Music's colours with plus-lighter blending, a private Core
             // Animation filter that UIFoundation compiles in only under this

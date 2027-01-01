@@ -294,8 +294,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Mx-Iris/UIFoundation",
       "state" : {
-        "branch" : "feature/window-lifecycle-launch-activation",
-        "revision" : "1780c21893f6dd3d04b34a14647053f9317536a3"
+        "revision" : "50dcbc618bf28095d6bf196b82e538db291945ce",
+        "version" : "0.58.0"
       }
     }
   ],

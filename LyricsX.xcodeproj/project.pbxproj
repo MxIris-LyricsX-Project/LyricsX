@@ -768,8 +768,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/Mx-Iris/UIFoundation";
 			requirement = {
-				branch = "feature/window-lifecycle-launch-activation";
-				kind = branch;
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.58.0;
 			};
 			traits = (
 				AppleInternal,
