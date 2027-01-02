@@ -153,17 +153,17 @@ struct LyricsSearchCoordinatorTests {
     @Test("of two lyrics that end up level, the first found is on screen, whichever cover came first")
     @MainActor
     func coverDownloadOrderDoesNotDecideATie() throws {
-        try withArtworkBonusCoordinator { coordinator, request, displayed in
+        try withArtworkBonusCoordinator { coordinator, request, screen in
             let first = try lyrics("First version", for: request)
             let second = try lyrics("Second version", for: request)
             coordinator.lyricsReceived(lyrics: first)
             coordinator.lyricsReceived(lyrics: second)
-            #expect(displayed() === first)
+            #expect(screen.lyrics === first)
 
             coordinator.applyArtworkBonus(to: second, scoredTrackIdentifier: "track-1")
             coordinator.applyArtworkBonus(to: first, scoredTrackIdentifier: "track-1")
 
-            #expect(displayed() === first)
+            #expect(screen.lyrics === first)
             #expect(coordinator.candidatePool.candidates.first === first)
             #expect(coordinator.candidatePool.selectedCandidate === first)
         }
@@ -174,7 +174,7 @@ struct LyricsSearchCoordinatorTests {
     @Test("a matching cover does not put lyrics over ones found under the song's own name")
     @MainActor
     func coverBonusStaysBelowNameRecovery() throws {
-        try withArtworkBonusCoordinator { coordinator, request, displayed in
+        try withArtworkBonusCoordinator { coordinator, request, screen in
             let localized = try lyrics("Localized name", for: request)
             let recovered = try lyrics(
                 "Own name",
@@ -182,11 +182,11 @@ struct LyricsSearchCoordinatorTests {
             )
             coordinator.lyricsReceived(lyrics: localized)
             coordinator.lyricsReceived(lyrics: recovered)
-            #expect(displayed() === recovered)
+            #expect(screen.lyrics === recovered)
 
             coordinator.applyArtworkBonus(to: localized, scoredTrackIdentifier: "track-1")
 
-            #expect(displayed() === recovered)
+            #expect(screen.lyrics === recovered)
         }
     }
 
@@ -195,7 +195,7 @@ struct LyricsSearchCoordinatorTests {
     @Test("an edit of the lyrics on screen leaves the others in the order they arrived")
     @MainActor
     func editingTheLyricsOnScreenKeepsTheArrivalOrder() throws {
-        try withArtworkBonusCoordinator { coordinator, request, displayed in
+        try withArtworkBonusCoordinator { coordinator, request, screen in
             let onScreen = try lyrics(
                 "Own name",
                 for: request.derived(searchTerm: .info(title: "Target Song", artist: "Target Artist"))
@@ -205,7 +205,7 @@ struct LyricsSearchCoordinatorTests {
             coordinator.lyricsReceived(lyrics: onScreen)
             coordinator.lyricsReceived(lyrics: first)
             coordinator.lyricsReceived(lyrics: second)
-            #expect(displayed() === onScreen)
+            #expect(screen.lyrics === onScreen)
 
             coordinator.applyArtworkBonus(to: second, scoredTrackIdentifier: "track-1")
             coordinator.replaceCandidateOnScreen(with: try lyrics("Own name, edited", for: request))
@@ -215,6 +215,85 @@ struct LyricsSearchCoordinatorTests {
         }
     }
 
+    /// A translation puts a copy of the lyrics on screen, and the cover asked
+    /// for with the original may still be on its way.
+    @Test("a cover compared after the lyrics were translated counts for the translation")
+    @MainActor
+    func coverComparedAfterTranslationCountsForTheTranslation() throws {
+        try withArtworkBonusCoordinator { coordinator, request, screen in
+            let first = try lyrics("First version", for: request)
+            let second = try lyrics("Second version", for: request)
+            coordinator.lyricsReceived(lyrics: first)
+            coordinator.lyricsReceived(lyrics: second)
+            let translated = try lyrics("First version", for: request)
+            screen.lyrics = translated
+
+            coordinator.applyArtworkBonus(to: second, scoredTrackIdentifier: "track-1")
+            coordinator.applyArtworkBonus(to: first, scoredTrackIdentifier: "track-1")
+
+            #expect(screen.lyrics === translated)
+            #expect(coordinator.candidatePool.candidates.first === translated)
+            #expect(coordinator.candidatePool.selectedCandidate === translated)
+        }
+    }
+
+    @Test("a cover compared after the lyrics were edited does not bring the old text back")
+    @MainActor
+    func coverComparedAfterAnEditLeavesTheEditOnScreen() throws {
+        try withArtworkBonusCoordinator { coordinator, request, screen in
+            let original = try lyrics("As downloaded", for: request)
+            coordinator.lyricsReceived(lyrics: original)
+            let edited = try lyrics("As edited", for: request)
+            coordinator.replaceCandidateOnScreen(with: edited)
+            screen.lyrics = edited
+
+            coordinator.applyArtworkBonus(to: original, scoredTrackIdentifier: "track-1")
+
+            #expect(screen.lyrics === edited)
+        }
+    }
+
+    @Test("a matching cover does not take the screen from lyrics the user picked")
+    @MainActor
+    func coverBonusLeavesPickedLyricsOnScreen() throws {
+        try withArtworkBonusCoordinator { coordinator, request, screen in
+            let picked = try lyrics("Picked", for: request)
+            let other = try lyrics("Other", for: request)
+            coordinator.lyricsReceived(lyrics: picked)
+            coordinator.lyricsReceived(lyrics: other)
+            coordinator.adoptCandidates(
+                [picked, other],
+                selecting: picked,
+                for: makeTrack(title: "Target Song", artist: "Target Artist")
+            )
+
+            coordinator.applyArtworkBonus(to: other, scoredTrackIdentifier: "track-1")
+
+            #expect(screen.lyrics === picked)
+            #expect(coordinator.candidatePool.selectedCandidate === picked)
+        }
+    }
+
+    @Test("a matching cover does not put lyrics on screen that came too late")
+    @MainActor
+    func coverBonusDoesNotExcuseLateLyrics() throws {
+        try withArtworkBonusCoordinator { coordinator, request, screen in
+            let onTime = try lyrics("On time", for: request)
+            let late = try lyrics("Late", for: request)
+            late.arrivedAfterPriorityWindow = true
+            coordinator.lyricsReceived(lyrics: onTime)
+            coordinator.lyricsReceived(lyrics: late)
+
+            coordinator.applyArtworkBonus(to: late, scoredTrackIdentifier: "track-1")
+
+            #expect(screen.lyrics === onTime)
+        }
+    }
+
+    private final class Screen {
+        var lyrics: Lyrics?
+    }
+
     private func lyrics(_ line: String, for request: LyricsSearchRequest) throws -> Lyrics {
         let lyrics = try #require(Lyrics("[ti:Target Song]\n[ar:Target Artist]\n[00:01.00]\(line)"))
         lyrics.metadata.request = request
@@ -222,10 +301,10 @@ struct LyricsSearchCoordinatorTests {
     }
 
     /// Runs `body` with a coordinator that is searching for the playing track
-    /// and finds nothing by itself, its request, and what is on screen.
+    /// and finds nothing by itself, its request, and the screen it puts lyrics on.
     @MainActor
     private func withArtworkBonusCoordinator(
-        _ body: (LyricsSearchCoordinator, LyricsSearchRequest, () -> Lyrics?) throws -> Void
+        _ body: (LyricsSearchCoordinator, LyricsSearchRequest, Screen) throws -> Void
     ) throws {
         // Off by default, and then a matching cover adds nothing.
         var snapshot = SettingsSnapshot()
@@ -235,18 +314,18 @@ struct LyricsSearchCoordinatorTests {
         } operation: {
             let track = makeTrack(title: "Target Song", artist: "Target Artist")
             let pendingProvider = PendingLyricsProvider()
-            var displayed: Lyrics?
+            let screen = Screen()
             let coordinator = LyricsSearchCoordinator(
                 providerGroup: { pendingProvider },
                 currentTrack: { track },
                 currentPlayerBundleIdentifier: { nil },
-                currentLyrics: { displayed },
-                setCurrentLyrics: { displayed = $0 }
+                currentLyrics: { screen.lyrics },
+                setCurrentLyrics: { screen.lyrics = $0 }
             )
             coordinator.resetForTrackChange(newTrackIdentifier: track.id)
             coordinator.startAutomaticSearch(for: track, title: "Target Song", artist: "Target Artist")
             defer { coordinator.cancelSearches() }
-            try body(coordinator, try #require(coordinator.searchRequest), { displayed })
+            try body(coordinator, try #require(coordinator.searchRequest), screen)
         }
     }
 
