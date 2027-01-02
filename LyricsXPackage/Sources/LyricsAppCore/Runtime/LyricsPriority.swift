@@ -85,14 +85,18 @@ public func effectiveQuality(_ lyrics: Lyrics) -> Double {
     return quality + effectiveArtworkBonus(lyrics) + effectivePlayerLyricsSourceBonus(lyrics)
 }
 
+/// None for another recording: its versions often share one cover.
 public func effectiveArtworkBonus(_ lyrics: Lyrics) -> Double {
     @Dependency(\.settingsSnapshot) var settingsSnapshot
-    guard settingsSnapshot.current.lyricsSources.artworkSimilarityBoostEnabled else { return 0 }
+    guard settingsSnapshot.current.lyricsSources.artworkSimilarityBoostEnabled,
+          !lyrics.isOfAnotherRecording else { return 0 }
     return lyrics.artworkMatchBonus
 }
 
+/// None for another recording: the playing app's source has those as well.
 public func effectivePlayerLyricsSourceBonus(_ lyrics: Lyrics) -> Double {
     @Dependency(\.settingsSnapshot) var settingsSnapshot
-    guard settingsSnapshot.current.lyricsSources.playerLyricsSourceBoostEnabled, lyrics.isFromPlayerLyricsSource else { return 0 }
+    guard settingsSnapshot.current.lyricsSources.playerLyricsSourceBoostEnabled,
+          lyrics.isFromPlayerLyricsSource, !lyrics.isOfAnotherRecording else { return 0 }
     return PlayerLyricsSourcePolicy.matchBonus
 }
