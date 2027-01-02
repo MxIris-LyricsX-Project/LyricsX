@@ -147,6 +147,81 @@ struct LyricsSearchCoordinatorTests {
         }
     }
 
+    /// Two versions of 曾经你说, 2027-01-02, with one cover and one score: the
+    /// other version's cover was downloaded 9 ms earlier, its bonus put it on
+    /// screen, and the right lyrics, level again a moment later, stayed off it.
+    @Test("of two lyrics that end up level, the first found is on screen, whichever cover came first")
+    @MainActor
+    func coverDownloadOrderDoesNotDecideATie() throws {
+        try withArtworkBonusCoordinator { coordinator, request, displayed in
+            let first = try lyrics("First version", for: request)
+            let second = try lyrics("Second version", for: request)
+            coordinator.lyricsReceived(lyrics: first)
+            coordinator.lyricsReceived(lyrics: second)
+            #expect(displayed() === first)
+
+            coordinator.applyArtworkBonus(to: second, scoredTrackIdentifier: "track-1")
+            coordinator.applyArtworkBonus(to: first, scoredTrackIdentifier: "track-1")
+
+            #expect(displayed() === first)
+            #expect(coordinator.candidatePool.candidates.first === first)
+            #expect(coordinator.candidatePool.selectedCandidate === first)
+        }
+    }
+
+    /// Lyrics found under the name the song really has replace the others
+    /// whatever the scores say, and a matching cover is part of the score.
+    @Test("a matching cover does not put lyrics over ones found under the song's own name")
+    @MainActor
+    func coverBonusStaysBelowNameRecovery() throws {
+        try withArtworkBonusCoordinator { coordinator, request, displayed in
+            let localized = try lyrics("Localized name", for: request)
+            let recovered = try lyrics(
+                "Own name",
+                for: request.derived(searchTerm: .info(title: "Target Song", artist: "Target Artist"))
+            )
+            coordinator.lyricsReceived(lyrics: localized)
+            coordinator.lyricsReceived(lyrics: recovered)
+            #expect(displayed() === recovered)
+
+            coordinator.applyArtworkBonus(to: localized, scoredTrackIdentifier: "track-1")
+
+            #expect(displayed() === recovered)
+        }
+    }
+
+    private func lyrics(_ line: String, for request: LyricsSearchRequest) throws -> Lyrics {
+        let lyrics = try #require(Lyrics("[ti:Target Song]\n[ar:Target Artist]\n[00:01.00]\(line)"))
+        lyrics.metadata.request = request
+        return lyrics
+    }
+
+    /// Runs `body` with a coordinator that is searching for the playing track
+    /// and finds nothing by itself, its request, and what is on screen.
+    @MainActor
+    private func withArtworkBonusCoordinator(
+        _ body: (LyricsSearchCoordinator, LyricsSearchRequest, () -> Lyrics?) throws -> Void
+    ) throws {
+        try withDependencies {
+            $0.settingsSnapshot = SettingsSnapshotReader(SettingsSnapshot())
+        } operation: {
+            let track = makeTrack(title: "Target Song", artist: "Target Artist")
+            let pendingProvider = PendingLyricsProvider()
+            var displayed: Lyrics?
+            let coordinator = LyricsSearchCoordinator(
+                providerGroup: { pendingProvider },
+                currentTrack: { track },
+                currentPlayerBundleIdentifier: { nil },
+                currentLyrics: { displayed },
+                setCurrentLyrics: { displayed = $0 }
+            )
+            coordinator.resetForTrackChange(newTrackIdentifier: track.id)
+            coordinator.startAutomaticSearch(for: track, title: "Target Song", artist: "Target Artist")
+            defer { coordinator.cancelSearches() }
+            try body(coordinator, try #require(coordinator.searchRequest), { displayed })
+        }
+    }
+
     /// Kugou's server took 13 s to connect, 2026-12-29, so its word-timed
     /// lyrics came 15 s into the song. They were first in the search panel
     /// while the screen kept QQ Music's plain lines.

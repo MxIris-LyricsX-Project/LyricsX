@@ -109,6 +109,25 @@ func resortingAfterAScoreChangeKeepsTheSelectionOnTheSameCandidate() {
     #expect(pool.selectedIndex == 2)
 }
 
+/// Both candidates get the same artwork bonus, each once its cover has been
+/// downloaded: which download ends first says nothing about the lyrics.
+@Test
+func aTieReachedOneScoreChangeAtATimeGoesToTheFirstArrival() {
+    var pool = makePool()
+    let first = ScoredCandidate("first", score: 50)
+    let second = ScoredCandidate("second", score: 50)
+    pool.insert(first)
+    pool.insert(second)
+
+    second.score = 65
+    pool.resort()
+    #expect(pool.candidates.map(\.name) == ["second", "first"])
+    first.score = 65
+    pool.resort()
+
+    #expect(pool.candidates.map(\.name) == ["first", "second"])
+}
+
 @Test
 func replacingThePoolReordersAndRelocatesTheSelection() {
     var pool = makePool()

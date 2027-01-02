@@ -2,7 +2,7 @@ import Testing
 @testable import LyricsPolicies
 
 private final class SearchResult {
-    let score: Int
+    var score: Int
 
     init(score: Int) {
         self.score = score
@@ -51,6 +51,24 @@ func rerankingAfterAScoreChangeKeepsThePreviewedResultSelected() {
     panelResults.rerank(outranks: outranks)
 
     #expect(panelResults.selectedResult === previewedResult)
+}
+
+/// As in the candidate pool: the order the covers finished downloading in must
+/// not decide which of two equal results is listed first.
+@Test
+func aTieReachedOneScoreChangeAtATimeListsTheFirstArrivalFirst() {
+    var panelResults = LyricsSearchPanelResults<SearchResult>(trackIdentifier: "track")
+    let first = SearchResult(score: 5)
+    let second = SearchResult(score: 5)
+    panelResults.insert(first, outranks: outranks)
+    panelResults.insert(second, outranks: outranks)
+
+    second.score = 7
+    panelResults.rerank(outranks: outranks)
+    first.score = 7
+    panelResults.rerank(outranks: outranks)
+
+    #expect(panelResults.results.map(ObjectIdentifier.init) == [first, second].map(ObjectIdentifier.init))
 }
 
 @Test
