@@ -190,6 +190,31 @@ struct LyricsSearchCoordinatorTests {
         }
     }
 
+    /// The order the others arrived in settles their ties, also after the user
+    /// edited the file of the lyrics on screen while the covers were compared.
+    @Test("an edit of the lyrics on screen leaves the others in the order they arrived")
+    @MainActor
+    func editingTheLyricsOnScreenKeepsTheArrivalOrder() throws {
+        try withArtworkBonusCoordinator { coordinator, request, displayed in
+            let onScreen = try lyrics(
+                "Own name",
+                for: request.derived(searchTerm: .info(title: "Target Song", artist: "Target Artist"))
+            )
+            let first = try lyrics("First version", for: request)
+            let second = try lyrics("Second version", for: request)
+            coordinator.lyricsReceived(lyrics: onScreen)
+            coordinator.lyricsReceived(lyrics: first)
+            coordinator.lyricsReceived(lyrics: second)
+            #expect(displayed() === onScreen)
+
+            coordinator.applyArtworkBonus(to: second, scoredTrackIdentifier: "track-1")
+            coordinator.replaceCandidateOnScreen(with: try lyrics("Own name, edited", for: request))
+            coordinator.applyArtworkBonus(to: first, scoredTrackIdentifier: "track-1")
+
+            #expect(coordinator.candidatePool.candidates.first { $0 === first || $0 === second } === first)
+        }
+    }
+
     private func lyrics(_ line: String, for request: LyricsSearchRequest) throws -> Lyrics {
         let lyrics = try #require(Lyrics("[ti:Target Song]\n[ar:Target Artist]\n[00:01.00]\(line)"))
         lyrics.metadata.request = request
@@ -202,8 +227,11 @@ struct LyricsSearchCoordinatorTests {
     private func withArtworkBonusCoordinator(
         _ body: (LyricsSearchCoordinator, LyricsSearchRequest, () -> Lyrics?) throws -> Void
     ) throws {
+        // Off by default, and then a matching cover adds nothing.
+        var snapshot = SettingsSnapshot()
+        snapshot.lyricsSources.artworkSimilarityBoostEnabled = true
         try withDependencies {
-            $0.settingsSnapshot = SettingsSnapshotReader(SettingsSnapshot())
+            $0.settingsSnapshot = SettingsSnapshotReader(snapshot)
         } operation: {
             let track = makeTrack(title: "Target Song", artist: "Target Artist")
             let pendingProvider = PendingLyricsProvider()
