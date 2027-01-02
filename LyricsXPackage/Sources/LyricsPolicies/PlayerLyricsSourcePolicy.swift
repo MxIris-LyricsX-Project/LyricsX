@@ -44,7 +44,8 @@ public enum PlayerLyricsSourcePolicy {
     /// playing app's copy of the right song comes first; it only ties a copy
     /// that has both features when its own has neither. Far short of the 0.3
     /// or more a wrong title or artist costs, so it never lifts another song
-    /// above the right one.
+    /// above the right one. (It can lift one above another recording of the
+    /// right song, which gets no bonus: `Lyrics.isOfAnotherRecording`.)
     public static let matchBonus = 0.1
 
     /// Whether lyrics that `service` found — a provider's name as
