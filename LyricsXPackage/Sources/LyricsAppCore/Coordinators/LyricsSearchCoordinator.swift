@@ -429,12 +429,14 @@ public final class LyricsSearchCoordinator {
     public func applyArtworkBonus(to lyrics: Lyrics, scoredTrackIdentifier: String) {
         guard currentTrack()?.id == scoredTrackIdentifier else { return }
         reconcileCandidatePoolWithScreen()
-        let scoredLyrics: Lyrics
-        if let current = currentLyrics(), current !== lyrics,
-           current.timedContentFingerprint == lyrics.timedContentFingerprint {
-            scoredLyrics = current
-        } else {
-            scoredLyrics = lyrics
+        // Another copy may have taken its place since the cover was asked for.
+        // A translated one has the same lines, and the bonus is its own. An
+        // edited one has not, and then there is nothing left to rank.
+        let fingerprint = lyrics.timedContentFingerprint
+        guard let scoredLyrics = candidatePool.candidates.first(where: {
+            $0.timedContentFingerprint == fingerprint
+        }) else {
+            return
         }
         performOnLyricsDisplayQueue {
             scoredLyrics.artworkMatchBonus = ArtworkSimilarityScorer.matchBonus
