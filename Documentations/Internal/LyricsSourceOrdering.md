@@ -158,6 +158,15 @@ return a > b
   与按播放器设歌词偏移的 `PlaybackRouteLyricsOffsetController` 共用一份。
 - **切换开关不重排已有候选**，与封面加分、排序模式一样，下一次搜索或面板下一次重排时生效。
 
+## 同名的几个版本靠时长分开
+
+QQ 音乐把一首歌的几个版本列在同一个名字下，版本名只写在 `title` 字段里（LyricsKit 读的是 `name`），封面也常常是同一张，
+所以歌名、歌手、封面三项都分不出来，只剩时长。LyricsKit 从歌曲详情（`get_song_detail_yqq`，取封面时本来就要调）读
+`interval` 填进 `Lyrics.length`；两个搜索接口里只有桌面版带时长，连搜十几次就会被限流，所以不从搜索结果里取。
+时长差 10 秒以上时两版的分数差 0.075，超过 0.02 的同分容差。
+
+这个差距**小于**翻译加逐字的 0.1：错的版本两样都有、对的版本两样都没有时，错的仍会排在前面。
+
 ## 已知空白
 
 `lyricsHasHigherPriority`（`LyricsXPackage/Sources/LyricsAppCore/Runtime/LyricsPriority.swift`）已随第 1 期迁入 `LyricsAppCore` 并改读 `@Dependency(\.settingsSnapshot)`；核心排序规则已在 `LyricsSourceOrderingPolicyTests` 覆盖，胶水层改动时仍请当心两件事：

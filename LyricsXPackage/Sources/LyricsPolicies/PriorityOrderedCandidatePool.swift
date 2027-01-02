@@ -14,6 +14,11 @@ public struct PriorityOrderedCandidatePool<Candidate: AnyObject> {
 
     public private(set) var selectedIndex: Int?
 
+    /// The members in the order they arrived, which settles ties. Priorities
+    /// change one member at a time, as covers finish downloading, so the order
+    /// of `candidates` halfway through says which download was faster.
+    private var arrivalOrder: [Candidate] = []
+
     private let hasHigherPriority: (Candidate, Candidate) -> Bool
 
     public init(hasHigherPriority: @escaping (Candidate, Candidate) -> Bool) {
@@ -44,6 +49,7 @@ public struct PriorityOrderedCandidatePool<Candidate: AnyObject> {
     public mutating func insert(_ candidate: Candidate) -> Int {
         let insertionIndex = insertionIndex(for: candidate, in: candidates)
         candidates.insert(candidate, at: insertionIndex)
+        arrivalOrder.append(candidate)
         if let currentSelectedIndex = selectedIndex, insertionIndex <= currentSelectedIndex {
             selectedIndex = currentSelectedIndex + 1
         }
@@ -78,16 +84,29 @@ public struct PriorityOrderedCandidatePool<Candidate: AnyObject> {
     /// same object.
     public mutating func resort() {
         let previouslySelected = selectedCandidate
-        candidates = reordered(candidates)
+        candidates = reordered(arrivalOrder)
         selectedIndex = previouslySelected.flatMap { selected in
             candidates.firstIndex { $0 === selected }
+        }
+    }
+
+    /// Puts `replacement` in the place of `candidate`: it counts as having
+    /// arrived when `candidate` did, and is selected if `candidate` was.
+    public mutating func replaceCandidate(identicalTo candidate: Candidate, with replacement: Candidate) {
+        guard let arrivalIndex = arrivalOrder.firstIndex(where: { $0 === candidate }) else { return }
+        let replacesSelection = selectedCandidate === candidate
+        arrivalOrder[arrivalIndex] = replacement
+        resort()
+        if replacesSelection {
+            selectCandidate(identicalTo: replacement)
         }
     }
 
     /// Replaces the whole pool, ordering it by the same relation, and selects
     /// `candidateToSelect` when it is among the new members.
     public mutating func replaceAll(with newCandidates: [Candidate], selecting candidateToSelect: Candidate?) {
-        candidates = reordered(newCandidates)
+        arrivalOrder = newCandidates
+        candidates = reordered(arrivalOrder)
         selectedIndex = nil
         if let candidateToSelect {
             selectCandidate(identicalTo: candidateToSelect)
@@ -96,6 +115,7 @@ public struct PriorityOrderedCandidatePool<Candidate: AnyObject> {
 
     public mutating func removeAll() {
         candidates = []
+        arrivalOrder = []
         selectedIndex = nil
     }
 

@@ -337,11 +337,7 @@ public final class LyricsSearchCoordinator {
         }) else {
             return
         }
-        let selectedCandidate = candidatePool.selectedCandidate
-        candidatePool.replaceAll(
-            with: candidatePool.candidates.map { $0 === original ? onScreenLyrics : $0 },
-            selecting: selectedCandidate === original ? onScreenLyrics : selectedCandidate
-        )
+        candidatePool.replaceCandidate(identicalTo: original, with: onScreenLyrics)
     }
 
     private func startCandidateReplenishSearch(for track: MusicTrack) {
@@ -447,12 +443,29 @@ public final class LyricsSearchCoordinator {
             scoredLyrics.artworkMatchBonus = ArtworkSimilarityScorer.matchBonus
         }
         candidatePool.resort()
-        guard !selectionIsPinned else { return }
-        if let current = currentLyrics(), current !== scoredLyrics,
-           !isTooLate(scoredLyrics, toReplace: current),
-           lyricsHasHigherPriority(scoredLyrics, over: current) {
-            setCurrentLyrics(scoredLyrics)
-            candidatePool.selectCandidate(identicalTo: scoredLyrics)
+        guard let displayed = currentLyrics(), displayed !== scoredLyrics,
+              LyricsDisplayEligibilityPolicy.shouldReplaceDisplayed(
+                  selectionIsPinned: selectionIsPinned,
+                  candidateIsTooLate: isTooLate(scoredLyrics, toReplace: displayed),
+                  displayedIsRecovered: displayed.isFromSearchPlugin,
+                  candidateIsRecovered: scoredLyrics.isFromSearchPlugin,
+                  candidateOutranksDisplayed: ranksInPool(scoredLyrics, above: displayed)
+              ) else {
+            return
         }
+        setCurrentLyrics(scoredLyrics)
+        candidatePool.selectCandidate(identicalTo: scoredLyrics)
+    }
+
+    /// Whether the pool lists `lyrics` above `displayed`. Of two that score the
+    /// same it lists the first to arrive first. Comparing the scores alone
+    /// would leave the one whose cover was downloaded first on screen: its
+    /// bonus put it there, and the other one's only draws level.
+    private func ranksInPool(_ lyrics: Lyrics, above displayed: Lyrics) -> Bool {
+        guard let rank = candidatePool.candidates.firstIndex(where: { $0 === lyrics }),
+              let displayedRank = candidatePool.candidates.firstIndex(where: { $0 === displayed }) else {
+            return lyricsHasHigherPriority(lyrics, over: displayed)
+        }
+        return rank < displayedRank
     }
 }

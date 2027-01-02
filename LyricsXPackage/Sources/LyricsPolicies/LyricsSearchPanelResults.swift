@@ -13,6 +13,10 @@ public struct LyricsSearchPanelResults<Result: AnyObject> {
     public private(set) var results: [Result] = []
     public private(set) var selectedIndex: Int?
 
+    /// The results in the order they arrived, which settles ties: scores
+    /// change one result at a time, as covers finish downloading.
+    private var arrivalOrder: [Result] = []
+
     public init(trackIdentifier: String?) {
         self.trackIdentifier = trackIdentifier
     }
@@ -29,17 +33,18 @@ public struct LyricsSearchPanelResults<Result: AnyObject> {
     public mutating func insert(_ result: Result, outranks: (Result, Result) -> Bool) {
         let insertionIndex = results.firstIndex(where: { outranks(result, $0) }) ?? results.endIndex
         results.insert(result, at: insertionIndex)
+        arrivalOrder.append(result)
         if let selectedIndex, insertionIndex <= selectedIndex {
             self.selectedIndex = selectedIndex + 1
         }
     }
 
     /// Ranks every result again after a score changed, keeping the selected
-    /// result selected.
+    /// result selected and results that rank alike in order of arrival.
     public mutating func rerank(outranks: (Result, Result) -> Bool) {
         let selectedResult = selectedResult
         var rerankedResults: [Result] = []
-        for result in results {
+        for result in arrivalOrder {
             let insertionIndex = rerankedResults.firstIndex(where: { outranks(result, $0) }) ?? rerankedResults.endIndex
             rerankedResults.insert(result, at: insertionIndex)
         }

@@ -104,7 +104,14 @@
 拿到的是自己刚看过的那条歌词。
 
 `resort()` 用「重放插入顺序」而不是 `sort`，是为了让同分候选保持到达顺序 ——
-`SearchLyricsViewController.resortAfterArtworkScoring` 早就是这么做的，两边必须一致。
+搜索面板的 `LyricsSearchPanelResults.rerank` 也是这么做的，两边必须一致。
+
+**重放的是到达顺序（`arrivalOrder`），不是当前的排列。** 封面加分是一条一条落地的：两条原本同分的候选先后各加 0.15，
+中间那一刻先下完封面的排在前面；拿当时的排列去重放，后一条加完分只是打平，排不回去，名次就由下载快慢定了。
+上屏也一样：`applyArtworkBonus` 看的是候选在池子里的名次（`ranksInPool`），不只比分数。原先两处都错，
+2027-01-02 由赵乃吉《曾经你说》查出：254 秒原版和 206 秒苦ferry版同名、同封面、同分，后者的封面早 9 毫秒下完，
+整首歌放的都是它的歌词。换入译文副本用 `replaceCandidate(identicalTo:with:)`，它保留原来那条的到达位置；
+用 `replaceAll` 会把当前排列当成新的到达顺序。
 
 ## 与提案的差异
 

@@ -129,6 +129,22 @@ func aTieReachedOneScoreChangeAtATimeGoesToTheFirstArrival() {
 }
 
 @Test
+func aReplacementTakesThePlaceAndTheSelectionOfTheCandidateItReplaces() {
+    var pool = makePool()
+    let original = ScoredCandidate("original", score: 50)
+    let translated = ScoredCandidate("translated", score: 50)
+    pool.insert(original)
+    pool.insert(ScoredCandidate("later", score: 50))
+    pool.selectCandidate(identicalTo: original)
+
+    pool.replaceCandidate(identicalTo: original, with: translated)
+    pool.resort()
+
+    #expect(pool.candidates.map(\.name) == ["translated", "later"])
+    #expect(pool.selectedCandidate === translated)
+}
+
+@Test
 func replacingThePoolReordersAndRelocatesTheSelection() {
     var pool = makePool()
     pool.insert(ScoredCandidate("stale", score: 90))
