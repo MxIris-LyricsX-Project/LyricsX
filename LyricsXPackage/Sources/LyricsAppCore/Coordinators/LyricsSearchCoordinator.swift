@@ -156,16 +156,13 @@ public final class LyricsSearchCoordinator {
     /// edited lyrics in the pool can bring the edit back.
     public func replaceCandidateOnScreen(with lyrics: Lyrics) {
         reconcileCandidatePoolWithScreen()
-        let onScreenLyrics = currentLyrics()
-        let selectedCandidate = candidatePool.selectedCandidate
-        guard candidatePool.contains(where: { $0 === onScreenLyrics }) else {
-            candidatePool.replaceAll(with: candidatePool.candidates + [lyrics], selecting: lyrics)
+        guard let onScreenLyrics = currentLyrics(),
+              candidatePool.contains(where: { $0 === onScreenLyrics }) else {
+            candidatePool.insert(lyrics)
+            candidatePool.selectCandidate(identicalTo: lyrics)
             return
         }
-        candidatePool.replaceAll(
-            with: candidatePool.candidates.map { $0 === onScreenLyrics ? lyrics : $0 },
-            selecting: selectedCandidate === onScreenLyrics ? lyrics : selectedCandidate
-        )
+        candidatePool.replaceCandidate(identicalTo: onScreenLyrics, with: lyrics)
     }
 
     /// Adopts a list the user already sorted through (search panel or Local Lyrics menu).
