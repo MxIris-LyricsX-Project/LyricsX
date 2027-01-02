@@ -290,6 +290,48 @@ struct LyricsSearchCoordinatorTests {
         }
     }
 
+    /// The cover of another version is often the very same picture, and the
+    /// playing app's own source has the other versions too. Neither makes their
+    /// times fit: the song is 200 s long, the other version 150 s.
+    @Test("another recording earns no bonus for its cover or its source")
+    @MainActor
+    func anotherRecordingEarnsNoBonus() throws {
+        try withArtworkBonusCoordinator { coordinator, request, screen in
+            let playing = try lyrics("The playing recording", for: request)
+            playing.length = 200
+            let other = try lyrics("Another recording", for: request)
+            other.length = 150
+            coordinator.lyricsReceived(lyrics: playing)
+            coordinator.lyricsReceived(lyrics: other)
+
+            coordinator.applyArtworkBonus(to: other, scoredTrackIdentifier: "track-1")
+
+            #expect(screen.lyrics === playing)
+            #expect(effectiveArtworkBonus(other) == 0)
+
+            for lyrics in [playing, other] {
+                lyrics.metadata.service = "QQMusic"
+                lyrics.markPlayerLyricsSource(playerBundleIdentifier: "com.tencent.QQMusicMac")
+            }
+            #expect(effectivePlayerLyricsSourceBonus(playing) > 0)
+            #expect(effectivePlayerLyricsSourceBonus(other) == 0)
+        }
+    }
+
+    /// Against a song of 200 s, either way round, and when a length is unknown.
+    @Test("another recording is one more than 12% longer or shorter", arguments: [
+        (226.0, false), (228.0, true), (177.0, false), (175.0, true), (nil, false), (0, false),
+    ] as [(Double?, Bool)])
+    @MainActor
+    func anotherRecordingIsOneOfAnotherLength(length: Double?, isAnother: Bool) throws {
+        try withArtworkBonusCoordinator { _, request, _ in
+            let lyrics = try lyrics("Some line", for: request)
+            lyrics.length = length
+            lyrics.artworkMatchBonus = 0.15
+            #expect((effectiveArtworkBonus(lyrics) == 0) == isAnother)
+        }
+    }
+
     private final class Screen {
         var lyrics: Lyrics?
     }
